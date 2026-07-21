@@ -1,0 +1,202 @@
+import Image from 'next/image';
+
+import { CalendarIcon, HeartIcon } from '@/components/icons/StoryMetaIcons';
+import type { DetailPageContent } from '@/types/detail';
+
+import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
+import { DetailPodcastPlayer } from './DetailPodcastPlayer';
+import { DetailPodcastRelated } from './DetailPodcastRelated';
+import { DetailPodcastShareBar } from './DetailPodcastShareBar';
+import styles from './detail-podcast.module.css';
+
+type PodcastDetailViewProps = {
+  content: DetailPageContent;
+  /** Hide public-page chrome when embedded in moderation review. */
+  embedded?: boolean;
+};
+
+function formatDurationLabel(duration?: string): string | null {
+  if (!duration) return null;
+  const trimmed = duration.trim();
+  if (/watch/i.test(trimmed)) return trimmed;
+  return `${trimmed} Watch`;
+}
+
+function formatCountLabel(value: string, unit: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  if (new RegExp(unit, 'i').test(trimmed)) return trimmed;
+  return `${trimmed} ${unit}`;
+}
+
+function PlaySmallIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" width="16" height="16" aria-hidden="true">
+      <path d="M5 3.5v9l8-4.5-8-4.5z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" width="16" height="16" aria-hidden="true">
+      <path
+        d="M1 8s3-5.5 7-5.5 7 5.5 7 5.5-3 5.5-7 5.5-7-5.5-7-5.5z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+export function PodcastDetailView({
+  content,
+  embedded = false,
+}: PodcastDetailViewProps) {
+  const tags = content.tags?.length ? content.tags : content.tag ? [content.tag] : [];
+  const durationLabel = formatDurationLabel(content.duration);
+  const viewsLabel = content.views ? formatCountLabel(content.views, 'Views') : '';
+  const likesRaw = content.likes?.trim() ?? '';
+  const likesLabel =
+    likesRaw && likesRaw !== '—' && !/^—\s*Likes$/i.test(likesRaw)
+      ? formatCountLabel(likesRaw, 'Likes')
+      : '';
+
+  return (
+    <div className={embedded ? `${styles.page} ${styles.pageEmbedded}` : styles.page}>
+      <main
+        id={embedded ? undefined : 'main-content'}
+        className={embedded ? styles.mainEmbedded : styles.main}
+      >
+        <div className={embedded ? styles.containerEmbedded : styles.container}>
+          {embedded ? null : <DetailBreadcrumb content={content} />}
+
+          <article>
+            <div className={styles.heroRow}>
+              <div className={styles.coverWrapper}>
+                <Image
+                  src={content.imageSrc}
+                  alt={content.imageAlt}
+                  fill
+                  priority
+                  sizes="374px"
+                  className={styles.coverImage}
+                />
+              </div>
+
+              <div className={styles.heroContent}>
+                <div className={styles.heroTop}>
+                  {tags.length > 0 ? (
+                    <div className={styles.tags}>
+                      {tags.map((tag) => (
+                        <span key={tag} className={styles.tag}>
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <h1 className={styles.title}>{content.title}</h1>
+                  <p className={styles.description}>{content.description}</p>
+                </div>
+
+                <div className={styles.heroBottom}>
+                  <div className={styles.metaRow}>
+                    <span className={styles.metaAuthor}>{content.author}</span>
+                    <span className={styles.metaDivider} aria-hidden="true" />
+                    <span className={styles.metaItem}>
+                      <CalendarIcon />
+                      {content.date}
+                    </span>
+                    {durationLabel ? (
+                      <>
+                        <span className={styles.metaDivider} aria-hidden="true" />
+                        <span className={styles.metaItem}>
+                          <PlaySmallIcon />
+                          {durationLabel}
+                        </span>
+                      </>
+                    ) : null}
+                    {viewsLabel ? (
+                      <>
+                        <span className={styles.metaDivider} aria-hidden="true" />
+                        <span className={styles.metaItem}>
+                          <EyeIcon />
+                          {viewsLabel}
+                        </span>
+                      </>
+                    ) : null}
+                    {likesLabel ? (
+                      <>
+                        <span className={styles.metaDivider} aria-hidden="true" />
+                        <span className={styles.metaItem}>
+                          <HeartIcon />
+                          {likesLabel}
+                        </span>
+                      </>
+                    ) : null}
+                  </div>
+
+                  {embedded ? null : (
+                    <DetailPodcastShareBar title={content.title} />
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.mediaRow}>
+              <DetailPodcastPlayer content={content} />
+            </div>
+
+            {content.guests?.length ? (
+              <aside className={styles.guestsPanel} aria-labelledby="podcast-guests-heading">
+                <h2 id="podcast-guests-heading" className={styles.guestsTitle}>
+                  Guests
+                </h2>
+                <ul className={styles.guestsList}>
+                  {content.guests.map((guest) => (
+                    <li key={`${guest.name}-${guest.location ?? guest.role}`} className={styles.guestItem}>
+                      <div className={styles.guestAvatar}>
+                        <Image
+                          src={guest.imageSrc}
+                          alt={guest.imageAlt}
+                          fill
+                          sizes="64px"
+                          className={styles.guestAvatarImage}
+                        />
+                      </div>
+                      <div className={styles.guestInfo}>
+                        <p className={styles.guestName}>
+                          {guest.location
+                            ? `${guest.name}, ${guest.location}`
+                            : guest.name}
+                        </p>
+                        <p className={styles.guestRole}>{guest.role}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            ) : null}
+
+            <div className={styles.summaryBox}>
+              <div className={styles.summaryInner}>
+                {content.summaryTitle ? (
+                  <h2 className={styles.summaryTitle}>{content.summaryTitle}</h2>
+                ) : null}
+                <div className={styles.summaryBody}>
+                  {content.body.map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {embedded ? null : <DetailPodcastRelated content={content} />}
+        </div>
+      </main>
+    </div>
+  );
+}

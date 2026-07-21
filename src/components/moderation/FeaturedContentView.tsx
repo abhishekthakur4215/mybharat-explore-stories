@@ -1,0 +1,433 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type DragEvent,
+} from 'react';
+
+import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
+import {
+  EMPTY_MODERATION_FILTERS,
+  MODERATION_HIDDEN_CONTENT_TYPES,
+  MODERATION_TABS,
+} from '@/data/moderation';
+import {
+  deleteFeatured,
+  getFeaturedErrorMessage,
+  isFeaturedApiError,
+  listFeatured,
+  reorderFeatured,
+} from '@/lib/api/featured';
+import { FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured-config';
+import {
+  countModerationFilterSelections,
+  matchesModerationFilters,
+} from '@/lib/filters/apply-moderation-filters';
+import type {
+  ModerationFeaturedItem,
+  ModerationFiltersState,
+  ModerationSubmissionRow,
+  ModerationTabId,
+} from '@/types/moderation';
+
+import { ModerationFiltersPopup } from './ModerationFiltersPopup';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  DragHandleIcon,
+  ModerationDisapproveIcon,
+  ModerationFilterIcon,
+  ModerationViewIcon,
+} from './ModerationIcons';
+import { ModerationShell } from './ModerationShell';
+import {
+  RejectSubmissionPopup,
+  type RejectSubmissionPayload,
+} from './RejectSubmissionPopup';
+import styles from './moderation.module.css';
+
+const HIDDEN_CONTENT_TYPES = new Set<string>(MODERATION_HIDDEN_CONTENT_TYPES);
+
+type FeaturedContentViewProps = {
+  title: string;
+  subtitle: string;
+  items: ModerationFeaturedItem[];
+  podcastRows: ModerationSubmissionRow[];
+};
+
+function toFilterRow(item: ModerationFeaturedItem): ModerationSubmissionRow {
+  return {
+    id: item.id,
+    sourceId: item.contentId != null ? String(item.contentId) : item.id,
+    title: item.title,
+    contentType: item.contentType,
+    typeLabel: item.typeLabel,
+    submittedBy: item.submittedBy,
+    userType: item.userType ?? 'Youth',
+    state: item.state ?? '—',
+    district: item.district ?? '—',
+    dateLabel: item.dateLabel ?? '—',
+    dateIso: item.dateIso,
+    queue: 'featured',
+    reviewHref: item.reviewHref,
+  };
+}
+
+function withPositions(
+  list: ModerationFeaturedItem[],
+): ModerationFeaturedItem[] {
+  return list.map((item, index) => ({ ...item, position: index + 1 }));
+}
+
+function reorderById(
+  list: ModerationFeaturedItem[],
+  fromId: string,
+  toId: string,
+): ModerationFeaturedItem[] {
+  if (fromId === toId) return list;
+  const fromIndex = list.findIndex((item) => item.id === fromId);
+  const toIndex = list.findIndex((item) => item.id === toId);
+  if (fromIndex < 0 || toIndex < 0) return list;
+  const copy = [...list];
+  const [removed] = copy.splice(fromIndex, 1);
+  copy.splice(toIndex, 0, removed);
+  return withPositions(copy);
+}
+
+function orderedPlacementIds(list: ModerationFeaturedItem[]): number[] | null {
+  const ids = list.map((item) => item.featuredRecordId);
+  if (ids.some((id) => id == null || !Number.isFinite(id))) return null;
+  return ids as number[];
+}
+
+export function FeaturedContentView({
+  title,
+  subtitle,
+  items: initialItems,
+}: FeaturedContentViewProps) {
+  const { disapprove, resolveApprovedRows } = useModerationDecisions();
+  const [tab, setTab] = useState<ModerationTabId>('all');
+  const [items, setItems] = useState(() =>
+    withPositions(
+      initialItems.filter(
+        (item) => !HIDDEN_CONTENT_TYPES.has(item.contentType),
+      ),
+    ),
+  );
+  const [filters, setFilters] = useState<ModerationFiltersState>(
+    EMPTY_MODERATION_FILTERS,
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [rejectItem, setRejectItem] = useState<ModerationFeaturedItem | null>(
+    null,
+  );
+  const [statusMessage, setStatusMessage] = useState('');
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  const [reorderBusy, setReorderBusy] = useState(false);
+
+  useEffect(() => {
+    setItems(
+      withPositions(
+        initialItems.filter(
+          (item) => !HIDDEN_CONTENT_TYPES.has(item.contentType),
+        ),
+      ),
+    );
+  }, [initialItems]);
+
+  const visible = useMemo(() => {
+    return items.filter((item) => {
+      if (HIDDEN_CONTENT_TYPES.has(item.contentType)) return false;
+      if (tab !== 'all' && item.contentType !== tab) return false;
+      return matchesModerationFilters(toFilterRow(item), filters);
+    });
+  }, [items, tab, filters]);
+
+  const filterCount = countModerationFilterSelections(filters);
+
+  async function persistOrder(next: ModerationFeaturedItem[]) {
+    const orderedIds = orderedPlacementIds(next);
+    if (!orderedIds) {
+      setStatusMessage(
+        'Cannot reorder: missing featured placement ids. Refresh and try again.',
+      );
+      return;
+    }
+
+    const previous = items;
+    setItems(next);
+    setReorderBusy(true);
+    try {
+      // API requires every placement id in the category (no missing/extra).
+      const allInCategory = await listFeatured({
+        category: FEATURED_DEFAULT_CATEGORY,
+        include_expired: true,
+        limit: 100,
+      });
+      const orderedSet = new Set(orderedIds);
+      const remainder = allInCategory
+        .map((item) => item.id)
+        .filter((id) => !orderedSet.has(id));
+      await reorderFeatured({
+        category: FEATURED_DEFAULT_CATEGORY,
+        ordered_ids: [...orderedIds, ...remainder],
+      });
+      setStatusMessage('Featured order updated.');
+    } catch (error) {
+      setItems(previous);
+      setStatusMessage(
+        isFeaturedApiError(error)
+          ? getFeaturedErrorMessage(error.error_code, error.message)
+          : error instanceof Error
+            ? error.message
+            : 'Failed to reorder featured content.',
+      );
+    } finally {
+      setReorderBusy(false);
+    }
+  }
+
+  function moveItem(id: string, direction: -1 | 1) {
+    if (reorderBusy) return;
+    const index = items.findIndex((item) => item.id === id);
+    const nextIndex = index + direction;
+    if (index < 0 || nextIndex < 0 || nextIndex >= items.length) return;
+    const copy = [...items];
+    const [removed] = copy.splice(index, 1);
+    copy.splice(nextIndex, 0, removed);
+    void persistOrder(withPositions(copy));
+  }
+
+  function handleDragStart(event: DragEvent<HTMLButtonElement>, id: string) {
+    if (reorderBusy) return;
+    setDragId(id);
+    setOverId(id);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', id);
+  }
+
+  function handleDragOver(event: DragEvent<HTMLDivElement>, id: string) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    if (overId !== id) setOverId(id);
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>, toId: string) {
+    event.preventDefault();
+    const fromId = event.dataTransfer.getData('text/plain') || dragId;
+    setDragId(null);
+    setOverId(null);
+    if (!fromId || fromId === toId || reorderBusy) return;
+    void persistOrder(reorderById(items, fromId, toId));
+  }
+
+  function handleDragEnd() {
+    setDragId(null);
+    setOverId(null);
+  }
+
+  async function handleRejectSubmit(payload: RejectSubmissionPayload) {
+    if (!rejectItem) return;
+
+    const approved = resolveApprovedRows([]);
+    const fullRow = approved.find((row) => row.id === rejectItem.id);
+    if (fullRow) {
+      disapprove(fullRow);
+    }
+
+    const placementId = rejectItem.featuredRecordId;
+    if (placementId != null) {
+      try {
+        await deleteFeatured(placementId);
+      } catch (error) {
+        setStatusMessage(
+          isFeaturedApiError(error)
+            ? getFeaturedErrorMessage(error.error_code, error.message)
+            : error instanceof Error
+              ? error.message
+              : 'Failed to remove featured placement.',
+        );
+        setRejectItem(null);
+        return;
+      }
+    }
+
+    setItems((prev) =>
+      prev
+        .filter((item) => item.id !== rejectItem.id)
+        .map((item, index) => ({ ...item, position: index + 1 })),
+    );
+    setStatusMessage(`“${rejectItem.title}” removed from featured (${payload.reason}).`);
+    setRejectItem(null);
+  }
+
+  return (
+    <ModerationShell title={title} subtitle={subtitle}>
+      <div className={styles.visuallyHidden} role="status" aria-live="polite">
+        {statusMessage}
+      </div>
+
+      <section className={styles.panel} aria-label="Featured content">
+        <div className={styles.queueSection}>
+          <div className={styles.toolbar}>
+          <div className={styles.tabsScroll}>
+            <div className={styles.tabs} role="tablist" aria-label="Content type">
+              {MODERATION_TABS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.id}
+                  className={`${styles.tab} ${tab === item.id ? styles.tabActive : ''}`}
+                  onClick={() => setTab(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.filterBtn}`}
+            onClick={() => setFiltersOpen(true)}
+          >
+            <ModerationFilterIcon className={styles.filterBtnIcon} />
+            <span>Filters</span>
+            {filterCount > 0 ? (
+              <span className={styles.filterBadge}>{filterCount}</span>
+            ) : null}
+          </button>
+        </div>
+
+        <div className={`ux4g-table-responsive ${styles.tablePanel}`}>
+        <div className={styles.featuredList}>
+          <div className={`${styles.featuredRow} ${styles.featuredHead}`}>
+            <span className={styles.featuredTitleCell}>Content Title</span>
+            <span>Submitted By</span>
+            <span>User Type</span>
+            <span>State</span>
+            <span>District</span>
+            <span>Approved on</span>
+            <span>Position</span>
+            <span>Actions</span>
+          </div>
+
+          {visible.length === 0 ? (
+            <p className={styles.emptyState}>
+              No featured items match the selected filters.
+            </p>
+          ) : (
+            visible.map((item) => (
+              <div
+                key={item.id}
+                className={`${styles.featuredRow} ${
+                  dragId === item.id ? styles.featuredRowDragging : ''
+                } ${
+                  overId === item.id && dragId && dragId !== item.id
+                    ? styles.featuredRowDropTarget
+                    : ''
+                }`}
+                onDragOver={(event) => handleDragOver(event, item.id)}
+                onDrop={(event) => handleDrop(event, item.id)}
+                onDragLeave={() => {
+                  if (overId === item.id) setOverId(null);
+                }}
+              >
+                <div className={styles.featuredTitleCell}>
+                  <button
+                    type="button"
+                    className={styles.dragHandle}
+                    draggable={!reorderBusy}
+                    aria-label={`Drag to reorder ${item.title}`}
+                    title="Drag to reorder"
+                    onDragStart={(event) => handleDragStart(event, item.id)}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <DragHandleIcon />
+                  </button>
+                  <span className={styles.storyTitle} title={item.title}>
+                    {item.title}
+                  </span>
+                </div>
+                <span className={styles.featuredCell} title={item.submittedBy}>
+                  {item.submittedBy}
+                </span>
+                <span className={styles.featuredCell} title={item.userType}>
+                  {item.userType ?? '—'}
+                </span>
+                <span className={styles.featuredCell} title={item.state}>
+                  {item.state ?? '—'}
+                </span>
+                <span className={styles.featuredCell} title={item.district}>
+                  {item.district ?? '—'}
+                </span>
+                <span className={styles.featuredCell} title={item.dateLabel}>
+                  {item.dateLabel ?? '—'}
+                </span>
+                <div className={styles.positionControls}>
+                  <button
+                    type="button"
+                    className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
+                    aria-label={`Move ${item.title} up`}
+                    onClick={() => moveItem(item.id, -1)}
+                    disabled={reorderBusy || item.position <= 1}
+                  >
+                    <ArrowUpIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
+                    aria-label={`Move ${item.title} down`}
+                    onClick={() => moveItem(item.id, 1)}
+                    disabled={reorderBusy || item.position >= items.length}
+                  >
+                    <ArrowDownIcon />
+                  </button>
+                </div>
+                <div className={styles.actions}>
+                  <Link
+                    href={item.reviewHref}
+                    className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
+                    aria-label={`Review ${item.title}`}
+                  >
+                    <ModerationViewIcon />
+                  </Link>
+                  <button
+                    type="button"
+                    className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn} ${styles.iconBtnDisapprove}`}
+                    aria-label={`Reject ${item.title}`}
+                    onClick={() => setRejectItem(item)}
+                  >
+                    <ModerationDisapproveIcon />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        </div>
+        </div>
+      </section>
+
+      <ModerationFiltersPopup
+        open={filtersOpen}
+        appliedFilters={filters}
+        onClose={() => setFiltersOpen(false)}
+        onApply={setFilters}
+      />
+
+      <RejectSubmissionPopup
+        open={Boolean(rejectItem)}
+        onClose={() => setRejectItem(null)}
+        onSubmit={(payload) => {
+          void handleRejectSubmit(payload);
+        }}
+      />
+    </ModerationShell>
+  );
+}

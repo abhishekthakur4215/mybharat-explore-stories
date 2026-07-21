@@ -1,0 +1,125 @@
+function trimTrailingSlash(value: string): string {
+  return value.replace(/\/$/, '');
+}
+
+/** Main MY Bharat platform origin for auth redirects and external nav links. */
+export const PLATFORM_BASE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_BASE_URL ?? '',
+);
+
+/** Client API origin for youth profile and auth-related calls. */
+export const APP_API_BASE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? '',
+);
+
+/** Shared CDN origin for header/footer assets and other common media. */
+export const COMMON_CDN_BASE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_CDN_BASE_URL ??
+    process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ??
+    'https://cdn-beta.mybharats.in',
+);
+
+/** Blog CDN origin used by listing JSON and blog-hosted media. */
+export const BLOG_CDN_BASE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ?? COMMON_CDN_BASE_URL,
+);
+
+/** Podcast API origin for public podcast endpoints. */
+export const PODCAST_API_BASE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL ??
+    process.env.NEXT_PUBLIC_YUVA_BASE_URL ??
+    '',
+);
+
+/** Podcast CDN origin for podcast media and listing JSON. */
+export const PODCAST_CDN_BASE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_PODCAST_CDN_BASE_URL ?? COMMON_CDN_BASE_URL,
+);
+
+/** Moderation WordPress API origin. */
+export const BLOG_WP_API_BASE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_WP_API_BASE_URL ?? '',
+);
+
+/**
+ * Success Stories featured-placement API (`/api/v1`).
+ * Default targets local `php artisan serve`.
+ */
+export const FEATURED_API_BASE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ??
+    'http://localhost:8000/api/v1',
+);
+
+/** Platform origin for auth redirects and external nav links (no trailing slash). */
+export const baseUrl = PLATFORM_BASE_URL;
+
+/**
+ * Platform route URL — same pattern as mybharat_blog_frontend Header/Footer menu:
+ * `${NEXT_PUBLIC_BASE_URL}/path` (falls back to path-only when base URL is unset).
+ */
+export function buildPlatformUrl(path = ''): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return PLATFORM_BASE_URL
+    ? `${PLATFORM_BASE_URL}${normalizedPath}`
+    : normalizedPath;
+}
+
+/** Platform CDN for header/footer logos and shared MY Bharat assets. */
+export const CDN_BASE_URL = COMMON_CDN_BASE_URL;
+
+/** @deprecated Prefer `COMMON_CDN_BASE_URL` or `CDN_BASE_URL`. */
+export const cdnUrl = CDN_BASE_URL;
+
+export const yuvaBaseUrl = PODCAST_API_BASE_URL;
+
+/** Join CDN host + asset path (path may already be percent-encoded). */
+export function buildCdnAssetUrl(path: string): string {
+  if (!path) return '';
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${CDN_BASE_URL}${normalized}`;
+}
+
+export const YOUTH_PUBLIC_PROFILE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_YOUTH_PUBLIC_PROFILE_URL ?? PLATFORM_BASE_URL,
+);
+
+export function buildAppApiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return APP_API_BASE_URL
+    ? `${APP_API_BASE_URL}${normalizedPath}`
+    : normalizedPath;
+}
+
+export const YOUTH_PROFILE_API_PATH = '/public-profile/v1/getYouthProfile';
+export const YOUTH_PROFILE_API_URL = buildAppApiUrl(YOUTH_PROFILE_API_PATH);
+
+/** Official Digital India portal (footer “Powered by” logo link). */
+export const DIGITAL_INDIA_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_DIGITAL_INDIA_URL ?? 'https://www.digitalindia.gov.in',
+);
+
+
+/** App mount path from server / `next.config` `basePath` (default `/blogs`). */
+export const appBasePath = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_BASE_PATH ?? '/blogs',
+);
+
+/** Session key for one-shot success message after post/update blog on the list page. */
+export const BLOGS_LIST_FLASH_KEY = "blogs-list-flash";
+
+/** `Blog` JSON for detail page; set in `BlogCard` before navigation. */
+export const BLOG_DETAIL_SESSION_DATA_KEY = "blog_detail_data";
+
+/** After returning from detail → list: scroll to this card (`readFocusBlogId` + `#blog-{id}`). */
+export const BLOG_LIST_FOCUS_BLOG_ID_KEY = "blog_list_focus_blog_id";
+
+/** Default author avatars on CDN (`NEXT_PUBLIC_CDN_BASE_URL` + path). */
+export const DEFAULT_AUTHOR_AVATAR_FEMALE_PATH =
+  "/mybharat/assets/img/yuva_landing/img_default_female.svg";
+export const DEFAULT_AUTHOR_AVATAR_MALE_PATH =
+  "/mybharat/assets/img/yuva_landing/img_default_male.svg";
+
+/** Browser tab favicon (CDN path). */
+export const MY_BHARAT_FAVICON_PATH =
+  "/mybharat/assets/img/yuva_landing/mybharat_favicon.png";

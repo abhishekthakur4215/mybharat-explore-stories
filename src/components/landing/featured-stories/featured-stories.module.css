@@ -1,0 +1,462 @@
+.section {
+  position: relative;
+  background: #fff6ed;
+}
+
+.pinWrapper {
+  width: 100%;
+  z-index: 5;
+}
+
+.pinInner {
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  background: #fff6ed;
+}
+
+.container {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 80px;
+  height: 100%;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 40px 0 24px;
+  flex-shrink: 0;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-weight: 600;
+  line-height: 1.167;
+  color: #091b5d;
+}
+
+.titleHighlight {
+  color: #f15b43;
+}
+
+.subtitle {
+  margin: 0;
+  max-width: 665px;
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+  color: #091b5d;
+}
+
+.viewAllBtn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 133px;
+  border-radius: 140px !important;
+  padding: 12px 24px !important;
+  background-color: #f15b43 !important;
+  border-color: #f15b43 !important;
+}
+
+.cardStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  /* Keep section cream clipped; card stack must fully cover this area while transitioning */
+  isolation: isolate;
+}
+
+.cardStack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 48px;
+}
+
+.cardStack .storyCard {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none !important;
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+
+.storyCard {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  display: grid;
+  grid-template-columns: 450px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 32px;
+  height: fit-content;
+  min-height: 0;
+  padding: 20px;
+  border-radius: 16px;
+  background-color: #fff;
+  background-image: url('/images/featured/story-card-bg.png');
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: 506px 490px;
+  box-shadow:
+    0 4px 8px rgba(0, 0, 0, 0.04),
+    0 12px 40px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+/*
+ * Figma-style stack:
+ * - Outgoing card stays in place (slight scale only) — no upward drift that reveals cream.
+ * - Incoming card slides up from below at full opacity and covers it.
+ */
+.cardActive {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  z-index: 3;
+  pointer-events: auto;
+}
+
+.cardEntering {
+  transform: scale(calc(1 - var(--card-exit, 0) * 0.04));
+  opacity: 1;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cardPrev {
+  transform: scale(0.96);
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.cardNext {
+  transform: translateY(calc(100% - var(--card-enter, 0) * 100%));
+  opacity: 1;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.imagePanel {
+  position: relative;
+  width: 450px;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  max-height: 450px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  align-self: center;
+  z-index: 1;
+}
+
+.imagePanel :global(img) {
+  object-fit: cover;
+}
+
+.contentPanel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 0;
+  padding: 12px 12px 4px 0;
+  overflow: hidden;
+}
+
+.contentBody {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 560px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #f3f3f3;
+  color: #313033;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  line-height: 16px;
+}
+
+.storyTitle {
+  margin: 0 0 10px;
+  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: #091b5d;
+}
+
+.storyDescription {
+  margin: 0 0 24px;
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+  color: #091b5d;
+}
+
+.readStoryBtn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-width: 142px;
+  border-radius: 140px !important;
+  padding: 10px 20px !important;
+  color: #f15b43 !important;
+  border-color: #f15b43 !important;
+  background: #fff !important;
+  position: relative;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.cardActive .readStoryBtn,
+.cardEntering .readStoryBtn,
+.cardNext .readStoryBtn,
+.cardStack .readStoryBtn {
+  pointer-events: auto;
+}
+
+.metaRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 0;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  color: #4a5568;
+}
+
+.metaDivider {
+  width: 1px;
+  height: 24px;
+  background: rgba(9, 27, 93, 0.12);
+  flex-shrink: 0;
+}
+
+.metaItem,
+.metaAuthor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.metaAuthor {
+  color: #091b5d;
+  font-weight: 500;
+}
+
+@media (max-width: 1200px) {
+  .storyCard {
+    grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+    gap: 24px;
+    background-size: 420px 406px;
+  }
+
+  .imagePanel {
+    width: 100%;
+    max-height: none;
+  }
+}
+
+/* Tablet */
+@media (max-width: 1199px) and (min-width: 768px) {
+  .container {
+    padding: 0 40px;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .storyCard {
+    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .container {
+    padding: 0 40px;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .storyCard {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    background-size: 380px 368px;
+  }
+
+  .imagePanel {
+    width: 100%;
+    max-width: 360px;
+    max-height: none;
+    justify-self: start;
+  }
+
+  .contentPanel {
+    padding: 0;
+  }
+}
+
+/* Mobile — Figma 355:18804 stacked cards */
+@media (max-width: 767px) {
+  .section {
+    height: auto !important;
+    padding-bottom: 24px;
+  }
+
+  .pinWrapper {
+    position: relative !important;
+    top: auto !important;
+  }
+
+  .pinInner {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .container {
+    max-height: none;
+    padding: 0 16px;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding-top: 24px;
+    padding-bottom: 16px;
+  }
+
+  .title {
+    font-size: 1.75rem;
+    line-height: 1.25;
+  }
+
+  .subtitle {
+    font-size: 0.875rem;
+    line-height: 1.43;
+    letter-spacing: 0.25px;
+  }
+
+  .viewAllBtn {
+    align-self: flex-start;
+    min-width: 0;
+    padding: 10px 16px !important;
+    font-size: 0.875rem !important;
+  }
+
+  .cardStack {
+    gap: 16px;
+    padding-bottom: 24px;
+  }
+
+  .storyCard {
+    grid-template-columns: 1fr;
+    padding: 12px;
+    gap: 16px;
+    border-radius: 12px;
+    background-size: contain;
+    background-position: bottom right;
+  }
+
+  .imagePanel {
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: 318 / 196;
+    height: auto;
+    min-height: 196px;
+    border-radius: 8px;
+  }
+
+  .contentPanel {
+    gap: 16px;
+    padding: 0;
+  }
+
+  .contentBody {
+    gap: 12px;
+  }
+
+  .storyTitle {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .storyDescription {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .readStoryBtn {
+    padding: 10px 16px !important;
+    font-size: 0.875rem !important;
+  }
+
+  .metaRow {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .metaDivider {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storyCard {
+    transition: none;
+  }
+}

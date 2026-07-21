@@ -1,0 +1,57 @@
+export type PodcastApiGuest = {
+  name?: string;
+  designation?: string;
+  intro?: string;
+  thumb?: string;
+  location?: string;
+};
+
+/**
+ * Flexible shape covering get-podcast / SEO / list-podcasts payloads.
+ * Plugin responses vary; mappers pick the first non-empty field.
+ */
+export type PodcastApiItem = {
+  encoded_id?: string;
+  podcast_key?: string;
+  podcast_id?: string | number;
+  post_id?: string | number;
+  id?: string | number;
+  slug?: string;
+  post_name?: string;
+  title?: string;
+  post_title?: string;
+  description?: string;
+  post_content?: string;
+  content?: string;
+  excerpt?: string;
+  thumbnail?: string;
+  featured_image?: string;
+  image?: string;
+  publish_date?: string;
+  posted_date?: string;
+  date?: string;
+  video_type?: string;
+  video_link?: string;
+  video_file?: string;
+  interviewer_name?: string;
+  interviewer_designation?: string;
+  guests?: PodcastApiGuest[];
+  views?: number | string;
+  likes?: number | string;
+  duration?: string;
+  episode?: string | number;
+  episode_number?: string | number;
+  tags?: string[];
+  categories?: string[];
+  status?: string;
+};
+
+export type PodcastListingResponse = {
+  podcasts?: PodcastApiItem[];
+  data?: PodcastApiItem[] | { podcasts?: PodcastApiItem[]; items?: PodcastApiItem[] };
+  items?: PodcastApiItem[];
+  results?: PodcastApiItem[];
+  total?: number;
+  status_code?: number;
+  success?: boolean;
+};

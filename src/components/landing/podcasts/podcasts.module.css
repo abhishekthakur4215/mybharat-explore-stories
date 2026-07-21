@@ -1,0 +1,608 @@
+.section {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  padding: 80px 0 60px;
+}
+
+.mandalaDecor {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 0;
+  width: min(560px, 55vw);
+  height: min(520px, 70%);
+  background-image: url('/images/podcasts/podcast-bg.png');
+  background-repeat: no-repeat;
+  background-position: top right;
+  background-size: contain;
+  pointer-events: none;
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 80px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+.headerLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: clamp(1.75rem, 2.8vw, 3rem);
+  font-weight: 600;
+  line-height: 1.167;
+  color: #091b5d;
+}
+
+.titleHighlight {
+  color: #f15b43;
+}
+
+.micIcon {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.micIcon :global(img) {
+  width: 21px;
+  height: 36px;
+  display: block;
+}
+
+.sectionSubtitle {
+  max-width: 765px;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+  color: #091b5d;
+}
+
+.viewAllBtn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 133px;
+  border-radius: 140px !important;
+  padding: 12px 24px !important;
+  background-color: #f15b43 !important;
+  border-color: #f15b43 !important;
+}
+
+.headerViewAll {
+  display: block;
+  flex-shrink: 0;
+}
+
+.mobileStack {
+  display: none;
+}
+
+.carouselWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+}
+
+/* 410 + 790 + 410 − 205 − 205 = 1200px — fits 1440 container with 80px padding */
+.carouselTrack {
+  --side-card-width: 410px;
+  --center-card-width: 790px;
+  --card-overlap: 205px;
+  --active-left: calc(var(--side-card-width) - var(--card-overlap));
+  --next-left: calc(var(--active-left) + var(--center-card-width) - var(--card-overlap));
+
+  position: relative;
+  width: 100%;
+  max-width: 1200px;
+  height: 515px;
+  margin: 0 auto;
+}
+
+.podcastCard {
+  position: absolute;
+  top: 50%;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  transform: translateY(-50%);
+  transition:
+    left 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    width 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    opacity 0.45s ease,
+    box-shadow 0.45s ease;
+  will-change: left, width;
+}
+
+.cardDetailLink {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardHidden {
+  left: 50%;
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cardPrev {
+  left: 0;
+  width: var(--side-card-width);
+  z-index: 1;
+  cursor: pointer;
+}
+
+.cardActive {
+  left: var(--active-left);
+  width: var(--center-card-width);
+  z-index: 3;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  cursor: default;
+}
+
+.cardNext {
+  left: var(--next-left);
+  width: var(--side-card-width);
+  z-index: 2;
+  cursor: pointer;
+}
+
+.cardImageWrapper {
+  position: relative;
+  width: 100%;
+  height: 515px;
+  overflow: hidden;
+  transition: height 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.cardPrev .cardImageWrapper,
+.cardNext .cardImageWrapper {
+  height: 352px;
+}
+
+.cardImage {
+  object-fit: cover;
+}
+
+.cardOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.15) 0%,
+    rgba(0, 0, 0, 0.2) 35%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
+}
+
+.cardTopRow {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  left: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.epBadge {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: rgba(30, 30, 30, 0.72);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(4px);
+}
+
+.cardTitle {
+  margin: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardPrev .cardTitle,
+.cardNext .cardTitle {
+  font-size: 0.875rem;
+}
+
+.playBtn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  padding: 0 0 0 4px;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.85);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease,
+    background-color 0.2s ease;
+}
+
+.playBtnVisible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.playBtnVisible:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.cardBottomInfo {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+}
+
+.cardDescription {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.cardPrev .cardDescription,
+.cardNext .cardDescription {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.cardMeta {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 16px;
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.navRow {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.navBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid #f15b43;
+  border-radius: 50%;
+  background: transparent;
+  color: #f15b43;
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.navBtn:hover:not(:disabled) {
+  background: #f15b43;
+  color: #fff;
+}
+
+.navBtn:disabled {
+  border-color: #d0d0d0;
+  color: #d0d0d0;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.dotsRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.navDot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(241, 91, 67, 0.25);
+  cursor: pointer;
+  transition: background-color 0.25s ease;
+}
+
+.navDotActive {
+  background: #f15b43;
+}
+
+@media (max-width: 1280px) {
+  .carouselTrack {
+    --side-card-width: 32%;
+    --center-card-width: 62%;
+    --card-overlap: 16%;
+  }
+}
+
+@media (max-width: 1200px) {
+  .container {
+    padding: 0 40px;
+  }
+
+  .cardImageWrapper {
+    height: 420px;
+  }
+
+  .cardPrev .cardImageWrapper,
+  .cardNext .cardImageWrapper {
+    height: 300px;
+  }
+}
+
+/* Tablet */
+@media (max-width: 1199px) and (min-width: 768px) {
+  .sectionHeader {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .carouselTrack {
+    --side-card-width: 22%;
+    --center-card-width: 56%;
+    --card-overlap: 12%;
+    height: 380px;
+  }
+
+  .cardImageWrapper {
+    height: 360px;
+  }
+
+  .cardPrev .cardImageWrapper,
+  .cardNext .cardImageWrapper {
+    height: 260px;
+  }
+}
+
+/* Mobile — two static cards + View All (no carousel scroll) */
+@media (max-width: 767px) {
+  .section {
+    padding: 32px 0 48px;
+  }
+
+  .mandalaDecor {
+    display: none;
+  }
+
+  .container {
+    padding: 0 16px;
+  }
+
+  .sectionHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .sectionTitle {
+    font-size: 1.75rem;
+    line-height: 1.25;
+  }
+
+  .sectionSubtitle {
+    font-size: 0.875rem;
+    line-height: 1.43;
+  }
+
+  .headerViewAll {
+    display: none;
+  }
+
+  .carouselWrapper {
+    display: none;
+  }
+
+  .mobileStack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .mobileList {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mobileItem {
+    width: 100%;
+  }
+
+  .mobileCard {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .mobileImageWrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 343 / 220;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #091b5d;
+  }
+
+  .mobileImage {
+    object-fit: cover;
+  }
+
+  .mobileOverlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(9, 27, 93, 0.15) 0%,
+      rgba(9, 27, 93, 0.72) 100%
+    );
+    pointer-events: none;
+  }
+
+  .mobileEpBadge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    color: #091b5d;
+  }
+
+  .mobilePlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    color: #f15b43;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 8px 24px rgba(9, 27, 93, 0.2);
+  }
+
+  .mobileCardBody {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    z-index: 2;
+  }
+
+  .mobileCardTitle {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #fff;
+  }
+
+  .mobileCardDesc {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .mobileViewAll {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .viewAllBtn {
+    min-width: 0;
+    padding: 10px 16px !important;
+    font-size: 0.875rem !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .podcastCard,
+  .cardImageWrapper,
+  .playBtn,
+  .navBtn,
+  .navDot {
+    transition: none;
+    will-change: auto;
+  }
+}

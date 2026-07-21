@@ -1,0 +1,84 @@
+import { sampleBlogItem } from '@/fixtures/blog';
+import { samplePodcastItem } from '@/fixtures/podcast';
+import type { FeaturedContent } from '@/types/featured';
+
+import {
+  findBlogByContentId,
+  findPodcastByContentId,
+  hydrateFeaturedBlogCards,
+  hydrateFeaturedPodcastEpisodes,
+  hydrateModerationFeaturedItems,
+  moderationContentTypeToFeatured,
+  parseFeaturedContentId,
+} from './featured-hydrate';
+
+const blogPlacement: FeaturedContent = {
+  id: 1,
+  content_type: 'blog',
+  content_id: sampleBlogItem.blog_id,
+  category: 'youth',
+  position: 2,
+  featured: true,
+  from_date: '2026-07-20',
+  to_date: '2026-08-20',
+  created_by: null,
+  updated_by: null,
+  created_at: '2026-07-20T00:00:00Z',
+  updated_at: '2026-07-20T00:00:00Z',
+};
+
+const podcastPlacement: FeaturedContent = {
+  ...blogPlacement,
+  id: 2,
+  content_type: 'podcast',
+  content_id: Number(samplePodcastItem.podcast_id),
+  position: 1,
+};
+
+describe('featured-hydrate', () => {
+  it('maps moderation content types and parses content ids', () => {
+    expect(moderationContentTypeToFeatured('written')).toBe('blog');
+    expect(moderationContentTypeToFeatured('podcast')).toBe('podcast');
+    expect(moderationContentTypeToFeatured('reel')).toBeNull();
+    expect(parseFeaturedContentId('101')).toBe(101);
+    expect(parseFeaturedContentId('bridging-cultures')).toBeNull();
+  });
+
+  it('finds source content by content_id', () => {
+    expect(findBlogByContentId([sampleBlogItem], 101)?.blog_id).toBe(101);
+    expect(
+      findPodcastByContentId([samplePodcastItem], 201)?.podcast_id,
+    ).toBe(201);
+    expect(findBlogByContentId([sampleBlogItem], 999)).toBeNull();
+  });
+
+  it('hydrates blog cards in placement position order and skips missing', async () => {
+    const cards = await hydrateFeaturedBlogCards([
+      { ...blogPlacement, position: 2, content_id: 999 },
+      { ...blogPlacement, id: 3, position: 1 },
+    ]);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.id).toBe(String(sampleBlogItem.blog_id));
+  });
+
+  it('hydrates podcast episodes by numeric content_id', async () => {
+    const episodes = await hydrateFeaturedPodcastEpisodes([podcastPlacement]);
+    expect(episodes).toHaveLength(1);
+    expect(episodes[0]?.title).toContain('Bridging');
+  });
+
+  it('hydrates moderation featured rows with featuredRecordId', async () => {
+    const items = await hydrateModerationFeaturedItems([
+      podcastPlacement,
+      blogPlacement,
+    ]);
+    expect(items.map((item) => item.contentType)).toEqual([
+      'podcast',
+      'written',
+    ]);
+    expect(items[0]?.featuredRecordId).toBe(2);
+    expect(items[1]?.featuredRecordId).toBe(1);
+    expect(items[0]?.position).toBe(1);
+    expect(items[1]?.position).toBe(2);
+  });
+});

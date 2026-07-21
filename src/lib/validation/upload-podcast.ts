@@ -1,0 +1,121 @@
+import { stripHtmlText } from '@/lib/validation/written-story';
+
+export type UploadPodcastField =
+  | 'title'
+  | 'shortDescription'
+  | 'categories'
+  | 'thumbnail'
+  | 'podcastLink'
+  | 'about'
+  | 'publishDate';
+
+export type UploadPodcastErrors = Partial<Record<UploadPodcastField, string>>;
+
+export type UploadPodcastFormValues = {
+  title: string;
+  shortDescription: string;
+  categoryCount: number;
+  thumbnailCount: number;
+  podcastLink: string;
+  aboutHtml: string;
+  publishDate: string;
+};
+
+const TITLE_MIN = 3;
+const TITLE_MAX = 200;
+const SHORT_DESC_MIN = 20;
+const SHORT_DESC_MAX = 2000;
+const ABOUT_MIN = 40;
+
+function requiredMessage(label: string): string {
+  return `${label} is required.`;
+}
+
+export function isValidHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function validateUploadPodcastStep(
+  step: 1 | 2 | 3,
+  values: UploadPodcastFormValues,
+  mode: 'next' | 'publish' | 'draft' = 'next',
+): UploadPodcastErrors {
+  const errors: UploadPodcastErrors = {};
+
+  if (mode === 'draft') {
+    const title = values.title.trim();
+    if (!title) {
+      errors.title = 'Add a podcast title before saving a draft.';
+    } else if (title.length < TITLE_MIN) {
+      errors.title = `Podcast title must be at least ${TITLE_MIN} characters.`;
+    }
+    return errors;
+  }
+
+  if (step === 1 || mode === 'publish') {
+    const title = values.title.trim();
+    if (!title) {
+      errors.title = requiredMessage('Podcast title');
+    } else if (title.length < TITLE_MIN) {
+      errors.title = `Podcast title must be at least ${TITLE_MIN} characters.`;
+    } else if (title.length > TITLE_MAX) {
+      errors.title = `Podcast title must be at most ${TITLE_MAX} characters.`;
+    }
+
+    const shortDescription = values.shortDescription.trim();
+    if (!shortDescription) {
+      errors.shortDescription = requiredMessage('Short description');
+    } else if (shortDescription.length < SHORT_DESC_MIN) {
+      errors.shortDescription = `Short description must be at least ${SHORT_DESC_MIN} characters.`;
+    } else if (shortDescription.length > SHORT_DESC_MAX) {
+      errors.shortDescription = `Short description must be at most ${SHORT_DESC_MAX} characters.`;
+    }
+
+    if (values.categoryCount < 1) {
+      errors.categories = 'Select at least one category / tag.';
+    }
+
+    if (values.thumbnailCount < 1) {
+      errors.thumbnail = 'Podcast thumbnail is required.';
+    }
+  }
+
+  if (step === 2 || mode === 'publish') {
+    const link = values.podcastLink.trim();
+    if (!link) {
+      errors.podcastLink = requiredMessage('Podcast link');
+    } else if (!isValidHttpUrl(link)) {
+      errors.podcastLink = 'Enter a valid http(s) podcast URL.';
+    }
+  }
+
+  if (step === 3 || mode === 'publish') {
+    const aboutText = stripHtmlText(values.aboutHtml);
+    if (!aboutText) {
+      errors.about = requiredMessage('About the episode');
+    } else if (aboutText.length < ABOUT_MIN) {
+      errors.about = `About the episode must be at least ${ABOUT_MIN} characters.`;
+    }
+
+    if (mode === 'publish' && !values.publishDate.trim()) {
+      errors.publishDate = requiredMessage('Publish date');
+    }
+  }
+
+  return errors;
+}
+
+export function firstUploadPodcastErrorField(
+  errors: UploadPodcastErrors,
+  order: UploadPodcastField[],
+): UploadPodcastField | null {
+  for (const field of order) {
+    if (errors[field]) return field;
+  }
+  return null;
+}

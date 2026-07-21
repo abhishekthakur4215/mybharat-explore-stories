@@ -1,0 +1,35 @@
+import { render, screen } from '@testing-library/react';
+
+import { UploadPodcastForm } from '@/components/admin/create/UploadPodcastForm';
+
+describe('UploadPodcastForm', () => {
+  it('renders step 1 Podcast Details center section', () => {
+    render(<UploadPodcastForm />);
+    expect(
+      screen.getByRole('heading', { name: 'Podcast Details' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Upload Podcast' }),
+    ).toBeInTheDocument();
+  });
+
+  it('applies additive UX4G classes on step footer actions', () => {
+    render(<UploadPodcastForm />);
+
+    const nextBtn = screen.getByRole('button', { name: /^Next$/i });
+    expect(nextBtn.className).toMatch(/ux4g-btn/);
+    expect(nextBtn.className).toMatch(/ux4g-btn-primary/);
+    expect(nextBtn.className).toMatch(/ux4g-btn-md/);
+
+    const backLink = screen.getByRole('link', { name: /Back/i });
+    expect(backLink.className).toMatch(/ux4g-btn/);
+    expect(backLink.className).toMatch(/ux4g-btn-secondary/);
+  });
+
+  it('applies additive UX4G classes on thumbnail Upload control', () => {
+    render(<UploadPodcastForm />);
+    const uploadLabel = screen.getByText(/^Upload$/i).closest('label');
+    expect(uploadLabel?.className).toMatch(/ux4g-btn/);
+    expect(uploadLabel?.className).toMatch(/ux4g-btn-secondary/);
+  });
+});

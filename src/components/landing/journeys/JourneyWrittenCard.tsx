@@ -1,0 +1,58 @@
+import Image from 'next/image';
+import Link from 'next/link';
+
+import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
+import type { BlogStoryCard } from '@/types/blog';
+
+import styles from './journeys.module.css';
+
+type JourneyWrittenCardProps = {
+  story: BlogStoryCard;
+};
+
+export function JourneyWrittenCard({ story }: JourneyWrittenCardProps) {
+  return (
+    <Link
+      href={story.href}
+      className={styles.writtenCardLink}
+      aria-labelledby={`journey-${story.id}-title`}
+    >
+      <article className={styles.writtenCard}>
+        <div className={styles.writtenImageWrapper}>
+          <Image
+            src={story.imageSrc}
+            alt={story.imageAlt}
+            fill
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className={styles.writtenImage}
+          />
+        </div>
+
+        <div className={styles.writtenBody}>
+          <span className={styles.writtenTag}>{story.tag}</span>
+
+          <div className={styles.writtenContent}>
+            <div className={styles.writtenTextBlock}>
+              <h3 id={`journey-${story.id}-title`} className={styles.writtenTitle}>
+                {story.title}
+              </h3>
+
+              {story.description ? (
+                <p className={styles.writtenDesc}>{story.description}</p>
+              ) : null}
+            </div>
+
+            <div className={styles.writtenMeta}>
+              <span className={styles.writtenAuthor}>{story.author}</span>
+              <span className={styles.metaDivider} aria-hidden="true" />
+              <span className={styles.writtenMetaItem}>
+                <CalendarIcon />
+                {story.date}
+              </span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </Link>
+  );
+}

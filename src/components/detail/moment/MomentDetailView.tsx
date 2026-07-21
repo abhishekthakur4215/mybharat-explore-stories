@@ -1,0 +1,140 @@
+import { CalendarIcon, HeartIcon } from '@/components/icons/StoryMetaIcons';
+import { DetailShareBar } from '@/components/detail/shared/DetailShareBar';
+import type { DetailPageContent } from '@/types/detail';
+
+import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
+import { DetailHeroMoment } from './DetailHeroMoment';
+import { DetailMomentRelated } from './DetailMomentRelated';
+import styles from './detail-moment.module.css';
+
+type MomentDetailViewProps = {
+  content: DetailPageContent;
+};
+
+function formatDurationLabel(duration?: string): string | null {
+  if (!duration) return null;
+  const trimmed = duration.trim();
+  if (/watch/i.test(trimmed)) return trimmed;
+  const match = trimmed.match(/^(\d+)\s*s$/i);
+  if (match) return `${match[1]} Sec Watch`;
+  return trimmed;
+}
+
+function formatCountLabel(value: string, unit: string): string {
+  const trimmed = value.trim();
+  if (new RegExp(unit, 'i').test(trimmed)) return trimmed;
+  return `${trimmed} ${unit}`;
+}
+
+function ClockIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" width="16" height="16" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" />
+      <path
+        d="M8 4.5V8l2.5 2"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" width="16" height="16" aria-hidden="true">
+      <path
+        d="M1 8s3-5.5 7-5.5 7 5.5 7 5.5-3 5.5-7 5.5-7-5.5-7-5.5z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+export function MomentDetailView({ content }: MomentDetailViewProps) {
+  const tags = content.tags?.length ? content.tags : [content.tag];
+  const durationLabel = formatDurationLabel(content.duration);
+
+  return (
+    <div className={styles.page}>
+      <main id="main-content" className={styles.main}>
+        <div className={styles.container}>
+          <DetailBreadcrumb content={content} />
+
+          <article className={styles.layout}>
+            <DetailHeroMoment content={content} />
+
+            <div className={styles.contentPanel}>
+              <div className={styles.tags}>
+                {tags.map((tag) => (
+                  <span key={tag} className={styles.tag}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              <h1 className={styles.title}>{content.title}</h1>
+              <p className={styles.description}>{content.description}</p>
+
+              <div className={styles.metaRow}>
+                <span className={styles.metaAuthor}>
+                  {content.author}, {content.location}
+                </span>
+                <span className={styles.metaDivider} aria-hidden="true" />
+                <span className={styles.metaItem}>
+                  <CalendarIcon />
+                  {content.date}
+                </span>
+                {durationLabel ? (
+                  <>
+                    <span className={styles.metaDivider} aria-hidden="true" />
+                    <span className={styles.metaItem}>
+                      <ClockIcon />
+                      {durationLabel}
+                    </span>
+                  </>
+                ) : null}
+                {content.views ? (
+                  <>
+                    <span className={styles.metaDivider} aria-hidden="true" />
+                    <span className={styles.metaItem}>
+                      <EyeIcon />
+                      {formatCountLabel(content.views, 'Views')}
+                    </span>
+                  </>
+                ) : null}
+                <span className={styles.metaDivider} aria-hidden="true" />
+                <span className={styles.metaItem}>
+                  <HeartIcon />
+                  {formatCountLabel(content.likes, 'Likes')}
+                </span>
+              </div>
+
+              <div className={styles.shareWrap}>
+                <DetailShareBar
+                  shareLabel="Share this article"
+                  likeLabel="Like this article"
+                  title={content.title}
+                />
+              </div>
+              <section className={styles.about} aria-labelledby="about-reel-heading">
+                <h2 id="about-reel-heading" className={styles.aboutTitle}>
+                  About This Reel
+                </h2>
+                <div className={styles.body}>
+                  {content.body.map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </article>
+
+          <DetailMomentRelated content={content} />
+        </div>
+      </main>
+    </div>
+  );
+}

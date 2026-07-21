@@ -1,0 +1,105 @@
+import {
+  countModerationFilterSections,
+  countModerationFilterSelections,
+  matchesModerationFilters,
+  matchesModerationTab,
+} from '@/lib/filters/apply-moderation-filters';
+import { samplePendingRow } from '@/fixtures/moderation';
+import { EMPTY_MODERATION_FILTERS } from '@/data/moderation';
+
+describe('matchesModerationTab', () => {
+  it('matches all and specific content types', () => {
+    expect(matchesModerationTab(samplePendingRow, 'all')).toBe(true);
+    expect(matchesModerationTab(samplePendingRow, 'written')).toBe(true);
+    expect(matchesModerationTab(samplePendingRow, 'podcast')).toBe(false);
+  });
+});
+
+describe('matchesModerationFilters', () => {
+  it('passes with empty filters', () => {
+    expect(
+      matchesModerationFilters(samplePendingRow, EMPTY_MODERATION_FILTERS),
+    ).toBe(true);
+  });
+
+  it('filters by state, district, and user type', () => {
+    expect(
+      matchesModerationFilters(samplePendingRow, {
+        ...EMPTY_MODERATION_FILTERS,
+        states: ['DELHI'],
+      }),
+    ).toBe(true);
+    expect(
+      matchesModerationFilters(samplePendingRow, {
+        ...EMPTY_MODERATION_FILTERS,
+        states: ['KERALA'],
+      }),
+    ).toBe(false);
+    expect(
+      matchesModerationFilters(samplePendingRow, {
+        ...EMPTY_MODERATION_FILTERS,
+        districts: ['New Delhi'],
+      }),
+    ).toBe(true);
+    expect(
+      matchesModerationFilters(samplePendingRow, {
+        ...EMPTY_MODERATION_FILTERS,
+        userTypes: ['Admin'],
+      }),
+    ).toBe(false);
+  });
+
+  it('filters by date range using dateIso', () => {
+    expect(
+      matchesModerationFilters(samplePendingRow, {
+        ...EMPTY_MODERATION_FILTERS,
+        dateFrom: '2026-07-01',
+        dateTo: '2026-07-31',
+      }),
+    ).toBe(true);
+    expect(
+      matchesModerationFilters(samplePendingRow, {
+        ...EMPTY_MODERATION_FILTERS,
+        dateFrom: '2026-08-01',
+      }),
+    ).toBe(false);
+  });
+
+  it('excludes rows without dates when date filter is active', () => {
+    expect(
+      matchesModerationFilters(
+        { ...samplePendingRow, dateIso: undefined, dateLabel: '—' },
+        { ...EMPTY_MODERATION_FILTERS, dateFrom: '2026-07-01' },
+      ),
+    ).toBe(false);
+  });
+});
+
+describe('countModerationFilterSelections', () => {
+  it('counts only date range for UI badge', () => {
+    expect(countModerationFilterSelections(EMPTY_MODERATION_FILTERS)).toBe(0);
+    expect(
+      countModerationFilterSelections({
+        ...EMPTY_MODERATION_FILTERS,
+        dateFrom: '2026-07-01',
+        states: ['DELHI'],
+      }),
+    ).toBe(1);
+  });
+});
+
+describe('countModerationFilterSections', () => {
+  it('returns section counts', () => {
+    const counts = countModerationFilterSections({
+      ...EMPTY_MODERATION_FILTERS,
+      states: ['A', 'B'],
+      districts: ['X'],
+      userTypes: [],
+      dateTo: '2026-07-20',
+    });
+    expect(counts.state).toBe(2);
+    expect(counts.district).toBe(1);
+    expect(counts.userType).toBe(0);
+    expect(counts.dateRange).toBe(1);
+  });
+});

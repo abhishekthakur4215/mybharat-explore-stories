@@ -1,0 +1,121 @@
+import { rest } from 'msw';
+
+import { server } from '@/mocks/server';
+
+import {
+  createFeatured,
+  deleteFeatured,
+  getFeaturedErrorMessage,
+  listFeatured,
+  reorderFeatured,
+  toggleFeatured,
+  updateFeatured,
+} from './featured';
+
+const FEATURED_API = 'http://localhost:8000/api/v1';
+
+describe('featured API client', () => {
+  it('lists featured placements from the success envelope', async () => {
+    const items = await listFeatured({
+      content_type: 'blog',
+      featured: true,
+      limit: 3,
+    });
+    expect(items.length).toBeGreaterThan(0);
+    expect(items[0]?.content_type).toBe('blog');
+  });
+
+  it('creates, updates, toggles, reorders, and deletes', async () => {
+    const created = await createFeatured({
+      content_type: 'blog',
+      content_id: 101,
+      category: 'youth',
+      from_date: '2026-07-20',
+      to_date: '2026-08-20',
+    });
+    expect(created.id).toBe(99);
+
+    const updated = await updateFeatured(1, { position: 2 });
+    expect(updated.position).toBe(2);
+
+    const toggled = await toggleFeatured({ id: 1, featured: false });
+    expect(toggled.featured).toBe(false);
+
+    const reordered = await reorderFeatured({
+      category: 'youth',
+      ordered_ids: [2, 1],
+    });
+    expect(reordered.map((item) => item.id)).toEqual([2, 1]);
+
+    await expect(deleteFeatured(1)).resolves.toBeNull();
+  });
+
+  it('throws with error_code on business rule failures', async () => {
+    server.use(
+      rest.post(`${FEATURED_API}/admin/featured`, (_req, res, ctx) =>
+        res(
+          ctx.status(422),
+          ctx.json({
+            success: false,
+            message: 'Limit exceeded',
+            error_code: 'FEATURED_LIMIT_EXCEEDED',
+          }),
+        ),
+      ),
+    );
+
+    await expect(
+      createFeatured({
+        content_type: 'blog',
+        content_id: 101,
+        category: 'youth',
+        from_date: '2026-07-20',
+        to_date: '2026-08-20',
+      }),
+    ).rejects.toMatchObject({
+      error_code: 'FEATURED_LIMIT_EXCEEDED',
+      status: 422,
+      message: getFeaturedErrorMessage('FEATURED_LIMIT_EXCEEDED'),
+    });
+  });
+
+  it('unwraps paginated list payloads', async () => {
+    server.use(
+      rest.get(`${FEATURED_API}/admin/featured`, (_req, res, ctx) =>
+        res(
+          ctx.json({
+            success: true,
+            data: {
+              items: [
+                {
+                  id: 7,
+                  content_type: 'blog',
+                  content_id: 101,
+                  category: 'youth',
+                  position: 1,
+                  featured: true,
+                  from_date: '2026-07-20',
+                  to_date: '2026-08-20',
+                  created_by: null,
+                  updated_by: null,
+                  created_at: '2026-07-20T00:00:00Z',
+                  updated_at: '2026-07-20T00:00:00Z',
+                },
+              ],
+              meta: {
+                current_page: 1,
+                per_page: 15,
+                total: 1,
+                last_page: 1,
+              },
+            },
+          }),
+        ),
+      ),
+    );
+
+    const items = await listFeatured({ per_page: 15 });
+    expect(items).toHaveLength(1);
+    expect(items[0]?.id).toBe(7);
+  });
+});
