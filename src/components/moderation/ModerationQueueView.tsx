@@ -12,7 +12,7 @@ import {
   type WrittenModerationQueue,
 } from '@/lib/api/blog-moderation';
 import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation-config';
-import { listFeatured } from '@/lib/api/featured';
+import { listAllFeatured } from '@/lib/api/featured';
 import { syncFeaturedPlacementFromSettings } from '@/lib/api/featured-sync';
 import {
   changePodcastModerationStatus,
@@ -309,55 +309,51 @@ export function ModerationQueueView({
 
     async function mergeFeaturedFromApi() {
       try {
-        const placements = await listFeatured({
+        const placements = await listAllFeatured({
           featured: true,
           include_expired: false,
-          limit: 100,
         });
         if (cancelled) return;
 
-        setSettingsMap((prev) => {
-          const next = { ...prev };
-          for (const row of rows) {
-            const contentId = Number(row.sourceId);
-            if (!Number.isFinite(contentId) || contentId <= 0) continue;
-            const expectedType =
-              row.contentType === 'written'
-                ? 'blog'
-                : row.contentType === 'podcast'
-                  ? 'podcast'
-                  : null;
-            if (!expectedType) continue;
-            const match = placements.find(
-              (item) =>
-                item.content_type === expectedType &&
-                item.content_id === contentId,
-            );
-            if (!match) continue;
-            const from = new Date(match.from_date);
-            const to = new Date(match.to_date);
-            const visibleDays =
-              Number.isFinite(from.getTime()) && Number.isFinite(to.getTime())
-                ? Math.max(
-                    1,
-                    Math.round(
-                      (to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000),
-                    ),
-                  )
-                : (next[row.id]?.visibleDays ?? 30);
-            next[row.id] = {
-              ...(next[row.id] ?? EMPTY_PUBLISHING_SETTINGS),
-              publishStory:
-                next[row.id]?.publishStory ??
-                Boolean(row.published),
-              featuredStory: true,
-              featuredPosition: String(match.position),
-              visibleDays,
-            };
-          }
-          writePublishingSettingsMap(next);
-          return next;
-        });
+        const next = { ...readPublishingSettingsMap() };
+        for (const row of rows) {
+          const contentId = Number(row.sourceId);
+          if (!Number.isFinite(contentId) || contentId <= 0) continue;
+          const expectedType =
+            row.contentType === 'written'
+              ? 'blog'
+              : row.contentType === 'podcast'
+                ? 'podcast'
+                : null;
+          if (!expectedType) continue;
+          const match = placements.find(
+            (item) =>
+              item.content_type === expectedType &&
+              item.content_id === contentId,
+          );
+          if (!match) continue;
+          const from = new Date(match.from_date);
+          const to = new Date(match.to_date);
+          const visibleDays =
+            Number.isFinite(from.getTime()) && Number.isFinite(to.getTime())
+              ? Math.max(
+                  1,
+                  Math.round(
+                    (to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000),
+                  ),
+                )
+              : (next[row.id]?.visibleDays ?? 30);
+          next[row.id] = {
+            ...(next[row.id] ?? EMPTY_PUBLISHING_SETTINGS),
+            publishStory:
+              next[row.id]?.publishStory ?? Boolean(row.published),
+            featuredStory: true,
+            featuredPosition: String(match.position),
+            visibleDays,
+          };
+        }
+        writePublishingSettingsMap(next);
+        setSettingsMap(next);
       } catch {
         // Featured API may be offline in local/dev — keep local settings.
       }
@@ -509,7 +505,7 @@ export function ModerationQueueView({
   }
 
   async function handleRejectSubmit(payload: RejectSubmissionPayload) {
-    if (!rejectRow) return;
+    if (!rejectRow || actionBusyId) return;
     setActionBusyId(rejectRow.id);
     try {
       if (rejectRow.contentType === 'podcast') {
@@ -923,8 +919,11 @@ export function ModerationQueueView({
 
       <RejectSubmissionPopup
         open={Boolean(rejectRow)}
-        onClose={() => setRejectRow(null)}
+        onClose={() => {
+          if (!actionBusyId) setRejectRow(null);
+        }}
         onSubmit={handleRejectSubmit}
+        submitting={Boolean(rejectRow && actionBusyId === rejectRow.id)}
       />
     </ModerationShell>
   );

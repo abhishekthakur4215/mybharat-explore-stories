@@ -3,20 +3,13 @@ import {
   formatPodcastDate,
   resolvePodcastId,
 } from '@/lib/mappers/podcast-to-ui';
+import { firstString } from '@/lib/strings';
 import type { PodcastApiItem } from '@/types/podcast';
 import type {
   ModerationQueue,
   ModerationSubmissionRow,
   ModerationUserType,
 } from '@/types/moderation';
-
-function firstString(...values: Array<string | undefined | null>): string {
-  for (const value of values) {
-    const trimmed = value?.trim();
-    if (trimmed) return trimmed;
-  }
-  return '';
-}
 
 function guessUserType(name: string): ModerationUserType {
   const lower = name.toLowerCase();

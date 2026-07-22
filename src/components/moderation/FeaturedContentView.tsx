@@ -18,7 +18,7 @@ import {
   deleteFeatured,
   getFeaturedErrorMessage,
   isFeaturedApiError,
-  listFeatured,
+  listAllFeatured,
   reorderFeatured,
 } from '@/lib/api/featured';
 import { FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured-config';
@@ -124,6 +124,7 @@ export function FeaturedContentView({
   const [rejectItem, setRejectItem] = useState<ModerationFeaturedItem | null>(
     null,
   );
+  const [rejectSubmitting, setRejectSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -163,10 +164,9 @@ export function FeaturedContentView({
     setReorderBusy(true);
     try {
       // API requires every placement id in the category (no missing/extra).
-      const allInCategory = await listFeatured({
+      const allInCategory = await listAllFeatured({
         category: FEATURED_DEFAULT_CATEGORY,
         include_expired: true,
-        limit: 100,
       });
       const orderedSet = new Set(orderedIds);
       const remainder = allInCategory
@@ -231,38 +231,45 @@ export function FeaturedContentView({
   }
 
   async function handleRejectSubmit(payload: RejectSubmissionPayload) {
-    if (!rejectItem) return;
+    if (!rejectItem || rejectSubmitting) return;
+    setRejectSubmitting(true);
 
-    const approved = resolveApprovedRows([]);
-    const fullRow = approved.find((row) => row.id === rejectItem.id);
-    if (fullRow) {
-      disapprove(fullRow);
-    }
-
-    const placementId = rejectItem.featuredRecordId;
-    if (placementId != null) {
-      try {
-        await deleteFeatured(placementId);
-      } catch (error) {
-        setStatusMessage(
-          isFeaturedApiError(error)
-            ? getFeaturedErrorMessage(error.error_code, error.message)
-            : error instanceof Error
-              ? error.message
-              : 'Failed to remove featured placement.',
-        );
-        setRejectItem(null);
-        return;
+    try {
+      const approved = resolveApprovedRows([]);
+      const fullRow = approved.find((row) => row.id === rejectItem.id);
+      if (fullRow) {
+        disapprove(fullRow);
       }
-    }
 
-    setItems((prev) =>
-      prev
-        .filter((item) => item.id !== rejectItem.id)
-        .map((item, index) => ({ ...item, position: index + 1 })),
-    );
-    setStatusMessage(`“${rejectItem.title}” removed from featured (${payload.reason}).`);
-    setRejectItem(null);
+      const placementId = rejectItem.featuredRecordId;
+      if (placementId != null) {
+        try {
+          await deleteFeatured(placementId);
+        } catch (error) {
+          setStatusMessage(
+            isFeaturedApiError(error)
+              ? getFeaturedErrorMessage(error.error_code, error.message)
+              : error instanceof Error
+                ? error.message
+                : 'Failed to remove featured placement.',
+          );
+          setRejectItem(null);
+          return;
+        }
+      }
+
+      setItems((prev) =>
+        prev
+          .filter((item) => item.id !== rejectItem.id)
+          .map((item, index) => ({ ...item, position: index + 1 })),
+      );
+      setStatusMessage(
+        `“${rejectItem.title}” removed from featured (${payload.reason}).`,
+      );
+      setRejectItem(null);
+    } finally {
+      setRejectSubmitting(false);
+    }
   }
 
   return (
@@ -423,10 +430,13 @@ export function FeaturedContentView({
 
       <RejectSubmissionPopup
         open={Boolean(rejectItem)}
-        onClose={() => setRejectItem(null)}
+        onClose={() => {
+          if (!rejectSubmitting) setRejectItem(null);
+        }}
         onSubmit={(payload) => {
           void handleRejectSubmit(payload);
         }}
+        submitting={rejectSubmitting}
       />
     </ModerationShell>
   );

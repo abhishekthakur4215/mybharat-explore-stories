@@ -230,7 +230,7 @@ function formatDateTyping(raw: string): string {
 
   if (day.length === 2 && month.length === 2) {
     const monthNum = Number(month);
-    const yearHint = year.length === 4 ? Number(year) : 2024;
+    const yearHint = year.length === 4 ? Number(year) : new Date().getFullYear();
     const maxDay = daysInMonth(monthNum, yearHint);
     if (Number(day) > maxDay) {
       day = String(maxDay).padStart(2, '0');

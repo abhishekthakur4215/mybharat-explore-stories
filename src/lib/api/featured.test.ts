@@ -12,6 +12,12 @@ import {
   updateFeatured,
 } from './featured';
 
+jest.mock('js-cookie', () => ({
+  get: jest.fn((key: string) =>
+    key === 'token' ? 'test-featured-token' : undefined,
+  ),
+}));
+
 const FEATURED_API = 'http://localhost:8000/api/v1';
 
 describe('featured API client', () => {
@@ -48,6 +54,26 @@ describe('featured API client', () => {
     expect(reordered.map((item) => item.id)).toEqual([2, 1]);
 
     await expect(deleteFeatured(1)).resolves.toBeNull();
+  });
+
+  it('requires auth token for mutations', async () => {
+    const cookies = jest.requireMock('js-cookie') as {
+      get: jest.Mock;
+    };
+    cookies.get.mockReturnValueOnce(undefined);
+
+    await expect(
+      createFeatured({
+        content_type: 'blog',
+        content_id: 101,
+        category: 'youth',
+        from_date: '2026-07-20',
+        to_date: '2026-08-20',
+      }),
+    ).rejects.toMatchObject({
+      status: 401,
+      message: expect.stringMatching(/token is missing/i),
+    });
   });
 
   it('throws with error_code on business rule failures', async () => {

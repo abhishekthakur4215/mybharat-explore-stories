@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
@@ -119,6 +119,8 @@ export function UploadPodcastForm() {
   const [guests, setGuests] = useState<PodcastGuest[]>([
     createEmptyGuest('guest-1'),
   ]);
+  const guestsRef = useRef(guests);
+  guestsRef.current = guests;
 
   // Step 3
   const [about, setAbout] = useState('');
@@ -126,9 +128,8 @@ export function UploadPodcastForm() {
 
   useEffect(() => {
     return () => {
-      guests.forEach((guest) => revokePreview(guest.imagePreviewUrl));
+      guestsRef.current.forEach((guest) => revokePreview(guest.imagePreviewUrl));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- revoke only on unmount
   }, []);
 
   function getValues() {

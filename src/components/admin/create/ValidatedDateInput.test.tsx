@@ -98,4 +98,24 @@ describe('ValidatedDateInput', () => {
     await user.keyboard('01013');
     expect(input).toHaveValue('01/01');
   });
+
+  it('keeps a partial draft visible on blur instead of reverting', async () => {
+    const user = userEvent.setup();
+    render(
+      <ValidatedDateInput
+        id="partial"
+        value="2026-01-15"
+        onChange={jest.fn()}
+        futureOnly={false}
+      />,
+    );
+
+    const input = screen.getByPlaceholderText('dd/mm/yyyy');
+    await user.click(input);
+    await user.clear(input);
+    await user.keyboard('1203');
+    expect(input).toHaveValue('12/03');
+    await user.tab();
+    expect(input).toHaveValue('12/03');
+  });
 });

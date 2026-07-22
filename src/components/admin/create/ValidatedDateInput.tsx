@@ -179,7 +179,7 @@ function formatDateTyping(
   }
 
   if (day.length === 2 && month.length === 2) {
-    const yearHint = year.length === 4 ? Number(year) : 2024;
+    const yearHint = year.length === 4 ? Number(year) : new Date().getFullYear();
     const maxDay = daysInMonth(Number(month), yearHint);
     if (Number(day) > maxDay) day = String(maxDay).padStart(2, '0');
   }
@@ -234,15 +234,17 @@ export function ValidatedDateInput({
 }: ValidatedDateInputProps) {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState('');
+  /** Keep incomplete drafts visible after blur instead of snapping to stale ISO. */
+  const [keepDraft, setKeepDraft] = useState(false);
   const pickerRef = useRef<HTMLInputElement>(null);
   const minIso = resolveMinIso(futureOnly, minDate);
   const maxIso = resolveMaxIso(maxDate);
   const minYear = Number(minIso.slice(0, 4));
   const maxYear = Number(maxIso.slice(0, 4));
-  const displayValue = focused ? draft : isoToDisplay(value);
+  const displayValue = focused || keepDraft ? draft : isoToDisplay(value);
   const invalidDraft =
-    focused &&
-    draft.length === 10 &&
+    (focused || keepDraft) &&
+    draft.length > 0 &&
     displayToIso(draft, minIso, maxIso) === null;
 
   function openPicker() {
@@ -261,11 +263,13 @@ export function ValidatedDateInput({
     if (!next) {
       onChange('');
       setDraft('');
+      setKeepDraft(false);
       return;
     }
     if (next < minIso || next > maxIso) return;
     onChange(next);
     setDraft(isoToDisplay(next));
+    setKeepDraft(false);
   }
 
   return (
@@ -288,11 +292,13 @@ export function ValidatedDateInput({
         aria-describedby={describedBy}
         onFocus={() => {
           setFocused(true);
-          setDraft(isoToDisplay(value));
+          setKeepDraft(false);
+          setDraft(keepDraft ? draft : isoToDisplay(value));
         }}
         onChange={(event) => {
           const next = formatDateTyping(event.target.value, minYear, maxYear);
           setDraft(next);
+          setKeepDraft(false);
           if (!next) onChange('');
           else {
             const iso = displayToIso(next, minIso, maxIso);
@@ -301,10 +307,19 @@ export function ValidatedDateInput({
         }}
         onBlur={() => {
           const iso = displayToIso(draft, minIso, maxIso);
-          if (iso) onChange(iso);
-          else if (!draft) onChange('');
+          if (iso) {
+            onChange(iso);
+            setKeepDraft(false);
+            setDraft('');
+          } else if (!draft) {
+            onChange('');
+            setKeepDraft(false);
+            setDraft('');
+          } else {
+            // Incomplete / invalid — keep showing what the user typed.
+            setKeepDraft(true);
+          }
           setFocused(false);
-          setDraft('');
         }}
       />
 

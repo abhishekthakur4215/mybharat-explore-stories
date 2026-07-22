@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
@@ -105,6 +105,8 @@ export function UploadReelForm() {
   const [creatorImagePreview, setCreatorImagePreview] = useState<
     string | undefined
   >();
+  const creatorImagePreviewRef = useRef(creatorImagePreview);
+  creatorImagePreviewRef.current = creatorImagePreview;
 
   // Step 3
   const [state, setState] = useState('');
@@ -114,8 +116,7 @@ export function UploadReelForm() {
   const districts = state ? (JOURNEY_FILTER_DISTRICTS[state] ?? []) : [];
 
   useEffect(() => {
-    return () => revokePreview(creatorImagePreview);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- revoke only on unmount
+    return () => revokePreview(creatorImagePreviewRef.current);
   }, []);
 
   function setCreatorImage(file: File | undefined) {

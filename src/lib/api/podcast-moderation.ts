@@ -1,42 +1,27 @@
 'use client';
 
-import Cookies from 'js-cookie';
-
 import {
   PODCAST_MODERATION_PAGE_SIZE,
   PODCAST_MODERATION_STATUS,
   PODCAST_REST,
   buildPodcastRestUrl,
 } from '@/lib/api/podcast-config';
+import { unwrapPodcastList } from '@/lib/api/podcast-unwrap';
+import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
   mapPodcastToModerationRow,
   mapPodcastsToModerationRows,
 } from '@/lib/mappers/podcast-to-moderation';
 import { mapPodcastItemToDetailContent } from '@/lib/mappers/podcast-to-ui';
-import type { PodcastApiItem, PodcastListingResponse } from '@/types/podcast';
+import type { PodcastApiItem } from '@/types/podcast';
 import type { DetailPageContent } from '@/types/detail';
 import type { ModerationSubmissionRow } from '@/types/moderation';
 
 export type PodcastModerationQueue = 'pending' | 'approved';
 
 function readPodcastToken(explicit?: string): string {
-  return explicit?.trim() || Cookies.get('token')?.trim() || '';
-}
-
-function unwrapPodcastList(payload: unknown): PodcastApiItem[] {
-  if (!payload) return [];
-  if (Array.isArray(payload)) return payload as PodcastApiItem[];
-
-  const root = payload as PodcastListingResponse;
-  if (Array.isArray(root.podcasts)) return root.podcasts;
-  if (Array.isArray(root.items)) return root.items;
-  if (Array.isArray(root.results)) return root.results;
-  if (Array.isArray(root.data)) return root.data;
-  if (root.data && typeof root.data === 'object') {
-    if (Array.isArray(root.data.podcasts)) return root.data.podcasts;
-    if (Array.isArray(root.data.items)) return root.data.items;
-  }
-  return [];
+  return readAuthToken(explicit);
 }
 
 function unwrapPodcastDetail(payload: unknown): PodcastApiItem | null {
@@ -85,13 +70,12 @@ async function requestPodcastJson(
   }
 
   const method = options.method ?? 'GET';
-  const response = await fetch(buildPodcastRestUrl(path, options.query), {
+  const response = await fetchWithTimeout(buildPodcastRestUrl(path, options.query), {
     method,
     cache: 'no-store',
     headers: {
       Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-      token,
+      ...authHeadersFromToken(token),
       ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
     },
     ...(method === 'POST' && options.body

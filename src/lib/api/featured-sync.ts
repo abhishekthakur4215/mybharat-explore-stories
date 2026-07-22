@@ -10,7 +10,7 @@ import {
   deleteFeatured,
   getFeaturedErrorMessage,
   isFeaturedApiError,
-  listFeatured,
+  listAllFeatured,
   updateFeatured,
 } from '@/lib/api/featured';
 import {
@@ -30,11 +30,10 @@ async function findExistingPlacement(
   contentType: 'blog' | 'podcast',
   contentId: number,
 ): Promise<FeaturedContent | null> {
-  const items = await listFeatured({
+  const items = await listAllFeatured({
     content_type: contentType,
     category: FEATURED_DEFAULT_CATEGORY,
     include_expired: true,
-    limit: 100,
   });
   return (
     items.find(

@@ -56,4 +56,32 @@ describe('RejectSubmissionPopup', () => {
     expect(submitBtn.className).toMatch(/ux4g-btn/);
     expect(submitBtn.className).toMatch(/ux4g-btn-primary/);
   });
+
+  it('disables Submit while submitting', async () => {
+    const user = userEvent.setup();
+    let resolveSubmit: (() => void) | undefined;
+    const onSubmit = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSubmit = resolve;
+        }),
+    );
+
+    render(
+      <RejectSubmissionPopup open onClose={jest.fn()} onSubmit={onSubmit} />,
+    );
+
+    await user.selectOptions(
+      screen.getByLabelText(/Reason for Rejection/i),
+      REJECTION_REASON_OPTIONS[0],
+    );
+    await user.click(screen.getByRole('button', { name: /^Submit$/i }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: /Submitting/i }),
+    ).toBeDisabled();
+
+    resolveSubmit?.();
+  });
 });

@@ -154,6 +154,7 @@ export function StoryRichTextEditor({
   const editorId = id ?? autoId;
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const objectUrlsRef = useRef<Set<string>>(new Set());
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState({
     h1: false,
@@ -168,6 +169,14 @@ export function StoryRichTextEditor({
       el.innerHTML = value || '';
     }
   }, [value]);
+
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
 
   function syncFromEditor() {
     const html = editorRef.current?.innerHTML ?? '';
@@ -217,6 +226,7 @@ export function StoryRichTextEditor({
   function onImageSelected(file: File | null) {
     if (!file || !file.type.startsWith('image/')) return;
     const objectUrl = URL.createObjectURL(file);
+    objectUrlsRef.current.add(objectUrl);
     run('insertImage', objectUrl);
   }
 

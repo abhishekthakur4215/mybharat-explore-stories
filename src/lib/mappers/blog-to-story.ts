@@ -2,6 +2,7 @@ import {
   BLOG_DESCRIPTION_MAX_LENGTH,
   BLOG_FALLBACK_IMAGE,
   BLOG_PUBLISHED_STATUS,
+  DEFAULT_BLOG_TAG,
   buildBlogDetailHref,
   buildCdnUrl,
 } from '@/lib/api/blog-config';
@@ -51,7 +52,7 @@ export function mapBlogItemToCard(item: BlogApiItem): BlogStoryCard | null {
 
   return {
     id,
-    tag: item.category_name?.trim() || 'Blog',
+    tag: item.category_name?.trim() || DEFAULT_BLOG_TAG,
     title,
     description: plainDescription,
     author: item.author_name?.trim() || 'MY Bharat',

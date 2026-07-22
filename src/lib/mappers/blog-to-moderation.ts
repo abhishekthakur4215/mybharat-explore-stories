@@ -1,20 +1,13 @@
 import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
 import { buildModerationReviewHref } from '@/lib/api/moderation-config';
 import { formatBlogDate } from '@/lib/mappers/blog-to-story';
+import { firstNonEmpty } from '@/lib/strings';
 import type { BlogApiItem } from '@/types/blog';
 import type {
   ModerationQueue,
   ModerationSubmissionRow,
   ModerationUserType,
 } from '@/types/moderation';
-
-function firstNonEmpty(...values: Array<string | number | null | undefined>) {
-  for (const value of values) {
-    const text = String(value ?? '').trim();
-    if (text) return text;
-  }
-  return '';
-}
 
 function parseLocationFromAddress(address?: string): {
   state: string;

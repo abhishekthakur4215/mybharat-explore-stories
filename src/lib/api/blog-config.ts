@@ -20,6 +20,9 @@ export const BLOG_REVALIDATE_SECONDS = Number(
 
 export const BLOG_PUBLISHED_STATUS = 1;
 
+/** Fallback category label when WP omits `category_name`. */
+export const DEFAULT_BLOG_TAG = 'Blog';
+
 export const BLOG_DESCRIPTION_MAX_LENGTH = 100;
 
 export const BLOG_FALLBACK_IMAGE = '/images/featured/story-1.jpg';

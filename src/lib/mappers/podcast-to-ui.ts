@@ -6,19 +6,11 @@ import {
   buildPodcastMediaUrl,
 } from '@/lib/api/podcast-config';
 import { stripHtml, truncateText } from '@/lib/mappers/blog-to-story';
+import { firstString } from '@/lib/strings';
 import type { JourneyItem } from '@/data/journeys';
 import type { PodcastEpisode } from '@/data/podcasts';
 import type { PodcastApiGuest, PodcastApiItem } from '@/types/podcast';
 import type { DetailPageContent, PodcastGuest } from '@/types/detail';
-
-function firstString(...values: Array<string | number | undefined | null>): string {
-  for (const value of values) {
-    if (value === undefined || value === null) continue;
-    const text = String(value).trim();
-    if (text) return text;
-  }
-  return '';
-}
 
 export function resolvePodcastId(item: PodcastApiItem): string {
   return firstString(

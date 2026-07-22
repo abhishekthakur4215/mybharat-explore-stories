@@ -3,6 +3,7 @@ import {
   BLOG_REVALIDATE_SECONDS,
   BLOG_PUBLISHED_STATUS,
 } from '@/lib/api/blog-config';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import { mapBlogItemsToCards } from '@/lib/mappers/blog-to-story';
 import { getDetailByTypeAndId, getAllDetailIds } from '@/lib/detail-content';
@@ -10,7 +11,7 @@ import type { BlogApiItem, BlogListingResponse, BlogStoryCard } from '@/types/bl
 import type { DetailPageContent } from '@/types/detail';
 
 export async function fetchBlogListing(): Promise<BlogListingResponse> {
-  const response = await fetch(BLOG_LISTING_URL, {
+  const response = await fetchWithTimeout(BLOG_LISTING_URL, {
     next: { revalidate: BLOG_REVALIDATE_SECONDS },
   });
 

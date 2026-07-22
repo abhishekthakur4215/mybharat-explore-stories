@@ -46,6 +46,14 @@ export const PODCAST_SECTION_LIMIT = Number(
   process.env.PODCAST_SECTION_LIMIT ?? 6,
 );
 
+/**
+ * Over-fetch multiplier for homepage carousel candidates so detail filtering
+ * can still fill `PODCAST_SECTION_LIMIT` after dropping missing-detail rows.
+ */
+export const PODCAST_CANDIDATE_MULTIPLIER = Number(
+  process.env.PODCAST_CANDIDATE_MULTIPLIER ?? 3,
+);
+
 export const PODCAST_FALLBACK_IMAGE = '/images/podcasts/podcast-1.jpg';
 
 export const PODCAST_DESCRIPTION_MAX_LENGTH = 160;

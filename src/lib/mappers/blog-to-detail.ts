@@ -1,6 +1,7 @@
 import {
   BLOG_FALLBACK_IMAGE,
   BLOG_PUBLISHED_STATUS,
+  DEFAULT_BLOG_TAG,
   buildCdnUrl,
 } from '@/lib/api/blog-config';
 import {
@@ -123,8 +124,8 @@ function mapBlogItemToDetailCore(
   return {
     id,
     type: 'story',
-    tag: item.category_name?.trim() || 'Blog',
-    tags: item.category_name?.trim() ? [item.category_name.trim()] : ['Blog'],
+    tag: item.category_name?.trim() || DEFAULT_BLOG_TAG,
+    tags: item.category_name?.trim() ? [item.category_name.trim()] : [DEFAULT_BLOG_TAG],
     title,
     description: truncateText(intro, 200),
     body: paragraphs.length > 0 ? paragraphs : [intro],

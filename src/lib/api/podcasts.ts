@@ -1,6 +1,7 @@
 import {
   PODCAST_API_BASE,
   PODCAST_API_TOKEN,
+  PODCAST_CANDIDATE_MULTIPLIER,
   PODCAST_LISTING_URL,
   PODCAST_REVALIDATE_SECONDS,
   PODCAST_REST,
@@ -8,6 +9,8 @@ import {
   buildPodcastRestUrl,
   isPodcastApiConfigured,
 } from '@/lib/api/podcast-config';
+import { unwrapPodcastList } from '@/lib/api/podcast-unwrap';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
   mapPodcastItemToDetailContent,
   mapPodcastItemToEpisode,
@@ -16,7 +19,7 @@ import {
 } from '@/lib/mappers/podcast-to-ui';
 import { PODCAST_EPISODES, type PodcastEpisode } from '@/data/podcasts';
 import { getDetailByTypeAndId, getAllDetailIds } from '@/lib/detail-content';
-import type { PodcastApiItem, PodcastListingResponse } from '@/types/podcast';
+import type { PodcastApiItem } from '@/types/podcast';
 import type { DetailPageContent } from '@/types/detail';
 
 function authHeaders(): HeadersInit | undefined {
@@ -52,28 +55,8 @@ function unwrapPodcastPayload(payload: unknown): PodcastApiItem | null {
   return null;
 }
 
-function unwrapPodcastList(payload: unknown): PodcastApiItem[] {
-  if (!payload) return [];
-  if (Array.isArray(payload)) return payload as PodcastApiItem[];
-
-  const root = payload as PodcastListingResponse;
-  if (Array.isArray(root.podcasts)) return root.podcasts;
-  if (Array.isArray(root.items)) return root.items;
-  if (Array.isArray(root.results)) return root.results;
-
-  if (Array.isArray(root.data)) return root.data;
-
-  if (root.data && typeof root.data === 'object' && !Array.isArray(root.data)) {
-    const nested = root.data;
-    if (Array.isArray(nested.podcasts)) return nested.podcasts;
-    if (Array.isArray(nested.items)) return nested.items;
-  }
-
-  return [];
-}
-
 async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
-  const response = await fetch(url, {
+  const response = await fetchWithTimeout(url, {
     ...init,
     next: { revalidate: PODCAST_REVALIDATE_SECONDS },
     headers: {
@@ -211,7 +194,7 @@ export async function fetchPodcastAjaxListing(options?: {
     posts_per_page: String(options?.limit ?? PODCAST_SECTION_LIMIT),
   });
 
-  const response = await fetch(url, {
+  const response = await fetchWithTimeout(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -330,25 +313,49 @@ export async function fetchPodcastDetailItem(
   return null;
 }
 
+/**
+ * Validate candidates until we fill the section — stop early instead of
+ * fanning out detail checks for every over-fetched row.
+ */
 async function filterEpisodesWithDetail(
   episodes: PodcastEpisode[],
 ): Promise<PodcastEpisode[]> {
   if (!isPodcastApiConfigured() || episodes.length === 0) return episodes;
 
-  const checked = await Promise.all(
-    episodes.map(async (episode) => {
-      const detail = await fetchPodcastDetailItem(episode.id);
-      return detail ? episode : null;
-    }),
-  );
+  const kept: PodcastEpisode[] = [];
+  const batchSize = 4;
 
-  return checked.filter((episode): episode is PodcastEpisode => episode !== null);
+  for (
+    let i = 0;
+    i < episodes.length && kept.length < PODCAST_SECTION_LIMIT;
+    i += batchSize
+  ) {
+    const batch = episodes.slice(i, i + batchSize);
+    const checked = await Promise.all(
+      batch.map(async (episode) => {
+        const detail = await fetchPodcastDetailItem(episode.id);
+        return detail ? episode : null;
+      }),
+    );
+
+    for (const episode of checked) {
+      if (!episode) continue;
+      kept.push(episode);
+      if (kept.length >= PODCAST_SECTION_LIMIT) break;
+    }
+  }
+
+  return kept;
+}
+
+function podcastCandidateLimit(): number {
+  return PODCAST_SECTION_LIMIT * PODCAST_CANDIDATE_MULTIPLIER;
 }
 
 export async function getPodcastEpisodes(): Promise<PodcastEpisode[]> {
   try {
     // Fetch extra candidates so filtering out missing-detail rows can still fill the section.
-    const items = await loadApiPodcastItems(PODCAST_SECTION_LIMIT * 3);
+    const items = await loadApiPodcastItems(podcastCandidateLimit());
     const mapped = mapPodcastItemsToEpisodes(items);
     if (mapped.length) {
       const withDetail = await filterEpisodesWithDetail(mapped);
@@ -382,7 +389,7 @@ export async function getPodcastDetailContent(
 
     // SEO detail is often sparse (no slug / video_link). Prefer the route id as
     // slug and fill playback fields from the listing card when available.
-    const list = await loadApiPodcastItems(PODCAST_SECTION_LIMIT * 3).catch(
+    const list = await loadApiPodcastItems(podcastCandidateLimit()).catch(
       () => [] as PodcastApiItem[],
     );
     const listMatch =
@@ -455,15 +462,19 @@ export async function getAllPodcastDetailIds(): Promise<string[]> {
 export async function getPodcastEpisodeCard(
   id: string,
 ): Promise<PodcastEpisode | null> {
-  const episodes = await getPodcastEpisodes();
-  const fromList = episodes.find((episode) => episode.id === id);
-  if (fromList) return fromList;
-
   try {
     const item =
       (await fetchPodcastBySlug(id).catch(() => null)) ??
       (await fetchPodcastByEncodedId(id).catch(() => null));
-    return item ? mapPodcastItemToEpisode(item) : null;
+    if (item) return mapPodcastItemToEpisode(item);
+  } catch {
+    // fall through to listing scan
+  }
+
+  try {
+    const items = await loadApiPodcastItems(podcastCandidateLimit());
+    const match = items.find((entry) => resolvePodcastId(entry) === id);
+    return match ? mapPodcastItemToEpisode(match) : null;
   } catch {
     return null;
   }

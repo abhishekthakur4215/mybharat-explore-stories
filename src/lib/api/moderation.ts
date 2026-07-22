@@ -7,7 +7,7 @@
  */
 
 import { getStoryDetailContent } from '@/lib/api/blogs';
-import { listFeatured } from '@/lib/api/featured';
+import { listAllFeatured } from '@/lib/api/featured';
 import { hydrateModerationFeaturedItems } from '@/lib/api/featured-hydrate';
 import {
   getPodcastApiItems,
@@ -73,10 +73,9 @@ export async function getModerationFeaturedItems(): Promise<
   ModerationFeaturedItem[]
 > {
   try {
-    const placements = await listFeatured({
+    const placements = await listAllFeatured({
       featured: true,
       include_expired: false,
-      limit: 100,
     });
     return hydrateModerationFeaturedItems(placements);
   } catch (error) {

@@ -7,8 +7,6 @@
  * 0 = unpublished · 1 = published (approved) · 2 = rejected · 3 = pending
  */
 
-import Cookies from 'js-cookie';
-
 import {
   BLOG_MODERATION_MAX_PAGES,
   BLOG_MODERATION_PAGE_SIZE,
@@ -20,6 +18,8 @@ import {
   isBlogWpApiConfigured,
   type BlogModerationStatusCode,
 } from '@/lib/api/blog-moderation-config';
+import { readAuthToken } from '@/lib/auth-token';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { mapBlogsToModerationRows, mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import type { BlogApiItem } from '@/types/blog';
@@ -79,14 +79,8 @@ type WpEnvelope = {
     | BlogApiItem;
 };
 
-function readAuthToken(explicit?: string): string {
-  const fromArg = explicit?.trim() || '';
-  if (fromArg) return fromArg;
-  if (typeof window !== 'undefined') {
-    const fromCookie = Cookies.get('token')?.trim() || '';
-    if (fromCookie) return fromCookie;
-  }
-  return BLOG_WP_API_TOKEN;
+function resolveBlogToken(explicit?: string): string {
+  return readAuthToken(explicit, BLOG_WP_API_TOKEN);
 }
 
 function extractMessage(
@@ -130,7 +124,7 @@ async function postWpJson<T>(
   body: Record<string, unknown>,
   options?: { token?: string; revalidate?: number },
 ): Promise<T> {
-  const token = readAuthToken(options?.token);
+  const token = resolveBlogToken(options?.token);
   if (!token) {
     throw new Error(
       'Token is missing. Login so cookie `token` is set, or add NEXT_PUBLIC_WP_API_TOKEN in `.env` for localhost.',
@@ -153,7 +147,7 @@ async function postWpJson<T>(
     init.next = { revalidate: options.revalidate };
   }
 
-  const response = await fetch(buildBlogWpUrl(path), init);
+  const response = await fetchWithTimeout(buildBlogWpUrl(path), init);
   const json = (await response.json().catch(() => null)) as T | null;
 
   if (!response.ok) {
