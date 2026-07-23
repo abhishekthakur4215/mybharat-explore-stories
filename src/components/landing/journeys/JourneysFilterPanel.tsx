@@ -3,16 +3,19 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 
 import {
-  EMPTY_JOURNEY_FILTERS,
   JOURNEY_FILTER_CATEGORIES,
-  JOURNEY_FILTER_DISTRICTS,
   JOURNEY_FILTER_SECTIONS,
-  JOURNEY_FILTER_STATES,
   JOURNEY_FILTER_TAGS,
   countJourneyFilterSelections,
   type JourneyFilterSection,
   type JourneyFiltersState,
 } from '@/data/journey-filters';
+import {
+  fetchMasterDistrictsForStates,
+  fetchMasterStates,
+  formatMasterName,
+  type MasterState,
+} from '@/lib/api/states-districts';
 
 import {
   FilterCalendarIcon,
@@ -70,6 +73,14 @@ export function JourneysFilterPanel({
   const [draft, setDraft] = useState<JourneyFiltersState>(appliedFilters);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const [states, setStates] = useState<MasterState[]>([]);
+  const [statesLoading, setStatesLoading] = useState(false);
+  const [statesError, setStatesError] = useState<string | null>(null);
+
+  const [districtNames, setDistrictNames] = useState<string[]>([]);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+  const [districtsError, setDistrictsError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!open) return;
     setDraft(appliedFilters);
@@ -80,17 +91,41 @@ export function JourneysFilterPanel({
   useEffect(() => {
     if (!open) return;
 
-    const previousOverflow = document.body.style.overflow;
+    const html = document.documentElement;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = html.style.overflow;
     document.body.style.overflow = 'hidden';
+    html.style.overflow = 'hidden';
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
 
+    /** Keep wheel/trackpad scroll inside filter list — do not scroll the page behind. */
+    const onWheel = (event: WheelEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        event.preventDefault();
+        return;
+      }
+
+      const scrollRoot = target.closest('[data-filter-scroll]');
+      if (scrollRoot instanceof HTMLElement) {
+        scrollRoot.scrollTop += event.deltaY;
+        event.preventDefault();
+        return;
+      }
+
+      event.preventDefault();
+    };
+
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('wheel', onWheel, { passive: false });
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      html.style.overflow = previousHtmlOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('wheel', onWheel);
     };
   }, [open, onClose]);
 
@@ -98,20 +133,106 @@ export function JourneysFilterPanel({
     setSearchQuery('');
   }, [activeSection]);
 
+  useEffect(() => {
+    if (!open) return;
+
+    let cancelled = false;
+    setStatesLoading(true);
+    setStatesError(null);
+
+    fetchMasterStates()
+      .then((data) => {
+        if (cancelled) return;
+        setStates(data);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setStates([]);
+        setStatesError('Unable to load states. Please try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setStatesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const stateNameToId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const state of states) {
+      map.set(formatMasterName(state.name).toLowerCase(), state.id);
+      map.set(state.name.toLowerCase(), state.id);
+    }
+    return map;
+  }, [states]);
+
+  const stateDisplayNames = useMemo(
+    () =>
+      states
+        .map((state) => formatMasterName(state.name))
+        .sort((a, b) => a.localeCompare(b)),
+    [states],
+  );
+
+  const selectedStateIds = useMemo(() => {
+    return draft.states
+      .map((name) => stateNameToId.get(name.toLowerCase()))
+      .filter((id): id is number => typeof id === 'number');
+  }, [draft.states, stateNameToId]);
+
+  const selectedStateIdsKey = selectedStateIds.join(',');
+
+  useEffect(() => {
+    if (!open) return;
+    // Districts depend on selected states — load when District is open or states change.
+    if (activeSection !== 'district' && draft.states.length === 0) {
+      return;
+    }
+    if (!selectedStateIdsKey) {
+      setDistrictNames([]);
+      setDistrictsError(null);
+      setDistrictsLoading(false);
+      return;
+    }
+
+    const stateIds = selectedStateIdsKey
+      .split(',')
+      .map(Number)
+      .filter(Number.isFinite);
+
+    let cancelled = false;
+    setDistrictsLoading(true);
+    setDistrictsError(null);
+
+    fetchMasterDistrictsForStates(stateIds)
+      .then((data) => {
+        if (cancelled) return;
+        const names = Array.from(
+          new Set(data.map((district) => formatMasterName(district.name))),
+        ).sort((a, b) => a.localeCompare(b));
+        setDistrictNames(names);
+        setDraft((prev) => ({
+          ...prev,
+          districts: prev.districts.filter((name) => names.includes(name)),
+        }));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDistrictNames([]);
+        setDistrictsError('Unable to load districts. Please try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setDistrictsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, activeSection, draft.states.length, selectedStateIdsKey]);
+
   const counts = countJourneyFilterSelections(draft);
-
-  const districtOptions = useMemo(() => {
-    const states =
-      draft.states.length > 0
-        ? draft.states
-        : (JOURNEY_FILTER_STATES as unknown as string[]);
-
-    const options = states.flatMap(
-      (state) => JOURNEY_FILTER_DISTRICTS[state] ?? [],
-    );
-
-    return Array.from(new Set(options)).sort((a, b) => a.localeCompare(b));
-  }, [draft.states]);
 
   const listOptions = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -119,10 +240,10 @@ export function JourneysFilterPanel({
     let options: string[] = [];
     switch (activeSection) {
       case 'state':
-        options = [...JOURNEY_FILTER_STATES];
+        options = stateDisplayNames;
         break;
       case 'district':
-        options = districtOptions;
+        options = districtNames;
         break;
       case 'category':
         options = [...JOURNEY_FILTER_CATEGORIES];
@@ -136,7 +257,7 @@ export function JourneysFilterPanel({
 
     if (!query) return options;
     return options.filter((option) => option.toLowerCase().includes(query));
-  }, [activeSection, districtOptions, searchQuery]);
+  }, [activeSection, districtNames, searchQuery, stateDisplayNames]);
 
   const selectedForSection = useMemo(() => {
     switch (activeSection) {
@@ -158,8 +279,19 @@ export function JourneysFilterPanel({
   const toggleOption = (value: string) => {
     setDraft((prev) => {
       switch (activeSection) {
-        case 'state':
-          return { ...prev, states: toggleValue(prev.states, value) };
+        case 'state': {
+          const nextStates = toggleValue(prev.states, value);
+          // Drop districts that may no longer belong once states change;
+          // full prune happens after districts reload when user opens District.
+          return {
+            ...prev,
+            states: nextStates,
+            districts:
+              nextStates.length === 0
+                ? []
+                : prev.districts,
+          };
+        }
         case 'district':
           return { ...prev, districts: toggleValue(prev.districts, value) };
         case 'category':
@@ -178,12 +310,43 @@ export function JourneysFilterPanel({
   };
 
   const handleApply = () => {
-    onApply(draft);
+    const validDistricts =
+      districtNames.length > 0
+        ? draft.districts.filter((name) => districtNames.includes(name))
+        : draft.districts;
+
+    onApply({
+      ...draft,
+      districts: validDistricts,
+    });
     onClose();
   };
 
   const panelCopy =
     activeSection === 'dateRange' ? null : PANEL_COPY[activeSection];
+
+  const isGeoLoading =
+    (activeSection === 'state' && statesLoading) ||
+    (activeSection === 'district' && districtsLoading);
+
+  const geoError =
+    activeSection === 'state'
+      ? statesError
+      : activeSection === 'district'
+        ? districtsError
+        : null;
+
+  const emptyMessage =
+    activeSection === 'district' &&
+    !districtsLoading &&
+    !districtsError &&
+    draft.states.length === 0
+      ? 'Select a state to see districts.'
+      : geoError
+        ? geoError
+        : isGeoLoading
+          ? 'Loading…'
+          : 'No matches found.';
 
   return (
     <div className={styles.overlay} role="presentation" onClick={onClose}>
@@ -204,7 +367,11 @@ export function JourneysFilterPanel({
         </header>
 
         <div className={styles.body}>
-          <nav className={styles.sidebar} aria-label="Filter sections">
+          <nav
+            className={styles.sidebar}
+            aria-label="Filter sections"
+            data-filter-scroll
+          >
             {JOURNEY_FILTER_SECTIONS.map((section) => {
               const Icon = SECTION_ICONS[section.key];
               const isActive = activeSection === section.key;
@@ -285,7 +452,7 @@ export function JourneysFilterPanel({
               </>
             ) : (
               <>
-                <div>
+                <div className={styles.panelToolbar}>
                   <h3 className={styles.panelHeading}>{panelCopy?.heading}</h3>
                   <div className={styles.searchField}>
                     <SearchIcon />
@@ -300,9 +467,14 @@ export function JourneysFilterPanel({
                   </div>
                 </div>
 
-                <div className={styles.optionsList} role="listbox" aria-multiselectable="true">
+                <div
+                  className={styles.optionsList}
+                  role="listbox"
+                  aria-multiselectable="true"
+                  data-filter-scroll
+                >
                   {listOptions.length === 0 ? (
-                    <p className={styles.emptyOptions}>No matches found.</p>
+                    <p className={styles.emptyOptions}>{emptyMessage}</p>
                   ) : (
                     listOptions.map((option) => {
                       const checked = selectedForSection.includes(option);
