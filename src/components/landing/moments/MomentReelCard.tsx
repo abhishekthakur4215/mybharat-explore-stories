@@ -58,14 +58,19 @@ export function MomentReelCard({ moment, href, variant = 'default' }: MomentReel
         <article
           className={`${styles.reelCard} ${variant === 'compact' ? styles.reelCardCompact : ''}`}
         >
-          <Image
-            src={moment.imageSrc}
-            alt={moment.imageAlt}
-            fill
-            sizes="(max-width: 767px) 70vw, (max-width: 1199px) 30vw, 280px"
-            className={styles.cardBg}
-            draggable={false}
-          />
+          <div
+            className={styles.cardMedia}
+            style={{ backgroundImage: `url(${moment.imageSrc})` }}
+          >
+            <Image
+              src={moment.imageSrc}
+              alt={moment.imageAlt}
+              fill
+              sizes="(max-width: 767px) 70vw, (max-width: 1199px) 30vw, 280px"
+              className={styles.cardBg}
+              draggable={false}
+            />
+          </div>
           <div className={styles.cardOverlay} aria-hidden="true" />
 
           <div className={styles.cardTop}>

@@ -28,7 +28,7 @@ function getSlotStyle(index: number, isAnimating: boolean): SlotStyle {
   const distance = Math.abs(index - targetActive);
 
   if (distance === 0) {
-    return { opacity: 1, fontWeight: 700, color: '#f15b43' };
+    return { opacity: 1, fontWeight: 700, color: 'var(--ux4g-color-primary-600)' };
   }
 
   if (distance === 1) {
@@ -70,7 +70,10 @@ export function CelebratingStoriesSection() {
     >
       <div className={styles.container}>
         <div className={styles.left}>
-          <h2 id="celebrating-stories-heading" className={styles.staticLabel}>
+          <h2
+            id="celebrating-stories-heading"
+            className={`ux4g-text ux4g-fs-52 ux4g-fw-semibold ux4g-lh-52 ${styles.staticLabel}`}
+          >
             {CELEBRATING_STORIES_CONTENT.label}
           </h2>
         </div>
@@ -111,8 +114,14 @@ export function CelebratingStoriesSection() {
 
       <div className={styles.statsSection} aria-labelledby="impact-heading">
         <div className={styles.statsHeader}>
-          <h3 id="impact-heading" className={styles.statsTitle}>
-            MY Bharat <span className={styles.statsTitleHighlight}>Impact</span>
+          <h3
+            id="impact-heading"
+            className={`ux4g-text ux4g-fs-24 ux4g-fw-semibold ux4g-lh-28 ${styles.statsTitle}`}
+          >
+            MY Bharat{' '}
+            <span className={`ux4g-text-primary ${styles.statsTitleHighlight}`}>
+              Impact
+            </span>
           </h3>
         </div>
 

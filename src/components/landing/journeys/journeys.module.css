@@ -25,21 +25,12 @@
 
 .sectionTitle {
   margin: 0 0 12px;
-  font-size: clamp(1.75rem, 2.8vw, 3rem);
-  font-weight: 600;
-  line-height: 1.2;
   color: #091b5d;
-}
-
-.titleHighlight {
-  color: #f15b43;
 }
 
 .sectionSubtitle {
   max-width: 720px;
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.6;
   letter-spacing: 0.5px;
   color: #091b5d;
 }
@@ -96,7 +87,7 @@
 }
 
 .tab:hover {
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600);
 }
 
 .tab:focus,
@@ -107,7 +98,7 @@
 
 .tabActive {
   background: #fdeae7;
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600);
   font-weight: 400;
   border: none;
   box-shadow: none;
@@ -128,10 +119,10 @@
   align-items: center;
   gap: 8px;
   padding: 10px 24px 10px 16px;
-  border: 1px solid #f15b43;
+  border: 1px solid var(--ux4g-color-primary-600);
   border-radius: 140px;
   background: #fff;
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600);
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.43;
@@ -808,7 +799,7 @@
 }
 
 .pageBtn:hover:not(:disabled) {
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600);
 }
 
 .pageBtn:disabled {
@@ -817,9 +808,9 @@
 }
 
 .pageBtnActive {
-  border-color: #f15b43;
+  border-color: var(--ux4g-color-primary-600);
   background: #fff;
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600);
   font-weight: 500;
   letter-spacing: 0.1px;
 }
@@ -878,7 +869,7 @@
 
 .pageSizeSelect:focus {
   outline: none;
-  border-color: #f15b43;
+  border-color: var(--ux4g-color-primary-600);
 }
 
 .visuallyHidden {
@@ -998,7 +989,7 @@
 
   .tabActive {
     background: #fdeae7;
-    color: #f15b43;
+    color: var(--ux4g-color-primary-600);
   }
 
   .tabIcon {

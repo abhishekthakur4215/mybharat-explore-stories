@@ -99,6 +99,12 @@ describe('ModerationQueueView', () => {
     expect(filterBtn.className).toMatch(/ux4g-btn-secondary/);
     expect(filterBtn.className).toMatch(/ux4g-btn-md/);
 
+    const heading = screen.getByRole('heading', {
+      name: /Pending submissions/i,
+    });
+    expect(heading.className).toMatch(/ux4g-text/);
+    expect(heading.className).toMatch(/ux4g-fs-28/);
+
     await waitFor(() => {
       expect(
         screen.getByText('Learning Today, Leading Tomorrow'),
@@ -106,7 +112,11 @@ describe('ModerationQueueView', () => {
     });
 
     const table = screen.getByRole('table', { name: /Pending submissions/i });
+    expect(table.className).toMatch(/ux4g-table/);
     expect(table.parentElement?.className).toMatch(/ux4g-table-responsive/);
+
+    const pageSizeSelect = screen.getByLabelText(/Rows per page/i);
+    expect(pageSizeSelect.closest('.ux4g-page-size-select-wrapper')).not.toBeNull();
 
     const reviewLink = screen.getByRole('link', {
       name: /Review Learning Today, Leading Tomorrow/i,

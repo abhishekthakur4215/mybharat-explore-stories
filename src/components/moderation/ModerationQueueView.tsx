@@ -47,6 +47,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ModerationApproveIcon,
+  ModerationChevronIcon,
   ModerationDisapproveIcon,
   ModerationFilterIcon,
   ModerationStarFilledIcon,
@@ -73,6 +74,36 @@ type ModerationQueueViewProps = {
   stats: ModerationStatCard[];
   podcastRows: ModerationSubmissionRow[];
 };
+
+type Ux4gCheckboxProps = {
+  checked: boolean;
+  onChange: () => void;
+  disabled?: boolean;
+  'aria-label'?: string;
+};
+
+function Ux4gCheckbox({
+  checked,
+  onChange,
+  disabled,
+  'aria-label': ariaLabel,
+}: Ux4gCheckboxProps) {
+  return (
+    <label className={`ux4g-checkbox ${styles.tableCheckbox}`}>
+      <input
+        type="checkbox"
+        className="ux4g-checkbox-input"
+        checked={checked}
+        onChange={onChange}
+        disabled={disabled}
+        aria-label={ariaLabel}
+      />
+      <span className="ux4g-checkbox-control">
+        <span className="ux4g-checkmark" />
+      </span>
+    </label>
+  );
+}
 
 function getVisiblePages(
   current: number,
@@ -589,7 +620,9 @@ export function ModerationQueueView({
                     type="button"
                     role="tab"
                     aria-selected={tab === item.id}
-                    className={`${styles.tab} ${tab === item.id ? styles.tabActive : ''}`}
+                    className={`ux4g-text ux4g-fs-16 ux4g-lh-24 ${styles.tab} ${
+                      tab === item.id ? styles.tabActive : ''
+                    }`}
                     onClick={() => {
                       setTab(item.id);
                       setCurrentPage(1);
@@ -614,10 +647,12 @@ export function ModerationQueueView({
             </button>
           </div>
 
-          <div className={styles.tablePanel}>
+          <div
+            className={`ux4g-card ux4g-bg-neutral-elevated ${styles.tablePanel}`}
+          >
             <div className={`ux4g-table-responsive ${styles.tableScroll}`}>
               <table
-                className={`${styles.table} ${
+                className={`ux4g-table ${styles.table} ${
                   mode === 'approved' ? styles.tableApproved : ''
                 }`}
               >
@@ -642,31 +677,79 @@ export function ModerationQueueView({
                   <tr>
                     <th scope="col">
                       <div className={styles.titleCell}>
-                        <input
-                          type="checkbox"
-                          className={styles.checkbox}
+                        <Ux4gCheckbox
                           checked={allVisibleSelected}
                           onChange={toggleAllVisible}
                           disabled={pageRows.length === 0}
                           aria-label="Select all on this page"
                         />
-                        <span>Content Title</span>
+                        <span
+                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                        >
+                          Content Title
+                        </span>
                       </div>
                     </th>
-                    <th scope="col">Type</th>
-                    <th scope="col">Submitted By</th>
-                    <th scope="col">User Type</th>
-                    <th scope="col">State</th>
+                    <th scope="col">
+                      <span
+                        className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                      >
+                        Type
+                      </span>
+                    </th>
+                    <th scope="col">
+                      <span
+                        className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                      >
+                        Submitted By
+                      </span>
+                    </th>
+                    <th scope="col">
+                      <span
+                        className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                      >
+                        User Type
+                      </span>
+                    </th>
+                    <th scope="col">
+                      <span
+                        className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                      >
+                        State
+                      </span>
+                    </th>
                     {mode === 'approved' ? (
-                      <th scope="col">Published</th>
+                      <th scope="col">
+                        <span
+                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                        >
+                          Published
+                        </span>
+                      </th>
                     ) : (
                       <>
-                        <th scope="col">District</th>
-                        <th scope="col">Submitted</th>
+                        <th scope="col">
+                          <span
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                          >
+                            District
+                          </span>
+                        </th>
+                        <th scope="col">
+                          <span
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                          >
+                            Submitted
+                          </span>
+                        </th>
                       </>
                     )}
                     <th scope="col" className={styles.colActions}>
-                      Actions
+                      <span
+                        className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                      >
+                        Actions
+                      </span>
                     </th>
                   </tr>
                 </thead>
@@ -675,7 +758,7 @@ export function ModerationQueueView({
                     <tr>
                       <td
                         colSpan={mode === 'approved' ? 7 : 8}
-                        className={styles.emptyState}
+                        className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
                       >
                         {loading
                           ? tab === 'podcast'
@@ -695,27 +778,39 @@ export function ModerationQueueView({
                       <tr key={row.id}>
                         <td>
                           <div className={styles.titleCell}>
-                            <input
-                              type="checkbox"
-                              className={styles.checkbox}
+                            <Ux4gCheckbox
                               checked={selectedIds.has(row.id)}
                               onChange={() => toggleRow(row.id)}
                               aria-label={`Select ${row.title}`}
                             />
                             <span
-                              className={styles.storyTitle}
+                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}
                               title={row.title}
                             >
                               {row.title}
                             </span>
                           </div>
                         </td>
-                        <td className={styles.cellTruncate}>{row.typeLabel}</td>
-                        <td className={styles.cellTruncate}>
+                        <td
+                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
+                        >
+                          {row.typeLabel}
+                        </td>
+                        <td
+                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
+                        >
                           {row.submittedBy}
                         </td>
-                        <td className={styles.cellTruncate}>{row.userType}</td>
-                        <td className={styles.cellTruncate}>{row.state}</td>
+                        <td
+                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
+                        >
+                          {row.userType}
+                        </td>
+                        <td
+                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
+                        >
+                          {row.state}
+                        </td>
                         {mode === 'approved' ? (
                           <td>
                             <button
@@ -739,10 +834,14 @@ export function ModerationQueueView({
                           </td>
                         ) : (
                           <>
-                            <td className={styles.cellTruncate}>
+                            <td
+                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
+                            >
                               {row.district}
                             </td>
-                            <td className={styles.cellTruncate}>
+                            <td
+                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
+                            >
                               {row.dateLabel}
                             </td>
                           </>
@@ -810,12 +909,15 @@ export function ModerationQueueView({
               </table>
             </div>
 
-            <div className={styles.paginationWrapper}>
+            <nav
+              className={`ux4g-pagination-wrapper ${styles.paginationWrapper}`}
+              aria-label="Submissions pagination"
+            >
               <div className={styles.paginationInner}>
-                <div className={styles.paginationControls}>
+                <div className={`ux4g-pagination ${styles.paginationControls}`}>
                   <button
                     type="button"
-                    className={styles.pageBtn}
+                    className="ux4g-page-nav"
                     disabled={safePage <= 1}
                     onClick={() =>
                       setCurrentPage((page) => Math.max(1, page - 1))
@@ -828,7 +930,8 @@ export function ModerationQueueView({
                     page === 'ellipsis' ? (
                       <span
                         key={`ellipsis-${index}`}
-                        className={styles.pageEllipsis}
+                        className={`ux4g-page-number-more ${styles.pageEllipsis}`}
+                        aria-hidden="true"
                       >
                         …
                       </span>
@@ -836,10 +939,11 @@ export function ModerationQueueView({
                       <button
                         key={page}
                         type="button"
-                        className={`${styles.pageBtn} ${
-                          page === safePage ? styles.pageBtnActive : ''
+                        className={`ux4g-page-number ${
+                          page === safePage ? 'active' : ''
                         }`}
                         onClick={() => setCurrentPage(page)}
+                        aria-label={`Page ${page}`}
                         aria-current={page === safePage ? 'page' : undefined}
                       >
                         {page}
@@ -848,7 +952,7 @@ export function ModerationQueueView({
                   )}
                   <button
                     type="button"
-                    className={styles.pageBtn}
+                    className="ux4g-page-nav"
                     disabled={safePage >= totalPages}
                     onClick={() =>
                       setCurrentPage((page) => Math.min(totalPages, page + 1))
@@ -858,36 +962,42 @@ export function ModerationQueueView({
                     <ChevronRightIcon />
                   </button>
                 </div>
-                <div className={styles.paginationMeta}>
-                  <span>Showing</span>
-                  <label
-                    className={styles.visuallyHidden}
-                    htmlFor="mod-page-size"
-                  >
-                    Rows per page
-                  </label>
-                  <select
-                    id="mod-page-size"
-                    className={styles.pageSizeSelect}
-                    value={pageSize}
-                    onChange={(event) => {
-                      setPageSize(Number(event.target.value));
-                      setCurrentPage(1);
-                    }}
-                  >
-                    {PAGE_SIZE_OPTIONS.map((size) => (
-                      <option key={size} value={size}>
-                        {size}
-                      </option>
-                    ))}
-                  </select>
-                  <span>
+                <div className={`ux4g-page-size ${styles.paginationMeta}`}>
+                  <span className="ux4g-text ux4g-fs-12 ux4g-lh-16">
+                    Showing
+                  </span>
+                  <div className="ux4g-page-size-select-wrapper has-value">
+                    <label
+                      className={styles.visuallyHidden}
+                      htmlFor="mod-page-size"
+                    >
+                      Rows per page
+                    </label>
+                    <select
+                      id="mod-page-size"
+                      value={pageSize}
+                      onChange={(event) => {
+                        setPageSize(Number(event.target.value));
+                        setCurrentPage(1);
+                      }}
+                    >
+                      {PAGE_SIZE_OPTIONS.map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                      ))}
+                    </select>
+                    <ModerationChevronIcon
+                      className={styles.pageSizeChevron}
+                    />
+                  </div>
+                  <span className="ux4g-text ux4g-fs-12 ux4g-lh-16">
                     of {totalItems.toLocaleString('en-IN')} item
                     {totalItems === 1 ? '' : 's'}
                   </span>
                 </div>
               </div>
-            </div>
+            </nav>
           </div>
         </div>
       </section>

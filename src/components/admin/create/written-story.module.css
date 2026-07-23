@@ -1,4 +1,11 @@
 .page {
+  /* MY Bharat brand → UX4G primary scale (scoped to create/upload screens). */
+  --ux4g-color-primary-50: #fffaf7;
+  --ux4g-color-primary-100: #fdeae7;
+  --ux4g-color-primary-600: #f15b43;
+  --ux4g-color-primary-700: #e04f39;
+  --ux4g-color-primary-800: #c94530;
+
   background: #fff6ed;
   padding: 24px 80px 64px;
   min-height: 60vh;
@@ -15,14 +22,11 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 24px;
-  font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
-  font-size: 14px;
-  line-height: 20px;
   color: #727272;
 }
 
 .breadcrumb a {
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600, #f15b43);
   text-decoration: none;
 }
 
@@ -40,18 +44,11 @@
 
 .title {
   margin: 0 0 4px;
-  font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 32px;
   color: #091b5d;
 }
 
 .subtitle {
   margin: 0;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 24px;
   letter-spacing: 0.5px;
   color: #212121;
 }
@@ -61,8 +58,6 @@
   flex-direction: column;
   gap: 24px;
   padding: 32px;
-  border-radius: 12px;
-  background: #fff;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
 }
 
@@ -79,7 +74,7 @@
   width: 28px;
   height: 28px;
   border-radius: 14px;
-  background: #f15b43;
+  background: var(--ux4g-color-primary-600, #f15b43);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -88,16 +83,11 @@
 
 .sectionTitle {
   margin: 0 0 2px;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 24px;
   color: #212121;
 }
 
 .sectionHint {
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
   letter-spacing: 0.25px;
   color: #727272;
 }
@@ -121,9 +111,6 @@
 }
 
 .label {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
   letter-spacing: 0.1px;
   color: #212121;
 }
@@ -135,13 +122,10 @@
 
 .fieldError {
   margin: 6px 0 0;
-  font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
   color: #db372d;
 }
 
+/* Shared by reel/media forms that still use native field classes. */
 .input,
 .select,
 .textarea {
@@ -154,6 +138,42 @@
   font-size: 14px;
   line-height: 20px;
   letter-spacing: 0.25px;
+}
+
+.input,
+.select {
+  height: 48px;
+  padding: 12px 16px;
+}
+
+.textarea {
+  min-height: 100px;
+  padding: 12px 16px;
+  resize: vertical;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: #727272;
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--ux4g-color-primary-600, #f15b43);
+  outline-offset: 1px;
+}
+
+/* Native select keeps layout sizing; border/colors come from ux4g-input shell. */
+.selectNative {
+  width: 100%;
+  height: 100%;
+  min-height: 40px;
+  border: none;
+  background: transparent;
+  color: #212121;
+  cursor: pointer;
+  outline: none;
 }
 
 .inputInvalid,
@@ -169,28 +189,8 @@
   border-radius: 8px;
 }
 
-.input::placeholder,
-.textarea::placeholder {
-  color: #727272;
-}
-
-.input,
-.select {
-  height: 48px;
-  padding: 12px 16px;
-}
-
-.textarea {
-  min-height: 100px;
-  padding: 12px 16px;
-  resize: vertical;
-}
-
-.input:focus-visible,
-.select:focus-visible,
-.textarea:focus-visible,
 .editorBody:focus-visible {
-  outline: 2px solid #f15b43;
+  outline: 2px solid var(--ux4g-color-primary-600, #f15b43);
   outline-offset: 1px;
 }
 
@@ -201,18 +201,17 @@
 }
 
 .radioLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: #212121;
   cursor: pointer;
 }
 
-.radioLabel input {
-  accent-color: #f15b43;
-  width: 18px;
-  height: 18px;
+.textareaShell {
+  width: 100%;
+}
+
+.textareaShell .ux4g-textarea-input {
+  width: 100%;
+  min-height: 100px;
+  height: auto;
 }
 
 .chipRow {
@@ -230,22 +229,20 @@
   border-radius: 100px;
   background: #f3f3f3;
   color: #212121;
-  font-size: 12px;
-  font-weight: 500;
   letter-spacing: 0.5px;
   cursor: pointer;
 }
 
 .chipActive {
-  border-color: #f15b43;
+  border-color: var(--ux4g-color-primary-600, #f15b43);
   background: #fff;
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600, #f15b43);
 }
 
 /* Podcast Figma: selected chips are solid coral */
 .chipFilled {
-  border-color: #f15b43;
-  background: #f15b43;
+  border-color: var(--ux4g-color-primary-600, #f15b43);
+  background: var(--ux4g-color-primary-600, #f15b43);
   color: #fff;
 }
 
@@ -257,9 +254,6 @@
 
 .guestsHeading {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
   color: #212121;
 }
 
@@ -291,9 +285,6 @@
 }
 
 .guestLabel {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
   letter-spacing: 0.4px;
   color: #727272;
   white-space: nowrap;
@@ -462,51 +453,8 @@
 }
 
 .validatedDate {
+  width: 100%;
   position: relative;
-}
-
-.validatedDate .input {
-  padding-right: 48px;
-}
-
-.validatedDateButton {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 0;
-  border: none !important;
-  border-radius: 6px !important;
-  background: transparent !important;
-  color: #727272 !important;
-  cursor: pointer;
-  transition: none;
-  box-shadow: none !important;
-}
-
-.validatedDateButton:hover {
-  background: #fff6ed !important;
-  color: #f15b43 !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-.validatedDateButton:active {
-  background: #fff6ed !important;
-  color: #f15b43 !important;
-  box-shadow: none !important;
-}
-
-.validatedDateButton:focus-visible {
-  outline: 2px solid #f15b43;
-  outline-offset: 1px;
 }
 
 .validatedDatePicker {
@@ -742,29 +690,13 @@
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 8px 12px;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  background: #fff;
-}
-
-.tagBox:focus-within {
-  border-color: #868686;
-  outline: none;
-  box-shadow: none;
+  width: 100%;
 }
 
 .tagPill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 28px;
-  padding: 4px 10px;
-  border-radius: 100px;
-  background: #fff0eb;
-  color: #f15b43;
-  font-size: 12px;
-  font-weight: 500;
 }
 
 .tagRemove {
@@ -777,7 +709,7 @@
   border: none;
   border-radius: 999px;
   background: transparent;
-  color: #f15b43;
+  color: inherit;
   cursor: pointer;
   font-size: 14px;
   line-height: 1;
@@ -788,8 +720,6 @@
   min-width: 100px;
   border: none;
   background: transparent;
-  font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
-  font-size: 14px;
   color: #212121;
   outline: none;
   box-shadow: none;
@@ -804,8 +734,6 @@
 
 .helpText {
   margin: 0;
-  font-size: 12px;
-  line-height: 16px;
   color: #868686;
 }
 

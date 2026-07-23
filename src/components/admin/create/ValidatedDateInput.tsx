@@ -274,13 +274,13 @@ export function ValidatedDateInput({
 
   return (
     <div
-      className={`${styles.validatedDate}${className ? ` ${className}` : ''}`}
+      className={`ux4g-input ${styles.validatedDate}${
+        invalid || invalidDraft ? ` ${styles.inputInvalid}` : ''
+      }${className ? ` ${className}` : ''}`}
     >
       <input
         id={id}
-        className={`${styles.input} ${
-          invalid || invalidDraft ? styles.inputInvalid : ''
-        }`}
+        className="ux4g-input-input"
         type="text"
         inputMode="numeric"
         placeholder="dd/mm/yyyy"
@@ -323,14 +323,16 @@ export function ValidatedDateInput({
         }}
       />
 
-      <button
-        type="button"
-        className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.validatedDateButton}`}
-        aria-label={calendarLabel}
-        onClick={openPicker}
-      >
-        <CalendarIcon />
-      </button>
+      <div className="ux4g-input-actions">
+        <button
+          type="button"
+          className="ux4g-icon-btn ux4g-icon-btn-sm"
+          aria-label={calendarLabel}
+          onClick={openPicker}
+        >
+          <CalendarIcon />
+        </button>
+      </div>
 
       <input
         ref={pickerRef}

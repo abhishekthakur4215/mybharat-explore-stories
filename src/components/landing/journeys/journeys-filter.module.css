@@ -89,9 +89,9 @@
 }
 
 .sidebarItemActive {
-  border-left-color: #f15b43;
+  border-left-color: var(--ux4g-color-primary-600);
   background: #fdeae7;
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600);
 }
 
 .sidebarItemActive:hover {
@@ -137,9 +137,9 @@
   min-width: 17px;
   height: 16px;
   padding: 0 5px;
-  border: 1px solid #f15b43;
+  border: 1px solid var(--ux4g-color-primary-600);
   border-radius: 58px;
-  background: #f15b43;
+  background: var(--ux4g-color-primary-600);
   color: #fff;
   font-size: 0.6875rem;
   font-weight: 500;
@@ -186,7 +186,7 @@
 }
 
 .searchField:focus-within {
-  border-color: #f15b43;
+  border-color: var(--ux4g-color-primary-600);
 }
 
 .searchInput {
@@ -227,7 +227,7 @@
 }
 
 .optionRow:hover {
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600);
 }
 
 .checkbox {
@@ -244,8 +244,8 @@
 }
 
 .checkboxChecked {
-  border-color: #f15b43;
-  background: #f15b43;
+  border-color: var(--ux4g-color-primary-600);
+  background: var(--ux4g-color-primary-600);
 }
 
 .checkboxChecked::after {
@@ -325,7 +325,7 @@
 }
 
 .dateInput:focus {
-  border-color: #f15b43;
+  border-color: var(--ux4g-color-primary-600);
 }
 
 .dateInputIcon {
@@ -350,7 +350,7 @@
 }
 
 .filterValidatedDate input[type='text']:focus {
-  border-color: #f15b43;
+  border-color: var(--ux4g-color-primary-600);
 }
 
 .filterValidatedDate button {
@@ -398,7 +398,7 @@
 
 .applyBtn {
   border: none !important;
-  background: #f15b43 !important;
+  background: var(--ux4g-color-primary-600) !important;
   color: #fff !important;
 }
 
@@ -442,7 +442,7 @@
   }
 
   .sidebarItemActive {
-    border-bottom-color: #f15b43;
+    border-bottom-color: var(--ux4g-color-primary-600);
   }
 
   .panel {

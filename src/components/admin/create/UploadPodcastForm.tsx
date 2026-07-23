@@ -278,8 +278,14 @@ export function UploadPodcastForm() {
   return (
     <div className={styles.page}>
       <div className={styles.inner}>
-        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link href={ADMIN_CREATE_ROUTES.management}>
+        <nav
+          className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
+          aria-label="Breadcrumb"
+        >
+          <Link
+            href={ADMIN_CREATE_ROUTES.management}
+            className="ux4g-text-primary"
+          >
             Success Stories Management
           </Link>
           <span aria-hidden="true">/</span>
@@ -287,24 +293,38 @@ export function UploadPodcastForm() {
         </nav>
 
         <header className={styles.header}>
-          <h1 className={styles.title}>Upload Podcast</h1>
-          <p className={styles.subtitle}>
+          <h1
+            className={`ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.title}`}
+          >
+            Upload Podcast
+          </h1>
+          <p
+            className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
+          >
             Upload conversations and episodes featuring youth experiences and
             success journeys.
           </p>
         </header>
 
         {step === 1 ? (
-          <section className={styles.card} aria-labelledby="podcast-step-1">
+          <section
+            className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
+            aria-labelledby="podcast-step-1"
+          >
             <div className={styles.sectionHead}>
               <span className={styles.stepBadge} aria-hidden="true">
                 1
               </span>
               <div>
-                <h2 id="podcast-step-1" className={styles.sectionTitle}>
+                <h2
+                  id="podcast-step-1"
+                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.sectionTitle}`}
+                >
                   Podcast Details
                 </h2>
-                <p className={styles.sectionHint}>
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
                   Basic information displayed on podcast cards and detail page.
                 </p>
               </div>
@@ -312,32 +332,39 @@ export function UploadPodcastForm() {
 
             <div className={styles.fields}>
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.title}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.title}
+                >
                   Podcast Title
                   <span className={styles.required}>*</span>
                 </label>
-                <input
-                  id={ids.title}
-                  className={`${styles.input} ${
+                <div
+                  className={`ux4g-input ${
                     errors.title ? styles.inputInvalid : ''
                   }`}
-                  value={title}
-                  onChange={(event) => {
-                    setTitle(event.target.value);
-                    clearFieldError('title');
-                  }}
-                  placeholder="Enter podcast title"
-                  maxLength={200}
-                  required
-                  aria-invalid={Boolean(errors.title) || undefined}
-                  aria-describedby={
-                    errors.title ? `${ids.title}-error` : undefined
-                  }
-                />
+                >
+                  <input
+                    id={ids.title}
+                    className="ux4g-input-input"
+                    value={title}
+                    onChange={(event) => {
+                      setTitle(event.target.value);
+                      clearFieldError('title');
+                    }}
+                    placeholder="Enter podcast title"
+                    maxLength={200}
+                    required
+                    aria-invalid={Boolean(errors.title) || undefined}
+                    aria-describedby={
+                      errors.title ? `${ids.title}-error` : undefined
+                    }
+                  />
+                </div>
                 {errors.title ? (
                   <p
                     id={`${ids.title}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.title}
@@ -346,34 +373,41 @@ export function UploadPodcastForm() {
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.shortDesc}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.shortDesc}
+                >
                   Short Description
                   <span className={styles.required}>*</span>
                 </label>
-                <textarea
-                  id={ids.shortDesc}
-                  className={`${styles.textarea} ${
-                    errors.shortDescription ? styles.textareaInvalid : ''
+                <div
+                  className={`ux4g-textarea ux4g-textarea-sm ${styles.textareaShell} ${
+                    errors.shortDescription ? 'ux4g-textarea-error' : ''
                   }`}
-                  value={shortDescription}
-                  onChange={(event) => {
-                    setShortDescription(event.target.value);
-                    clearFieldError('shortDescription');
-                  }}
-                  placeholder="Write a short introduction about this podcast"
-                  maxLength={2000}
-                  required
-                  aria-invalid={Boolean(errors.shortDescription) || undefined}
-                  aria-describedby={
-                    errors.shortDescription
-                      ? `${ids.shortDesc}-error`
-                      : undefined
-                  }
-                />
+                >
+                  <textarea
+                    id={ids.shortDesc}
+                    className="ux4g-textarea-input"
+                    value={shortDescription}
+                    onChange={(event) => {
+                      setShortDescription(event.target.value);
+                      clearFieldError('shortDescription');
+                    }}
+                    placeholder="Write a short introduction about this podcast"
+                    maxLength={2000}
+                    required
+                    aria-invalid={Boolean(errors.shortDescription) || undefined}
+                    aria-describedby={
+                      errors.shortDescription
+                        ? `${ids.shortDesc}-error`
+                        : undefined
+                    }
+                  />
+                </div>
                 {errors.shortDescription ? (
                   <p
                     id={`${ids.shortDesc}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.shortDescription}
@@ -382,7 +416,10 @@ export function UploadPodcastForm() {
               </div>
 
               <div className={styles.field}>
-                <span className={styles.label} id={`${ids.categories}-label`}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  id={`${ids.categories}-label`}
+                >
                   Category / Tags
                   <span className={styles.required}>*</span>
                 </span>
@@ -402,7 +439,7 @@ export function UploadPodcastForm() {
                       <button
                         key={item}
                         type="button"
-                        className={`${styles.chip} ${
+                        className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ${styles.chip} ${
                           selected ? styles.chipFilled : ''
                         }`}
                         aria-pressed={selected}
@@ -419,7 +456,7 @@ export function UploadPodcastForm() {
                 {errors.categories ? (
                   <p
                     id={`${ids.categories}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.categories}
@@ -428,7 +465,9 @@ export function UploadPodcastForm() {
               </div>
 
               <div className={styles.field}>
-                <span className={styles.label}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                >
                   Podcast Thumbnail
                   <span className={styles.required}>*</span>
                 </span>
@@ -471,16 +510,24 @@ export function UploadPodcastForm() {
         ) : null}
 
         {step === 2 ? (
-          <section className={styles.card} aria-labelledby="podcast-step-2">
+          <section
+            className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
+            aria-labelledby="podcast-step-2"
+          >
             <div className={styles.sectionHead}>
               <span className={styles.stepBadge} aria-hidden="true">
                 2
               </span>
               <div>
-                <h2 id="podcast-step-2" className={styles.sectionTitle}>
+                <h2
+                  id="podcast-step-2"
+                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.sectionTitle}`}
+                >
                   Episode Information
                 </h2>
-                <p className={styles.sectionHint}>
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
                   Podcast media and participant details.
                 </p>
               </div>
@@ -488,32 +535,39 @@ export function UploadPodcastForm() {
 
             <div className={styles.fields}>
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.link}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.link}
+                >
                   Podcast Link
                   <span className={styles.required}>*</span>
                 </label>
-                <input
-                  id={ids.link}
-                  className={`${styles.input} ${
+                <div
+                  className={`ux4g-input ${
                     errors.podcastLink ? styles.inputInvalid : ''
                   }`}
-                  type="url"
-                  value={podcastLink}
-                  onChange={(event) => {
-                    setPodcastLink(event.target.value);
-                    clearFieldError('podcastLink');
-                  }}
-                  placeholder="Paste podcast link"
-                  required
-                  aria-invalid={Boolean(errors.podcastLink) || undefined}
-                  aria-describedby={
-                    errors.podcastLink ? `${ids.link}-error` : undefined
-                  }
-                />
+                >
+                  <input
+                    id={ids.link}
+                    className="ux4g-input-input"
+                    type="url"
+                    value={podcastLink}
+                    onChange={(event) => {
+                      setPodcastLink(event.target.value);
+                      clearFieldError('podcastLink');
+                    }}
+                    placeholder="Paste podcast link"
+                    required
+                    aria-invalid={Boolean(errors.podcastLink) || undefined}
+                    aria-describedby={
+                      errors.podcastLink ? `${ids.link}-error` : undefined
+                    }
+                  />
+                </div>
                 {errors.podcastLink ? (
                   <p
                     id={`${ids.link}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.podcastLink}
@@ -522,7 +576,11 @@ export function UploadPodcastForm() {
               </div>
 
               <div className={styles.guestsBlock}>
-                <h3 className={styles.guestsHeading}>Guests / Speakers</h3>
+                <h3
+                  className={`ux4g-text ux4g-fs-16 ux4g-fw-semibold ux4g-lh-24 ${styles.guestsHeading}`}
+                >
+                  Guests / Speakers
+                </h3>
 
                 <div className={styles.guestRows}>
                   {guests.map((guest, index) => {
@@ -532,75 +590,85 @@ export function UploadPodcastForm() {
                       <div key={guest.id} className={styles.guestRow}>
                         <div className={styles.guestField}>
                           <label
-                            className={styles.guestLabel}
+                            className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.guestLabel}`}
                             htmlFor={`${guest.id}-name`}
                           >
                             Guest Name
                           </label>
-                          <input
-                            id={`${guest.id}-name`}
-                            className={styles.input}
-                            value={guest.name}
-                            onChange={(event) =>
-                              setGuests((prev) =>
-                                updateGuest(prev, guest.id, {
-                                  name: event.target.value,
-                                }),
-                              )
-                            }
-                            placeholder="Enter guest name"
-                            maxLength={120}
-                          />
+                          <div className="ux4g-input">
+                            <input
+                              id={`${guest.id}-name`}
+                              className="ux4g-input-input"
+                              value={guest.name}
+                              onChange={(event) =>
+                                setGuests((prev) =>
+                                  updateGuest(prev, guest.id, {
+                                    name: event.target.value,
+                                  }),
+                                )
+                              }
+                              placeholder="Enter guest name"
+                              maxLength={120}
+                            />
+                          </div>
                         </div>
 
                         <div className={styles.guestField}>
                           <label
-                            className={styles.guestLabel}
+                            className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.guestLabel}`}
                             htmlFor={`${guest.id}-location`}
                           >
                             Location
                           </label>
-                          <input
-                            id={`${guest.id}-location`}
-                            className={styles.input}
-                            value={guest.location}
-                            onChange={(event) =>
-                              setGuests((prev) =>
-                                updateGuest(prev, guest.id, {
-                                  location: event.target.value,
-                                }),
-                              )
-                            }
-                            placeholder="Enter location"
-                            maxLength={120}
-                          />
+                          <div className="ux4g-input">
+                            <input
+                              id={`${guest.id}-location`}
+                              className="ux4g-input-input"
+                              value={guest.location}
+                              onChange={(event) =>
+                                setGuests((prev) =>
+                                  updateGuest(prev, guest.id, {
+                                    location: event.target.value,
+                                  }),
+                                )
+                              }
+                              placeholder="Enter location"
+                              maxLength={120}
+                            />
+                          </div>
                         </div>
 
                         <div className={styles.guestField}>
                           <label
-                            className={styles.guestLabel}
+                            className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.guestLabel}`}
                             htmlFor={`${guest.id}-designation`}
                           >
                             Designation
                           </label>
-                          <input
-                            id={`${guest.id}-designation`}
-                            className={styles.input}
-                            value={guest.designation}
-                            onChange={(event) =>
-                              setGuests((prev) =>
-                                updateGuest(prev, guest.id, {
-                                  designation: event.target.value,
-                                }),
-                              )
-                            }
-                            placeholder="Enter designation"
-                            maxLength={120}
-                          />
+                          <div className="ux4g-input">
+                            <input
+                              id={`${guest.id}-designation`}
+                              className="ux4g-input-input"
+                              value={guest.designation}
+                              onChange={(event) =>
+                                setGuests((prev) =>
+                                  updateGuest(prev, guest.id, {
+                                    designation: event.target.value,
+                                  }),
+                                )
+                              }
+                              placeholder="Enter designation"
+                              maxLength={120}
+                            />
+                          </div>
                         </div>
 
                         <div className={styles.guestField}>
-                          <span className={styles.guestLabel}>Profile Image</span>
+                          <span
+                            className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.guestLabel}`}
+                          >
+                            Profile Image
+                          </span>
                           <label
                             className={`${styles.profileUpload} ${
                               guest.imagePreviewUrl
@@ -682,16 +750,24 @@ export function UploadPodcastForm() {
         ) : null}
 
         {step === 3 ? (
-          <section className={styles.card} aria-labelledby="podcast-step-3">
+          <section
+            className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
+            aria-labelledby="podcast-step-3"
+          >
             <div className={styles.sectionHead}>
               <span className={styles.stepBadge} aria-hidden="true">
                 3
               </span>
               <div>
-                <h2 id="podcast-step-3" className={styles.sectionTitle}>
+                <h2
+                  id="podcast-step-3"
+                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.sectionTitle}`}
+                >
                   About &amp; Visibility
                 </h2>
-                <p className={styles.sectionHint}>
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
                   Additional information and publishing controls
                 </p>
               </div>
@@ -699,7 +775,10 @@ export function UploadPodcastForm() {
 
             <div className={styles.fields}>
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.about}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.about}
+                >
                   About The Episode
                   <span className={styles.required}>*</span>
                 </label>
@@ -718,14 +797,21 @@ export function UploadPodcastForm() {
                   placeholder="Describe the episode journey, discussion highlights and key takeaways..."
                 />
                 {errors.about ? (
-                  <p id={ids.aboutError} className={styles.fieldError} role="alert">
+                  <p
+                    id={ids.aboutError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
+                    role="alert"
+                  >
                     {errors.about}
                   </p>
                 ) : null}
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.publishDate}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.publishDate}
+                >
                   Publish Date
                   <span className={styles.required}>*</span>
                 </label>
@@ -747,7 +833,7 @@ export function UploadPodcastForm() {
                 {errors.publishDate ? (
                   <p
                     id={`${ids.publishDate}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.publishDate}

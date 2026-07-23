@@ -69,14 +69,25 @@ export function MomentDetailView({ content }: MomentDetailViewProps) {
             <div className={styles.contentPanel}>
               <div className={styles.tags}>
                 {tags.map((tag) => (
-                  <span key={tag} className={styles.tag}>
+                  <span
+                    key={tag}
+                    className={`ux4g-tag-outline-neutral ux4g-bg-neutral-elevated ${styles.tag}`}
+                  >
                     {tag}
                   </span>
                 ))}
               </div>
 
-              <h1 className={styles.title}>{content.title}</h1>
-              <p className={styles.description}>{content.description}</p>
+              <h1
+                className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.title}`}
+              >
+                {content.title}
+              </h1>
+              <p
+                className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary ${styles.description}`}
+              >
+                {content.description}
+              </p>
 
               <div className={styles.metaRow}>
                 <span className={styles.metaAuthor}>
@@ -119,14 +130,27 @@ export function MomentDetailView({ content }: MomentDetailViewProps) {
                   title={content.title}
                 />
               </div>
-              <section className={styles.about} aria-labelledby="about-reel-heading">
-                <h2 id="about-reel-heading" className={styles.aboutTitle}>
-                  About This Reel
-                </h2>
-                <div className={styles.body}>
-                  {content.body.map((paragraph, index) => (
-                    <p key={index}>{paragraph}</p>
-                  ))}
+              <section
+                className={`ux4g-card ${styles.about}`}
+                aria-labelledby="about-reel-heading"
+              >
+                <div className={`ux4g-card-body ${styles.aboutInner}`}>
+                  <h2
+                    id="about-reel-heading"
+                    className={`ux4g-card-title ux4g-text ux4g-fs-24 ux4g-fw-semibold ux4g-lh-28 ${styles.aboutTitle}`}
+                  >
+                    About This Reel
+                  </h2>
+                  <div className={styles.body}>
+                    {content.body.map((paragraph, index) => (
+                      <p
+                        key={index}
+                        className="ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary"
+                      >
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
                 </div>
               </section>
             </div>

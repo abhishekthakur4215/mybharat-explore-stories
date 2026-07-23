@@ -31,6 +31,17 @@ describe('ModerationStats', () => {
     expect(cards.length).toBeGreaterThan(0);
     cards.forEach((card) => {
       expect(card.className).toMatch(/ux4g-card/);
+      expect(card.className).toMatch(/ux4g-card-vertical/);
+      expect(card.className).toMatch(/ux4g-bg-neutral-elevated/);
+      expect(card.querySelector('.ux4g-card-body')).not.toBeNull();
     });
+
+    const labels = screen.getAllByText(MODERATION_STAT_CARDS[0].label);
+    expect(labels[0].className).toMatch(/ux4g-card-sub-title/);
+    expect(labels[0].className).toMatch(/ux4g-text/);
+    expect(labels[0].className).toMatch(/ux4g-fs-14/);
+
+    const deltas = screen.getAllByText(MODERATION_STAT_CARDS[0].weekDelta);
+    expect(deltas[0].className).toMatch(/ux4g-tag-tonal-success/);
   });
 });

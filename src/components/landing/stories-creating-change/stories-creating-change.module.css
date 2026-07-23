@@ -32,21 +32,12 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: clamp(1.75rem, 2.8vw, 3rem);
-  font-weight: 600;
-  line-height: 1.167;
   color: #091b5d;
-}
-
-.titleHighlight {
-  color: #f15b43;
 }
 
 .sectionSubtitle {
   max-width: 520px;
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.5;
   letter-spacing: 0.5px;
   color: #091b5d;
 }
@@ -59,8 +50,8 @@
   min-width: 133px;
   border-radius: 140px !important;
   padding: 12px 24px !important;
-  background-color: #f15b43 !important;
-  border-color: #f15b43 !important;
+  background-color: var(--ux4g-color-primary-600) !important;
+  border-color: var(--ux4g-color-primary-600) !important;
 }
 
 .grid {

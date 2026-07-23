@@ -198,11 +198,18 @@ export function JourneysExplorer({
   const content = (
     <>
       <header className={styles.sectionHeader}>
-        <h2 id={`${sectionId}-heading`} className={styles.sectionTitle}>
+        <h2
+          id={`${sectionId}-heading`}
+          className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.sectionTitle}`}
+        >
           {titlePrefix}{' '}
-          <span className={styles.titleHighlight}>{titleHighlight}</span>
+          <span className="ux4g-text-primary">{titleHighlight}</span>
         </h2>
-        <p className={styles.sectionSubtitle}>{subtitle}</p>
+        <p
+          className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.sectionSubtitle}`}
+        >
+          {subtitle}
+        </p>
       </header>
 
       <div className={styles.tabsCard}>

@@ -24,13 +24,18 @@ export function StoriesCreatingChangeSection({
       <div className={styles.container}>
         <header className={styles.sectionHeader}>
           <div className={styles.headerLeft}>
-            <h2 id="change-heading" className={styles.sectionTitle}>
+            <h2
+              id="change-heading"
+              className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.sectionTitle}`}
+            >
               {STORIES_CREATING_CHANGE_CONTENT.titlePrefix}{' '}
-              <span className={styles.titleHighlight}>
+              <span className="ux4g-text-primary">
                 {STORIES_CREATING_CHANGE_CONTENT.titleHighlight}
               </span>
             </h2>
-            <p className={styles.sectionSubtitle}>
+            <p
+              className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.sectionSubtitle}`}
+            >
               {STORIES_CREATING_CHANGE_CONTENT.subtitle}
             </p>
           </div>

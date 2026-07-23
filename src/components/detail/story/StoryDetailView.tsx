@@ -63,14 +63,17 @@ function AuthorAvatar({
 
   if (failed || !src) {
     return (
-      <div className={styles.authorAvatarFallback} aria-hidden="true">
+      <div
+        className={`ux4g-avatar ux4g-avatar-l ${styles.authorAvatarFallback}`}
+        aria-hidden="true"
+      >
         {author.charAt(0).toUpperCase() || '?'}
       </div>
     );
   }
 
   return (
-    <div className={styles.authorAvatar}>
+    <div className={`ux4g-avatar ux4g-avatar-l ${styles.authorAvatar}`}>
       <Image
         src={src}
         alt={author}
@@ -152,8 +155,16 @@ export function StoryDetailView({
                 </div>
               ) : null}
 
-              <h1 className={styles.title}>{content.title}</h1>
-              <p className={styles.description}>{content.description}</p>
+              <h1
+                className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.title}`}
+              >
+                {content.title}
+              </h1>
+              <p
+                className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.description}`}
+              >
+                {content.description}
+              </p>
 
               <div className={styles.metaRow}>
                 <span className={styles.metaAuthor}>
@@ -216,50 +227,73 @@ export function StoryDetailView({
             />
 
             <section
-              className={styles.articleBody}
+              className={`ux4g-card ${styles.articleBody}`}
               aria-labelledby="story-body-heading"
             >
-              <h2 id="story-body-heading" className={styles.articleBodyTitle}>
-                {content.summaryTitle ?? 'About This Story'}
-              </h2>
-              <div className={styles.body}>
-                {(content.bodyBlocks?.length
-                  ? content.bodyBlocks
-                  : content.body.map((text) => ({
-                      type: 'paragraph' as const,
-                      text,
-                    }))
-                ).map((block, index) =>
-                  block.type === 'image' ? (
-                    <figure
-                      key={`image-${index}`}
-                      className={styles.bodyImageFigure}
-                    >
-                      <div className={styles.bodyImageWrap}>
-                        <BodyBlockImage
-                          src={block.src}
-                          alt={block.alt || content.title}
-                        />
-                      </div>
-                    </figure>
-                  ) : (
-                    <p key={`text-${index}`}>{block.text}</p>
-                  ),
-                )}
+              <div className={`ux4g-card-body ${styles.articleBodyInner}`}>
+                <h2
+                  id="story-body-heading"
+                  className={`ux4g-card-title ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.articleBodyTitle}`}
+                >
+                  {content.summaryTitle ?? 'About This Story'}
+                </h2>
+                <div className={styles.body}>
+                  {(content.bodyBlocks?.length
+                    ? content.bodyBlocks
+                    : content.body.map((text) => ({
+                        type: 'paragraph' as const,
+                        text,
+                      }))
+                  ).map((block, index) =>
+                    block.type === 'image' ? (
+                      <figure
+                        key={`image-${index}`}
+                        className={styles.bodyImageFigure}
+                      >
+                        <div className={styles.bodyImageWrap}>
+                          <BodyBlockImage
+                            src={block.src}
+                            alt={block.alt || content.title}
+                          />
+                        </div>
+                      </figure>
+                    ) : (
+                      <p
+                        key={`text-${index}`}
+                        className="ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24"
+                      >
+                        {block.text}
+                      </p>
+                    ),
+                  )}
+                </div>
               </div>
             </section>
 
             {hasAuthorBio ? (
-              <aside className={styles.authorBio} aria-label="Author bio">
-                <AuthorAvatar
-                  src={content.authorImageSrc}
-                  author={content.author}
-                />
-                {content.authorBio ? (
-                  <p className={styles.authorBioText}>{content.authorBio}</p>
-                ) : (
-                  <p className={styles.authorBioText}>{content.author}</p>
-                )}
+              <aside
+                className={`ux4g-card ${styles.authorBio}`}
+                aria-label="Author bio"
+              >
+                <div className={`ux4g-card-body ${styles.authorBioInner}`}>
+                  <AuthorAvatar
+                    src={content.authorImageSrc}
+                    author={content.author}
+                  />
+                  {content.authorBio ? (
+                    <p
+                      className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary ${styles.authorBioText}`}
+                    >
+                      {content.authorBio}
+                    </p>
+                  ) : (
+                    <p
+                      className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary ${styles.authorBioText}`}
+                    >
+                      {content.author}
+                    </p>
+                  )}
+                </div>
               </aside>
             ) : null}
           </article>

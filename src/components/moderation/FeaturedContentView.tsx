@@ -289,7 +289,9 @@ export function FeaturedContentView({
                   type="button"
                   role="tab"
                   aria-selected={tab === item.id}
-                  className={`${styles.tab} ${tab === item.id ? styles.tabActive : ''}`}
+                  className={`ux4g-text ux4g-fs-16 ux4g-lh-24 ${styles.tab} ${
+                    tab === item.id ? styles.tabActive : ''
+                  }`}
                   onClick={() => setTab(item.id)}
                 >
                   {item.label}
@@ -311,21 +313,57 @@ export function FeaturedContentView({
           </button>
         </div>
 
-        <div className={`ux4g-table-responsive ${styles.tablePanel}`}>
+        <div
+          className={`ux4g-card ux4g-bg-neutral-elevated ux4g-table-responsive ${styles.tablePanel}`}
+        >
         <div className={styles.featuredList}>
           <div className={`${styles.featuredRow} ${styles.featuredHead}`}>
-            <span className={styles.featuredTitleCell}>Content Title</span>
-            <span>Submitted By</span>
-            <span>User Type</span>
-            <span>State</span>
-            <span>District</span>
-            <span>Approved on</span>
-            <span>Position</span>
-            <span>Actions</span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredTitleCell} ${styles.thLabel}`}
+            >
+              Content Title
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              Submitted By
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              User Type
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              State
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              District
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              Approved on
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              Position
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              Actions
+            </span>
           </div>
 
           {visible.length === 0 ? (
-            <p className={styles.emptyState}>
+            <p
+              className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
+            >
               No featured items match the selected filters.
             </p>
           ) : (
@@ -357,23 +395,41 @@ export function FeaturedContentView({
                   >
                     <DragHandleIcon />
                   </button>
-                  <span className={styles.storyTitle} title={item.title}>
+                  <span
+                    className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}
+                    title={item.title}
+                  >
                     {item.title}
                   </span>
                 </div>
-                <span className={styles.featuredCell} title={item.submittedBy}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
+                  title={item.submittedBy}
+                >
                   {item.submittedBy}
                 </span>
-                <span className={styles.featuredCell} title={item.userType}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
+                  title={item.userType}
+                >
                   {item.userType ?? '—'}
                 </span>
-                <span className={styles.featuredCell} title={item.state}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
+                  title={item.state}
+                >
                   {item.state ?? '—'}
                 </span>
-                <span className={styles.featuredCell} title={item.district}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
+                  title={item.district}
+                >
                   {item.district ?? '—'}
                 </span>
-                <span className={styles.featuredCell} title={item.dateLabel}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
+                  title={item.dateLabel}
+                >
                   {item.dateLabel ?? '—'}
                 </span>
                 <div className={styles.positionControls}>

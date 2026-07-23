@@ -43,21 +43,12 @@
 
 .title {
   margin: 0;
-  font-size: clamp(2rem, 3.2vw, 3rem);
-  font-weight: 600;
-  line-height: 1.167;
   color: #091b5d;
-}
-
-.titleHighlight {
-  color: #f15b43;
 }
 
 .subtitle {
   margin: 0;
   max-width: 665px;
-  font-size: 1rem;
-  line-height: 1.5;
   letter-spacing: 0.5px;
   color: #091b5d;
 }
@@ -70,8 +61,8 @@
   min-width: 133px;
   border-radius: 140px !important;
   padding: 12px 24px !important;
-  background-color: #f15b43 !important;
-  border-color: #f15b43 !important;
+  background-color: var(--ux4g-color-primary-600) !important;
+  border-color: var(--ux4g-color-primary-600) !important;
 }
 
 .cardStage {
@@ -240,8 +231,8 @@
   min-width: 142px;
   border-radius: 140px !important;
   padding: 10px 20px !important;
-  color: #f15b43 !important;
-  border-color: #f15b43 !important;
+  color: var(--ux4g-color-primary-600) !important;
+  border-color: var(--ux4g-color-primary-600) !important;
   background: #fff !important;
   position: relative;
   z-index: 10;

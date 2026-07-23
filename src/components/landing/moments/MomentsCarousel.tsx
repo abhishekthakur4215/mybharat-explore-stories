@@ -86,10 +86,17 @@ export function MomentsCarousel({
   }, [moments.length, realStart]);
 
   useEffect(() => {
+    let rafId = 0;
+
     const measure = () => {
       if (!containerRef.current) return;
+
       const width = containerRef.current.offsetWidth;
-      // Mobile: one full card + ~half of the next (Figma peek carousel).
+      if (width <= 0) {
+        rafId = requestAnimationFrame(measure);
+        return;
+      }
+
       const count = window.innerWidth <= 767 ? 1.5 : visibleCount;
       setCardWidth((width - CARD_GAP * (count - 1)) / count);
     };
@@ -100,10 +107,26 @@ export function MomentsCarousel({
     if (containerRef.current) {
       observer.observe(containerRef.current);
     }
+
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          measure();
+        }
+      },
+      { threshold: 0.01 },
+    );
+
+    if (containerRef.current) {
+      intersectionObserver.observe(containerRef.current);
+    }
+
     window.addEventListener('resize', measure);
 
     return () => {
+      cancelAnimationFrame(rafId);
       observer.disconnect();
+      intersectionObserver.disconnect();
       window.removeEventListener('resize', measure);
     };
   }, [visibleCount]);

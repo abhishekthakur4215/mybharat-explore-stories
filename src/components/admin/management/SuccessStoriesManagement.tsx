@@ -61,6 +61,40 @@ type MultiSelectFilterProps = {
   onToggle: (key: FilterKey, value: string) => void;
 };
 
+type Ux4gCheckboxProps = {
+  checked: boolean;
+  onChange: () => void;
+  disabled?: boolean;
+  'aria-label'?: string;
+  className?: string;
+};
+
+function Ux4gCheckbox({
+  checked,
+  onChange,
+  disabled,
+  'aria-label': ariaLabel,
+  className,
+}: Ux4gCheckboxProps) {
+  return (
+    <label
+      className={`ux4g-checkbox ${styles.tableCheckbox}${className ? ` ${className}` : ''}`}
+    >
+      <input
+        type="checkbox"
+        className="ux4g-checkbox-input"
+        checked={checked}
+        onChange={onChange}
+        disabled={disabled}
+        aria-label={ariaLabel}
+      />
+      <span className="ux4g-checkbox-control">
+        <span className="ux4g-checkmark" />
+      </span>
+    </label>
+  );
+}
+
 function MultiSelectFilter({
   filterKey,
   label,
@@ -101,14 +135,17 @@ function MultiSelectFilter({
       {open ? (
         <div id={menuId} className={styles.filterMenu} role="group" aria-label={label}>
           {visibleOptions.map((option) => (
-            <label key={option} className={styles.filterOption}>
+            <label key={option} className={`ux4g-checkbox ${styles.filterOption}`}>
               <input
                 type="checkbox"
-                className={styles.checkbox}
+                className="ux4g-checkbox-input"
                 checked={selected.includes(option)}
                 onChange={() => onToggle(filterKey, option)}
               />
-              <span>{option}</span>
+              <span className="ux4g-checkbox-control">
+                <span className="ux4g-checkmark" />
+              </span>
+              <span className="ux4g-text ux4g-fs-14 ux4g-lh-20">{option}</span>
             </label>
           ))}
         </div>
@@ -299,9 +336,13 @@ function DateTextField({
   }
 
   return (
-    <label className={styles.dateField}>
-      <span>{label}</span>
-      <div className={styles.dateInputWrap}>
+    <div className={`ux4g-input-container ${styles.dateField}`}>
+      <span className="ux4g-label-m-default ux4g-text ux4g-fs-12 ux4g-lh-16">
+        {label}
+      </span>
+      <div
+        className={`ux4g-input ${isCompleteInvalid ? styles.dateInputInvalid : ''}`}
+      >
         <input
           type="text"
           inputMode="numeric"
@@ -310,7 +351,7 @@ function DateTextField({
           maxLength={10}
           value={text}
           aria-invalid={isCompleteInvalid || undefined}
-          className={isCompleteInvalid ? styles.dateInputInvalid : undefined}
+          className="ux4g-input-input"
           onFocus={() => {
             setFocused(true);
             setDraft(isoToDisplay(isoValue));
@@ -328,26 +369,28 @@ function DateTextField({
             setDraft('');
           }}
         />
-        <button
-          type="button"
-          className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.datePickerBtn}`}
-          aria-label={`Open ${label} calendar`}
-          onClick={() => {
-            const picker = pickerRef.current;
-            if (!picker) return;
-            try {
-              if (typeof picker.showPicker === 'function') {
-                picker.showPicker();
-              } else {
+        <div className="ux4g-input-actions">
+          <button
+            type="button"
+            className="ux4g-icon-btn ux4g-icon-btn-sm"
+            aria-label={`Open ${label} calendar`}
+            onClick={() => {
+              const picker = pickerRef.current;
+              if (!picker) return;
+              try {
+                if (typeof picker.showPicker === 'function') {
+                  picker.showPicker();
+                } else {
+                  picker.click();
+                }
+              } catch {
                 picker.click();
               }
-            } catch {
-              picker.click();
-            }
-          }}
-        >
-          <CalendarIcon />
-        </button>
+            }}
+          >
+            <CalendarIcon />
+          </button>
+        </div>
         <input
           ref={pickerRef}
           type="date"
@@ -372,7 +415,7 @@ function DateTextField({
           }}
         />
       </div>
-    </label>
+    </div>
   );
 }
 
@@ -581,10 +624,15 @@ export function SuccessStoriesManagement() {
     <div className={styles.page}>
       <div className={styles.inner}>
         <header className={styles.header}>
-          <h1 id={titleId} className={styles.title}>
+          <h1
+            id={titleId}
+            className={`ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.title}`}
+          >
             Success Stories Management
           </h1>
-          <p className={styles.subtitle}>
+          <p
+            className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
+          >
             Manage stories, podcasts, and reels displayed on MY Bharat platform.
           </p>
         </header>
@@ -648,11 +696,11 @@ export function SuccessStoriesManagement() {
         />
 
         <section
-          className={styles.tableCard}
+          className={`ux4g-card ux4g-bg-neutral-elevated ${styles.tableCard}`}
           aria-labelledby={titleId}
         >
           <div className={`ux4g-table-responsive ${styles.tableScroll}`}>
-            <table className={styles.table}>
+            <table className={`ux4g-table ${styles.table}`}>
               <caption className={styles.visuallyHidden}>
                 Success stories list
               </caption>
@@ -660,47 +708,84 @@ export function SuccessStoriesManagement() {
                 <tr>
                   <th scope="col">
                     <div className={styles.titleCell}>
-                      <input
-                        type="checkbox"
-                        className={styles.checkbox}
+                      <Ux4gCheckbox
                         checked={allVisibleSelected}
                         onChange={toggleAllVisible}
                         disabled={pageRows.length === 0}
                         aria-label="Select all stories on this page"
                       />
-                      <span>Story Title</span>
+                      <span
+                        className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                      >
+                        Story Title
+                      </span>
                     </div>
                   </th>
                   <th scope="col" className={styles.thType}>
-                    Type
+                    <span
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                    >
+                      Type
+                    </span>
                   </th>
                   <th scope="col" className={styles.thCategory}>
-                    Category
+                    <span
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                    >
+                      Category
+                    </span>
                   </th>
                   <th scope="col" className={styles.thCreatedBy}>
-                    Created By
+                    <span
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                    >
+                      Created By
+                    </span>
                   </th>
                   <th scope="col" className={styles.thDate}>
-                    Date Created
+                    <span
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                    >
+                      Date Created
+                    </span>
                   </th>
                   <th scope="col" className={styles.thStatus}>
-                    Status
+                    <span
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                    >
+                      Status
+                    </span>
                   </th>
                   <th scope="col" className={styles.thViews}>
-                    Views
+                    <span
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                    >
+                      Views
+                    </span>
                   </th>
                   <th scope="col" className={styles.thLikes}>
-                    Likes
+                    <span
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                    >
+                      Likes
+                    </span>
                   </th>
                   <th scope="col" className={styles.thActions}>
-                    Actions
+                    <span
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                    >
+                      Actions
+                    </span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {pageRows.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className={styles.emptyState}>
+                    <td
+                      colSpan={9}
+                      className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
+                    >
                       No stories match the selected filters.
                     </td>
                   </tr>
@@ -709,22 +794,31 @@ export function SuccessStoriesManagement() {
                     <tr key={row.id}>
                       <td>
                         <div className={styles.titleCell}>
-                          <input
-                            type="checkbox"
-                            className={styles.checkbox}
+                          <Ux4gCheckbox
                             checked={selectedIds.has(row.id)}
                             onChange={() => toggleRow(row.id)}
                             aria-label={`Select ${row.title}`}
                           />
-                          <span className={styles.storyTitle} title={row.title}>
+                          <span
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}
+                            title={row.title}
+                          >
                             {row.title}
                           </span>
                         </div>
                       </td>
-                      <td>{row.type}</td>
-                      <td>{row.category}</td>
-                      <td>{row.createdBy}</td>
-                      <td>{row.dateCreated}</td>
+                      <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                        {row.type}
+                      </td>
+                      <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                        {row.category}
+                      </td>
+                      <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                        {row.createdBy}
+                      </td>
+                      <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                        {row.dateCreated}
+                      </td>
                       <td>
                         <span
                           className={`ux4g-tag-tonal-neutral ${styles.statusChip}`}
@@ -732,8 +826,12 @@ export function SuccessStoriesManagement() {
                           {row.status}
                         </span>
                       </td>
-                      <td>{row.views}</td>
-                      <td>{row.likes}</td>
+                      <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                        {row.views}
+                      </td>
+                      <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                        {row.likes}
+                      </td>
                       <td>
                         <div className={styles.actions}>
                           <button
@@ -820,16 +918,16 @@ export function SuccessStoriesManagement() {
                 </button>
               </div>
 
-              <div className={styles.paginationMeta}>
-                <span className={styles.pageMetaText}>Showing</span>
-                <label
-                  className={styles.pageSizeLabel}
-                  htmlFor="admin-stories-page-size"
-                >
-                  <span className={styles.visuallyHidden}>Items per page</span>
+              <div className={`ux4g-page-size ${styles.paginationMeta}`}>
+                <span className="ux4g-text ux4g-fs-12 ux4g-lh-16">
+                  Showing
+                </span>
+                <div className="ux4g-page-size-select-wrapper has-value">
+                  <label htmlFor="admin-stories-page-size" className={styles.visuallyHidden}>
+                    Items per page
+                  </label>
                   <select
                     id="admin-stories-page-size"
-                    className={styles.pageSizeSelect}
                     value={pageSize}
                     onChange={(event) => {
                       setPageSize(Number(event.target.value));
@@ -842,8 +940,12 @@ export function SuccessStoriesManagement() {
                       </option>
                     ))}
                   </select>
-                </label>
-                <span className={styles.pageMetaText}>
+                  <ChevronDownIcon
+                    className={styles.pageSizeChevron}
+                    aria-hidden="true"
+                  />
+                </div>
+                <span className="ux4g-text ux4g-fs-12 ux4g-lh-16">
                   of {totalItems.toLocaleString('en-IN')} items
                 </span>
               </div>

@@ -90,15 +90,26 @@ export function PodcastDetailView({
                   {tags.length > 0 ? (
                     <div className={styles.tags}>
                       {tags.map((tag) => (
-                        <span key={tag} className={styles.tag}>
+                        <span
+                          key={tag}
+                          className={`ux4g-tag-outline-neutral ux4g-bg-neutral-elevated ${styles.tag}`}
+                        >
                           {tag}
                         </span>
                       ))}
                     </div>
                   ) : null}
 
-                  <h1 className={styles.title}>{content.title}</h1>
-                  <p className={styles.description}>{content.description}</p>
+                  <h1
+                    className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.title}`}
+                  >
+                    {content.title}
+                  </h1>
+                  <p
+                    className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.description}`}
+                  >
+                    {content.description}
+                  </p>
                 </div>
 
                 <div className={styles.heroBottom}>
@@ -151,13 +162,16 @@ export function PodcastDetailView({
 
             {content.guests?.length ? (
               <aside className={styles.guestsPanel} aria-labelledby="podcast-guests-heading">
-                <h2 id="podcast-guests-heading" className={styles.guestsTitle}>
+                <h2
+                  id="podcast-guests-heading"
+                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.guestsTitle}`}
+                >
                   Guests
                 </h2>
                 <ul className={styles.guestsList}>
                   {content.guests.map((guest) => (
                     <li key={`${guest.name}-${guest.location ?? guest.role}`} className={styles.guestItem}>
-                      <div className={styles.guestAvatar}>
+                      <div className={`ux4g-avatar ux4g-avatar-xl ${styles.guestAvatar}`}>
                         <Image
                           src={guest.imageSrc}
                           alt={guest.imageAlt}
@@ -167,12 +181,18 @@ export function PodcastDetailView({
                         />
                       </div>
                       <div className={styles.guestInfo}>
-                        <p className={styles.guestName}>
+                        <p
+                          className={`ux4g-text ux4g-fs-16 ux4g-fw-semibold ux4g-lh-20 ${styles.guestName}`}
+                        >
                           {guest.location
                             ? `${guest.name}, ${guest.location}`
                             : guest.name}
                         </p>
-                        <p className={styles.guestRole}>{guest.role}</p>
+                        <p
+                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.guestRole}`}
+                        >
+                          {guest.role}
+                        </p>
                       </div>
                     </li>
                   ))}
@@ -180,14 +200,23 @@ export function PodcastDetailView({
               </aside>
             ) : null}
 
-            <div className={styles.summaryBox}>
-              <div className={styles.summaryInner}>
+            <div className={`ux4g-card ${styles.summaryBox}`}>
+              <div className={`ux4g-card-body ${styles.summaryInner}`}>
                 {content.summaryTitle ? (
-                  <h2 className={styles.summaryTitle}>{content.summaryTitle}</h2>
+                  <h2
+                    className={`ux4g-card-title ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.summaryTitle}`}
+                  >
+                    {content.summaryTitle}
+                  </h2>
                 ) : null}
                 <div className={styles.summaryBody}>
                   {content.body.map((paragraph, index) => (
-                    <p key={index}>{paragraph}</p>
+                    <p
+                      key={index}
+                      className="ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24"
+                    >
+                      {paragraph}
+                    </p>
                   ))}
                 </div>
               </div>

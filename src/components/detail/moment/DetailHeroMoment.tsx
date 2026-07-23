@@ -93,14 +93,19 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
     <div className={styles.reelColumn}>
       <div className={styles.cardBorderWrap}>
         <div className={styles.reelPlayer}>
-          <Image
-            src={content.imageSrc}
-            alt={content.imageAlt}
-            fill
-            priority
-            sizes="(max-width: 768px) 90vw, 420px"
-            className={styles.reelImage}
-          />
+          <div
+            className={styles.reelMedia}
+            style={{ backgroundImage: `url(${content.imageSrc})` }}
+          >
+            <Image
+              src={content.imageSrc}
+              alt={content.imageAlt}
+              fill
+              priority
+              sizes="(max-width: 768px) 90vw, 420px"
+              className={styles.reelImage}
+            />
+          </div>
           <div className={styles.reelOverlay} aria-hidden="true" />
 
           <div className={styles.reelTop}>

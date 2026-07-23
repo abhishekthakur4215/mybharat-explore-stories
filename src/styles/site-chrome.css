@@ -200,7 +200,7 @@
 }
 
 .header-nav-link:hover {
-  color: #f15b43 !important;
+  color: var(--ux4g-color-primary-600) !important;
 }
 
 .header-auth-skeleton {
@@ -217,7 +217,7 @@
   display: inline-flex;
   align-items: center;
   padding: 8px 16px;
-  background: #f15b43;
+  background: var(--ux4g-color-primary-600);
   color: #fff !important;
   border-radius: 6px;
   font-size: 14px;
@@ -260,7 +260,7 @@
 
 .header-dropdown-trigger:hover,
 .header-dropdown.is-open .header-dropdown-trigger {
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600);
 }
 
 .header-dropdown-chevron {
@@ -322,7 +322,7 @@
 .header-dropdown-link:hover,
 .header-dropdown-action:hover {
   background: #fdf1e7;
-  color: #f15b43 !important;
+  color: var(--ux4g-color-primary-600) !important;
 }
 
 .header-dropdown-submenu {
@@ -353,7 +353,7 @@
 .header-dropdown-submenu-trigger:hover,
 .header-dropdown-submenu.is-expanded .header-dropdown-submenu-trigger {
   background: #fdf1e7;
-  color: #f15b43;
+  color: var(--ux4g-color-primary-600);
 }
 
 .header-dropdown-submenu-chevron {
@@ -766,7 +766,7 @@
 
 .site-footer-link:hover,
 .site-footer-link-btn:hover {
-  color: #f15b43 !important;
+  color: var(--ux4g-color-primary-600) !important;
 }
 
 .site-footer-social {

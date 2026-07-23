@@ -26,9 +26,6 @@
 
 .staticLabel {
   margin: 0;
-  font-size: clamp(2rem, 3.4vw, 3.25rem);
-  font-weight: 600;
-  line-height: 1.15;
   color: #091b5d;
   white-space: nowrap;
 }
@@ -107,7 +104,7 @@
 }
 
 .itemActive {
-  color: #f15b43 !important;
+  color: var(--ux4g-color-primary-600) !important;
   font-weight: 700 !important;
 }
 
@@ -168,15 +165,11 @@
 
   .statsTitle {
     margin: 0;
-    font-size: 1.5rem;
-    font-weight: 600;
-    line-height: 1.75rem;
     color: #091b5d;
     text-align: center;
   }
 
   .statsTitleHighlight {
-    color: #f15b43;
     text-decoration: none;
     border-bottom: none;
   }

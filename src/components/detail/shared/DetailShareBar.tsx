@@ -93,9 +93,13 @@ export function DetailShareBar({
   };
 
   return (
-    <div className={styles.shareBar}>
+    <div className={`ux4g-card ux4g-bg-neutral-elevated ${styles.shareBar}`}>
       <div className={styles.shareGroup}>
-        <span className={styles.shareLabel}>{shareLabel}</span>
+        <span
+          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ${styles.shareLabel}`}
+        >
+          {shareLabel}
+        </span>
         <div className={styles.shareIcons}>
           <button
             type="button"
@@ -125,7 +129,11 @@ export function DetailShareBar({
       </div>
       <span className={styles.shareDivider} aria-hidden="true" />
       <div className={styles.likeGroup}>
-        <span className={styles.shareLabel}>{likeLabel}</span>
+        <span
+          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ${styles.shareLabel}`}
+        >
+          {likeLabel}
+        </span>
         <button
           type="button"
           className={`${styles.iconBtn} ${liked ? styles.iconBtnLiked : ''}`}

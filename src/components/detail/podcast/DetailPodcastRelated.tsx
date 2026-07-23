@@ -27,10 +27,16 @@ export function DetailPodcastRelated({ content }: DetailPodcastRelatedProps) {
     <section className={styles.related} aria-labelledby="podcast-related-heading">
       <div className={styles.relatedHeader}>
         <div className={styles.relatedHeaderText}>
-          <h2 id="podcast-related-heading" className={styles.relatedTitle}>
-            Explore all <span className={styles.relatedHighlight}>resources</span>
+          <h2
+            id="podcast-related-heading"
+            className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.relatedTitle}`}
+          >
+            Explore all{' '}
+            <span className="ux4g-text-primary">resources</span>
           </h2>
-          <p className={styles.relatedSubtitle}>
+          <p
+            className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.relatedSubtitle}`}
+          >
             Explore powerful moments from awareness drives, youth campaigns,
             workshops and community initiatives creating impact towards a Nasha
             Mukt Bharat.

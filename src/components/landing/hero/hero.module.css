@@ -52,23 +52,17 @@
 
 .title {
   margin: 0;
-  font-size: clamp(1.25rem, 4.2vw, 3rem);
-  font-weight: 600;
-  line-height: 1.167;
   letter-spacing: 0;
   white-space: nowrap;
+  color: #091b5d;
 }
 
 .titleHighlight {
-  color: #f15b43;
   white-space: nowrap;
 }
 
 .description {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: 1.5;
   letter-spacing: 0.5px;
   color: #091b5d;
 }
@@ -94,8 +88,8 @@
 }
 
 .primaryBtn {
-  background-color: #f15b43 !important;
-  border-color: #f15b43 !important;
+  background-color: var(--ux4g-color-primary-600) !important;
+  border-color: var(--ux4g-color-primary-600) !important;
 }
 
 .secondaryBtn {
@@ -104,8 +98,8 @@
   justify-content: center;
   gap: 8px;
   background-color: #fff !important;
-  color: #f15b43 !important;
-  border: 1px solid #f15b43 !important;
+  color: var(--ux4g-color-primary-600) !important;
+  border: 1px solid var(--ux4g-color-primary-600) !important;
   padding-right: 16px !important;
 }
 

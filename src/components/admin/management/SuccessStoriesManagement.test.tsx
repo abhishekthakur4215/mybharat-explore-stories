@@ -27,7 +27,12 @@ describe('SuccessStoriesManagement', () => {
     const contentTypeFilter = screen.getByRole('button', { name: /Content Type/i });
     expect(contentTypeFilter.className).toMatch(/ux4g-btn-outline-primary/);
 
+    const heading = screen.getByRole('heading', { name: /Success Stories Management/i });
+    expect(heading.className).toMatch(/ux4g-text/);
+    expect(heading.className).toMatch(/ux4g-fs-28/);
+
     const table = screen.getByRole('table', { name: /Success stories list/i });
+    expect(table.className).toMatch(/ux4g-table/);
     expect(table.parentElement?.className).toMatch(/ux4g-table-responsive/);
 
     const firstStatus = screen.getAllByText(ADMIN_STORY_ROWS[0].status)[0];
@@ -39,6 +44,9 @@ describe('SuccessStoriesManagement', () => {
     expect(viewBtn.className).toMatch(/ux4g-icon-btn/);
     expect(viewBtn.className).toMatch(/ux4g-icon-btn-outline-primary/);
     expect(viewBtn.className).toMatch(/ux4g-icon-btn-sm/);
+
+    const pageSizeSelect = screen.getByLabelText(/Items per page/i);
+    expect(pageSizeSelect.closest('.ux4g-page-size-select-wrapper')).not.toBeNull();
   });
 
   it('filters by multi-select content type', async () => {

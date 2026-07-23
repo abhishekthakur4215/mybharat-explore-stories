@@ -15,13 +15,20 @@ export function HeroSection() {
       <div className={styles.foreground}>
         <div className={styles.content}>
           <div className={styles.heading}>
-            <h1 id="hero-heading" className={styles.title}>
+            <h1
+              id="hero-heading"
+              className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.title}`}
+            >
               {HERO_CONTENT.titlePrefix}{' '}
-              <span className={styles.titleHighlight}>
+              <span className={`ux4g-text-primary ${styles.titleHighlight}`}>
                 {HERO_CONTENT.titleHighlight}
               </span>
             </h1>
-            <p className={styles.description}>{HERO_CONTENT.description}</p>
+            <p
+              className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.description}`}
+            >
+              {HERO_CONTENT.description}
+            </p>
           </div>
 
           <div className={styles.ctas}>

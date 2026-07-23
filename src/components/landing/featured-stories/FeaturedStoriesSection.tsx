@@ -174,13 +174,18 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
           <div className={styles.container}>
             <header className={styles.header}>
               <div className={styles.headerText}>
-                <h2 id="featured-stories-heading" className={styles.title}>
+                <h2
+                  id="featured-stories-heading"
+                  className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.title}`}
+                >
                   {FEATURED_STORIES_CONTENT.titlePrefix}{' '}
-                  <span className={styles.titleHighlight}>
+                  <span className="ux4g-text-primary">
                     {FEATURED_STORIES_CONTENT.titleHighlight}
                   </span>
                 </h2>
-                <p className={styles.subtitle}>
+                <p
+                  className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
+                >
                   {FEATURED_STORIES_CONTENT.subtitle}
                 </p>
               </div>

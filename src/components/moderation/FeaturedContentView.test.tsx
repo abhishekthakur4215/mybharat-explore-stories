@@ -46,10 +46,17 @@ describe('FeaturedContentView', () => {
     expect(filterBtn.className).toMatch(/ux4g-btn-secondary/);
     expect(filterBtn.className).toMatch(/ux4g-btn-md/);
 
+    const heading = screen.getByRole('heading', {
+      name: /Homepage featured content/i,
+    });
+    expect(heading.className).toMatch(/ux4g-text/);
+    expect(heading.className).toMatch(/ux4g-fs-28/);
+
     expect(screen.getByText('Featured Story One')).toBeInTheDocument();
 
     const list = document.querySelector('.ux4g-table-responsive');
     expect(list).not.toBeNull();
+    expect(list?.className).toMatch(/ux4g-card/);
 
     const reviewLink = screen.getByRole('link', {
       name: /Review Featured Story One/i,

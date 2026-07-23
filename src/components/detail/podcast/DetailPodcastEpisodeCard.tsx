@@ -34,7 +34,7 @@ function EyeIcon() {
 
 export function DetailPodcastEpisodeCard({ story, href }: DetailPodcastEpisodeCardProps) {
   return (
-    <Link href={href} className={styles.episodeCard}>
+    <Link href={href} className={`ux4g-card ${styles.episodeCard}`}>
       <div className={styles.episodeCover}>
         <Image
           src={story.imageSrc}
@@ -45,22 +45,33 @@ export function DetailPodcastEpisodeCard({ story, href }: DetailPodcastEpisodeCa
         />
       </div>
 
-      <div className={styles.episodeInfo}>
+      <div className={`ux4g-card-body ${styles.episodeInfo}`}>
         <div className={styles.episodeTop}>
           {story.tags?.length ? (
             <div className={styles.episodeTags}>
               {story.tags.map((tag) => (
-                <span key={tag} className={styles.episodeTag}>
+                <span
+                  key={tag}
+                  className={`ux4g-tag-outline-neutral ux4g-bg-neutral-elevated ${styles.episodeTag}`}
+                >
                   {tag}
                 </span>
               ))}
             </div>
           ) : null}
 
-          <h3 className={styles.episodeTitle}>{story.title}</h3>
+          <h3
+            className={`ux4g-card-title ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.episodeTitle}`}
+          >
+            {story.title}
+          </h3>
 
           {story.description ? (
-            <p className={styles.episodeDesc}>{story.description}</p>
+            <p
+              className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.episodeDesc}`}
+            >
+              {story.description}
+            </p>
           ) : null}
         </div>
 

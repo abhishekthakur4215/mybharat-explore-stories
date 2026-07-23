@@ -26,8 +26,18 @@ export function ModerationShell({
         <div className={styles.inner}>
           {title ? (
             <header className={styles.header}>
-              <h1 className={styles.title}>{title}</h1>
-              {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
+              <h1
+                className={`ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.title}`}
+              >
+                {title}
+              </h1>
+              {subtitle ? (
+                <p
+                  className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
+                >
+                  {subtitle}
+                </p>
+              ) : null}
             </header>
           ) : null}
           {children}

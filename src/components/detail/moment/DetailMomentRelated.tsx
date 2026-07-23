@@ -55,10 +55,15 @@ export function DetailMomentRelated({ content }: DetailMomentRelatedProps) {
     <section className={styles.related} aria-labelledby="moment-related-heading">
       <div className={styles.relatedHeader}>
         <div className={styles.relatedHeaderText}>
-          <h2 id="moment-related-heading" className={styles.relatedTitle}>
+          <h2
+            id="moment-related-heading"
+            className={`ux4g-text ux4g-fs-32 ux4g-fw-semibold ux4g-lh-36 ${styles.relatedTitle}`}
+          >
             More Reels
           </h2>
-          <p className={styles.relatedSubtitle}>
+          <p
+            className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary ${styles.relatedSubtitle}`}
+          >
             Explore powerful moments from awareness drives, youth campaigns,
             workshops and community initiatives creating impact across India.
           </p>
@@ -79,19 +84,28 @@ export function DetailMomentRelated({ content }: DetailMomentRelatedProps) {
             href={getDetailRoute('moment', item.id)}
             className={styles.relatedCardLink}
           >
-            <div className={styles.relatedBorderWrap}>
+            <div className={`ux4g-card ${styles.relatedBorderWrap}`}>
               <div className={styles.relatedReel}>
-                <Image
-                  src={item.imageSrc}
-                  alt={item.imageAlt}
-                  fill
-                  sizes="(max-width: 768px) 45vw, 240px"
-                  className={styles.relatedImage}
-                />
+                <div
+                  className={styles.relatedMedia}
+                  style={{ backgroundImage: `url(${item.imageSrc})` }}
+                >
+                  <Image
+                    src={item.imageSrc}
+                    alt={item.imageAlt}
+                    fill
+                    sizes="(max-width: 768px) 45vw, 240px"
+                    className={styles.relatedImage}
+                  />
+                </div>
                 <div className={styles.relatedOverlay} aria-hidden="true" />
 
                 <div className={styles.relatedTop}>
-                  <span className={styles.relatedTag}>{item.tag}</span>
+                  <span
+                    className={`ux4g-tag-outline-neutral ux4g-bg-neutral-elevated ${styles.relatedTag}`}
+                  >
+                    {item.tag}
+                  </span>
                   <span className={styles.relatedMute} aria-hidden="true">
                     <VolumeIcon />
                   </span>
@@ -103,8 +117,14 @@ export function DetailMomentRelated({ content }: DetailMomentRelatedProps) {
 
                 <div className={styles.relatedBottom}>
                   <div className={styles.relatedBottomLeft}>
-                    <p className={styles.relatedCardTitle}>{item.title}</p>
-                    <p className={styles.relatedCardMeta}>
+                    <p
+                      className={`ux4g-text ux4g-text-white ux4g-fs-16 ux4g-fw-semibold ux4g-lh-20 ${styles.relatedCardTitle}`}
+                    >
+                      {item.title}
+                    </p>
+                    <p
+                      className={`ux4g-text ux4g-text-white ux4g-fs-14 ux4g-fw-regular ux4g-lh-18 ${styles.relatedCardMeta}`}
+                    >
                       {item.author}, {item.location}
                     </p>
                   </div>

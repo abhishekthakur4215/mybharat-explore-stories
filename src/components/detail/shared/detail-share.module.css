@@ -7,8 +7,6 @@
   max-width: 100%;
   padding: 16px;
   border: none;
-  border-radius: 12px;
-  background: #fff;
   box-shadow: 4px 4px 16px rgba(0, 0, 0, 0.05);
 }
 
@@ -20,8 +18,6 @@
 }
 
 .shareLabel {
-  font-size: 0.875rem;
-  font-weight: 500;
   color: #091b5d;
   white-space: nowrap;
 }

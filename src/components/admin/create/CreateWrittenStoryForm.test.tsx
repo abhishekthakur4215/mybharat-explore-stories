@@ -29,6 +29,16 @@ describe('CreateWrittenStoryForm', () => {
   it('applies additive UX4G classes on step footer actions', () => {
     render(<CreateWrittenStoryForm />);
 
+    const heading = screen.getByRole('heading', {
+      name: /Create Written Story/i,
+    });
+    expect(heading.className).toMatch(/ux4g-text/);
+    expect(heading.className).toMatch(/ux4g-fs-28/);
+
+    const titleInput = screen.getByLabelText(/Story Title/i);
+    expect(titleInput.className).toMatch(/ux4g-input-input/);
+    expect(titleInput.closest('.ux4g-input')).not.toBeNull();
+
     const nextBtn = screen.getByRole('button', { name: /^Next$/i });
     expect(nextBtn.className).toMatch(/ux4g-btn/);
     expect(nextBtn.className).toMatch(/ux4g-btn-primary/);

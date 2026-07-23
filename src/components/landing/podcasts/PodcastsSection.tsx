@@ -90,9 +90,12 @@ export function PodcastsSection({ episodes }: PodcastsSectionProps) {
       <div className={styles.container}>
         <header className={styles.sectionHeader}>
           <div className={styles.headerLeft}>
-            <h2 id="podcasts-heading" className={styles.sectionTitle}>
+            <h2
+              id="podcasts-heading"
+              className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.sectionTitle}`}
+            >
               {PODCASTS_CONTENT.titlePrefix}{' '}
-              <span className={styles.titleHighlight}>
+              <span className="ux4g-text-primary">
                 {PODCASTS_CONTENT.titleHighlight}
               </span>
               <span className={styles.micIcon} aria-hidden="true">
@@ -104,7 +107,11 @@ export function PodcastsSection({ episodes }: PodcastsSectionProps) {
                 />
               </span>
             </h2>
-            <p className={styles.sectionSubtitle}>{PODCASTS_CONTENT.subtitle}</p>
+            <p
+              className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.sectionSubtitle}`}
+            >
+              {PODCASTS_CONTENT.subtitle}
+            </p>
           </div>
 
           <div className={styles.headerViewAll}>{viewAllLink}</div>

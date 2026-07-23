@@ -237,8 +237,14 @@ export function CreateWrittenStoryForm() {
   return (
     <div className={styles.page}>
       <div className={styles.inner}>
-        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link href={ADMIN_CREATE_ROUTES.management}>
+        <nav
+          className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
+          aria-label="Breadcrumb"
+        >
+          <Link
+            href={ADMIN_CREATE_ROUTES.management}
+            className="ux4g-text-primary"
+          >
             Success Stories Management
           </Link>
           <span aria-hidden="true">/</span>
@@ -246,24 +252,38 @@ export function CreateWrittenStoryForm() {
         </nav>
 
         <header className={styles.header}>
-          <h1 className={styles.title}>Create Written Story</h1>
-          <p className={styles.subtitle}>
+          <h1
+            className={`ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.title}`}
+          >
+            Create Written Story
+          </h1>
+          <p
+            className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
+          >
             Share inspiring journeys, achievements, and impact stories through
             articles.
           </p>
         </header>
 
         {step === 1 ? (
-          <section className={styles.card} aria-labelledby="step-1-title">
+          <section
+            className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
+            aria-labelledby="step-1-title"
+          >
             <div className={styles.sectionHead}>
               <span className={styles.stepBadge} aria-hidden="true">
                 1
               </span>
               <div>
-                <h2 id="step-1-title" className={styles.sectionTitle}>
+                <h2
+                  id="step-1-title"
+                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.sectionTitle}`}
+                >
                   Story Details
                 </h2>
-                <p className={styles.sectionHint}>
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
                   Basic information required to create the story.
                 </p>
               </div>
@@ -271,7 +291,9 @@ export function CreateWrittenStoryForm() {
 
             <div className={styles.fields}>
               <div className={styles.field}>
-                <span className={styles.label}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                >
                   Select Story Type
                   <span className={styles.required}>*</span>
                 </span>
@@ -283,10 +305,14 @@ export function CreateWrittenStoryForm() {
                 >
                   {WRITTEN_STORY_TYPES.filter((type) => type !== 'Blog').map(
                     (type) => (
-                      <label key={type} className={styles.radioLabel}>
+                      <label
+                        key={type}
+                        className={`ux4g-radio ux4g-radio-md ${styles.radioLabel}`}
+                      >
                         <input
                           type="radio"
                           name="story-type"
+                          className="ux4g-radio-input"
                           value={type}
                           checked={storyType === type}
                           onChange={() => {
@@ -294,45 +320,60 @@ export function CreateWrittenStoryForm() {
                             clearFieldError('storyType');
                           }}
                         />
-                        {type}
+                        <span className="ux4g-radio-control">
+                          <span className="ux4g-radiomark" />
+                        </span>
+                        <span className="ux4g-radio-label ux4g-text ux4g-fs-14">
+                          {type}
+                        </span>
                       </label>
                     ),
                   )}
                 </div>
                 {errors.storyType ? (
-                  <p className={styles.fieldError} role="alert">
+                  <p
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
+                    role="alert"
+                  >
                     {errors.storyType}
                   </p>
                 ) : null}
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.title}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.title}
+                >
                   Story Title
                   <span className={styles.required}>*</span>
                 </label>
-                <input
-                  id={ids.title}
-                  className={`${styles.input} ${
+                <div
+                  className={`ux4g-input ${
                     errors.title ? styles.inputInvalid : ''
                   }`}
-                  value={title}
-                  onChange={(event) => {
-                    setTitle(event.target.value);
-                    clearFieldError('title');
-                  }}
-                  placeholder="Enter success story title"
-                  maxLength={200}
-                  required
-                  aria-invalid={Boolean(errors.title) || undefined}
-                  aria-describedby={
-                    errors.title ? `${ids.title}-error` : undefined
-                  }
-                />
+                >
+                  <input
+                    id={ids.title}
+                    className="ux4g-input-input"
+                    value={title}
+                    onChange={(event) => {
+                      setTitle(event.target.value);
+                      clearFieldError('title');
+                    }}
+                    placeholder="Enter success story title"
+                    maxLength={200}
+                    required
+                    aria-invalid={Boolean(errors.title) || undefined}
+                    aria-describedby={
+                      errors.title ? `${ids.title}-error` : undefined
+                    }
+                  />
+                </div>
                 {errors.title ? (
                   <p
                     id={`${ids.title}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.title}
@@ -341,34 +382,41 @@ export function CreateWrittenStoryForm() {
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.shortDesc}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.shortDesc}
+                >
                   Short Description
                   <span className={styles.required}>*</span>
                 </label>
-                <textarea
-                  id={ids.shortDesc}
-                  className={`${styles.textarea} ${
-                    errors.shortDescription ? styles.textareaInvalid : ''
+                <div
+                  className={`ux4g-textarea ux4g-textarea-sm ${styles.textareaShell} ${
+                    errors.shortDescription ? 'ux4g-textarea-error' : ''
                   }`}
-                  value={shortDescription}
-                  onChange={(event) => {
-                    setShortDescription(event.target.value);
-                    clearFieldError('shortDescription');
-                  }}
-                  placeholder="Write a short summary about this story"
-                  maxLength={2000}
-                  required
-                  aria-invalid={Boolean(errors.shortDescription) || undefined}
-                  aria-describedby={
-                    errors.shortDescription
-                      ? `${ids.shortDesc}-error`
-                      : undefined
-                  }
-                />
+                >
+                  <textarea
+                    id={ids.shortDesc}
+                    className="ux4g-textarea-input"
+                    value={shortDescription}
+                    onChange={(event) => {
+                      setShortDescription(event.target.value);
+                      clearFieldError('shortDescription');
+                    }}
+                    placeholder="Write a short summary about this story"
+                    maxLength={2000}
+                    required
+                    aria-invalid={Boolean(errors.shortDescription) || undefined}
+                    aria-describedby={
+                      errors.shortDescription
+                        ? `${ids.shortDesc}-error`
+                        : undefined
+                    }
+                  />
+                </div>
                 {errors.shortDescription ? (
                   <p
                     id={`${ids.shortDesc}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.shortDescription}
@@ -377,7 +425,10 @@ export function CreateWrittenStoryForm() {
               </div>
 
               <div className={styles.field}>
-                <span className={styles.label} id={`${ids.category}-label`}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  id={`${ids.category}-label`}
+                >
                   Category
                   <span className={styles.required}>*</span>
                 </span>
@@ -395,7 +446,7 @@ export function CreateWrittenStoryForm() {
                     <button
                       key={item}
                       type="button"
-                      className={`${styles.chip} ${
+                      className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ${styles.chip} ${
                         category === item ? styles.chipActive : ''
                       }`}
                       aria-pressed={category === item}
@@ -411,7 +462,7 @@ export function CreateWrittenStoryForm() {
                 {errors.category ? (
                   <p
                     id={`${ids.category}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.category}
@@ -420,19 +471,25 @@ export function CreateWrittenStoryForm() {
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.tagInput}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.tagInput}
+                >
                   Tags
                   <span className={styles.required}>*</span>
                 </label>
                 <div
                   id={ids.tags}
-                  className={`${styles.tagBox} ${
+                  className={`ux4g-input ${styles.tagBox} ${
                     errors.tags ? styles.inputInvalid : ''
                   }`}
                   tabIndex={-1}
                 >
                   {tags.map((tag) => (
-                    <span key={tag} className={styles.tagPill}>
+                    <span
+                      key={tag}
+                      className={`ux4g-tag-tonal-primary ${styles.tagPill}`}
+                    >
                       {tag}
                       <button
                         type="button"
@@ -451,7 +508,7 @@ export function CreateWrittenStoryForm() {
                   ))}
                   <input
                     id={ids.tagInput}
-                    className={styles.tagInput}
+                    className={`ux4g-input-input ${styles.tagInput}`}
                     value={tagDraft}
                     onChange={(event) => setTagDraft(event.target.value)}
                     onKeyDown={onTagKeyDown}
@@ -467,20 +524,25 @@ export function CreateWrittenStoryForm() {
                 {errors.tags ? (
                   <p
                     id={`${ids.tags}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.tags}
                   </p>
                 ) : (
-                  <p className={styles.helpText}>
+                  <p
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.helpText}`}
+                  >
                     Add tags related to the story
                   </p>
                 )}
               </div>
 
               <div className={styles.field}>
-                <span className={styles.label} id={`${ids.cover}-label`}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  id={`${ids.cover}-label`}
+                >
                   Cover Image Upload
                   <span className={styles.required}>*</span>
                 </span>
@@ -523,16 +585,24 @@ export function CreateWrittenStoryForm() {
         ) : null}
 
         {step === 2 ? (
-          <section className={styles.card} aria-labelledby="step-2-title">
+          <section
+            className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
+            aria-labelledby="step-2-title"
+          >
             <div className={styles.sectionHead}>
               <span className={styles.stepBadge} aria-hidden="true">
                 2
               </span>
               <div>
-                <h2 id="step-2-title" className={styles.sectionTitle}>
+                <h2
+                  id="step-2-title"
+                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.sectionTitle}`}
+                >
                   Story Content
                 </h2>
-                <p className={styles.sectionHint}>
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
                   Share the complete journey, experience and impact created.
                 </p>
               </div>
@@ -540,7 +610,10 @@ export function CreateWrittenStoryForm() {
 
             <div className={styles.fields}>
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.body}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.body}
+                >
                   Story Description (Rich Text Editor)
                   <span className={styles.required}>*</span>
                 </label>
@@ -556,7 +629,11 @@ export function CreateWrittenStoryForm() {
                   describedBy={errors.body ? ids.bodyError : undefined}
                 />
                 {errors.body ? (
-                  <p id={ids.bodyError} className={styles.fieldError} role="alert">
+                  <p
+                    id={ids.bodyError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
+                    role="alert"
+                  >
                     {errors.body}
                   </p>
                 ) : null}
@@ -583,16 +660,24 @@ export function CreateWrittenStoryForm() {
         ) : null}
 
         {step === 3 ? (
-          <section className={styles.card} aria-labelledby="step-3-title">
+          <section
+            className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
+            aria-labelledby="step-3-title"
+          >
             <div className={styles.sectionHead}>
               <span className={styles.stepBadge} aria-hidden="true">
                 3
               </span>
               <div>
-                <h2 id="step-3-title" className={styles.sectionTitle}>
+                <h2
+                  id="step-3-title"
+                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.sectionTitle}`}
+                >
                   Author & Publishing Details
                 </h2>
-                <p className={styles.sectionHint}>
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
                   Manage contributor details and story visibility.
                 </p>
               </div>
@@ -600,33 +685,40 @@ export function CreateWrittenStoryForm() {
 
             <div className={styles.fields}>
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.author}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.author}
+                >
                   Author Name
                   <span className={styles.required}>*</span>
                 </label>
-                <input
-                  id={ids.author}
-                  className={`${styles.input} ${
+                <div
+                  className={`ux4g-input ${
                     errors.authorName ? styles.inputInvalid : ''
                   }`}
-                  value={authorName}
-                  onChange={(event) => {
-                    setAuthorName(event.target.value);
-                    clearFieldError('authorName');
-                  }}
-                  placeholder="Author name autofill"
-                  maxLength={120}
-                  autoComplete="name"
-                  required
-                  aria-invalid={Boolean(errors.authorName) || undefined}
-                  aria-describedby={
-                    errors.authorName ? `${ids.author}-error` : undefined
-                  }
-                />
+                >
+                  <input
+                    id={ids.author}
+                    className="ux4g-input-input"
+                    value={authorName}
+                    onChange={(event) => {
+                      setAuthorName(event.target.value);
+                      clearFieldError('authorName');
+                    }}
+                    placeholder="Author name autofill"
+                    maxLength={120}
+                    autoComplete="name"
+                    required
+                    aria-invalid={Boolean(errors.authorName) || undefined}
+                    aria-describedby={
+                      errors.authorName ? `${ids.author}-error` : undefined
+                    }
+                  />
+                </div>
                 {errors.authorName ? (
                   <p
                     id={`${ids.author}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.authorName}
@@ -635,37 +727,44 @@ export function CreateWrittenStoryForm() {
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.authorType}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.authorType}
+                >
                   Author Type
                   <span className={styles.required}>*</span>
                 </label>
-                <select
-                  id={ids.authorType}
-                  className={`${styles.select} ${
+                <div
+                  className={`ux4g-input ${
                     errors.authorType ? styles.selectInvalid : ''
                   }`}
-                  value={authorType}
-                  onChange={(event) => {
-                    setAuthorType(event.target.value);
-                    clearFieldError('authorType');
-                  }}
-                  required
-                  aria-invalid={Boolean(errors.authorType) || undefined}
-                  aria-describedby={
-                    errors.authorType ? `${ids.authorType}-error` : undefined
-                  }
                 >
-                  <option value="">Select author type</option>
-                  {WRITTEN_AUTHOR_TYPES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
+                  <select
+                    id={ids.authorType}
+                    className={`ux4g-input-input ${styles.selectNative}`}
+                    value={authorType}
+                    onChange={(event) => {
+                      setAuthorType(event.target.value);
+                      clearFieldError('authorType');
+                    }}
+                    required
+                    aria-invalid={Boolean(errors.authorType) || undefined}
+                    aria-describedby={
+                      errors.authorType ? `${ids.authorType}-error` : undefined
+                    }
+                  >
+                    <option value="">Select author type</option>
+                    {WRITTEN_AUTHOR_TYPES.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 {errors.authorType ? (
                   <p
                     id={`${ids.authorType}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.authorType}
@@ -675,39 +774,46 @@ export function CreateWrittenStoryForm() {
 
               <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                  <label className={styles.label} htmlFor={ids.state}>
+                  <label
+                    className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                    htmlFor={ids.state}
+                  >
                     State
                     <span className={styles.required}>*</span>
                   </label>
-                  <select
-                    id={ids.state}
-                    className={`${styles.select} ${
+                  <div
+                    className={`ux4g-input ${
                       errors.state ? styles.selectInvalid : ''
                     }`}
-                    value={state}
-                    onChange={(event) => {
-                      setState(event.target.value);
-                      setDistrict('');
-                      clearFieldError('state');
-                      clearFieldError('district');
-                    }}
-                    required
-                    aria-invalid={Boolean(errors.state) || undefined}
-                    aria-describedby={
-                      errors.state ? `${ids.state}-error` : undefined
-                    }
                   >
-                    <option value="">Select State</option>
-                    {JOURNEY_FILTER_STATES.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                  </select>
+                    <select
+                      id={ids.state}
+                      className={`ux4g-input-input ${styles.selectNative}`}
+                      value={state}
+                      onChange={(event) => {
+                        setState(event.target.value);
+                        setDistrict('');
+                        clearFieldError('state');
+                        clearFieldError('district');
+                      }}
+                      required
+                      aria-invalid={Boolean(errors.state) || undefined}
+                      aria-describedby={
+                        errors.state ? `${ids.state}-error` : undefined
+                      }
+                    >
+                      <option value="">Select State</option>
+                      {JOURNEY_FILTER_STATES.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   {errors.state ? (
                     <p
                       id={`${ids.state}-error`}
-                      className={styles.fieldError}
+                      className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                       role="alert"
                     >
                       {errors.state}
@@ -715,38 +821,45 @@ export function CreateWrittenStoryForm() {
                   ) : null}
                 </div>
                 <div className={styles.field}>
-                  <label className={styles.label} htmlFor={ids.district}>
+                  <label
+                    className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                    htmlFor={ids.district}
+                  >
                     District
                     <span className={styles.required}>*</span>
                   </label>
-                  <select
-                    id={ids.district}
-                    className={`${styles.select} ${
+                  <div
+                    className={`ux4g-input ${
                       errors.district ? styles.selectInvalid : ''
                     }`}
-                    value={district}
-                    onChange={(event) => {
-                      setDistrict(event.target.value);
-                      clearFieldError('district');
-                    }}
-                    disabled={!state}
-                    required
-                    aria-invalid={Boolean(errors.district) || undefined}
-                    aria-describedby={
-                      errors.district ? `${ids.district}-error` : undefined
-                    }
                   >
-                    <option value="">Select District</option>
-                    {districts.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                  </select>
+                    <select
+                      id={ids.district}
+                      className={`ux4g-input-input ${styles.selectNative}`}
+                      value={district}
+                      onChange={(event) => {
+                        setDistrict(event.target.value);
+                        clearFieldError('district');
+                      }}
+                      disabled={!state}
+                      required
+                      aria-invalid={Boolean(errors.district) || undefined}
+                      aria-describedby={
+                        errors.district ? `${ids.district}-error` : undefined
+                      }
+                    >
+                      <option value="">Select District</option>
+                      {districts.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   {errors.district ? (
                     <p
                       id={`${ids.district}-error`}
-                      className={styles.fieldError}
+                      className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                       role="alert"
                     >
                       {errors.district}
@@ -756,7 +869,10 @@ export function CreateWrittenStoryForm() {
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.publishDate}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.publishDate}
+                >
                   Publish Date
                   <span className={styles.required}>*</span>
                 </label>
@@ -778,7 +894,7 @@ export function CreateWrittenStoryForm() {
                 {errors.publishDate ? (
                   <p
                     id={`${ids.publishDate}-error`}
-                    className={styles.fieldError}
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
                     role="alert"
                   >
                     {errors.publishDate}

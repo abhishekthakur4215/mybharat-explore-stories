@@ -70,10 +70,15 @@ export function ModerationFiltersPopup({
         onClick={(event) => event.stopPropagation()}
       >
         <header className={styles.header}>
-          <h2 id={titleId} className={styles.title}>
+          <h2
+            id={titleId}
+            className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.title}`}
+          >
             Filters
           </h2>
-          <p className={styles.subtitle}>
+          <p
+            className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.subtitle}`}
+          >
             See results in your view based on the filters you select here.
           </p>
         </header>
@@ -90,7 +95,11 @@ export function ModerationFiltersPopup({
                   <FilterCalendarIcon />
                 </span>
                 <span className={styles.sidebarLabelRow}>
-                  <span className={styles.sidebarLabel}>Date Range</span>
+                  <span
+                    className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.sidebarLabel}`}
+                  >
+                    Date Range
+                  </span>
                   {dateCount > 0 ? (
                     <span className={styles.countChip}>{dateCount}</span>
                   ) : null}
@@ -100,10 +109,17 @@ export function ModerationFiltersPopup({
           </nav>
 
           <div className={styles.panel}>
-            <h3 className={styles.panelHeading}>Select date range</h3>
+            <h3
+              className={`ux4g-text ux4g-fs-16 ux4g-fw-semibold ux4g-lh-24 ${styles.panelHeading}`}
+            >
+              Select date range
+            </h3>
             <div className={styles.dateGrid}>
               <div className={styles.dateField}>
-                <label className={styles.dateLabel} htmlFor={fromId}>
+                <label
+                  className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.dateLabel}`}
+                  htmlFor={fromId}
+                >
                   From
                 </label>
                 <ValidatedDateInput
@@ -122,7 +138,10 @@ export function ModerationFiltersPopup({
                 />
               </div>
               <div className={styles.dateField}>
-                <label className={styles.dateLabel} htmlFor={toId}>
+                <label
+                  className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.dateLabel}`}
+                  htmlFor={toId}
+                >
                   To
                 </label>
                 <ValidatedDateInput

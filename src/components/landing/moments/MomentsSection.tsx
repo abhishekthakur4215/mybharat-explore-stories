@@ -43,14 +43,21 @@ export function MomentsSection() {
       <div className={styles.container}>
         <header className={styles.sectionHeader}>
           <div className={styles.headerLeft}>
-            <h2 id="moments-heading" className={styles.sectionTitle}>
+            <h2
+              id="moments-heading"
+              className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.sectionTitle}`}
+            >
               {MOMENTS_CONTENT.titlePrefix}{' '}
-              <span className={styles.titleHighlight}>
+              <span className="ux4g-text-primary">
                 {MOMENTS_CONTENT.titleHighlight}
               </span>{' '}
               {MOMENTS_CONTENT.titleSuffix}
             </h2>
-            <p className={styles.sectionSubtitle}>{MOMENTS_CONTENT.subtitle}</p>
+            <p
+              className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.sectionSubtitle}`}
+            >
+              {MOMENTS_CONTENT.subtitle}
+            </p>
           </div>
 
           <div className={styles.headerViewAll}>{viewAllLink}</div>
