@@ -1,0 +1,52 @@
+import Image from 'next/image';
+import Link from 'next/link';
+
+import type { BlogStoryCard } from '@/types/blog';
+
+import { ChangeStoryMeta } from './ChangeStoryMeta';
+import styles from './stories-creating-change.module.css';
+
+type ChangeStoryLargeCardProps = {
+  story: BlogStoryCard;
+};
+
+export function ChangeStoryLargeCard({ story }: ChangeStoryLargeCardProps) {
+  return (
+    <Link
+      href={story.href}
+      className={styles.cardDetailLink}
+      aria-labelledby={`change-story-${story.id}-title`}
+    >
+      <article className={styles.largeCard}>
+        <div className={styles.largeImageWrapper}>
+          <Image
+            src={story.imageSrc}
+            alt={story.imageAlt}
+            fill
+            sizes="(max-width: 900px) 100vw, 580px"
+            className={styles.cardImage}
+          />
+        </div>
+
+        <div className={styles.largeContent}>
+          <span className={styles.tag}>{story.tag}</span>
+
+          <div className={styles.largeTextBlock}>
+            <h3
+              id={`change-story-${story.id}-title`}
+              className={styles.largeTitle}
+            >
+              {story.title}
+            </h3>
+
+            {story.description ? (
+              <p className={styles.largeDescription}>{story.description}</p>
+            ) : null}
+          </div>
+
+          <ChangeStoryMeta author={story.author} date={story.date} />
+        </div>
+      </article>
+    </Link>
+  );
+}

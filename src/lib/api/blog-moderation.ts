@@ -1,0 +1,525 @@
+/**
+ * WordPress Voices blog moderation APIs (mybharat_blog_frontend dashboard):
+ * POST /fetch-blog-list — pending (3) / approved (0,1) / rejected (2)
+ * POST /update-blog — approve (1) / reject (2)
+ *
+ * Status codes (same as mybharat_blog_frontend BlogModerationStatus):
+ * 0 = unpublished · 1 = published (approved) · 2 = rejected · 3 = pending
+ */
+
+import {
+  BLOG_MODERATION_MAX_PAGES,
+  BLOG_MODERATION_PAGE_SIZE,
+  BLOG_MODERATION_REST,
+  BLOG_MODERATION_REVALIDATE_SECONDS,
+  BLOG_MODERATION_STATUS,
+  BLOG_WP_API_TOKEN,
+  buildBlogWpUrl,
+  isBlogWpApiConfigured,
+  type BlogModerationStatusCode,
+} from '@/lib/api/blog-moderation-config';
+import { readAuthToken } from '@/lib/auth-token';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+import { mapBlogsToModerationRows, mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
+import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
+import type { BlogApiItem } from '@/types/blog';
+import type { DetailPageContent } from '@/types/detail';
+import type { ModerationSubmissionRow } from '@/types/moderation';
+
+export type FetchBlogListPayload = {
+  blog_title?: string;
+  posted_date?: string;
+  blog_status?: number[];
+  category_id?: string;
+  category_name?: string;
+  author_name?: string;
+  blog_post_code?: string;
+  author_country?: string;
+  author_user_mbp_id?: string;
+  author_user_id?: string;
+  page: number;
+  /** WP API uses `offset` as page size (not skip). */
+  offset: number;
+};
+
+/** Moderation queue tabs — same as mybharat_blog_frontend `BlogDashboardTab` subset. */
+export type WrittenModerationQueue = 'pending' | 'approved' | 'rejected';
+
+/**
+ * Filter fields for `POST /fetch-blog-list` — mirrors reference
+ * `BlogDashboardFilters` (moderation tabs).
+ */
+export type WrittenModerationFilters = {
+  mbpId?: string;
+  userName?: string;
+  country?: string;
+  postCode?: string;
+  title?: string;
+  category?: string;
+  datePosted?: string;
+  /** Approved queue only: '' | '0' (unpublished) | '1' (published) */
+  status?: string;
+};
+
+export type UpdateBlogStatusPayload = {
+  blog_id: number;
+  blog_status: BlogModerationStatusCode;
+  rejection_reason?: string;
+  status_changed_by?: string;
+};
+
+type WpEnvelope = {
+  status_code?: number | string;
+  message?: string | Record<string, unknown>;
+  data?:
+    | {
+        blogs?: BlogApiItem[];
+        pagination?: { total?: number };
+      }
+    | BlogApiItem;
+};
+
+function resolveBlogToken(explicit?: string): string {
+  return readAuthToken(explicit, BLOG_WP_API_TOKEN);
+}
+
+function extractMessage(
+  message: WpEnvelope['message'],
+  fallback: string,
+): string {
+  if (typeof message === 'string' && message.trim()) return message.trim();
+  if (message && typeof message === 'object') {
+    const parts = Object.values(message).flatMap((value) => {
+      if (typeof value === 'string' && value.trim()) return [value.trim()];
+      if (Array.isArray(value)) {
+        return value.filter(
+          (item): item is string =>
+            typeof item === 'string' && item.trim().length > 0,
+        );
+      }
+      return [];
+    });
+    if (parts.length) return parts.join(' · ');
+  }
+  return fallback;
+}
+
+function compactPayload(
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  // Match mybharat_blog_frontend: send only non-empty filters.
+  return Object.fromEntries(
+    Object.entries(payload).filter(([key, value]) => {
+      if (key === 'page' || key === 'offset') return true;
+      if (Array.isArray(value)) return value.length > 0;
+      if (typeof value === 'number') return true;
+      if (typeof value === 'string') return value.trim() !== '';
+      return String(value ?? '').trim() !== '';
+    }),
+  );
+}
+
+async function postWpJson<T>(
+  path: string,
+  body: Record<string, unknown>,
+  options?: { token?: string; revalidate?: number },
+): Promise<T> {
+  const token = resolveBlogToken(options?.token);
+  if (!token) {
+    throw new Error(
+      'Token is missing. Login so cookie `token` is set, or add NEXT_PUBLIC_WP_API_TOKEN in `.env` for localhost.',
+    );
+  }
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    token,
+  };
+
+  const init: RequestInit & { next?: { revalidate: number } } = {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(compactPayload(body)),
+  };
+
+  if (typeof window === 'undefined' && options?.revalidate != null) {
+    init.next = { revalidate: options.revalidate };
+  }
+
+  const response = await fetchWithTimeout(buildBlogWpUrl(path), init);
+  const json = (await response.json().catch(() => null)) as T | null;
+
+  if (!response.ok) {
+    const message =
+      json && typeof json === 'object' && 'message' in json
+        ? extractMessage(
+            (json as WpEnvelope).message,
+            `Request failed (${response.status})`,
+          )
+        : `Request failed (${response.status})`;
+    throw new Error(message);
+  }
+
+  if (!json) {
+    throw new Error('Empty response from blog API');
+  }
+
+  return json;
+}
+
+export async function fetchBlogModerationList(
+  payload: FetchBlogListPayload,
+  options?: { token?: string },
+): Promise<{ blogs: BlogApiItem[]; total: number }> {
+  if (!isBlogWpApiConfigured()) {
+    return { blogs: [], total: 0 };
+  }
+
+  const envelope = await postWpJson<WpEnvelope>(
+    BLOG_MODERATION_REST.fetchBlogList,
+    payload,
+    {
+      token: options?.token,
+      revalidate: BLOG_MODERATION_REVALIDATE_SECONDS,
+    },
+  );
+
+  const statusCode = String(envelope.status_code ?? '200');
+  const data = envelope.data;
+  const blogs =
+    data && typeof data === 'object' && 'blogs' in data
+      ? (data.blogs ?? [])
+      : [];
+  if (statusCode !== '200' && blogs.length === 0) {
+    throw new Error(
+      extractMessage(envelope.message, 'Failed to fetch blog list'),
+    );
+  }
+
+  const total =
+    Number(
+      data && typeof data === 'object' && 'pagination' in data
+        ? data.pagination?.total
+        : blogs.length,
+    ) || blogs.length;
+  return { blogs, total };
+}
+
+/** 1=published, 0=unpublished, 2=rejected, 3=pending — reference `statusForTab`. */
+function statusForQueue(queue: WrittenModerationQueue): number[] {
+  if (queue === 'pending') return [BLOG_MODERATION_STATUS.pending];
+  if (queue === 'approved') {
+    return [
+      BLOG_MODERATION_STATUS.unpublished,
+      BLOG_MODERATION_STATUS.published,
+    ];
+  }
+  return [BLOG_MODERATION_STATUS.rejected];
+}
+
+function blogStatusForApi(
+  status: number | number[] | '',
+): number[] | undefined {
+  if (status === '') return undefined;
+  return Array.isArray(status) ? status : [status];
+}
+
+function queueToModerationQueue(
+  queue: WrittenModerationQueue,
+): 'pending' | 'approved' {
+  return queue === 'approved' ? 'approved' : 'pending';
+}
+
+/**
+ * Dashboard-shaped payload — same field mapping as mybharat_blog_frontend
+ * `fetchBlogDashboardRows` → `POST /fetch-blog-list`.
+ */
+function buildListPayloadFromFilters(
+  queue: WrittenModerationQueue,
+  filters: WrittenModerationFilters | undefined,
+  page: number,
+  pageSize: number,
+): FetchBlogListPayload {
+  const statusFromFilter =
+    filters?.status !== undefined && String(filters.status).trim() !== ''
+      ? Number(filters.status)
+      : '';
+  const blog_status = blogStatusForApi(
+    statusFromFilter !== '' && !Number.isNaN(statusFromFilter)
+      ? statusFromFilter
+      : statusForQueue(queue),
+  );
+
+  return {
+    blog_title: filters?.title ?? '',
+    posted_date: filters?.datePosted ?? '',
+    ...(blog_status ? { blog_status } : {}),
+    category_id: '',
+    category_name: filters?.category ?? '',
+    author_name: filters?.userName ?? '',
+    blog_post_code: filters?.postCode ?? '',
+    author_country: filters?.country ?? '',
+    author_user_mbp_id: filters?.mbpId ?? '',
+    author_user_id: '',
+    page,
+    offset: pageSize,
+  };
+}
+/**
+ * Paginated written-story rows for a moderation queue — same contract as
+ * mybharat_blog_frontend `fetchBlogDashboardRows` (beta).
+ */
+export async function fetchWrittenModerationRows(params: {
+  queue: WrittenModerationQueue;
+  filters?: WrittenModerationFilters;
+  page?: number;
+  pageSize?: number;
+  token?: string;
+}): Promise<{ rows: ModerationSubmissionRow[]; total: number }> {
+  const page = params.page ?? 1;
+  const pageSize = params.pageSize ?? BLOG_MODERATION_PAGE_SIZE;
+
+  const { blogs, total } = await fetchBlogModerationList(
+    buildListPayloadFromFilters(params.queue, params.filters, page, pageSize),
+    { token: params.token },
+  );
+
+  const totalItems =
+    typeof total === 'number' && total > 0 ? total : blogs.length;
+
+  return {
+    rows: mapBlogsToModerationRows(
+      blogs,
+      queueToModerationQueue(params.queue),
+    ),
+    total: totalItems,
+  };
+}
+
+/** KPI / count card — uses `pagination.total` from a minimal list request. */
+export async function fetchWrittenModerationCount(
+  queue: WrittenModerationQueue,
+  options?: { token?: string; filters?: WrittenModerationFilters },
+): Promise<number> {
+  const { total } = await fetchWrittenModerationRows({
+    queue,
+    filters: options?.filters,
+    page: 1,
+    pageSize: 1,
+    token: options?.token,
+  });
+  return total;
+}
+
+/** Pending queue = blog_status 3. */
+export async function fetchPendingWrittenStories(options?: {
+  token?: string;
+  pageSize?: number;
+  filters?: WrittenModerationFilters;
+  page?: number;
+}): Promise<{ rows: ModerationSubmissionRow[]; total: number }> {
+  return fetchWrittenModerationRows({
+    queue: 'pending',
+    filters: options?.filters,
+    page: options?.page ?? 1,
+    pageSize: options?.pageSize,
+    token: options?.token,
+  });
+}
+
+/** Approved queue = blog_status 0 + 1. */
+export async function fetchApprovedWrittenStories(options?: {
+  token?: string;
+  pageSize?: number;
+  filters?: WrittenModerationFilters;
+  page?: number;
+}): Promise<{ rows: ModerationSubmissionRow[]; total: number }> {
+  return fetchWrittenModerationRows({
+    queue: 'approved',
+    filters: options?.filters,
+    page: options?.page ?? 1,
+    pageSize: options?.pageSize,
+    token: options?.token,
+  });
+}
+
+/** Rejected queue = blog_status 2. */
+export async function fetchRejectedWrittenStories(options?: {
+  token?: string;
+  pageSize?: number;
+  filters?: WrittenModerationFilters;
+  page?: number;
+}): Promise<{ rows: ModerationSubmissionRow[]; total: number }> {
+  return fetchWrittenModerationRows({
+    queue: 'rejected',
+    filters: options?.filters,
+    page: options?.page ?? 1,
+    pageSize: options?.pageSize,
+    token: options?.token,
+  });
+}
+
+function asBlogApiItem(raw: unknown): BlogApiItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const item = raw as Partial<BlogApiItem>;
+  if (item.blog_id == null || !String(item.blog_title ?? '').trim()) {
+    return null;
+  }
+  return item as BlogApiItem;
+}
+
+function toDetailResult(blog: BlogApiItem): {
+  blog: BlogApiItem;
+  content: DetailPageContent;
+  meta: ModerationSubmissionRow;
+} | null {
+  const content = mapBlogItemToDetailContent(blog, [blog]);
+  const meta = mapBlogToModerationRow(blog);
+  if (!meta) return null;
+  return { blog, content, meta };
+}
+
+/**
+ * Moderators can list blogs they cannot open via `/fetch-blog-details`
+ * ("You are not allowed to view this blog"). Fall back to list rows which
+ * already include title/description/cover for the review preview.
+ */
+async function findBlogInModerationLists(
+  blogId: string | number,
+  options?: { token?: string; preferredQueue?: WrittenModerationQueue },
+): Promise<BlogApiItem | null> {
+  const targetId = String(blogId);
+  const pageSize = BLOG_MODERATION_PAGE_SIZE;
+  const maxPages = Math.max(1, BLOG_MODERATION_MAX_PAGES);
+
+  const preferred = options?.preferredQueue;
+  const queues: WrittenModerationQueue[] = preferred
+    ? [
+        preferred,
+        ...(['pending', 'approved', 'rejected'] as WrittenModerationQueue[]).filter(
+          (queue) => queue !== preferred,
+        ),
+      ]
+    : ['pending', 'approved', 'rejected'];
+
+  for (const queue of queues) {
+    for (let page = 1; page <= maxPages; page += 1) {
+      const { blogs, total } = await fetchBlogModerationList(
+        buildListPayloadFromFilters(queue, undefined, page, pageSize),
+        { token: options?.token },
+      );
+
+      const match = blogs.find((item) => String(item.blog_id) === targetId);
+      if (match) return match;
+
+      const loaded = page * pageSize;
+      if (blogs.length === 0 || loaded >= total) break;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Single written-story detail for Review Submission.
+ * Prefers POST /fetch-blog-details; falls back to fetch-blog-list when the
+ * details endpoint denies access for the current moderator token.
+ */
+export async function fetchWrittenStoryDetails(
+  blogId: string | number,
+  options?: { token?: string; preferredQueue?: WrittenModerationQueue },
+): Promise<{
+  blog: BlogApiItem;
+  content: DetailPageContent;
+  meta: ModerationSubmissionRow;
+} | null> {
+  if (!isBlogWpApiConfigured()) return null;
+
+  let detailsError: Error | null = null;
+
+  try {
+    const envelope = await postWpJson<WpEnvelope>(
+      BLOG_MODERATION_REST.fetchBlogDetails,
+      { blog_id: Number(blogId) },
+      { token: options?.token },
+    );
+
+    if (String(envelope.status_code ?? '') === '200') {
+      const blog = asBlogApiItem(envelope.data);
+      if (blog) return toDetailResult(blog);
+    }
+
+    detailsError = new Error(
+      extractMessage(envelope.message, 'Failed to fetch blog details'),
+    );
+  } catch (error) {
+    detailsError =
+      error instanceof Error
+        ? error
+        : new Error('Failed to fetch blog details');
+  }
+
+  const listed = await findBlogInModerationLists(blogId, options);
+  if (listed) return toDetailResult(listed);
+
+  if (detailsError) throw detailsError;
+  return null;
+}
+
+export async function updateBlogModerationStatus(
+  payload: UpdateBlogStatusPayload,
+  options?: { token?: string },
+): Promise<void> {
+  if (!isBlogWpApiConfigured()) {
+    throw new Error('Blog WordPress API is not configured');
+  }
+
+  const envelope = await postWpJson<WpEnvelope>(
+    BLOG_MODERATION_REST.updateBlog,
+    payload,
+    { token: options?.token },
+  );
+
+  if (String(envelope.status_code ?? '') !== '200') {
+    throw new Error(
+      extractMessage(envelope.message, 'Failed to update blog status'),
+    );
+  }
+}
+
+export async function approveWrittenStory(params: {
+  blogId: number | string;
+  statusChangedBy?: string;
+  token?: string;
+}): Promise<void> {
+  await updateBlogModerationStatus(
+    {
+      blog_id: Number(params.blogId),
+      blog_status: BLOG_MODERATION_STATUS.published,
+      ...(params.statusChangedBy
+        ? { status_changed_by: params.statusChangedBy }
+        : {}),
+    },
+    { token: params.token },
+  );
+}
+
+export async function rejectWrittenStory(params: {
+  blogId: number | string;
+  reason: string;
+  statusChangedBy?: string;
+  token?: string;
+}): Promise<void> {
+  await updateBlogModerationStatus(
+    {
+      blog_id: Number(params.blogId),
+      blog_status: BLOG_MODERATION_STATUS.rejected,
+      rejection_reason: params.reason.trim() || 'Rejected',
+      ...(params.statusChangedBy
+        ? { status_changed_by: params.statusChangedBy }
+        : {}),
+    },
+    { token: params.token },
+  );
+}

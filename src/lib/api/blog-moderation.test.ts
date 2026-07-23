@@ -1,0 +1,136 @@
+import Cookies from 'js-cookie';
+import { rest } from 'msw';
+
+import { sampleBlogItem, samplePendingBlogItem } from '@/fixtures/blog';
+import { server } from '@/mocks/server';
+
+import {
+  approveWrittenStory,
+  fetchApprovedWrittenStories,
+  fetchBlogModerationList,
+  fetchPendingWrittenStories,
+  fetchRejectedWrittenStories,
+  fetchWrittenModerationCount,
+  fetchWrittenStoryDetails,
+  rejectWrittenStory,
+  updateBlogModerationStatus,
+} from './blog-moderation';
+
+describe('blog-moderation API', () => {
+  beforeEach(() => {
+    Cookies.set('token', 'cookie-token');
+  });
+
+  afterEach(() => {
+    Cookies.remove('token');
+  });
+
+  it('lists pending blogs for status 3', async () => {
+    const result = await fetchBlogModerationList({
+      page: 1,
+      offset: 10,
+      blog_status: [3],
+    });
+    expect(result.blogs[0]?.blog_id).toBe(samplePendingBlogItem.blog_id);
+    expect(result.total).toBe(1);
+  });
+
+  it('maps pending / approved / rejected queue rows', async () => {
+    const pending = await fetchPendingWrittenStories({ pageSize: 10 });
+    expect(pending.rows[0]?.queue).toBe('pending');
+
+    const approved = await fetchApprovedWrittenStories({ pageSize: 10 });
+    expect(approved.rows.length).toBeGreaterThan(0);
+
+    const rejected = await fetchRejectedWrittenStories({ pageSize: 10 });
+    expect(rejected.total).toBe(0);
+  });
+
+  it('returns moderation count from pagination total', async () => {
+    await expect(fetchWrittenModerationCount('pending')).resolves.toBe(1);
+  });
+
+  it('approves and rejects with expected statuses', async () => {
+    let lastStatus: number | undefined;
+    server.use(
+      rest.post('https://wp.test/update-blog', async (req, res, ctx) => {
+        const body = (await req.json()) as {
+          blog_status?: number;
+          rejection_reason?: string;
+        };
+        lastStatus = body.blog_status;
+        expect(req.headers.get('token')).toBeTruthy();
+        return res(ctx.json({ status_code: 200, message: 'ok' }));
+      }),
+    );
+
+    await approveWrittenStory({ blogId: 101 });
+    expect(lastStatus).toBe(1);
+
+    await rejectWrittenStory({ blogId: 101, reason: 'Off topic' });
+    expect(lastStatus).toBe(2);
+  });
+
+  it('throws when update-blog returns non-200 status_code', async () => {
+    server.use(
+      rest.post('https://wp.test/update-blog', (_req, res, ctx) =>
+        res(ctx.json({ status_code: 400, message: 'Nope' })),
+      ),
+    );
+    await expect(
+      updateBlogModerationStatus({ blog_id: 1, blog_status: 1 }),
+    ).rejects.toThrow(/Nope/);
+  });
+
+  it('sends token header from cookie', async () => {
+    let seenToken = '';
+    server.use(
+      rest.post('https://wp.test/fetch-blog-list', (req, res, ctx) => {
+        seenToken = req.headers.get('token') ?? '';
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: { blogs: [], pagination: { total: 0 } },
+          }),
+        );
+      }),
+    );
+    await fetchBlogModerationList({ page: 1, offset: 10, blog_status: [3] });
+    expect(seenToken).toBe('cookie-token');
+  });
+
+  it('loads written story details from details endpoint', async () => {
+    const detail = await fetchWrittenStoryDetails(sampleBlogItem.blog_id);
+    expect(detail?.blog.blog_id).toBe(sampleBlogItem.blog_id);
+    expect(detail?.content.title).toBeTruthy();
+    expect(detail?.meta.id).toBe(`written-${sampleBlogItem.blog_id}`);
+  });
+
+  it('falls back to list when details endpoint denies access', async () => {
+    server.use(
+      rest.post('https://wp.test/fetch-blog-details', (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 403,
+            message: 'You are not allowed to view this blog',
+          }),
+        ),
+      ),
+    );
+    const detail = await fetchWrittenStoryDetails(samplePendingBlogItem.blog_id, {
+      preferredQueue: 'pending',
+    });
+    expect(detail?.blog.blog_id).toBe(samplePendingBlogItem.blog_id);
+  });
+
+  it('throws on HTTP error from WP', async () => {
+    server.use(
+      rest.post('https://wp.test/fetch-blog-list', (_req, res, ctx) =>
+        res(ctx.status(503), ctx.json({ message: 'Unavailable' })),
+      ),
+    );
+    await expect(
+      fetchBlogModerationList({ page: 1, offset: 10, blog_status: [3] }),
+    ).rejects.toThrow(/Unavailable|503/);
+  });
+});

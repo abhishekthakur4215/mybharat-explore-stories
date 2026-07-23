@@ -1,0 +1,87 @@
+import '@testing-library/jest-dom';
+
+import { server } from '@/mocks/server';
+
+process.env.NEXT_PUBLIC_WP_API_BASE_URL =
+  process.env.NEXT_PUBLIC_WP_API_BASE_URL || 'https://wp.test';
+process.env.NEXT_PUBLIC_WP_API_TOKEN =
+  process.env.NEXT_PUBLIC_WP_API_TOKEN || 'test-wp-token';
+process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL =
+  process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL || 'https://cdn.test';
+process.env.NEXT_PUBLIC_PODCAST_CDN_BASE_URL =
+  process.env.NEXT_PUBLIC_PODCAST_CDN_BASE_URL || 'https://cdn.test';
+process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL =
+  process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL || 'https://podcast-api.test';
+process.env.PODCAST_API_TOKEN = process.env.PODCAST_API_TOKEN || 'test-podcast-token';
+process.env.NEXT_PUBLIC_API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.test';
+process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL =
+  process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ||
+  'http://localhost:8000/api/v1';
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    prefetch: jest.fn(),
+    refresh: jest.fn(),
+  }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({}),
+  redirect: jest.fn(),
+  notFound: jest.fn(),
+}));
+
+jest.mock('next/link', () => {
+  const React = require('react');
+  return {
+    __esModule: true,
+    default: ({
+      children,
+      href,
+      ...rest
+    }: {
+      children: React.ReactNode;
+      href: string;
+    }) => React.createElement('a', { href, ...rest }, children),
+  };
+});
+
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: jest.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      dispatchEvent: jest.fn(),
+    })),
+  });
+}
+
+if (typeof window !== 'undefined' && !window.ResizeObserver) {
+  class ResizeObserverMock {
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+  }
+  window.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
+}
+
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = jest.fn();
+}
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
+afterEach(() => {
+  server.resetHandlers();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+afterAll(() => server.close());

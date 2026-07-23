@@ -1,0 +1,150 @@
+import { render, screen, waitFor } from '@testing-library/react';
+
+import { ModerationQueueView } from '@/components/moderation/ModerationQueueView';
+import { AppProvider } from '@/contexts/context';
+import { ModerationDecisionsProvider } from '@/contexts/ModerationDecisionsContext';
+import { setAuthToken } from '@/test-utils/cookies';
+
+jest.mock('@/services/user.service', () => ({
+  getYouthProfile: jest.fn().mockResolvedValue(null),
+}));
+
+jest.mock('@/lib/api/blog-moderation', () => ({
+  fetchWrittenModerationCount: jest.fn().mockResolvedValue(2),
+  fetchWrittenModerationRows: jest.fn().mockResolvedValue({
+    rows: [
+      {
+        id: 'written-101',
+        title: 'Learning Today, Leading Tomorrow',
+        contentType: 'written',
+        typeLabel: 'Written Story',
+        submittedBy: 'Sneha Verma',
+        userType: 'Youth',
+        state: 'DELHI',
+        district: 'New Delhi',
+        dateLabel: '15 Jul 2026',
+        dateIso: '2026-07-15',
+        queue: 'pending',
+        reviewHref: '/review-submission/written/101',
+        sourceId: '101',
+      },
+    ],
+    total: 1,
+  }),
+}));
+
+jest.mock('@/lib/api/podcast-moderation', () => ({
+  fetchPodcastModerationRows: jest.fn().mockResolvedValue([]),
+  changePodcastModerationStatus: jest.fn(),
+}));
+
+jest.mock('@/lib/moderation/week-stats', () => ({
+  fetchModerationWeekCounts: jest.fn().mockResolvedValue({
+    written: 1,
+    podcast: 0,
+    reel: 0,
+  }),
+  formatModerationWeekDelta: jest.fn().mockReturnValue('+1'),
+}));
+
+describe('ModerationQueueView', () => {
+  beforeEach(() => {
+    setAuthToken('tok');
+  });
+
+  it('renders pending heading, tabs, and loaded row', async () => {
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="pending"
+            title="Pending submissions"
+            subtitle="Review queue"
+            stats={[]}
+            podcastRows={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: /Pending submissions/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Written Stories' })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Learning Today, Leading Tomorrow'),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('applies additive UX4G classes on filter, table, and row actions', async () => {
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="pending"
+            title="Pending submissions"
+            subtitle="Review queue"
+            stats={[]}
+            podcastRows={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    const filterBtn = screen.getByRole('button', { name: /Filters/i });
+    expect(filterBtn.className).toMatch(/ux4g-btn/);
+    expect(filterBtn.className).toMatch(/ux4g-btn-secondary/);
+    expect(filterBtn.className).toMatch(/ux4g-btn-md/);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Learning Today, Leading Tomorrow'),
+      ).toBeInTheDocument();
+    });
+
+    const table = screen.getByRole('table', { name: /Pending submissions/i });
+    expect(table.parentElement?.className).toMatch(/ux4g-table-responsive/);
+
+    const reviewLink = screen.getByRole('link', {
+      name: /Review Learning Today, Leading Tomorrow/i,
+    });
+    expect(reviewLink.className).toMatch(/ux4g-icon-btn/);
+    expect(reviewLink.className).toMatch(/ux4g-icon-btn-sm/);
+
+    const approveBtn = screen.getAllByRole('button', {
+      name: /Approve Learning Today, Leading Tomorrow/i,
+    })[0];
+    expect(approveBtn.className).toMatch(/ux4g-icon-btn/);
+  });
+
+  it('applies additive UX4G classes on approved-mode star action', async () => {
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="approved"
+            title="Approved submissions"
+            subtitle="Approved queue"
+            stats={[]}
+            podcastRows={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Learning Today, Leading Tomorrow'),
+      ).toBeInTheDocument();
+    });
+
+    const starBtn = screen.getByRole('button', {
+      name: /Publishing settings for Learning Today, Leading Tomorrow/i,
+    });
+    expect(starBtn.className).toMatch(/ux4g-icon-btn/);
+    expect(starBtn.className).toMatch(/ux4g-icon-btn-sm/);
+  });
+});

@@ -1,0 +1,232 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useState, type MouseEvent } from 'react';
+
+import { ArrowUpRightIcon } from '@/components/icons/StoryMetaIcons';
+import { JOURNEYS_PODCASTS_HREF } from '@/data/journeys';
+import { PODCASTS_CONTENT, type PodcastEpisode } from '@/data/podcasts';
+
+import { PodcastCard, type CardPosition } from './PodcastCard';
+import styles from './podcasts.module.css';
+
+type PodcastsSectionProps = {
+  episodes: PodcastEpisode[];
+};
+
+const MOBILE_VISIBLE_COUNT = 2;
+
+function wrapIndex(index: number, count: number) {
+  if (count <= 0) return 0;
+  return ((index % count) + count) % count;
+}
+
+function getCircularDistance(index: number, activeIdx: number, count: number) {
+  let distance = index - activeIdx;
+
+  if (distance > count / 2) {
+    distance -= count;
+  } else if (distance < -count / 2) {
+    distance += count;
+  }
+
+  return distance;
+}
+
+function getCardPosition(distance: number): CardPosition {
+  if (distance === 0) return 'active';
+  if (distance === -1) return 'prev';
+  if (distance === 1) return 'next';
+  return 'hidden';
+}
+
+export function PodcastsSection({ episodes }: PodcastsSectionProps) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const count = episodes.length;
+
+  if (!count) return null;
+
+  const mobileEpisodes = episodes.slice(0, MOBILE_VISIBLE_COUNT);
+
+  const goNext = () => {
+    setActiveIdx((prev) => wrapIndex(prev + 1, count));
+  };
+
+  const goPrev = () => {
+    setActiveIdx((prev) => wrapIndex(prev - 1, count));
+  };
+
+  const openJourneysPodcasts = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    window.history.pushState(null, '', JOURNEYS_PODCASTS_HREF);
+    window.dispatchEvent(
+      new CustomEvent('journeys:set-tab', { detail: 'podcasts' }),
+    );
+    document
+      .getElementById('journeys-section')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const viewAllLink = (
+    <a
+      href={JOURNEYS_PODCASTS_HREF}
+      onClick={openJourneysPodcasts}
+      className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.viewAllBtn}`}
+    >
+      {PODCASTS_CONTENT.viewAllLabel}
+      <ArrowUpRightIcon />
+    </a>
+  );
+
+  return (
+    <section
+      className={styles.section}
+      id="podcasts-section"
+      aria-labelledby="podcasts-heading"
+    >
+      <div className={styles.mandalaDecor} aria-hidden="true" />
+
+      <div className={styles.container}>
+        <header className={styles.sectionHeader}>
+          <div className={styles.headerLeft}>
+            <h2 id="podcasts-heading" className={styles.sectionTitle}>
+              {PODCASTS_CONTENT.titlePrefix}{' '}
+              <span className={styles.titleHighlight}>
+                {PODCASTS_CONTENT.titleHighlight}
+              </span>
+              <span className={styles.micIcon} aria-hidden="true">
+                <Image
+                  src="/images/podcasts/micicon.svg"
+                  alt=""
+                  width={21}
+                  height={36}
+                />
+              </span>
+            </h2>
+            <p className={styles.sectionSubtitle}>{PODCASTS_CONTENT.subtitle}</p>
+          </div>
+
+          <div className={styles.headerViewAll}>{viewAllLink}</div>
+        </header>
+
+        {/* Desktop / tablet carousel */}
+        <div
+          className={styles.carouselWrapper}
+          role="region"
+          aria-label="Podcast episodes carousel"
+          aria-roledescription="carousel"
+        >
+          <div className={styles.carouselTrack}>
+            {episodes.map((podcast, index) => {
+              const distance = getCircularDistance(index, activeIdx, count);
+              const position = getCardPosition(distance);
+
+              return (
+                <PodcastCard
+                  key={podcast.id}
+                  podcast={podcast}
+                  position={position}
+                  onSelect={() => setActiveIdx(index)}
+                />
+              );
+            })}
+          </div>
+
+          <div className={styles.navRow} aria-label="Carousel navigation">
+            <button
+              type="button"
+              className={styles.navBtn}
+              onClick={goPrev}
+              aria-label="Previous podcast"
+            >
+              ←
+            </button>
+
+            <div
+              className={styles.dotsRow}
+              role="tablist"
+              aria-label="Podcast slides"
+            >
+              {episodes.map((podcast, index) => (
+                <button
+                  key={podcast.id}
+                  type="button"
+                  role="tab"
+                  className={`${styles.navDot} ${index === activeIdx ? styles.navDotActive : ''}`}
+                  onClick={() => setActiveIdx(index)}
+                  aria-selected={index === activeIdx}
+                  aria-label={`Go to episode ${index + 1}`}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className={styles.navBtn}
+              onClick={goNext}
+              aria-label="Next podcast"
+            >
+              →
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile: two static cards + View All (no scroll/carousel) */}
+        <div className={styles.mobileStack}>
+          <ul className={styles.mobileList}>
+            {mobileEpisodes.map((podcast) => {
+              const href =
+                podcast.href ?? `/success-stories/podcasts/${podcast.id}`;
+              return (
+                <li key={podcast.id} className={styles.mobileItem}>
+                  <Link
+                    href={href}
+                    className={styles.mobileCard}
+                    aria-label={`Open ${podcast.title} episode`}
+                  >
+                    <div className={styles.mobileImageWrap}>
+                      <Image
+                        src={podcast.imageSrc}
+                        alt={podcast.imageAlt}
+                        fill
+                        sizes="343px"
+                        className={styles.mobileImage}
+                      />
+                      <div className={styles.mobileOverlay} aria-hidden="true" />
+                      <span className={styles.mobileEpBadge}>
+                        {podcast.episode}
+                      </span>
+                      <span className={styles.mobilePlay} aria-hidden="true">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          width="28"
+                          height="28"
+                        >
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                      </span>
+                      <div className={styles.mobileCardBody}>
+                        <h3 className={styles.mobileCardTitle}>
+                          {podcast.title}
+                        </h3>
+                        {podcast.description ? (
+                          <p className={styles.mobileCardDesc}>
+                            {podcast.description}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className={styles.mobileViewAll}>{viewAllLink}</div>
+        </div>
+      </div>
+    </section>
+  );
+}

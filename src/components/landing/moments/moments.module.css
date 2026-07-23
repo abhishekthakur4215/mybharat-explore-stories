@@ -1,0 +1,487 @@
+.section {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  padding: 80px 0 60px;
+}
+
+.mandalaDecor {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  z-index: 0;
+  width: min(560px, 55vw);
+  height: min(520px, 75%);
+  background-image: url('/images/podcasts/podcast-bg.png');
+  background-repeat: no-repeat;
+  background-position: top right;
+  background-size: contain;
+  pointer-events: none;
+  /* Asset is dense at top-right; flip so density sits at section bottom-right */
+  transform: scaleY(-1);
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 80px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 36px;
+}
+
+.headerLeft {
+  flex: 1;
+}
+
+.sectionTitle {
+  margin: 0 0 10px;
+  font-size: clamp(1.75rem, 2.8vw, 3rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: #091b5d;
+}
+
+.titleHighlight {
+  color: #f15b43;
+}
+
+.sectionSubtitle {
+  max-width: 560px;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  letter-spacing: 0.5px;
+  color: #091b5d;
+}
+
+.viewAllBtn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 133px;
+  margin-top: 4px;
+  border-radius: 140px !important;
+  padding: 12px 24px !important;
+  background-color: #f15b43 !important;
+  border-color: #f15b43 !important;
+}
+
+.headerViewAll {
+  display: block;
+  flex-shrink: 0;
+}
+
+.mobileViewAll {
+  display: none;
+}
+
+.carouselRoot {
+  width: 100%;
+}
+
+.carouselRootEmbedded {
+  padding-top: 4px;
+}
+
+.carouselViewport {
+  overflow: hidden;
+}
+
+.cardsTrack {
+  display: flex;
+  gap: 16px;
+  will-change: transform;
+}
+
+.cardSlot {
+  flex-shrink: 0;
+}
+
+.cardDetailLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardBorderWrap {
+  width: 100%;
+  border: 2.5px solid transparent;
+  border-radius: 20px;
+  background:
+    linear-gradient(#000, #000) padding-box,
+    linear-gradient(
+      160deg,
+      #ff2d78 0%,
+      #c024d4 40%,
+      #7c3bff 75%,
+      #ff6b35 100%
+    )
+    border-box;
+}
+
+.reelCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 18px;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.reelCard:hover {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  transform: scale(1.015);
+}
+
+.reelCardCompact {
+  aspect-ratio: 397 / 513;
+}
+
+.reelCardCompact .playBtn {
+  width: 48px;
+  height: 48px;
+}
+
+.reelCardCompact .cardTitle {
+  font-size: 1.5rem;
+  line-height: 1.167;
+  -webkit-line-clamp: 3;
+}
+
+.reelCardCompact .cardAuthor {
+  font-size: 0.875rem;
+  line-height: 1.43;
+}
+
+.cardBg {
+  object-fit: cover;
+  object-position: center top;
+  pointer-events: none;
+}
+
+.cardOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 18px;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.18) 0%,
+    rgba(0, 0, 0, 0.05) 30%,
+    rgba(0, 0, 0, 0.05) 50%,
+    rgba(0, 0, 0, 0.72) 80%,
+    rgba(0, 0, 0, 0.88) 100%
+  );
+  pointer-events: none;
+}
+
+.cardTop {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 14px 12px 0;
+}
+
+.tag {
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.52);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.muteBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease;
+}
+
+.muteBtn:hover {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.cardCenter {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.playBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(4px);
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.reelCard:hover .playBtn {
+  background: rgba(255, 255, 255, 0.25);
+  transform: scale(1.1);
+}
+
+.playBtnActive {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.cardBottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 14px 18px;
+}
+
+.cardBottomLeft {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cardTitle {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.167;
+  letter-spacing: -0.2px;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.cardAuthor {
+  margin: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardMeta {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-height: 36px;
+  padding-bottom: 1px;
+}
+
+.metaItem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.71875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.navRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.navArrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid #f15b43;
+  border-radius: 50%;
+  background: transparent;
+  color: #f15b43;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.navArrow:hover:not(:disabled) {
+  background: #f15b43;
+  color: #fff;
+  transform: scale(1.07);
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 2px solid #f15b43;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 0.22s ease,
+    transform 0.22s ease;
+}
+
+.dotActive {
+  background: #f15b43;
+  transform: scale(1.15);
+}
+
+@media (max-width: 1200px) {
+  .container {
+    padding: 0 40px;
+  }
+
+  .cardTitle {
+    font-size: 1.125rem;
+  }
+}
+
+/* Tablet */
+@media (max-width: 1199px) and (min-width: 768px) {
+  .sectionHeader {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}
+
+/* Mobile — one full card + half peek, dots, View All below */
+@media (max-width: 767px) {
+  .section {
+    padding: 32px 0 40px;
+  }
+
+  .mandalaDecor {
+    display: none;
+  }
+
+  .container {
+    padding: 0 16px;
+  }
+
+  .sectionHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .headerViewAll {
+    display: none;
+  }
+
+  .sectionTitle {
+    font-size: 1.75rem;
+    line-height: 1.25;
+  }
+
+  .sectionSubtitle {
+    font-size: 0.875rem;
+    line-height: 1.43;
+  }
+
+  .cardTitle {
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .tag {
+    font-size: 0.625rem;
+  }
+
+  .navRow {
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .navArrow {
+    display: none;
+  }
+
+  .mobileViewAll {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-top: 24px;
+  }
+
+  .viewAllBtn {
+    min-width: 0;
+    margin-top: 0;
+    padding: 10px 16px !important;
+    font-size: 0.875rem !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardsTrack {
+    transition: none !important;
+  }
+
+  .reelCard,
+  .playBtn,
+  .navArrow,
+  .dot {
+    transition: none;
+  }
+}

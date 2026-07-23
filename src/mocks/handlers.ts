@@ -1,0 +1,277 @@
+import { rest } from 'msw';
+
+import { sampleBlogItem, samplePendingBlogItem } from '@/fixtures/blog';
+import { samplePodcastItem } from '@/fixtures/podcast';
+
+const WP = 'https://wp.test';
+const CDN = 'https://cdn.test';
+const API = 'https://api.test';
+const PODCAST_API = 'https://podcast-api.test';
+const FEATURED_API = 'http://localhost:8000/api/v1';
+
+const blogListingBody = {
+  blogs: [sampleBlogItem, samplePendingBlogItem],
+  total: 2,
+  pagination: {
+    total: 2,
+    per_page: 100,
+    current_page: 1,
+    total_pages: 1,
+  },
+  generated_at: '2026-07-17T00:00:00Z',
+};
+
+const sampleFeaturedBlog = {
+  id: 1,
+  content_type: 'blog' as const,
+  content_id: 101,
+  category: 'youth',
+  position: 1,
+  featured: true,
+  from_date: '2026-07-20',
+  to_date: '2026-08-20',
+  created_by: null,
+  updated_by: null,
+  created_at: '2026-07-20T00:00:00Z',
+  updated_at: '2026-07-20T00:00:00Z',
+};
+
+const sampleFeaturedPodcast = {
+  ...sampleFeaturedBlog,
+  id: 2,
+  content_type: 'podcast' as const,
+  content_id: 201,
+  position: 1,
+};
+
+
+export const handlers = [
+  rest.get(
+    `${CDN}/blogs/wp-content/uploads/blog_listing.json`,
+    (_req, res, ctx) => res(ctx.json(blogListingBody)),
+  ),
+
+  rest.get(
+    `${CDN}/podcast/wp-content/uploads/podcast_listing.json`,
+    (_req, res, ctx) =>
+      res(
+        ctx.json({
+          podcasts: [samplePodcastItem],
+        }),
+      ),
+  ),
+
+  rest.post(`${WP}/fetch-blog-list`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as {
+      blog_status?: number[];
+    };
+    const statuses = body.blog_status ?? [];
+    const items = statuses.includes(3)
+      ? [samplePendingBlogItem]
+      : statuses.includes(2)
+        ? []
+        : [sampleBlogItem];
+    return res(
+      ctx.json({
+        status_code: 200,
+        data: { blogs: items, pagination: { total: items.length } },
+      }),
+    );
+  }),
+
+  rest.post(`${WP}/update-blog`, async (req, res, ctx) => {
+    const body = (await req.json()) as { blog_status?: number };
+    return res(
+      ctx.json({
+        status_code: 200,
+        message: 'Updated',
+        data: { blog_status: body.blog_status },
+      }),
+    );
+  }),
+
+  rest.post(`${WP}/fetch-blog-details`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as { blog_id?: number };
+    const blog =
+      body.blog_id === samplePendingBlogItem.blog_id
+        ? samplePendingBlogItem
+        : sampleBlogItem;
+    return res(
+      ctx.json({
+        status_code: 200,
+        data: blog,
+      }),
+    );
+  }),
+
+  rest.get(`${PODCAST_API}/wp-json/mybpm/v1/list-podcasts`, (_req, res, ctx) =>
+    res(ctx.json({ podcasts: [samplePodcastItem] })),
+  ),
+
+  rest.get(
+    `${PODCAST_API}/wp-json/mybpm/v1/get-podcast-detail-seo`,
+    (_req, res, ctx) => res(ctx.json({ data: samplePodcastItem })),
+  ),
+
+  rest.get(`${PODCAST_API}/wp-json/mybpm/v1/get-podcast`, (_req, res, ctx) =>
+    res(ctx.json({ data: samplePodcastItem })),
+  ),
+
+  rest.get(
+    `${PODCAST_API}/wp-json/mybpm/v1/get-detail-admin`,
+    (_req, res, ctx) => res(ctx.json({ data: samplePodcastItem })),
+  ),
+
+  rest.post(
+    `${PODCAST_API}/wp-json/mybpm/v1/change-podcast-status`,
+    (_req, res, ctx) => res(ctx.json({ success: true })),
+  ),
+
+  rest.post(`${PODCAST_API}/wp-admin/admin-ajax.php`, (_req, res, ctx) =>
+    res(
+      ctx.set('Content-Type', 'text/html'),
+      ctx.body(`
+        <div data-vid="abc123" data-slug="bridging-cultures"></div>
+        <h1 class="episode-title"><a href="/podcasts/bridging-cultures">Bridging Cultures Through Art</a></h1>
+        <div class="publish-date">15 July 2026</div>
+        <div class="publish_content">An episode about community art. View More</div>
+        <div class="views">1,234 Views</div>
+      `),
+    ),
+  ),
+
+  rest.get(`${API}/youth/profile`, (_req, res, ctx) =>
+    res(
+      ctx.json({
+        status: true,
+        data: {
+          name: 'Test User',
+          email: 'test@example.com',
+          user_type: 'Youth',
+        },
+      }),
+    ),
+  ),
+
+  rest.get(`${FEATURED_API}/admin/featured`, (req, res, ctx) => {
+    const contentType = req.url.searchParams.get('content_type');
+    let items = [sampleFeaturedBlog, sampleFeaturedPodcast];
+    if (contentType === 'blog') items = [sampleFeaturedBlog];
+    if (contentType === 'podcast') items = [sampleFeaturedPodcast];
+    return res(
+      ctx.json({
+        success: true,
+        message: 'OK',
+        data: items,
+      }),
+    );
+  }),
+
+  rest.post(`${FEATURED_API}/admin/featured`, async (req, res, ctx) => {
+    const body = (await req.json()) as Record<string, unknown>;
+    return res(
+      ctx.status(201),
+      ctx.json({
+        success: true,
+        message: 'Created',
+        data: {
+          ...sampleFeaturedBlog,
+          ...body,
+          id: 99,
+        },
+      }),
+    );
+  }),
+
+  rest.patch(`${FEATURED_API}/admin/featured/reorder`, async (req, res, ctx) => {
+    const body = (await req.json()) as { ordered_ids?: number[] };
+    return res(
+      ctx.json({
+        success: true,
+        message: 'Reordered',
+        data: (body.ordered_ids ?? []).map((id, index) => ({
+          ...sampleFeaturedBlog,
+          id,
+          position: index + 1,
+        })),
+      }),
+    );
+  }),
+
+  rest.patch(`${FEATURED_API}/admin/featured/toggle`, async (req, res, ctx) => {
+    const body = (await req.json()) as { id?: number; featured?: boolean };
+    return res(
+      ctx.json({
+        success: true,
+        message: 'Toggled',
+        data: {
+          ...sampleFeaturedBlog,
+          id: body.id ?? 1,
+          featured: Boolean(body.featured),
+        },
+      }),
+    );
+  }),
+
+  rest.patch(`${FEATURED_API}/admin/featured/:id`, async (req, res, ctx) => {
+    const body = (await req.json()) as Record<string, unknown>;
+    return res(
+      ctx.json({
+        success: true,
+        message: 'Updated',
+        data: {
+          ...sampleFeaturedBlog,
+          id: Number(req.params.id),
+          ...body,
+        },
+      }),
+    );
+  }),
+
+  rest.delete(`${FEATURED_API}/admin/featured/:id`, (_req, res, ctx) =>
+    res(
+      ctx.json({
+        success: true,
+        message: 'Featured content removed successfully',
+        data: null,
+      }),
+    ),
+  ),
+];
+
+export const errorHandlers = {
+  unauthorized: rest.get(`${API}/youth/profile`, (_req, res, ctx) =>
+    res(ctx.status(401), ctx.json({ message: 'Unauthorized' })),
+  ),
+  serverError: rest.get(
+    `${CDN}/blogs/wp-content/uploads/blog_listing.json`,
+    (_req, res, ctx) =>
+      res(ctx.status(500), ctx.json({ message: 'Server error' })),
+  ),
+  notFound: rest.get(
+    `${CDN}/blogs/wp-content/uploads/blog_listing.json`,
+    (_req, res, ctx) =>
+      res(ctx.status(404), ctx.json({ message: 'Not found' })),
+  ),
+  empty: rest.get(
+    `${CDN}/blogs/wp-content/uploads/blog_listing.json`,
+    (_req, res, ctx) =>
+      res(
+        ctx.json({
+          blogs: [],
+          total: 0,
+          pagination: {
+            total: 0,
+            per_page: 100,
+            current_page: 1,
+            total_pages: 0,
+          },
+          generated_at: '2026-07-17T00:00:00Z',
+        }),
+      ),
+  ),
+  networkError: rest.get(
+    `${CDN}/blogs/wp-content/uploads/blog_listing.json`,
+    (_req, res) => res.networkError('Failed to connect'),
+  ),
+};

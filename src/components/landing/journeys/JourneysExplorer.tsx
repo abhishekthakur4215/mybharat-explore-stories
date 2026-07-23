@@ -1,0 +1,349 @@
+'use client';
+
+import { Fragment, useEffect, useMemo, useState } from 'react';
+
+import {
+  EMPTY_JOURNEY_FILTERS,
+  hasActiveJourneyFilters,
+  type JourneyFiltersState,
+} from '@/data/journey-filters';
+import {
+  JOURNEY_STORIES,
+  JOURNEY_TABS,
+  JOURNEYS_CONTENT,
+  isJourneyTabKey,
+  type JourneyItem,
+  type JourneyTabKey,
+} from '@/data/journeys';
+import { COMMUNITY_MOMENTS } from '@/data/moments';
+import {
+  filterBlogStories,
+  filterJourneyItems,
+  matchesJourneyFilters,
+} from '@/lib/filters/apply-journey-filters';
+import type { BlogStoryCard } from '@/types/blog';
+
+import { JourneyGalleryCard } from './JourneyGalleryCard';
+import { JourneyPodcastCard } from './JourneyPodcastCard';
+import { JOURNEY_TAB_ICONS, FilterIcon } from './JourneyTabIcons';
+import { JourneyVideoCard } from './JourneyVideoCard';
+import { JourneyWrittenCard } from './JourneyWrittenCard';
+import { JourneysFilterPanel } from './JourneysFilterPanel';
+import { JourneysPagination } from './JourneysPagination';
+import { MomentReelCard } from '../moments/MomentReelCard';
+import styles from './journeys.module.css';
+
+const JOURNEY_REEL_MOMENTS = COMMUNITY_MOMENTS.slice(0, 3);
+const MOBILE_BREAKPOINT = 767;
+const DESKTOP_PAGE_SIZE = 4;
+const MOBILE_WRITTEN_PAGE_SIZE = 2;
+
+const GRID_CLASS: Record<Exclude<JourneyTabKey, 'reels'>, string> = {
+  written: styles.cardsGrid,
+  videos: styles.cardsGrid,
+  gallery: styles.galleryGrid,
+  podcasts: styles.podcastsList,
+};
+
+function readTabFromUrl(): JourneyTabKey | null {
+  if (typeof window === 'undefined') return null;
+
+  const queryTab = new URLSearchParams(window.location.search).get('tab');
+  if (isJourneyTabKey(queryTab)) return queryTab;
+
+  const hash = window.location.hash.replace(/^#/, '');
+  const queryInHash = hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '';
+  const hashTab = new URLSearchParams(queryInHash).get('tab');
+  if (isJourneyTabKey(hashTab)) return hashTab;
+
+  return null;
+}
+
+export type JourneysHeading = {
+  titlePrefix: string;
+  titleHighlight: string;
+  subtitle: string;
+};
+
+export type JourneysExplorerProps = {
+  embedded?: boolean;
+  defaultTab?: JourneyTabKey;
+  sectionId?: string;
+  heading?: JourneysHeading;
+  writtenStories?: BlogStoryCard[];
+  /** Live podcasts (same source as Podcasts of Young India). Falls back to static. */
+  podcastStories?: JourneyItem[];
+};
+
+export function JourneysExplorer({
+  embedded = false,
+  defaultTab = 'written',
+  sectionId = 'journeys-section',
+  heading,
+  writtenStories = [],
+  podcastStories,
+}: JourneysExplorerProps) {
+  const [activeTab, setActiveTab] = useState<JourneyTabKey>(defaultTab);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DESKTOP_PAGE_SIZE);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [appliedFilters, setAppliedFilters] =
+    useState<JourneyFiltersState>(EMPTY_JOURNEY_FILTERS);
+
+  useEffect(() => {
+    const media = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT}px)`);
+    const syncMobile = () => {
+      // Default written tab to 2 cards on mobile; keep desktop at 4.
+      // User can still change via the pagination dropdown.
+      if (media.matches) {
+        setPageSize((current) =>
+          current === DESKTOP_PAGE_SIZE ? MOBILE_WRITTEN_PAGE_SIZE : current,
+        );
+      } else {
+        setPageSize((current) =>
+          current === MOBILE_WRITTEN_PAGE_SIZE ? DESKTOP_PAGE_SIZE : current,
+        );
+      }
+      setCurrentPage(1);
+    };
+
+    syncMobile();
+    media.addEventListener('change', syncMobile);
+    return () => media.removeEventListener('change', syncMobile);
+  }, []);
+
+  useEffect(() => {
+    const applyTabFromUrl = () => {
+      const tab = readTabFromUrl();
+      if (!tab) return;
+      setActiveTab(tab);
+      setCurrentPage(1);
+    };
+
+    applyTabFromUrl();
+
+    const onCustomTab = (event: Event) => {
+      const tab = (event as CustomEvent<string>).detail;
+      if (!isJourneyTabKey(tab)) return;
+      setActiveTab(tab);
+      setCurrentPage(1);
+    };
+
+    window.addEventListener('popstate', applyTabFromUrl);
+    window.addEventListener('hashchange', applyTabFromUrl);
+    window.addEventListener('journeys:set-tab', onCustomTab);
+    return () => {
+      window.removeEventListener('popstate', applyTabFromUrl);
+      window.removeEventListener('hashchange', applyTabFromUrl);
+      window.removeEventListener('journeys:set-tab', onCustomTab);
+    };
+  }, []);
+
+  const titlePrefix = heading?.titlePrefix ?? JOURNEYS_CONTENT.titlePrefix;
+  const titleHighlight = heading?.titleHighlight ?? JOURNEYS_CONTENT.titleHighlight;
+  const subtitle = heading?.subtitle ?? JOURNEYS_CONTENT.subtitle;
+  const filtersActive = hasActiveJourneyFilters(appliedFilters);
+
+  const filteredWrittenStories = useMemo(
+    () => filterBlogStories(writtenStories, appliedFilters),
+    [writtenStories, appliedFilters],
+  );
+
+  const podcastSource =
+    podcastStories && podcastStories.length > 0
+      ? podcastStories
+      : JOURNEY_STORIES.podcasts;
+
+  const filteredStaticStories = useMemo(() => {
+    if (activeTab === 'written' || activeTab === 'reels') return [];
+    if (activeTab === 'podcasts') {
+      return filterJourneyItems(podcastSource, appliedFilters);
+    }
+    return filterJourneyItems(JOURNEY_STORIES[activeTab], appliedFilters);
+  }, [activeTab, appliedFilters, podcastSource]);
+
+  const filteredReelMoments = useMemo(
+    () =>
+      JOURNEY_REEL_MOMENTS.filter((moment) =>
+        matchesJourneyFilters(moment, appliedFilters),
+      ),
+    [appliedFilters],
+  );
+
+  const totalItems =
+    activeTab === 'written'
+      ? filteredWrittenStories.length
+      : filteredStaticStories.length;
+
+  const paginatedWrittenStories = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredWrittenStories.slice(start, start + pageSize);
+  }, [filteredWrittenStories, currentPage, pageSize]);
+
+  const paginatedStaticStories = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredStaticStories.slice(start, start + pageSize);
+  }, [filteredStaticStories, currentPage, pageSize]);
+
+  const handleTabChange = (tab: JourneyTabKey) => {
+    setActiveTab(tab);
+    setCurrentPage(1);
+  };
+
+  const handleApplyFilters = (filters: JourneyFiltersState) => {
+    setAppliedFilters(filters);
+    setCurrentPage(1);
+  };
+
+  const content = (
+    <>
+      <header className={styles.sectionHeader}>
+        <h2 id={`${sectionId}-heading`} className={styles.sectionTitle}>
+          {titlePrefix}{' '}
+          <span className={styles.titleHighlight}>{titleHighlight}</span>
+        </h2>
+        <p className={styles.sectionSubtitle}>{subtitle}</p>
+      </header>
+
+      <div className={styles.tabsCard}>
+        <div className={styles.tabsRow}>
+          <div className={styles.tabsWrapper} role="tablist" aria-label="Story categories">
+            {JOURNEY_TABS.map((tab) => {
+              const TabIcon = JOURNEY_TAB_ICONS[tab.key];
+
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  id={`${sectionId}-tab-${tab.key}`}
+                  aria-selected={activeTab === tab.key}
+                  aria-controls={`${sectionId}-tabpanel-${tab.key}`}
+                  className={`${styles.tab} ${activeTab === tab.key ? styles.tabActive : ''}`}
+                  onClick={() => handleTabChange(tab.key)}
+                >
+                  <span className={styles.tabIcon}>
+                    <TabIcon />
+                  </span>
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className={`${styles.filterBtn} ${filtersActive ? styles.filterBtnActive : ''}`}
+            aria-label="Open filters"
+            aria-haspopup="dialog"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(true)}
+          >
+            <FilterIcon />
+            {JOURNEYS_CONTENT.filtersLabel}
+          </button>
+        </div>
+
+        <div
+          id={`${sectionId}-tabpanel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`${sectionId}-tab-${activeTab}`}
+          className={
+            activeTab === 'written'
+              ? styles.tabContent
+              : activeTab === 'reels'
+                ? `${styles.tabContent} ${styles.reelsGrid}`
+                : `${styles.tabContent} ${GRID_CLASS[activeTab]}`
+          }
+        >
+          {activeTab === 'reels' ? (
+            filteredReelMoments.length > 0 ? (
+              filteredReelMoments.map((moment) => (
+                <MomentReelCard
+                  key={moment.id}
+                  moment={moment}
+                  href={`/success-stories/moments/${moment.id}`}
+                  variant="compact"
+                />
+              ))
+            ) : (
+              <p className={styles.emptyState}>No reels match the selected filters.</p>
+            )
+          ) : activeTab === 'written' ? (
+            paginatedWrittenStories.length > 0 ? (
+              <div className={styles.writtenGrid}>
+                {paginatedWrittenStories.map((story, index) => (
+                  <Fragment key={story.id}>
+                    {index > 0 && index % 2 === 0 ? (
+                      <hr className={styles.writtenGridDivider} />
+                    ) : null}
+                    <JourneyWrittenCard story={story} />
+                  </Fragment>
+                ))}
+              </div>
+            ) : (
+              <p className={styles.emptyState}>
+                No stories match the selected filters.
+              </p>
+            )
+          ) : paginatedStaticStories.length > 0 ? (
+            paginatedStaticStories.map((story) => {
+              switch (activeTab) {
+                case 'gallery':
+                  return <JourneyGalleryCard key={story.id} story={story} />;
+                case 'podcasts':
+                  return <JourneyPodcastCard key={story.id} story={story} />;
+                case 'videos':
+                  return <JourneyVideoCard key={story.id} story={story} />;
+                default:
+                  return null;
+              }
+            })
+          ) : (
+            <p className={styles.emptyState}>
+              No stories match the selected filters.
+            </p>
+          )}
+        </div>
+
+        {activeTab !== 'reels' ? (
+          <JourneysPagination
+            currentPage={currentPage}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+            }}
+          />
+        ) : null}
+      </div>
+
+      <JourneysFilterPanel
+        open={filtersOpen}
+        appliedFilters={appliedFilters}
+        onClose={() => setFiltersOpen(false)}
+        onApply={handleApplyFilters}
+      />
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <section className={styles.embedded} aria-labelledby={`${sectionId}-heading`}>
+        {content}
+      </section>
+    );
+  }
+
+  return (
+    <section
+      id={sectionId}
+      className={styles.section}
+      aria-labelledby={`${sectionId}-heading`}
+    >
+      <div className={styles.container}>{content}</div>
+    </section>
+  );
+}

@@ -1,0 +1,930 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { useApp } from '@/contexts/context';
+import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
+import { EMPTY_MODERATION_FILTERS, MODERATION_TABS } from '@/data/moderation';
+import {
+  fetchWrittenModerationCount,
+  fetchWrittenModerationRows,
+  type WrittenModerationQueue,
+} from '@/lib/api/blog-moderation';
+import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation-config';
+import { listAllFeatured } from '@/lib/api/featured';
+import { syncFeaturedPlacementFromSettings } from '@/lib/api/featured-sync';
+import {
+  changePodcastModerationStatus,
+  fetchPodcastModerationRows,
+} from '@/lib/api/podcast-moderation';
+import {
+  countModerationFilterSelections,
+  matchesModerationFilters,
+  matchesModerationTab,
+} from '@/lib/filters/apply-moderation-filters';
+import { toWrittenModerationFilters } from '@/lib/filters/moderation-to-api';
+import { applyWrittenModerationAction } from '@/lib/moderation/apply-written-action';
+import {
+  EMPTY_PUBLISHING_SETTINGS,
+  readPublishingSettingsMap,
+  writePublishingSettingsMap,
+  type PublishingSettings,
+} from '@/lib/moderation/publishing-settings';
+import {
+  fetchModerationWeekCounts,
+  formatModerationWeekDelta,
+} from '@/lib/moderation/week-stats';
+import type {
+  ModerationFiltersState,
+  ModerationStatCard,
+  ModerationSubmissionRow,
+  ModerationTabId,
+} from '@/types/moderation';
+
+import { ModerationFiltersPopup } from './ModerationFiltersPopup';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ModerationApproveIcon,
+  ModerationDisapproveIcon,
+  ModerationFilterIcon,
+  ModerationStarFilledIcon,
+  ModerationStarIcon,
+  ModerationViewIcon,
+} from './ModerationIcons';
+import { ModerationShell } from './ModerationShell';
+import { ModerationStats } from './ModerationStats';
+import { PublishingSettingsPopup } from './PublishingSettingsPopup';
+import {
+  RejectSubmissionPopup,
+  type RejectSubmissionPayload,
+} from './RejectSubmissionPopup';
+import styles from './moderation.module.css';
+
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+
+type QueueMode = 'pending' | 'approved';
+
+type ModerationQueueViewProps = {
+  mode: QueueMode;
+  title: string;
+  subtitle: string;
+  stats: ModerationStatCard[];
+  podcastRows: ModerationSubmissionRow[];
+};
+
+function getVisiblePages(
+  current: number,
+  total: number,
+): (number | 'ellipsis')[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
+  if (current <= 4) {
+    return [1, 2, 3, 4, 5, 6, 'ellipsis', total];
+  }
+  if (current >= total - 3) {
+    return [
+      1,
+      'ellipsis',
+      total - 5,
+      total - 4,
+      total - 3,
+      total - 2,
+      total - 1,
+      total,
+    ];
+  }
+  return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total];
+}
+
+export function ModerationQueueView({
+  mode,
+  title,
+  subtitle,
+  stats,
+  podcastRows,
+}: ModerationQueueViewProps) {
+  const { user } = useApp();
+  const { approve, disapprove } = useModerationDecisions();
+  const [tab, setTab] = useState<ModerationTabId>('written');
+  const [filters, setFilters] = useState<ModerationFiltersState>(
+    EMPTY_MODERATION_FILTERS,
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [publishedMap, setPublishedMap] = useState<Record<string, boolean>>({});
+  const [settingsMap, setSettingsMap] = useState<
+    Record<string, PublishingSettings>
+  >({});
+  const [publishRow, setPublishRow] = useState<ModerationSubmissionRow | null>(
+    null,
+  );
+  const [rejectRow, setRejectRow] = useState<ModerationSubmissionRow | null>(
+    null,
+  );
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [rows, setRows] = useState<ModerationSubmissionRow[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
+  /** `null` = not loaded yet (show skeleton, never flash a fake 0). */
+  const [pendingTotal, setPendingTotal] = useState<number | null>(null);
+  const [approvedTotal, setApprovedTotal] = useState<number | null>(null);
+  const [rejectedTotal, setRejectedTotal] = useState<number | null>(null);
+  const [pendingWeekTotal, setPendingWeekTotal] = useState<number | null>(null);
+  const [approvedWeekTotal, setApprovedWeekTotal] = useState<number | null>(
+    null,
+  );
+  const [rejectedWeekTotal, setRejectedWeekTotal] = useState<number | null>(
+    null,
+  );
+
+  const writtenQueue: WrittenModerationQueue =
+    mode === 'pending' ? 'pending' : 'approved';
+
+  const apiFilters = useMemo(
+    () => toWrittenModerationFilters(filters, mode),
+    [filters, mode],
+  );
+
+  const loadStats = useCallback(async () => {
+    if (mode !== 'pending' || !isBlogWpApiConfigured()) return;
+
+    try {
+      const [pending, approved, rejected, weekCounts] = await Promise.all([
+        fetchWrittenModerationCount('pending'),
+        fetchWrittenModerationCount('approved'),
+        fetchWrittenModerationCount('rejected'),
+        fetchModerationWeekCounts(),
+      ]);
+      setPendingTotal(pending);
+      setApprovedTotal(approved);
+      setRejectedTotal(rejected);
+      setPendingWeekTotal(weekCounts.pending);
+      setApprovedWeekTotal(weekCounts.approved);
+      setRejectedWeekTotal(weekCounts.rejected);
+    } catch {
+      // First load failed → settle at real zeros. Refresh keep previous values.
+      setPendingTotal((prev) => prev ?? 0);
+      setApprovedTotal((prev) => prev ?? 0);
+      setRejectedTotal((prev) => prev ?? 0);
+      setPendingWeekTotal((prev) => prev ?? 0);
+      setApprovedWeekTotal((prev) => prev ?? 0);
+      setRejectedWeekTotal((prev) => prev ?? 0);
+    }
+  }, [mode]);
+
+  const loadTable = useCallback(async () => {
+    if (tab === 'podcast') {
+      setLoading(true);
+      setStatusMessage('');
+      if (writtenQueue === 'approved' && podcastRows.length > 0) {
+        setRows(podcastRows);
+        setTotalItems(podcastRows.length);
+      }
+      try {
+        const authRows = await fetchPodcastModerationRows(writtenQueue);
+        let resolvedRows = authRows;
+
+        if (writtenQueue === 'approved') {
+          if (authRows.length === 0) {
+            resolvedRows = podcastRows;
+          } else if (podcastRows.length > 0) {
+            const seen = new Set(authRows.map((row) => row.id));
+            resolvedRows = [
+              ...authRows,
+              ...podcastRows.filter((row) => !seen.has(row.id)),
+            ];
+          }
+        }
+
+        setRows(resolvedRows);
+        setTotalItems(resolvedRows.length);
+      } catch (error) {
+        const fallbackRows =
+          writtenQueue === 'approved' ? podcastRows : [];
+        setRows(fallbackRows);
+        setTotalItems(fallbackRows.length);
+        setStatusMessage(
+          error instanceof Error
+            ? error.message
+            : 'Failed to load podcast moderation API.',
+        );
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (!isBlogWpApiConfigured()) {
+      setStatusMessage(
+        'NEXT_PUBLIC_WP_API_BASE_URL is not configured. Cannot load moderation list.',
+      );
+      setRows([]);
+      setTotalItems(0);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setStatusMessage('');
+
+    try {
+      const { rows: nextRows, total } = await fetchWrittenModerationRows({
+        queue: writtenQueue,
+        filters: apiFilters,
+        page: currentPage,
+        pageSize,
+      });
+
+      if (tab === 'all' && podcastRows.length > 0) {
+        const writtenStart = (currentPage - 1) * pageSize;
+        const podcastStart = Math.max(0, writtenStart - total);
+        const availableSlots =
+          writtenStart + nextRows.length >= total
+            ? Math.max(0, pageSize - nextRows.length)
+            : 0;
+        const podcastsForPage = podcastRows.slice(
+          podcastStart,
+          podcastStart + availableSlots,
+        );
+        setRows([...nextRows, ...podcastsForPage]);
+        setTotalItems(total + podcastRows.length);
+      } else {
+        setRows(nextRows);
+        setTotalItems(total);
+      }
+    } catch (error) {
+      setRows([]);
+      setTotalItems(0);
+      setStatusMessage(
+        error instanceof Error
+          ? error.message
+          : 'Failed to load WordPress moderation API.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    writtenQueue,
+    apiFilters,
+    currentPage,
+    pageSize,
+    tab,
+    podcastRows,
+  ]);
+
+  const reloadQueues = useCallback(async () => {
+    await Promise.all([loadStats(), loadTable()]);
+  }, [loadStats, loadTable]);
+
+  useEffect(() => {
+    void loadTable();
+  }, [loadTable]);
+
+  useEffect(() => {
+    void loadStats();
+  }, [loadStats]);
+
+  useEffect(() => {
+    const stored = readPublishingSettingsMap();
+    setSettingsMap(stored);
+    setPublishedMap(
+      Object.fromEntries(
+        rows.map((row) => [
+          row.id,
+          stored[row.id]?.publishStory ?? row.published ?? false,
+        ]),
+      ),
+    );
+  }, [rows]);
+
+  useEffect(() => {
+    if (mode !== 'approved' || rows.length === 0) return;
+    let cancelled = false;
+
+    async function mergeFeaturedFromApi() {
+      try {
+        const placements = await listAllFeatured({
+          featured: true,
+          include_expired: false,
+        });
+        if (cancelled) return;
+
+        const next = { ...readPublishingSettingsMap() };
+        for (const row of rows) {
+          const contentId = Number(row.sourceId);
+          if (!Number.isFinite(contentId) || contentId <= 0) continue;
+          const expectedType =
+            row.contentType === 'written'
+              ? 'blog'
+              : row.contentType === 'podcast'
+                ? 'podcast'
+                : null;
+          if (!expectedType) continue;
+          const match = placements.find(
+            (item) =>
+              item.content_type === expectedType &&
+              item.content_id === contentId,
+          );
+          if (!match) continue;
+          const from = new Date(match.from_date);
+          const to = new Date(match.to_date);
+          const visibleDays =
+            Number.isFinite(from.getTime()) && Number.isFinite(to.getTime())
+              ? Math.max(
+                  1,
+                  Math.round(
+                    (to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000),
+                  ),
+                )
+              : (next[row.id]?.visibleDays ?? 30);
+          next[row.id] = {
+            ...(next[row.id] ?? EMPTY_PUBLISHING_SETTINGS),
+            publishStory:
+              next[row.id]?.publishStory ?? Boolean(row.published),
+            featuredStory: true,
+            featuredPosition: String(match.position),
+            visibleDays,
+          };
+        }
+        writePublishingSettingsMap(next);
+        setSettingsMap(next);
+      } catch {
+        // Featured API may be offline in local/dev — keep local settings.
+      }
+    }
+
+    void mergeFeaturedFromApi();
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, rows]);
+
+  const filteredRows = useMemo(
+    () =>
+      rows.filter(
+        (row) =>
+          matchesModerationTab(row, tab) &&
+          matchesModerationFilters(row, filters),
+      ),
+    [rows, tab, filters],
+  );
+
+  const statsLoading =
+    mode === 'pending' &&
+    (pendingTotal === null ||
+      approvedTotal === null ||
+      rejectedTotal === null);
+
+  const liveStats = useMemo(
+    () =>
+      stats.map((card) => {
+        if (card.id === 'pending') {
+          return {
+            ...card,
+            value: pendingTotal === null ? card.value : String(pendingTotal),
+            weekDelta:
+              pendingWeekTotal === null
+                ? card.weekDelta
+                : formatModerationWeekDelta(pendingWeekTotal),
+          };
+        }
+        if (card.id === 'approved') {
+          return {
+            ...card,
+            value: approvedTotal === null ? card.value : String(approvedTotal),
+            weekDelta:
+              approvedWeekTotal === null
+                ? card.weekDelta
+                : formatModerationWeekDelta(approvedWeekTotal),
+          };
+        }
+        if (card.id === 'rejected') {
+          return {
+            ...card,
+            value: rejectedTotal === null ? card.value : String(rejectedTotal),
+            weekDelta:
+              rejectedWeekTotal === null
+                ? card.weekDelta
+                : formatModerationWeekDelta(rejectedWeekTotal),
+          };
+        }
+        return card;
+      }),
+    [
+      stats,
+      pendingTotal,
+      approvedTotal,
+      rejectedTotal,
+      pendingWeekTotal,
+      approvedWeekTotal,
+      rejectedWeekTotal,
+    ],
+  );
+
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageRows =
+    tab === 'podcast'
+      ? filteredRows.slice(
+          (safePage - 1) * pageSize,
+          safePage * pageSize,
+        )
+      : filteredRows;
+  const visiblePages = getVisiblePages(safePage, totalPages);
+  const filterCount = countModerationFilterSelections(filters);
+
+  const allVisibleSelected =
+    pageRows.length > 0 && pageRows.every((row) => selectedIds.has(row.id));
+
+  function toggleAllVisible() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        pageRows.forEach((row) => next.delete(row.id));
+      } else {
+        pageRows.forEach((row) => next.add(row.id));
+      }
+      return next;
+    });
+  }
+
+  function toggleRow(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function handleApprove(row: ModerationSubmissionRow) {
+    setActionBusyId(row.id);
+    try {
+      if (row.contentType === 'podcast') {
+        await changePodcastModerationStatus({
+          postId: row.sourceId,
+          status: 'active',
+        });
+      } else {
+        await applyWrittenModerationAction({
+          row,
+          action: 'approve',
+          statusChangedBy:
+            user?.userId != null ? String(user.userId) : undefined,
+        });
+      }
+      approve(row);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(row.id);
+        return next;
+      });
+      setStatusMessage(
+        `“${row.title}” approved and moved to Approved submissions.`,
+      );
+      void reloadQueues();
+    } catch (error) {
+      setStatusMessage(
+        error instanceof Error
+          ? error.message
+          : 'Approve failed. Please try again.',
+      );
+    } finally {
+      setActionBusyId(null);
+    }
+  }
+
+  function handleDisapprove(row: ModerationSubmissionRow) {
+    setRejectRow(row);
+  }
+
+  async function handleRejectSubmit(payload: RejectSubmissionPayload) {
+    if (!rejectRow || actionBusyId) return;
+    setActionBusyId(rejectRow.id);
+    try {
+      if (rejectRow.contentType === 'podcast') {
+        // Podcast API has no rejected status; draft is the closest non-public state.
+        await changePodcastModerationStatus({
+          postId: rejectRow.sourceId,
+          status: 'draft',
+        });
+      } else {
+        await applyWrittenModerationAction({
+          row: rejectRow,
+          action: 'reject',
+          reason: `${payload.reason}${
+            payload.description ? `: ${payload.description}` : ''
+          }`,
+          statusChangedBy:
+            user?.userId != null ? String(user.userId) : undefined,
+        });
+      }
+      disapprove(rejectRow);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(rejectRow.id);
+        return next;
+      });
+      setStatusMessage(`“${rejectRow.title}” rejected (${payload.reason}).`);
+      setRejectRow(null);
+      void reloadQueues();
+    } catch (error) {
+      setStatusMessage(
+        error instanceof Error
+          ? error.message
+          : 'Reject failed. Please try again.',
+      );
+    } finally {
+      setActionBusyId(null);
+    }
+  }
+
+  async function handleSavePublishingSettings(
+    row: ModerationSubmissionRow,
+    settings: PublishingSettings,
+  ) {
+    const result = await syncFeaturedPlacementFromSettings(row, settings);
+    const nextMap = {
+      ...settingsMap,
+      [row.id]: settings,
+    };
+    setSettingsMap(nextMap);
+    writePublishingSettingsMap(nextMap);
+    setPublishedMap((prev) => ({
+      ...prev,
+      [row.id]: settings.publishStory,
+    }));
+    setPublishRow(null);
+    setStatusMessage(
+      settings.publishStory
+        ? `${result.message} Publish status noted for “${row.title}”.`
+        : result.message,
+    );
+  }
+
+  return (
+    <ModerationShell title={title} subtitle={subtitle}>
+      <div className={styles.visuallyHidden} role="status" aria-live="polite">
+        {statusMessage}
+      </div>
+
+      {mode === 'pending' ? (
+        <ModerationStats cards={liveStats} loading={statsLoading} />
+      ) : null}
+
+      <section className={styles.panel} aria-label={`${title} table`}>
+        <div className={styles.queueSection}>
+          <div className={styles.toolbar}>
+            <div className={styles.tabsScroll}>
+              <div className={styles.tabs} role="tablist" aria-label="Content type">
+                {MODERATION_TABS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === item.id}
+                    className={`${styles.tab} ${tab === item.id ? styles.tabActive : ''}`}
+                    onClick={() => {
+                      setTab(item.id);
+                      setCurrentPage(1);
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.filterBtn}`}
+              onClick={() => setFiltersOpen(true)}
+            >
+              <ModerationFilterIcon className={styles.filterBtnIcon} />
+              <span>Filters</span>
+              {filterCount > 0 ? (
+                <span className={styles.filterBadge}>{filterCount}</span>
+              ) : null}
+            </button>
+          </div>
+
+          <div className={styles.tablePanel}>
+            <div className={`ux4g-table-responsive ${styles.tableScroll}`}>
+              <table
+                className={`${styles.table} ${
+                  mode === 'approved' ? styles.tableApproved : ''
+                }`}
+              >
+                <caption className={styles.visuallyHidden}>{title}</caption>
+                <colgroup>
+                  <col className={styles.colTitle} />
+                  <col className={styles.colType} />
+                  <col className={styles.colSubmittedBy} />
+                  <col className={styles.colUserType} />
+                  <col className={styles.colState} />
+                  {mode === 'approved' ? (
+                    <col className={styles.colPublished} />
+                  ) : (
+                    <>
+                      <col className={styles.colDistrict} />
+                      <col className={styles.colDate} />
+                    </>
+                  )}
+                  <col className={styles.colActions} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <div className={styles.titleCell}>
+                        <input
+                          type="checkbox"
+                          className={styles.checkbox}
+                          checked={allVisibleSelected}
+                          onChange={toggleAllVisible}
+                          disabled={pageRows.length === 0}
+                          aria-label="Select all on this page"
+                        />
+                        <span>Content Title</span>
+                      </div>
+                    </th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Submitted By</th>
+                    <th scope="col">User Type</th>
+                    <th scope="col">State</th>
+                    {mode === 'approved' ? (
+                      <th scope="col">Published</th>
+                    ) : (
+                      <>
+                        <th scope="col">District</th>
+                        <th scope="col">Submitted</th>
+                      </>
+                    )}
+                    <th scope="col" className={styles.colActions}>
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageRows.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={mode === 'approved' ? 7 : 8}
+                        className={styles.emptyState}
+                      >
+                        {loading
+                          ? tab === 'podcast'
+                            ? 'Loading Podcasts of Young India…'
+                            : 'Loading from WordPress fetch-blog-list…'
+                          : statusMessage
+                            ? statusMessage
+                            : tab === 'podcast'
+                              ? mode === 'pending'
+                                ? 'No pending podcasts in the moderation queue.'
+                                : 'No approved podcasts are available.'
+                              : 'No submissions match the selected filters.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    pageRows.map((row) => (
+                      <tr key={row.id}>
+                        <td>
+                          <div className={styles.titleCell}>
+                            <input
+                              type="checkbox"
+                              className={styles.checkbox}
+                              checked={selectedIds.has(row.id)}
+                              onChange={() => toggleRow(row.id)}
+                              aria-label={`Select ${row.title}`}
+                            />
+                            <span
+                              className={styles.storyTitle}
+                              title={row.title}
+                            >
+                              {row.title}
+                            </span>
+                          </div>
+                        </td>
+                        <td className={styles.cellTruncate}>{row.typeLabel}</td>
+                        <td className={styles.cellTruncate}>
+                          {row.submittedBy}
+                        </td>
+                        <td className={styles.cellTruncate}>{row.userType}</td>
+                        <td className={styles.cellTruncate}>{row.state}</td>
+                        {mode === 'approved' ? (
+                          <td>
+                            <button
+                              type="button"
+                              className={`${styles.publishToggle} ${
+                                publishedMap[row.id]
+                                  ? styles.publishToggleOn
+                                  : ''
+                              }`}
+                              aria-pressed={Boolean(publishedMap[row.id])}
+                              aria-label={`Toggle published for ${row.title}`}
+                              onClick={() =>
+                                setPublishedMap((prev) => ({
+                                  ...prev,
+                                  [row.id]: !prev[row.id],
+                                }))
+                              }
+                            >
+                              <span className={styles.publishKnob} />
+                            </button>
+                          </td>
+                        ) : (
+                          <>
+                            <td className={styles.cellTruncate}>
+                              {row.district}
+                            </td>
+                            <td className={styles.cellTruncate}>
+                              {row.dateLabel}
+                            </td>
+                          </>
+                        )}
+                        <td className={styles.colActions}>
+                          <div className={styles.actions}>
+                            <Link
+                              href={`${row.reviewHref}?from=${mode}`}
+                              className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
+                              aria-label={`Review ${row.title}`}
+                            >
+                              <ModerationViewIcon />
+                            </Link>
+                            {mode === 'pending' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn} ${styles.iconBtnApprove}`}
+                                  aria-label={`Approve ${row.title}`}
+                                  onClick={() => handleApprove(row)}
+                                  disabled={actionBusyId === row.id}
+                                >
+                                  <ModerationApproveIcon />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn} ${styles.iconBtnDisapprove}`}
+                                  aria-label={`Disapprove ${row.title}`}
+                                  onClick={() => handleDisapprove(row)}
+                                  disabled={actionBusyId === row.id}
+                                >
+                                  <ModerationDisapproveIcon />
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn} ${
+                                  settingsMap[row.id]?.featuredStory
+                                    ? styles.iconBtnStarActive
+                                    : ''
+                                }`}
+                                aria-label={`Publishing settings for ${row.title}`}
+                                onClick={() => setPublishRow(row)}
+                              >
+                                {settingsMap[row.id]?.featuredStory ? (
+                                  <ModerationStarFilledIcon />
+                                ) : (
+                                  <ModerationStarIcon />
+                                )}
+                                {settingsMap[row.id]?.featuredStory &&
+                                settingsMap[row.id]?.featuredPosition ? (
+                                  <span className={styles.starValue}>
+                                    {settingsMap[row.id].featuredPosition}
+                                  </span>
+                                ) : null}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className={styles.paginationWrapper}>
+              <div className={styles.paginationInner}>
+                <div className={styles.paginationControls}>
+                  <button
+                    type="button"
+                    className={styles.pageBtn}
+                    disabled={safePage <= 1}
+                    onClick={() =>
+                      setCurrentPage((page) => Math.max(1, page - 1))
+                    }
+                    aria-label="Previous page"
+                  >
+                    <ChevronLeftIcon />
+                  </button>
+                  {visiblePages.map((page, index) =>
+                    page === 'ellipsis' ? (
+                      <span
+                        key={`ellipsis-${index}`}
+                        className={styles.pageEllipsis}
+                      >
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={page}
+                        type="button"
+                        className={`${styles.pageBtn} ${
+                          page === safePage ? styles.pageBtnActive : ''
+                        }`}
+                        onClick={() => setCurrentPage(page)}
+                        aria-current={page === safePage ? 'page' : undefined}
+                      >
+                        {page}
+                      </button>
+                    ),
+                  )}
+                  <button
+                    type="button"
+                    className={styles.pageBtn}
+                    disabled={safePage >= totalPages}
+                    onClick={() =>
+                      setCurrentPage((page) => Math.min(totalPages, page + 1))
+                    }
+                    aria-label="Next page"
+                  >
+                    <ChevronRightIcon />
+                  </button>
+                </div>
+                <div className={styles.paginationMeta}>
+                  <span>Showing</span>
+                  <label
+                    className={styles.visuallyHidden}
+                    htmlFor="mod-page-size"
+                  >
+                    Rows per page
+                  </label>
+                  <select
+                    id="mod-page-size"
+                    className={styles.pageSizeSelect}
+                    value={pageSize}
+                    onChange={(event) => {
+                      setPageSize(Number(event.target.value));
+                      setCurrentPage(1);
+                    }}
+                  >
+                    {PAGE_SIZE_OPTIONS.map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                  <span>
+                    of {totalItems.toLocaleString('en-IN')} item
+                    {totalItems === 1 ? '' : 's'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <ModerationFiltersPopup
+        open={filtersOpen}
+        appliedFilters={filters}
+        onClose={() => setFiltersOpen(false)}
+        onApply={(next) => {
+          setFilters(next);
+          setCurrentPage(1);
+        }}
+      />
+
+      <PublishingSettingsPopup
+        open={Boolean(publishRow)}
+        row={publishRow}
+        initialSettings={
+          publishRow
+            ? (settingsMap[publishRow.id] ?? {
+                ...EMPTY_PUBLISHING_SETTINGS,
+                publishStory: Boolean(publishedMap[publishRow.id]),
+              })
+            : EMPTY_PUBLISHING_SETTINGS
+        }
+        onClose={() => setPublishRow(null)}
+        onSave={handleSavePublishingSettings}
+      />
+
+      <RejectSubmissionPopup
+        open={Boolean(rejectRow)}
+        onClose={() => {
+          if (!actionBusyId) setRejectRow(null);
+        }}
+        onSubmit={handleRejectSubmit}
+        submitting={Boolean(rejectRow && actionBusyId === rejectRow.id)}
+      />
+    </ModerationShell>
+  );
+}

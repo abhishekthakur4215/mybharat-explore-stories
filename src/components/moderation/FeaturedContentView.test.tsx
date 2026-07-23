@@ -1,0 +1,77 @@
+import { render, screen } from '@testing-library/react';
+
+import { FeaturedContentView } from '@/components/moderation/FeaturedContentView';
+import { AppProvider } from '@/contexts/context';
+import { ModerationDecisionsProvider } from '@/contexts/ModerationDecisionsContext';
+import type { ModerationFeaturedItem } from '@/types/moderation';
+
+jest.mock('@/services/user.service', () => ({
+  getYouthProfile: jest.fn().mockResolvedValue(null),
+}));
+
+const sampleItem: ModerationFeaturedItem = {
+  id: 'featured-1',
+  featuredRecordId: 1,
+  contentId: 101,
+  title: 'Featured Story One',
+  contentType: 'written',
+  typeLabel: 'Written Story',
+  submittedBy: 'Sneha Verma',
+  position: 1,
+  reviewHref: '/review-submission/written/1',
+  userType: 'Youth',
+  state: 'DELHI',
+  district: 'New Delhi',
+  dateIso: '2026-07-15',
+  dateLabel: '15 Jul 2026',
+};
+
+describe('FeaturedContentView', () => {
+  it('applies additive UX4G classes on filter, list wrap, and row actions', () => {
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <FeaturedContentView
+            title="Homepage featured content"
+            subtitle="Manage featured content"
+            items={[sampleItem]}
+            podcastRows={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    const filterBtn = screen.getByRole('button', { name: /Filters/i });
+    expect(filterBtn.className).toMatch(/ux4g-btn/);
+    expect(filterBtn.className).toMatch(/ux4g-btn-secondary/);
+    expect(filterBtn.className).toMatch(/ux4g-btn-md/);
+
+    expect(screen.getByText('Featured Story One')).toBeInTheDocument();
+
+    const list = document.querySelector('.ux4g-table-responsive');
+    expect(list).not.toBeNull();
+
+    const reviewLink = screen.getByRole('link', {
+      name: /Review Featured Story One/i,
+    });
+    expect(reviewLink.className).toMatch(/ux4g-icon-btn/);
+    expect(reviewLink.className).toMatch(/ux4g-icon-btn-sm/);
+
+    const rejectBtn = screen.getByRole('button', {
+      name: /Reject Featured Story One/i,
+    });
+    expect(rejectBtn.className).toMatch(/ux4g-icon-btn/);
+    expect(rejectBtn.className).toMatch(/ux4g-icon-btn-sm/);
+
+    const moveUp = screen.getByRole('button', {
+      name: /Move Featured Story One up/i,
+    });
+    expect(moveUp.className).toMatch(/ux4g-icon-btn/);
+    expect(moveUp.className).toMatch(/ux4g-icon-btn-sm/);
+
+    const moveDown = screen.getByRole('button', {
+      name: /Move Featured Story One down/i,
+    });
+    expect(moveDown.className).toMatch(/ux4g-icon-btn/);
+  });
+});

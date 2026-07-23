@@ -1,0 +1,369 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  baseUrl,
+  buildCdnAssetUrl,
+  buildPlatformUrl,
+  YOUTH_PUBLIC_PROFILE_URL,
+} from "@/constants/constants";
+import { Dropdown } from "@/components/ui/Dropdown/HeaderDropdown";
+import { useApp } from "@/contexts/context";
+import LanguageIcon from "@/components/icons/LanguageIcon";
+import { UserDropdown } from "@/components/ui/Dropdown/UserDropdown";
+
+/** CDN paths only; host from `buildCdnAssetUrl` / `CDN_BASE_URL`. */
+const HEADER_LOGO_PATHS = {
+  flag: "/mybharat/assets/img/mybharat/Flag%20of%20India.png",
+  yas: "/mybharat/assets/img/yuva_landing/YASLogo_opt_2x.png",
+  mybharat: "/mybharat/assets/img/yuva_landing/mybharatlogo_opt_2x.png",
+} as const;
+
+export default function Header() {
+  const { isLogin, user, logout, isLoading } = useApp();
+  const headerRef = useRef<HTMLDivElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
+
+  /** Controls the right-hand mobile drawer and its dimmed backdrop. */
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
+  /** Keep page content below the fixed header at every responsive height. */
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const spacer = spacerRef.current;
+    if (!header || !spacer) return;
+
+    const syncSpacerHeight = () => {
+      spacer.style.height = `${header.getBoundingClientRect().height}px`;
+    };
+
+    syncSpacerHeight();
+    const observer = new ResizeObserver(syncSpacerHeight);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
+  /** Display name for the signed-in user menu label (falls back while profile is missing). */
+  const name = useMemo(() => user?.name ?? "Guest", [user?.name]);
+
+  /** Top-level desktop/mobile nav entries; `item` means a nested submenu rendered via `Dropdown` on desktop. */
+  const menu = [
+    {
+      key: "youth",
+      name: "Youth",
+      href: `${YOUTH_PUBLIC_PROFILE_URL}/youth-public-profile`,
+    },
+    { key: "quiz-1", name: "Quiz & Essay", href: buildPlatformUrl("/quiz") },
+    {
+      name: "Resources",
+      href: "",
+      item: [
+        {
+          name: "Voices",
+          href: "",
+          item: [
+            {
+              name: "Blogs",
+              href: buildPlatformUrl("/blogs"),
+            },
+            {
+              name: "Newsletters",
+              href: buildPlatformUrl("/newsletters"),
+            },
+            {
+              name: "MY Bharat Podcast",
+              href: buildPlatformUrl("/pages/podcasts"),
+            },
+          ],
+        },
+        {
+          name: "Other Resources",
+          href: buildPlatformUrl("/resources-list"),
+        },
+      ],
+    },
+    {
+      name: "Events & Program",
+      href: "",
+      item: [
+        {
+          name: "Experiential Learning",
+          href: buildPlatformUrl("/pages/experiential_learning"),
+        },
+        { name: "Volunteer For Bharat", href: buildPlatformUrl("/pages/events") },
+        { name: "Mega Events", href: buildPlatformUrl("/mega_events") },
+        { name: "VBYLD-2026", href: buildPlatformUrl("/pages/vbyld_2026") },
+        { name: "BRICS 2026", href: buildPlatformUrl("/pages/brics_2026") },
+      ],
+    },
+    {
+      name: "MY Bharat Icon",
+      href: buildPlatformUrl("/my-bharat-icons"),
+    },
+    { name: "Nation First", href: buildPlatformUrl("/pages/nation_first") },
+    { name: "VVVP 2026", href: buildPlatformUrl("/pages/vvvp_2026") },
+  ];
+
+  /** Props shape for `UserDropdown`: profile link plus logout as an `onClick` action. */
+  const userMenu = {
+    name: `${name}`,
+    href: "",
+    item: [
+      { name: "MY Bharat Profile", href: buildPlatformUrl("/youth-profile") },
+      { name: "Logout", href: "", onClick: () => logout() },
+    ],
+  };
+
+  /** Guest CTAs in the desktop header when not authenticated. */
+  const buttons = [
+    { name: "Sign In", href: buildPlatformUrl("/yuva_register") },
+    { name: "Register Now", href: buildPlatformUrl("/yuva_register") },
+  ];
+
+  /** Flat mobile nav list (yuva beta style — no nested section headers). */
+  const mobileMenuItems = useMemo(() => {
+    const items: { name: string; href: string }[] = [];
+
+    for (const item of menu) {
+      if (item.item) {
+        for (const sub of item.item) {
+          if (sub.item) {
+            for (const leaf of sub.item) {
+              items.push({ name: leaf.name, href: leaf.href ?? "#" });
+            }
+          } else {
+            items.push({ name: sub.name, href: sub.href ?? "#" });
+          }
+        }
+      } else {
+        items.push({ name: item.name, href: item.href ?? "#" });
+      }
+    }
+
+    return items;
+  }, [menu]);
+
+  return (
+    <>
+    <div ref={headerRef} className="site-header-font">
+      {/* Top utility bar — full-bleed bg, content shares `.site-chrome-inner` */}
+      <div className="header-top-bar">
+        <div className="site-chrome-inner header-top-row">
+          <div className="header-top-brand">
+            <img
+              src={buildCdnAssetUrl(HEADER_LOGO_PATHS.flag)}
+              alt="Flag of India"
+              width={24}
+              height={16}
+            />
+            <p>Government of India</p>
+          </div>
+
+          <div className="header-top-links">
+            <span aria-hidden>-A</span>
+            <span className="header-top-a-mid" aria-hidden>
+              A
+            </span>
+            <span aria-hidden>A+</span>
+            <a href="tel:18002122729">Toll Free : 14472 Or 18002122729</a>
+            <span className="header-top-sep" aria-hidden />
+            <a href={buildPlatformUrl("/pages/support")}>support.mybharat.gov.in</a>
+            <span className="header-top-sep" aria-hidden />
+            <LanguageIcon className="text-white" />
+          </div>
+        </div>
+      </div>
+
+      {/* Main nav bar — same `.site-chrome-inner` width as top bar */}
+      <header className="site-header-main">
+        <div className="site-chrome-inner header-bar">
+          <Link href={baseUrl || "/"} className="header-logo-link">
+            <img
+              src={buildCdnAssetUrl(HEADER_LOGO_PATHS.yas)}
+              alt="Ministry of Youth Affairs and Sports"
+              className="logo-w-sm-md1"
+            />
+            <span className="header-logo-divider" aria-hidden />
+            <img
+              src={buildCdnAssetUrl(HEADER_LOGO_PATHS.mybharat)}
+              alt="MY Bharat"
+              className="logo-w-sm-md-sec"
+            />
+          </Link>
+
+          {/* Mobile / tablet utilities (< 1000px) */}
+          <div className="header-mobile-utils">
+            <a
+              href="tel:18002122729"
+              title="Toll Free"
+              className="header-mobile-toll"
+            >
+              <strong className="lang_toll_free">
+                <svg
+                  className="header-mobile-toll-icon"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden
+                >
+                  <path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.98-.32-1.01-.24-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z" />
+                </svg>
+                {" "}
+                14472 Or 18002122729
+              </strong>
+            </a>
+            <div className="header-mobile-actions">
+              <button
+                type="button"
+                className="bhashini-dropdown-btn"
+                aria-label="Language Translator"
+              >
+                <LanguageIcon className="bhashini-dropdown-btn-icon" />
+              </button>
+              <button
+                type="button"
+                className="header-hamburger-btn"
+                onClick={() => setMenuOpen(true)}
+                aria-label="Open menu"
+              >
+                <svg
+                  className="header-hamburger-icon"
+                  viewBox="0 0 14 17"
+                  fill="currentColor"
+                  aria-hidden
+                >
+                  <rect x="0" y="2" width="14" height="2" />
+                  <rect x="0" y="7.5" width="14" height="2" />
+                  <rect x="0" y="13" width="14" height="2" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div className="header-desktop-nav">
+            <ul className="header-nav-list">
+              {menu.map((item) => (
+                <li key={item.key ?? item.name}>
+                  {item.item ? (
+                    <Dropdown item={item} />
+                  ) : (
+                    <Link href={item.href} className="header-nav-link">
+                      {item.name}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+
+            <div className="header-auth">
+              {isLoading ? (
+                <div className="header-auth-skeleton" />
+              ) : isLogin ? (
+                <UserDropdown item={userMenu} />
+              ) : (
+                <div className="header-auth-btns">
+                  {buttons.map((item) => (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      className="header-auth-btn"
+                    >
+                      {item.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile drawer — yuva-beta #mobileMenuNew structure & CSS */}
+      <div
+        className={`mobile-menu-drawer ${menuOpen ? "is-open" : ""}`}
+        aria-hidden={!menuOpen}
+      >
+        <div
+          className="mobile-menu-drawer-backdrop"
+          onClick={() => setMenuOpen(false)}
+          aria-hidden="true"
+        />
+        <div className="mobile-menu-drawer-panel">
+          <div className="mobile-menu-drawer-content">
+            <div className="mobile-menu-drawer-header">
+              <div className="logo">
+                <Link href={baseUrl || "/"} onClick={() => setMenuOpen(false)}>
+                  <img
+                    src={buildCdnAssetUrl(HEADER_LOGO_PATHS.mybharat)}
+                    alt="MY Bharat"
+                    className="logo-w-sm-md-sec"
+                  />
+                </Link>
+              </div>
+            </div>
+
+            <div>
+              <div className="m-menu">
+                <ul>
+                  {mobileMenuItems.map((item) => (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <li>{item.name}</li>
+                    </Link>
+                  ))}
+
+                  {isLogin ? (
+                    <>
+                      <Link
+                        href={buildPlatformUrl("/youth-profile")}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        <li>MY Bharat Profile</li>
+                      </Link>
+                      <button
+                        type="button"
+                        className="is-logout w-full border-0 bg-transparent p-0 text-left"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          logout();
+                        }}
+                      >
+                        <li>Logout</li>
+                      </button>
+                    </>
+                  ) : (
+                    buttons.map((item) => (
+                      <Link
+                        key={item.name}
+                        href={item.href}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        <li>{item.name}</li>
+                      </Link>
+                    ))
+                  )}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      ref={spacerRef}
+      className="site-header-spacer"
+      aria-hidden="true"
+    />
+    </>
+  );
+}

@@ -1,0 +1,74 @@
+export type DetailContentType = 'story' | 'podcast' | 'change' | 'moment';
+
+export type DetailHeroMediaType = 'image' | 'video' | 'reel';
+
+export type ChangeDetailVariant = 'large' | 'lavender' | 'blue';
+
+export type PodcastGuest = {
+  name: string;
+  role: string;
+  location?: string;
+  imageSrc: string;
+  imageAlt: string;
+};
+
+export type ArticleSection = {
+  id: string;
+  title: string;
+  paragraphs: string[];
+};
+
+export type ArticleImagePair = {
+  leftSrc: string;
+  rightSrc: string;
+  leftAlt: string;
+  rightAlt: string;
+};
+
+/** Ordered article body chunks from rich HTML (text + inline images). */
+export type DetailBodyBlock =
+  | { type: 'paragraph'; text: string }
+  | { type: 'image'; src: string; alt: string };
+
+export type DetailPageContent = {
+  id: string;
+  type: DetailContentType;
+  tag: string;
+  tags?: string[];
+  title: string;
+  description: string;
+  body: string[];
+  /** When present, prefer over `body` for story detail rendering (keeps inline images). */
+  bodyBlocks?: DetailBodyBlock[];
+  summaryTitle?: string;
+  articleSections?: ArticleSection[];
+  inlineImagePairs?: ArticleImagePair[];
+  author: string;
+  location: string;
+  date: string;
+  likes: string;
+  /** Author bio from blog API (`author_bio`). */
+  authorBio?: string;
+  /** Author avatar from blog API (`author_img`). */
+  authorImageSrc?: string;
+  duration?: string;
+  readTime?: string;
+  views?: string;
+  episode?: string;
+  guests?: PodcastGuest[];
+  imageSrc: string;
+  imageAlt: string;
+  heroMediaType: DetailHeroMediaType;
+  changeVariant?: ChangeDetailVariant;
+  relatedIds: string[];
+  /** Populated for API-driven blog stories when static related lookup is unavailable. */
+  relatedItems?: DetailPageContent[];
+  /** Podcast playback — from API `video_type` + `video_link` / `video_file`. */
+  videoType?: 'link' | 'file';
+  videoSrc?: string;
+};
+
+export type BreadcrumbLabels = {
+  section: string;
+  sectionHref: string;
+};

@@ -1,0 +1,323 @@
+'use client';
+
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+
+import styles from './story-rich-text-editor.module.css';
+
+type StoryRichTextEditorProps = {
+  id?: string;
+  value: string;
+  onChange: (html: string) => void;
+  required?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
+  /** Accessible name for the editor surface */
+  ariaLabel?: string;
+  /**
+   * `story` — multi-section journey placeholder (written stories).
+   * `plain` — single placeholder string (podcast / other).
+   */
+  placeholderVariant?: 'story' | 'plain';
+  placeholder?: string;
+};
+
+function BoldIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+      <path
+        d="M4 2.5h4.2c1.9 0 3.3 1.2 3.3 2.9 0 1.1-.6 2-1.5 2.4 1.3.4 2.2 1.5 2.2 3 0 2-1.6 3.2-3.8 3.2H4V2.5Zm2.1 1.8v2.6h1.9c.9 0 1.4-.5 1.4-1.3s-.5-1.3-1.4-1.3H6.1Zm0 4.4v3h2.2c1 0 1.6-.5 1.6-1.5s-.6-1.5-1.6-1.5H6.1Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function ImageIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+      <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
+      <circle cx="5.5" cy="6" r="1.2" fill="currentColor" />
+      <path
+        d="m1.8 11.5 3.2-3 2.4 2.2 2-1.8 4.6 3.4"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function QuoteIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+      <path
+        d="M3.5 11.5c1.2 0 2.2-.9 2.2-2.1S4.7 7.3 3.5 7.3 1.3 8.2 1.3 9.4c0 .4.1.8.3 1.1C1 9 1.5 6.8 4.2 5.5l.5 1c-1.4.8-1.8 2-1.8 2.9.2-.1.4-.2.6-.2Zm7 0c1.2 0 2.2-.9 2.2-2.1s-1-2.1-2.2-2.1-2.2.9-2.2 2.1c0 .4.1.8.3 1.1-.6-1.5-.1-3.7 2.6-5l.5 1c-1.4.8-1.8 2-1.8 2.9.2-.1.4-.2.6-.2Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function ListIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+      <path
+        d="M5 4h9M5 8h9M5 12h9"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <circle cx="2.5" cy="4" r="1" fill="currentColor" />
+      <circle cx="2.5" cy="8" r="1" fill="currentColor" />
+      <circle cx="2.5" cy="12" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+function LinkIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+      <path
+        d="M7 9.2a2.8 2.8 0 0 0 4 0l1.8-1.8a2.8 2.8 0 1 0-4-4L8 4.2"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9 6.8a2.8 2.8 0 0 0-4 0L3.2 8.6a2.8 2.8 0 1 0 4 4L8 11.8"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+type ToolBtnProps = {
+  label: string;
+  active?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+};
+
+function ToolBtn({ label, active, onClick, children }: ToolBtnProps) {
+  return (
+    <button
+      type="button"
+      className={`${styles.toolBtn} ${active ? styles.toolBtnActive : ''}`}
+      aria-label={label}
+      aria-pressed={active}
+      onMouseDown={(event) => {
+        // Keep selection inside contenteditable.
+        event.preventDefault();
+        onClick();
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function isEmptyHtml(html: string): boolean {
+  const text = html
+    .replace(/<br\s*\/?>/gi, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+  return text.length === 0;
+}
+
+/**
+ * Lightweight rich-text editor matching Figma Story Content toolbar.
+ * Not CKEditor — custom contentEditable + document.execCommand for H1 / bold /
+ * list / quote / link / image. Swap to TipTap/CKEditor later if needed.
+ */
+export function StoryRichTextEditor({
+  id,
+  value,
+  onChange,
+  required,
+  invalid,
+  describedBy,
+  ariaLabel = 'Story description',
+  placeholderVariant = 'story',
+  placeholder = 'Write your story…',
+}: StoryRichTextEditorProps) {
+  const autoId = useId();
+  const editorId = id ?? autoId;
+  const editorRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const objectUrlsRef = useRef<Set<string>>(new Set());
+  const [focused, setFocused] = useState(false);
+  const [active, setActive] = useState({
+    h1: false,
+    bold: false,
+    list: false,
+  });
+
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el) return;
+    if (el.innerHTML !== value) {
+      el.innerHTML = value || '';
+    }
+  }, [value]);
+
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
+
+  function syncFromEditor() {
+    const html = editorRef.current?.innerHTML ?? '';
+    onChange(html);
+    refreshActive();
+  }
+
+  function refreshActive() {
+    try {
+      setActive({
+        h1: document.queryCommandValue('formatBlock') === 'h1',
+        bold: document.queryCommandState('bold'),
+        list: document.queryCommandState('insertUnorderedList'),
+      });
+    } catch {
+      // ignore when selection is outside editor
+    }
+  }
+
+  function run(command: string, commandValue?: string) {
+    editorRef.current?.focus();
+    document.execCommand(command, false, commandValue);
+    syncFromEditor();
+  }
+
+  function applyHeading() {
+    const block = document.queryCommandValue('formatBlock');
+    run('formatBlock', block === 'h1' ? 'p' : 'h1');
+  }
+
+  function applyQuote() {
+    const block = document.queryCommandValue('formatBlock');
+    run('formatBlock', block === 'blockquote' ? 'p' : 'blockquote');
+  }
+
+  function applyLink() {
+    const url = window.prompt('Enter link URL');
+    if (!url?.trim()) return;
+    const safe = url.trim();
+    if (!/^https?:\/\//i.test(safe) && !safe.startsWith('/')) {
+      window.alert('Please enter a valid http(s) URL.');
+      return;
+    }
+    run('createLink', safe);
+  }
+
+  function onImageSelected(file: File | null) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const objectUrl = URL.createObjectURL(file);
+    objectUrlsRef.current.add(objectUrl);
+    run('insertImage', objectUrl);
+  }
+
+  const showPlaceholder = isEmptyHtml(value) && !focused;
+
+  return (
+    <div className={`${styles.wrapper} ${invalid ? styles.wrapperInvalid : ''}`}>
+      <div className={styles.toolbar} role="toolbar" aria-label="Text formatting">
+        <ToolBtn label="Heading 1" active={active.h1} onClick={applyHeading}>
+          <span className={styles.h1Label}>H1</span>
+        </ToolBtn>
+        <ToolBtn
+          label="Bold"
+          active={active.bold}
+          onClick={() => run('bold')}
+        >
+          <BoldIcon />
+        </ToolBtn>
+        <ToolBtn label="Insert image" onClick={() => fileInputRef.current?.click()}>
+          <ImageIcon />
+        </ToolBtn>
+        <ToolBtn label="Quote" onClick={applyQuote}>
+          <QuoteIcon />
+        </ToolBtn>
+        <ToolBtn
+          label="Bullet list"
+          active={active.list}
+          onClick={() => run('insertUnorderedList')}
+        >
+          <ListIcon />
+        </ToolBtn>
+        <ToolBtn label="Insert link" onClick={applyLink}>
+          <LinkIcon />
+        </ToolBtn>
+        <input
+          ref={fileInputRef}
+          className={styles.fileInput}
+          type="file"
+          accept="image/*"
+          onChange={(event) => {
+            onImageSelected(event.target.files?.[0] ?? null);
+            event.target.value = '';
+          }}
+        />
+      </div>
+
+      <div className={styles.editorArea}>
+        {showPlaceholder ? (
+          <div className={styles.placeholder} aria-hidden="true">
+            {placeholderVariant === 'plain' ? (
+              <p className={styles.phBody}>{placeholder}</p>
+            ) : (
+              <>
+                <p className={styles.phHeading}>Beginning of Journey</p>
+                <p className={styles.phBody}>
+                  Write about the journey, challenges, learnings, achievements,
+                  and impact created...
+                </p>
+                <p className={styles.phHeading}>Challenges &amp; Learnings</p>
+                <p className={styles.phHeading}>Impact Created</p>
+              </>
+            )}
+          </div>
+        ) : null}
+
+        <div
+          id={editorId}
+          ref={editorRef}
+          className={styles.editor}
+          contentEditable
+          role="textbox"
+          aria-multiline="true"
+          aria-required={required}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          aria-label={ariaLabel}
+          data-placeholder={placeholder}
+          suppressContentEditableWarning
+          onInput={syncFromEditor}
+          onFocus={() => {
+            setFocused(true);
+            refreshActive();
+          }}
+          onBlur={() => {
+            setFocused(false);
+            syncFromEditor();
+          }}
+          onKeyUp={refreshActive}
+          onMouseUp={refreshActive}
+        />
+      </div>
+    </div>
+  );
+}

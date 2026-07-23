@@ -1,0 +1,276 @@
+.hero {
+  position: relative;
+  width: 100%;
+  min-height: 812px;
+  overflow: hidden;
+  background-color: #fffaf5;
+  isolation: isolate;
+}
+
+.background {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -100px;
+  height: calc(100% + 100px);
+  z-index: 0;
+  width: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: #fffaf5;
+  background-image: url('/images/hero/herobg.png');
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: 100% 100%;
+}
+
+.foreground {
+  position: relative;
+  z-index: 2;
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 84px 24px 0;
+  text-align: center;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  color: #091b5d;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.25rem, 4.2vw, 3rem);
+  font-weight: 600;
+  line-height: 1.167;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.titleHighlight {
+  color: #f15b43;
+  white-space: nowrap;
+}
+
+.description {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+  color: #091b5d;
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.primaryBtn,
+.secondaryBtn {
+  min-width: 202px;
+  border-radius: 150px !important;
+  padding: 12px 24px !important;
+  font-size: 1rem !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0.15px !important;
+  text-decoration: none !important;
+  box-sizing: border-box;
+}
+
+.primaryBtn {
+  background-color: #f15b43 !important;
+  border-color: #f15b43 !important;
+}
+
+.secondaryBtn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: #fff !important;
+  color: #f15b43 !important;
+  border: 1px solid #f15b43 !important;
+  padding-right: 16px !important;
+}
+
+.secondaryIcon {
+  flex-shrink: 0;
+}
+
+.collageWrap {
+  position: relative;
+  z-index: 5;
+  margin-top: 64px;
+  width: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.collageTrack {
+  display: flex;
+  width: max-content;
+  animation: heroMarquee 40s linear infinite;
+}
+
+.collageGroup {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  padding: 0 12px;
+}
+
+.collageItem {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 330px;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: 0 24px 48px -12px rgba(33, 33, 33, 0.18);
+}
+
+.collageItem img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes heroMarquee {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* Tablet */
+@media (max-width: 1199px) and (min-width: 768px) {
+  .content {
+    padding: 64px 40px 0;
+    gap: 28px;
+  }
+
+  .title {
+    white-space: normal;
+    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  }
+
+  .titleHighlight {
+    white-space: normal;
+  }
+
+  .collageItem {
+    width: 280px;
+  }
+
+  .collageGroup {
+    gap: 18px;
+  }
+}
+
+/* Mobile — Figma 355:18724 */
+@media (max-width: 767px) {
+  .hero {
+    min-height: auto;
+    padding-bottom: 24px;
+  }
+
+  .content {
+    gap: 16px;
+    padding: 32px 17px 0;
+    max-width: 341px;
+  }
+
+  .heading {
+    gap: 12px;
+  }
+
+  .title {
+    white-space: normal;
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+  }
+
+  .titleHighlight {
+    white-space: normal;
+  }
+
+  .description {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    letter-spacing: 0.25px;
+    max-width: 301px;
+    margin-inline: auto;
+  }
+
+  .ctas {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 10px;
+    width: 100%;
+    max-width: 220px;
+  }
+
+  .primaryBtn,
+  .secondaryBtn {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 16px !important;
+    font-size: 0.875rem !important;
+    line-height: 1.25rem !important;
+    letter-spacing: 0.1px !important;
+    white-space: nowrap;
+  }
+
+  .secondaryBtn {
+    gap: 6px;
+    padding-right: 14px !important;
+  }
+
+  .secondaryIcon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .collageWrap {
+    margin-top: 28px;
+  }
+
+  .collageItem {
+    width: 209px;
+    border-radius: 8px;
+    box-shadow: 0 15px 30px -12px rgba(33, 33, 33, 0.18);
+  }
+
+  .collageGroup {
+    gap: 15px;
+    padding: 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collageTrack {
+    animation: none;
+  }
+}

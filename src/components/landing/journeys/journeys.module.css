@@ -1,0 +1,1066 @@
+.section {
+  background: #fff6ed;
+  padding: 80px 0 80px;
+  scroll-margin-top: 120px;
+}
+
+.embedded {
+  margin-top: 56px;
+}
+
+.embedded .sectionHeader {
+  margin-bottom: 40px;
+}
+
+.container {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 80px;
+}
+
+.sectionHeader {
+  margin-bottom: 40px;
+}
+
+.sectionTitle {
+  margin: 0 0 12px;
+  font-size: clamp(1.75rem, 2.8vw, 3rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: #091b5d;
+}
+
+.titleHighlight {
+  color: #f15b43;
+}
+
+.sectionSubtitle {
+  max-width: 720px;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  letter-spacing: 0.5px;
+  color: #091b5d;
+}
+
+.tabsCard {
+  overflow: hidden;
+  border: none;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.05);
+}
+
+.tabsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 20px;
+  scrollbar-width: none;
+}
+
+.tabsRow::-webkit-scrollbar {
+  display: none;
+}
+
+.tabsWrapper {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px 8px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #727272;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  box-shadow: none;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.tab:hover {
+  color: #f15b43;
+}
+
+.tab:focus,
+.tab:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.tabActive {
+  background: #fdeae7;
+  color: #f15b43;
+  font-weight: 400;
+  border: none;
+  box-shadow: none;
+}
+
+.tabIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: inherit;
+}
+
+.filterBtn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 24px 10px 16px;
+  border: 1px solid #f15b43;
+  border-radius: 140px;
+  background: #fff;
+  color: #f15b43;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.43;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.filterBtn:hover {
+  background: #fdeae7;
+}
+
+.filterBtnActive {
+  background: #fdeae7;
+}
+
+.emptyState {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 32px 8px;
+  color: #727272;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.tabContent {
+  padding: 0 20px 20px;
+}
+
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+.writtenGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.writtenGridDivider {
+  grid-column: 1 / -1;
+  height: 0;
+  margin: 8px 0 24px;
+  border: none;
+  border-top: 1px solid #e8e8e8;
+}
+
+.galleryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.reelsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.podcastsList {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.emptyState {
+  grid-column: 1 / -1;
+  padding: 48px 24px;
+  color: #718096;
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+/* Written stories */
+.writtenCardLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.writtenCard {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.writtenImageWrapper {
+  position: relative;
+  width: 100%;
+  height: 273px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.writtenImage {
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.writtenCardLink:hover .writtenImage {
+  transform: scale(1.03);
+}
+
+.writtenBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.writtenTag {
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #f3f3f3;
+  color: #313033;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.33;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.writtenContent {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.writtenTextBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.writtenTitle {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.167;
+  color: #091b5d;
+}
+
+.writtenDesc {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #091b5d;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.43;
+  letter-spacing: 0.25px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.writtenMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: #091b5d;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.43;
+  letter-spacing: 0.1px;
+}
+
+.metaDivider {
+  width: 1px;
+  height: 14px;
+  background: #d8dee9;
+  flex-shrink: 0;
+}
+
+.writtenAuthor {
+  font-weight: 500;
+}
+
+.writtenMetaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Videos */
+.videoCard {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.videoImageWrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.videoImage {
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.videoCard:hover .videoImage {
+  transform: scale(1.03);
+}
+
+.videoPlayCenter {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.videoPlayCircle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(4px);
+  transition:
+    transform 0.22s ease,
+    background-color 0.22s ease;
+}
+
+.videoCard:hover .videoPlayCircle {
+  background: rgba(0, 0, 0, 0.3);
+  transform: scale(1.1);
+}
+
+.videoTextOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px 20px;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 40%,
+    rgba(0, 0, 0, 0.78) 100%
+  );
+}
+
+.videoOverlayBottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.videoTitle {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.videoStats {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.videoStatItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Gallery */
+.galleryCard {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 16px;
+  cursor: pointer;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.galleryCard:hover {
+  box-shadow: 0 8px 24px rgba(9, 27, 93, 0.12);
+  transform: translateY(-2px);
+}
+
+.galleryImageWrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.galleryImage {
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.galleryCard:hover .galleryImage {
+  transform: scale(1.03);
+}
+
+/* Podcasts */
+.podcastCardLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  padding: 24px 0;
+  border-bottom: 1px solid #f0e8d8;
+}
+
+.podcastCardLink:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.podcastCardLink:first-child {
+  padding-top: 0;
+}
+
+.podcastCard {
+  display: flex;
+  flex-direction: row;
+  gap: 28px;
+  align-items: flex-start;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.podcastCardLink:hover .podcastCard {
+  opacity: 0.92;
+}
+
+.podcastCoverWrapper {
+  position: relative;
+  flex-shrink: 0;
+  width: 220px;
+  height: 220px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.podcastCover {
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.podcastCardLink:hover .podcastCover {
+  transform: scale(1.05);
+}
+
+.podcastInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.podcastTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.podcastTag {
+  padding: 4px 12px;
+  border: 1px solid rgba(241, 91, 67, 0.35);
+  border-radius: 999px;
+  background: #fff;
+  color: #091b5d;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.podcastTitle {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #091b5d;
+}
+
+.podcastDesc {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #4a5568;
+  font-size: 0.84375rem;
+  line-height: 1.6;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.podcastFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.podcastAuthor {
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: #091b5d;
+}
+
+.podcastMetaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #091b5d;
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+
+/* Reels */
+.reelBorderWrap {
+  width: 100%;
+  border: 2.5px solid transparent;
+  border-radius: 20px;
+  background:
+    linear-gradient(#000, #000) padding-box,
+    linear-gradient(
+      160deg,
+      #ff2d78 0%,
+      #c024d4 40%,
+      #7c3bff 75%,
+      #ff6b35 100%
+    )
+    border-box;
+}
+
+.reelCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 18px;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.reelCard:hover {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  transform: scale(1.015);
+}
+
+.reelBg {
+  object-fit: cover;
+  object-position: center top;
+  pointer-events: none;
+}
+
+.reelOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 18px;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.18) 0%,
+    rgba(0, 0, 0, 0.05) 30%,
+    rgba(0, 0, 0, 0.05) 50%,
+    rgba(0, 0, 0, 0.72) 80%,
+    rgba(0, 0, 0, 0.88) 100%
+  );
+  pointer-events: none;
+}
+
+.reelTop {
+  position: relative;
+  z-index: 2;
+  padding: 14px 12px 0;
+}
+
+.reelTag {
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.52);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.reelCenter {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.reelPlayBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(4px);
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.reelCard:hover .reelPlayBtn {
+  background: rgba(255, 255, 255, 0.25);
+  transform: scale(1.1);
+}
+
+.reelBottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 14px 18px;
+}
+
+.reelBottomLeft {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.reelTitle {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.2px;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.reelAuthor {
+  margin: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.6875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reelMeta {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 36px;
+}
+
+.reelMetaItem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Pagination */
+.paginationWrapper {
+  padding: 24px 20px 32px;
+  border-top: 1px solid #e8e8e8;
+}
+
+.paginationInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.paginationControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.pageBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #727272;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.43;
+  letter-spacing: 0.25px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.pageNavBtn {
+  min-width: 28px;
+  padding: 4px;
+}
+
+.pageBtn:hover:not(:disabled) {
+  color: #f15b43;
+}
+
+.pageBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pageBtnActive {
+  border-color: #f15b43;
+  background: #fff;
+  color: #f15b43;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+
+.pageEllipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  color: #727272;
+  font-size: 0.875rem;
+}
+
+.paginationMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pageMetaText {
+  color: #727272;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.33;
+  letter-spacing: 0.4px;
+}
+
+.pageSizeLabel {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pageSizeSelect {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 52px;
+  height: 30px;
+  padding: 4px 28px 4px 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%23727272' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 16px;
+  color: #313033;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.33;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pageSizeSelect:focus {
+  outline: none;
+  border-color: #f15b43;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 1200px) {
+  .container {
+    padding: 0 40px;
+  }
+
+  .reelsGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Tablet */
+@media (max-width: 1199px) and (min-width: 768px) {
+  .writtenGrid,
+  .cardsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .tabsRow {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .reelsGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Mobile — Figma 355:19053 */
+@media (max-width: 767px) {
+  .section {
+    padding: 32px 0 48px;
+  }
+
+  .container {
+    padding: 0 16px;
+  }
+
+  .sectionHeader {
+    margin-bottom: 24px;
+  }
+
+  .sectionTitle {
+    font-size: 1.75rem;
+    line-height: 1.25;
+  }
+
+  .sectionSubtitle {
+    font-size: 0.875rem;
+    line-height: 1.43;
+  }
+
+  .writtenGrid,
+  .cardsGrid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .writtenGridDivider {
+    margin: 4px 0 20px;
+  }
+
+  /* Tabs: full-width horizontal scroll + larger labels (Figma) */
+  .tabsRow {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px 0 16px;
+    overflow: visible;
+  }
+
+  .tabsWrapper {
+    display: flex;
+    flex-shrink: 1;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    max-width: 100%;
+    padding: 0 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .tabsWrapper::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab {
+    flex: 0 0 auto;
+    gap: 6px;
+    padding: 10px 16px;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: #091b5d;
+    white-space: nowrap;
+  }
+
+  .tabActive {
+    background: #fdeae7;
+    color: #f15b43;
+  }
+
+  .tabIcon {
+    display: none;
+  }
+
+  .filterBtn {
+    align-self: flex-end;
+    margin: 0 12px;
+  }
+
+  .galleryGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .reelsGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .podcastCard {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .podcastCoverWrapper {
+    width: 100%;
+    height: 196px;
+  }
+
+  .podcastTitle {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .podcastDescription {
+    font-size: 0.875rem;
+  }
+
+  .paginationInner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .pageSizeSelect {
+    min-width: 64px;
+    height: 40px;
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .writtenImage,
+  .videoImage,
+  .galleryImage,
+  .podcastCover,
+  .reelCard,
+  .galleryCard,
+  .podcastCard,
+  .videoPlayCircle {
+    transition: none;
+  }
+}

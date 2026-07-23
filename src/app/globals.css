@@ -1,0 +1,37 @@
+@layer theme, base, components, utilities;
+
+/* Theme + utilities only — skip Tailwind preflight so UX4G reset stays intact */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@source '../components/ui';
+
+/*
+ * Project-specific overrides only.
+ * UX4G reset, tokens, utilities, and components come from ux4g-components-web/styles.css.
+ */
+
+:root {
+  --font-header: var(--font-noto-meetei-mayek), 'Noto Sans Meetei Mayek', sans-serif;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+#main-content {
+  flex: 1;
+}
+
+/* Hide browser focus ring on mouse/right-click; keep it for keyboard Tab */
+:focus:not(:focus-visible) {
+  outline: none;
+}
