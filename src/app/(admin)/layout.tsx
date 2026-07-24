@@ -1,13 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { baseUrl } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
 import { getYouthProfile } from '@/services/user.service';
-
-import styles from '@/components/admin/management/admin-management.module.css';
 
 type AdminLayoutProps = {
   children: ReactNode;
@@ -24,15 +22,12 @@ function isLocalOrUnsetBaseUrl(url: string): boolean {
 }
 
 /**
- * Admin route group layout — optional auth refresh.
- * Header/Footer come from the root layout (same as landing + detail pages).
- *
- * Local/UI preview: do not redirect to platform logout (that route is not
- * on this Next app). Redirect only when base URL points at a real platform host.
+ * Admin route group — optional auth refresh in the background.
+ * Renders children immediately (no Loading shell) so a blocked client
+ * runtime / failed logout redirect cannot trap the page forever.
  */
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const { login } = useApp();
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -46,28 +41,21 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         if (resUser) {
           await login({ youthProfile: resUser });
         } else if (baseUrl && !isLocalOrUnsetBaseUrl(baseUrl)) {
-          window.location.href = `${baseUrl}/users/check_user_logout`;
-          return;
+          window.location.assign(
+            `${baseUrl.replace(/\/$/, '')}/users/check_user_logout`,
+          );
         }
       } catch {
         if (baseUrl && !isLocalOrUnsetBaseUrl(baseUrl)) {
-          window.location.href = `${baseUrl}/users/check_user_logout`;
-          return;
+          window.location.assign(
+            `${baseUrl.replace(/\/$/, '')}/users/check_user_logout`,
+          );
         }
       }
-      setReady(true);
     })();
     // Intentional mount-once profile refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  if (!ready) {
-    return (
-      <div className={styles.loadingShell} role="status" aria-live="polite">
-        Loading…
-      </div>
-    );
-  }
 
   return <>{children}</>;
 }

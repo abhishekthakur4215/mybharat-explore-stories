@@ -32,7 +32,8 @@ function redirectToPlatformLogout() {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLogin, setIsLogin] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  /** false by default so guest Sign In/Register render in SSR (CSP-safe). */
+  const [isLoading, setIsLoading] = useState(false);
   const pathname = usePathname();
 
   const publicRoutes = [
@@ -42,7 +43,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ];
 
   useEffect(() => {
-    login();
+    const token = Cookies.get("token");
+    if (!token) {
+      setIsLogin(false);
+      setUser(null);
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    void login();
+    // Mount-once session bootstrap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function login(options?: LoginOptions) {

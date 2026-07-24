@@ -8,7 +8,6 @@ import { Ux4gProvider } from '@/components/Ux4gProvider';
 import {
   buildCdnAssetUrl,
   MY_BHARAT_FAVICON_PATH,
-  publicAssetCssUrl,
 } from '@/constants/constants';
 import { SITE_NAME } from '@/lib/constants';
 
@@ -16,6 +15,8 @@ import Providers from './providers';
 import './globals.css';
 import '@/styles/tokens.css';
 import '@/styles/site-chrome.css';
+/** Linked stylesheet (not inline) so CSP style-src-elem does not strip backgrounds. */
+import '@/styles/public-backgrounds.css';
 
 const notoSans = Noto_Sans({
   variable: '--font-noto-sans',
@@ -29,16 +30,6 @@ const notoMeeteiMayek = Noto_Sans_Meetei_Mayek({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
 });
-
-/** basePath-aware public backgrounds (CSS `url('/images/...')` ignores basePath). */
-const publicBackgroundVars = `
-:root {
-  --bg-hero: ${publicAssetCssUrl('/images/hero/herobg.png')};
-  --bg-story-card: ${publicAssetCssUrl('/images/featured/story-card-bg.png')};
-  --bg-podcast: ${publicAssetCssUrl('/images/podcasts/podcast-bg.png')};
-  --bg-page: ${publicAssetCssUrl('/images/common/page-bg.png')};
-}
-`.trim();
 
 export const metadata: Metadata = {
   title: {
@@ -63,9 +54,6 @@ export default function RootLayout({
       data-theme="light"
       className={`${notoSans.variable} ${notoMeeteiMayek.variable}`}
     >
-      <head>
-        <style dangerouslySetInnerHTML={{ __html: publicBackgroundVars }} />
-      </head>
       <body>
         <Ux4gProvider>
           <Providers>

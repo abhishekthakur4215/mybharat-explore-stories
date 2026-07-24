@@ -266,10 +266,10 @@ export default function Header() {
             </ul>
 
             <div className="header-auth">
-              {isLoading ? (
-                <div className="header-auth-skeleton" />
-              ) : isLogin ? (
+              {isLogin ? (
                 <UserDropdown item={userMenu} />
+              ) : isLoading ? (
+                <div className="header-auth-skeleton" aria-hidden />
               ) : (
                 <div className="header-auth-btns">
                   {buttons.map((item) => (

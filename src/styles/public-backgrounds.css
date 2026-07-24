@@ -1,0 +1,14 @@
+/*
+ * Public background images under Next.js `basePath` (/success-stories).
+ * Must live in a real stylesheet — NOT an inline <style> tag.
+ * Beta/prod CSP blocks style-src-elem inline styles (no 'unsafe-inline'/hash),
+ * which previously wiped hero / featured / podcast / page backgrounds.
+ *
+ * Keep paths in sync with NEXT_PUBLIC_BASE_PATH (default /success-stories).
+ */
+:root {
+  --bg-hero: url('/success-stories/images/hero/herobg.png');
+  --bg-story-card: url('/success-stories/images/featured/story-card-bg.png');
+  --bg-podcast: url('/success-stories/images/podcasts/podcast-bg.png');
+  --bg-page: url('/success-stories/images/common/page-bg.png');
+}
