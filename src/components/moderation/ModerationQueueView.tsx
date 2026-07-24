@@ -6,6 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
 import { EMPTY_MODERATION_FILTERS, MODERATION_TABS } from '@/data/moderation';
+import { fetchArticleModerationRows } from '@/lib/api/article-moderation';
+import { isArticlesApiConfigured } from '@/lib/api/articles-config';
 import {
   fetchWrittenModerationCount,
   fetchWrittenModerationRows,
@@ -251,9 +253,12 @@ export function ModerationQueueView({
       return;
     }
 
-    if (!isBlogWpApiConfigured()) {
+    const blogConfigured = isBlogWpApiConfigured();
+    const articlesConfigured = isArticlesApiConfigured();
+
+    if (!blogConfigured && !articlesConfigured) {
       setStatusMessage(
-        'NEXT_PUBLIC_WP_API_BASE_URL is not configured. Cannot load moderation list.',
+        'Moderation APIs are not configured. Cannot load the submissions list.',
       );
       setRows([]);
       setTotalItems(0);
@@ -265,37 +270,145 @@ export function ModerationQueueView({
     setStatusMessage('');
 
     try {
-      const { rows: nextRows, total } = await fetchWrittenModerationRows({
-        queue: writtenQueue,
-        filters: apiFilters,
-        page: currentPage,
-        pageSize,
-      });
+      // Virtual order: articles → WP blogs → podcasts (All only).
+      // Articles API: pending → article_status 3, approved → article_status 1.
+      const articleQueue =
+        writtenQueue === 'approved' ? 'approved' : 'pending';
+      const articleApiPageSize = 20;
+      const rangeStart = (currentPage - 1) * pageSize;
+      const rangeEnd = rangeStart + pageSize;
 
-      if (tab === 'all' && podcastRows.length > 0) {
-        const writtenStart = (currentPage - 1) * pageSize;
-        const podcastStart = Math.max(0, writtenStart - total);
-        const availableSlots =
-          writtenStart + nextRows.length >= total
-            ? Math.max(0, pageSize - nextRows.length)
-            : 0;
-        const podcastsForPage = podcastRows.slice(
-          podcastStart,
-          podcastStart + availableSlots,
-        );
-        setRows([...nextRows, ...podcastsForPage]);
-        setTotalItems(total + podcastRows.length);
-      } else {
-        setRows(nextRows);
-        setTotalItems(total);
+      let articleRows: ModerationSubmissionRow[] = [];
+      let articleTotal = 0;
+
+      if (articlesConfigured) {
+        // Request the articles API page that covers this virtual range
+        // (`{ page, offset: 20, article_status: 3|1 }`).
+        const articleApiPage =
+          Math.floor(rangeStart / articleApiPageSize) + 1;
+        const articleResult = await fetchArticleModerationRows({
+          queue: articleQueue,
+          page: articleApiPage,
+          pageSize: articleApiPageSize,
+          title: apiFilters.title,
+          category: apiFilters.category,
+          authorName: apiFilters.userName,
+        }).catch(() => ({
+          rows: [] as ModerationSubmissionRow[],
+          total: 0,
+        }));
+
+        articleTotal = articleResult.total;
+        const apiStart = (articleApiPage - 1) * articleApiPageSize;
+        const sliceStart = Math.max(0, rangeStart - apiStart);
+        const sliceEnd = Math.max(sliceStart, rangeEnd - apiStart);
+        articleRows = articleResult.rows.slice(sliceStart, sliceEnd);
+
+        // If UI page spans a second articles API page, fetch it too.
+        const needsNextApiPage =
+          rangeEnd > apiStart + articleApiPageSize &&
+          rangeStart < articleTotal;
+        if (needsNextApiPage) {
+          const nextResult = await fetchArticleModerationRows({
+            queue: articleQueue,
+            page: articleApiPage + 1,
+            pageSize: articleApiPageSize,
+            title: apiFilters.title,
+            category: apiFilters.category,
+            authorName: apiFilters.userName,
+          }).catch(() => ({
+            rows: [] as ModerationSubmissionRow[],
+            total: articleTotal,
+          }));
+          const nextStart = articleApiPage * articleApiPageSize;
+          const nextSliceStart = Math.max(0, rangeStart - nextStart);
+          const nextSliceEnd = Math.max(
+            nextSliceStart,
+            rangeEnd - nextStart,
+          );
+          articleRows = [
+            ...articleRows,
+            ...nextResult.rows.slice(nextSliceStart, nextSliceEnd),
+          ];
+          articleTotal = nextResult.total || articleTotal;
+        }
       }
+
+      const podcastTotal = tab === 'all' ? podcastRows.length : 0;
+
+      const pageRows: ModerationSubmissionRow[] = [];
+
+      // Segment 1 — articles (already sliced to this virtual page)
+      if (rangeStart < articleTotal) {
+        pageRows.push(...articleRows);
+      }
+
+      // Segment 2 — WP blogs (server-paginated; map virtual index → blog page)
+      const blogVirtualStart = articleTotal;
+      const blogSlotsNeeded = Math.max(
+        0,
+        rangeEnd - Math.max(rangeStart, blogVirtualStart),
+      );
+      let blogTotal = 0;
+
+      if (blogConfigured && blogSlotsNeeded > 0) {
+        const blogIndexStart = Math.max(0, rangeStart - blogVirtualStart);
+        const blogPage = Math.floor(blogIndexStart / pageSize) + 1;
+        const blogResult = await fetchWrittenModerationRows({
+          queue: writtenQueue,
+          filters: apiFilters,
+          page: blogPage,
+          pageSize,
+        });
+        blogTotal = blogResult.total;
+        const offsetInPage = blogIndexStart % pageSize;
+        pageRows.push(
+          ...blogResult.rows.slice(
+            offsetInPage,
+            offsetInPage + blogSlotsNeeded,
+          ),
+        );
+      } else if (blogConfigured) {
+        // Still need blog total for pagination even when this page is articles-only.
+        const blogResult = await fetchWrittenModerationRows({
+          queue: writtenQueue,
+          filters: apiFilters,
+          page: 1,
+          pageSize: 1,
+        });
+        blogTotal = blogResult.total;
+      }
+
+      // Segment 3 — podcasts (All tab)
+      if (tab === 'all' && podcastTotal > 0) {
+        const podcastVirtualStart = articleTotal + blogTotal;
+        if (rangeEnd > podcastVirtualStart) {
+          const podcastIndexStart = Math.max(
+            0,
+            rangeStart - podcastVirtualStart,
+          );
+          const podcastSlots = Math.max(
+            0,
+            rangeEnd - Math.max(rangeStart, podcastVirtualStart),
+          );
+          pageRows.push(
+            ...podcastRows.slice(
+              podcastIndexStart,
+              podcastIndexStart + podcastSlots,
+            ),
+          );
+        }
+      }
+
+      setRows(pageRows);
+      setTotalItems(articleTotal + blogTotal + podcastTotal);
     } catch (error) {
       setRows([]);
       setTotalItems(0);
       setStatusMessage(
         error instanceof Error
           ? error.message
-          : 'Failed to load WordPress moderation API.',
+          : 'Failed to load moderation list.',
       );
     } finally {
       setLoading(false);
@@ -353,9 +466,11 @@ export function ModerationQueueView({
           const expectedType =
             row.contentType === 'written'
               ? 'blog'
-              : row.contentType === 'podcast'
-                ? 'podcast'
-                : null;
+              : row.contentType === 'article'
+                ? 'article'
+                : row.contentType === 'podcast'
+                  ? 'podcast'
+                  : null;
           if (!expectedType) continue;
           const match = placements.find(
             (item) =>

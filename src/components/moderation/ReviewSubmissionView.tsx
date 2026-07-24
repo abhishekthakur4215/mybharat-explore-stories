@@ -8,6 +8,7 @@ import { DetailPageView } from '@/components/detail/DetailPageView';
 import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
 import { MODERATION_COPY } from '@/data/moderation';
+import { getArticle } from '@/lib/api/articles';
 import { fetchWrittenStoryDetails } from '@/lib/api/blog-moderation';
 import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation-config';
 import { MODERATION_PATHS } from '@/lib/api/moderation-config';
@@ -16,7 +17,14 @@ import {
   fetchPodcastModerationDetail,
 } from '@/lib/api/podcast-moderation';
 import { getPodcastDetailContent } from '@/lib/api/podcasts';
+import { mapArticleToModerationRow } from '@/lib/mappers/article-to-moderation';
+import {
+  htmlToBodyBlocks,
+  htmlToParagraphs,
+} from '@/lib/mappers/blog-to-detail';
+import { formatBlogDate, stripHtml, truncateText } from '@/lib/mappers/blog-to-story';
 import { applyWrittenModerationAction } from '@/lib/moderation/apply-written-action';
+import { firstNonEmpty } from '@/lib/strings';
 import type { DetailPageContent } from '@/types/detail';
 import type {
   ModerationContentType,
@@ -43,6 +51,7 @@ function MetaField({ label, value }: { label: string; value: string }) {
 
 function toContentType(value: string): ModerationContentType {
   if (value === 'podcast') return 'podcast';
+  if (value === 'article') return 'article';
   if (value === 'reel') return 'reel';
   if (value === 'media') return 'media';
   return 'written';
@@ -100,6 +109,89 @@ function ReviewSubmissionViewInner({
           }
           setContent(detail.content);
           setMeta(detail.meta);
+          return;
+        }
+
+        if (contentType === 'article') {
+          const article = await getArticle(id);
+          if (cancelled) return;
+          const title = firstNonEmpty(article.title, article.article_title);
+          if (!title) {
+            throw new Error('Article details not found for this submission.');
+          }
+          const html = firstNonEmpty(
+            article.content,
+            article.article_summary,
+            article.summary,
+          );
+          const bodyBlocks = htmlToBodyBlocks(html);
+          const paragraphs =
+            bodyBlocks.length > 0
+              ? bodyBlocks
+                  .filter(
+                    (
+                      block,
+                    ): block is Extract<
+                      (typeof bodyBlocks)[number],
+                      { type: 'paragraph' }
+                    > => block.type === 'paragraph',
+                  )
+                  .map((block) => block.text)
+              : htmlToParagraphs(html);
+          const summaryText = stripHtml(
+            firstNonEmpty(article.summary, article.article_summary),
+          );
+          const intro = paragraphs[0] || summaryText || title;
+          const dateRaw = firstNonEmpty(
+            article.posted_date,
+            article.publishedAt,
+            article.createdAt,
+          );
+          const author = firstNonEmpty(
+            article.authorName,
+            article.author_name,
+            'MY Bharat',
+          );
+          const location = firstNonEmpty(
+            article.author_district,
+            article.author_state,
+            'India',
+          );
+          const tag = firstNonEmpty(
+            article.category,
+            article.category_name,
+            'Story',
+          );
+          const queueOverride =
+            fromQueue === 'approved'
+              ? 'approved'
+              : fromQueue === 'pending'
+                ? 'pending'
+                : undefined;
+          const metaRow = mapArticleToModerationRow(article, queueOverride);
+
+          setContent({
+            id: String(article.id),
+            type: 'story',
+            tag,
+            tags: article.tags?.length ? article.tags : [tag],
+            title,
+            description: truncateText(intro, 200),
+            body: paragraphs.length > 0 ? paragraphs : [intro],
+            bodyBlocks:
+              bodyBlocks.length > 0
+                ? bodyBlocks
+                : [{ type: 'paragraph', text: intro }],
+            author,
+            location,
+            date: dateRaw ? formatBlogDate(dateRaw) : '—',
+            likes: '',
+            imageSrc: '',
+            imageAlt: title,
+            heroMediaType: 'image',
+            relatedIds: [],
+          } satisfies DetailPageContent);
+          setMeta(metaRow);
           return;
         }
 
@@ -169,9 +261,11 @@ function ReviewSubmissionViewInner({
     meta?.typeLabel ||
     (contentType === 'written'
       ? 'Written Story'
-      : contentType === 'podcast'
-        ? 'Podcast'
-        : contentType);
+      : contentType === 'article'
+        ? 'Article'
+        : contentType === 'podcast'
+          ? 'Podcast'
+          : contentType);
 
   /** Approve/Reject only for pending — never for already approved stories. */
   const isPendingReview =

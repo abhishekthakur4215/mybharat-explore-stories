@@ -10,7 +10,13 @@ type ReviewPageProps = {
   }>;
 };
 
-const ALLOWED_TYPES = new Set(['written', 'podcast', 'reel', 'media']);
+const ALLOWED_TYPES = new Set([
+  'written',
+  'article',
+  'podcast',
+  'reel',
+  'media',
+]);
 
 export const metadata: Metadata = {
   title: 'Review Submission',

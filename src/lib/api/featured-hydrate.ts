@@ -22,11 +22,12 @@ import type {
 import type { BlogApiItem } from '@/types/blog';
 import type { PodcastApiItem } from '@/types/podcast';
 
-/** Moderation UI `written` ↔ API `blog`; podcasts pass through. */
+/** Moderation UI `written` ↔ API `blog`; articles and podcasts pass through. */
 export function moderationContentTypeToFeatured(
   contentType: ModerationContentType,
 ): FeaturedContentType | null {
   if (contentType === 'written') return 'blog';
+  if (contentType === 'article') return 'article';
   if (contentType === 'podcast') return 'podcast';
   return null;
 }
@@ -35,6 +36,7 @@ export function featuredContentTypeToModeration(
   contentType: FeaturedContentType,
 ): ModerationContentType | null {
   if (contentType === 'blog') return 'written';
+  if (contentType === 'article') return 'article';
   if (contentType === 'podcast') return 'podcast';
   return null;
 }

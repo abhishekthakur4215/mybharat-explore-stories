@@ -1,0 +1,108 @@
+import { buildModerationReviewHref } from '@/lib/api/moderation-config';
+import { formatBlogDate } from '@/lib/mappers/blog-to-story';
+import { firstNonEmpty } from '@/lib/strings';
+import type { ArticleApiItem } from '@/types/articles';
+import type {
+  ModerationQueue,
+  ModerationSubmissionRow,
+  ModerationUserType,
+} from '@/types/moderation';
+
+/** Align with create/list: 4/0 draft, 3 pending, 1 published. */
+export const ARTICLE_MODERATION_STATUS = {
+  draft: 4,
+  pending: 3,
+  published: 1,
+} as const;
+
+function guessUserType(authorName: string, authorType?: string): ModerationUserType {
+  const fromType = authorType?.trim().toLowerCase() ?? '';
+  if (fromType.includes('admin')) return 'Admin';
+  if (fromType.includes('volunteer')) return 'Volunteer';
+  if (fromType.includes('youth')) return 'Youth';
+
+  const lower = authorName.toLowerCase();
+  if (lower.includes('admin')) return 'Admin';
+  if (lower.includes('volunteer')) return 'Volunteer';
+  return 'Youth';
+}
+
+function resolveArticleStatus(item: ArticleApiItem): number | string {
+  if (typeof item.article_status === 'number') return item.article_status;
+  if (typeof item.status === 'number' || typeof item.status === 'string') {
+    return item.status;
+  }
+  return '';
+}
+
+function queueFromArticleStatus(
+  status: number | string,
+): Extract<ModerationQueue, 'pending' | 'approved'> {
+  if (typeof status === 'number') {
+    if (status === ARTICLE_MODERATION_STATUS.published) return 'approved';
+    return 'pending';
+  }
+
+  const normalized = String(status).trim().toLowerCase();
+  if (
+    normalized === 'published' ||
+    normalized === 'approved' ||
+    normalized === '1'
+  ) {
+    return 'approved';
+  }
+  return 'pending';
+}
+
+export function mapArticleToModerationRow(
+  item: ArticleApiItem,
+  queueOverride?: ModerationQueue,
+): ModerationSubmissionRow | null {
+  const title = firstNonEmpty(item.title, item.article_title);
+  if (!title) return null;
+
+  const id = String(item.id);
+  const submittedBy = firstNonEmpty(item.authorName, item.author_name, 'MY Bharat');
+  const dateRaw = firstNonEmpty(
+    item.posted_date,
+    item.publishedAt,
+    item.createdAt,
+  );
+  const status = resolveArticleStatus(item);
+  const queue = queueOverride ?? queueFromArticleStatus(status);
+  const isPublished =
+    queue === 'approved' ||
+    status === ARTICLE_MODERATION_STATUS.published ||
+    String(status).toLowerCase() === 'published';
+
+  return {
+    id: `article-${id}`,
+    sourceId: id,
+    title,
+    contentType: 'article',
+    typeLabel: 'Article',
+    submittedBy,
+    userType: guessUserType(submittedBy, item.author_type),
+    state: firstNonEmpty(item.author_state) || '—',
+    district: firstNonEmpty(item.author_district) || '—',
+    dateLabel: dateRaw ? formatBlogDate(dateRaw) : '—',
+    dateIso: dateRaw || undefined,
+    queue,
+    published: isPublished,
+    reviewHref: buildModerationReviewHref('article', id),
+  };
+}
+
+export function mapArticlesToModerationRows(
+  items: ArticleApiItem[],
+  queueOverride?: ModerationQueue,
+): ModerationSubmissionRow[] {
+  return items
+    .map((item) => mapArticleToModerationRow(item, queueOverride))
+    .filter((row): row is ModerationSubmissionRow => row !== null)
+    .sort((a, b) => {
+      const aTime = a.dateIso ? new Date(a.dateIso).getTime() : 0;
+      const bTime = b.dateIso ? new Date(b.dateIso).getTime() : 0;
+      return bTime - aTime;
+    });
+}

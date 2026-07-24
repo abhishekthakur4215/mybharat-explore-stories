@@ -1,6 +1,7 @@
 /** Content kinds used in moderation tabs and review routes. */
 export type ModerationContentType =
   | 'written'
+  | 'article'
   | 'podcast'
   | 'reel'
   | 'media';

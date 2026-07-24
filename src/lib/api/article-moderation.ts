@@ -1,0 +1,78 @@
+/**
+ * Articles microservice moderation listing for Pending / Approved queues.
+ *
+ * POST /articles payloads:
+ * - Pending:  `{ page, offset: 20, article_status: 3 }`
+ * - Approved: `{ page, offset: 20, article_status: 1 }`
+ */
+import {
+  ARTICLES_DEFAULT_PAGE_SIZE,
+  ARTICLES_MAX_PAGE_SIZE,
+  isArticlesApiConfigured,
+} from '@/lib/api/articles-config';
+import { listArticles } from '@/lib/api/articles';
+import {
+  ARTICLE_MODERATION_STATUS,
+  mapArticlesToModerationRows,
+} from '@/lib/mappers/article-to-moderation';
+import type { ModerationSubmissionRow } from '@/types/moderation';
+
+export type ArticleModerationQueue = 'pending' | 'approved';
+
+/** API `article_status` codes for each moderation queue. */
+export const ARTICLE_QUEUE_STATUS: Record<ArticleModerationQueue, number> = {
+  pending: ARTICLE_MODERATION_STATUS.pending, // 3
+  approved: ARTICLE_MODERATION_STATUS.published, // 1
+};
+
+export type FetchArticleModerationRowsParams = {
+  queue: ArticleModerationQueue;
+  /** Optional title filter (maps to `article_title`). */
+  title?: string;
+  /** Optional category filter. */
+  category?: string;
+  /** Optional author name filter. */
+  authorName?: string;
+  page?: number;
+  /** Maps to API `offset` (page size). Defaults to 20. */
+  pageSize?: number;
+  token?: string;
+};
+
+/**
+ * Load article rows for a moderation queue.
+ * Sends `{ page, offset, article_status }` to POST /articles.
+ */
+export async function fetchArticleModerationRows(
+  params: FetchArticleModerationRowsParams,
+): Promise<{ rows: ModerationSubmissionRow[]; total: number }> {
+  if (!isArticlesApiConfigured()) {
+    return { rows: [], total: 0 };
+  }
+
+  const page = Math.max(1, Math.floor(params.page ?? 1));
+  const pageSize = Math.min(
+    ARTICLES_MAX_PAGE_SIZE,
+    Math.max(
+      1,
+      Math.floor(params.pageSize ?? ARTICLES_DEFAULT_PAGE_SIZE),
+    ),
+  );
+
+  const result = await listArticles(
+    {
+      page,
+      offset: pageSize,
+      article_status: ARTICLE_QUEUE_STATUS[params.queue],
+      article_title: params.title,
+      category_name: params.category,
+      author_name: params.authorName,
+    },
+    { token: params.token },
+  );
+
+  return {
+    rows: mapArticlesToModerationRows(result.data, params.queue),
+    total: result.meta.total,
+  };
+}

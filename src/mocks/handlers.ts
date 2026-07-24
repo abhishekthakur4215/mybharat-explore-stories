@@ -54,12 +54,26 @@ const sampleArticle = {
   summary: 'How a young volunteer transformed a local initiative.',
   content: '<p>This is the complete article body.</p>',
   status: 'published',
+  article_status: 1,
   tags: ['youth', 'community', 'leadership'],
   category: 'Youth Stories',
   authorName: 'Aishwarya Singh',
+  author_state: 'DELHI',
+  author_district: 'New Delhi',
   publishedAt: '2026-07-17T10:30:00.000Z',
   createdAt: '2026-07-17T10:00:00.000Z',
   updatedAt: '2026-07-17T10:30:00.000Z',
+};
+
+const samplePendingArticle = {
+  ...sampleArticle,
+  id: 'article-pending-uuid',
+  title: 'Pending Article From Create Form',
+  status: 'pending',
+  article_status: 3,
+  publishedAt: null,
+  createdAt: '2026-07-24T08:00:00.000Z',
+  updatedAt: '2026-07-24T08:00:00.000Z',
 };
 
 
@@ -277,19 +291,30 @@ export const handlers = [
     );
   }),
 
-  rest.post(`${ARTICLES_API}/articles`, async (_req, res, ctx) =>
-    res(
+  rest.post(`${ARTICLES_API}/articles`, async (req, res, ctx) => {
+    const body = (await req.json()) as Record<string, unknown>;
+    const statusFilter =
+      body.article_status !== undefined && body.article_status !== null
+        ? Number(body.article_status)
+        : undefined;
+    const all = [samplePendingArticle, sampleArticle];
+    const filtered =
+      statusFilter === undefined || Number.isNaN(statusFilter)
+        ? all
+        : all.filter((item) => Number(item.article_status) === statusFilter);
+
+    return res(
       ctx.json({
-        data: [sampleArticle],
+        data: filtered,
         meta: {
           page: 1,
           limit: 20,
-          total: 1,
+          total: filtered.length,
           totalPages: 1,
         },
       }),
-    ),
-  ),
+    );
+  }),
 
   rest.get(`${ARTICLES_API}/articles/:id`, (req, res, ctx) =>
     res(

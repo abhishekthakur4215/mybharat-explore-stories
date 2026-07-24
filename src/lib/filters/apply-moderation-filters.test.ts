@@ -13,6 +13,18 @@ describe('matchesModerationTab', () => {
     expect(matchesModerationTab(samplePendingRow, 'written')).toBe(true);
     expect(matchesModerationTab(samplePendingRow, 'podcast')).toBe(false);
   });
+
+  it('treats articles as written content for the Written Stories tab', () => {
+    const articleRow = {
+      ...samplePendingRow,
+      id: 'article-1',
+      contentType: 'article' as const,
+      typeLabel: 'Article',
+    };
+    expect(matchesModerationTab(articleRow, 'written')).toBe(true);
+    expect(matchesModerationTab(articleRow, 'all')).toBe(true);
+    expect(matchesModerationTab(articleRow, 'podcast')).toBe(false);
+  });
 });
 
 describe('matchesModerationFilters', () => {

@@ -58,6 +58,9 @@ export type ArticleApiItem = {
   article_summary?: string;
   article_status?: number;
   posted_date?: string;
+  author_state?: string;
+  author_district?: string;
+  author_type?: string;
 };
 
 export type ArticlesListMeta = {
