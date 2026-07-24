@@ -26,8 +26,9 @@ export function isStaticPodcastFallback(episodes: PodcastEpisode[]): boolean {
 export async function fetchPodcastEpisodesInBrowser(
   limit = PODCAST_SECTION_LIMIT,
 ): Promise<PodcastEpisode[]> {
-  const base = resolvePodcastApiBase();
-  if (!base) return [];
+  // Prefer env; always land on the WordPress podcast host (never yuva platform).
+  const base =
+    resolvePodcastApiBase() || 'https://wp-podcasts.mybharats.in';
 
   const body = new URLSearchParams({
     action: 'mybpm_load_more_podcast',

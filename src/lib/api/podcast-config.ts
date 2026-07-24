@@ -24,13 +24,15 @@ function firstNonEmpty(...values: Array<string | undefined>): string {
 
 /**
  * Resolve WordPress origin at call time (runtime-safe for server fetches).
- * Order: server-only env → public env → default host.
+ * Do NOT fall back to NEXT_PUBLIC_YUVA_BASE_URL / platform host — that is the
+ * yuva site (e.g. yuva-beta.mybharats.in), not the podcast WordPress plugin host.
+ * Wrong fallback caused browser AJAX to hit `/wp-admin/admin-ajax.php` on yuva
+ * and return empty → static “My Journey” cards stayed on beta.
  */
 export function resolvePodcastApiBase(): string {
   return firstNonEmpty(
     process.env.PODCAST_API_BASE_URL,
     process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL,
-    process.env.NEXT_PUBLIC_YUVA_BASE_URL,
     DEFAULT_PODCAST_API_BASE,
   ).replace(/\/$/, '');
 }
