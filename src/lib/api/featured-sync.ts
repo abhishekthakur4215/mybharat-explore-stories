@@ -26,6 +26,11 @@ export type SyncFeaturedPlacementResult = {
   message: string;
 };
 
+export type SyncFeaturedPlacementOptions = {
+  /** Portal user id string for `posted_by` / `featured_by`. */
+  actorUserId?: string;
+};
+
 async function findExistingPlacement(
   contentType: 'blog' | 'podcast',
   contentId: number,
@@ -43,6 +48,12 @@ async function findExistingPlacement(
   );
 }
 
+function nowApprovedAt(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 /**
  * Create / update / remove a featured placement from Publishing Settings.
  * `publishStory` is handled separately by WP / podcast moderation APIs.
@@ -50,6 +61,7 @@ async function findExistingPlacement(
 export async function syncFeaturedPlacementFromSettings(
   row: ModerationSubmissionRow,
   settings: PublishingSettings,
+  options?: SyncFeaturedPlacementOptions,
 ): Promise<SyncFeaturedPlacementResult> {
   const contentType = moderationContentTypeToFeatured(row.contentType);
   if (contentType !== 'blog' && contentType !== 'podcast') {
@@ -68,12 +80,19 @@ export async function syncFeaturedPlacementFromSettings(
     };
   }
 
+  const actorUserId = options?.actorUserId?.trim() || undefined;
+
   try {
     const existing = await findExistingPlacement(contentType, contentId);
 
     if (!settings.featuredStory) {
       if (existing) {
-        await deleteFeatured(existing.id);
+        await deleteFeatured({
+          id: existing.id,
+          content_type: existing.content_type,
+          content_id: existing.content_id,
+          category: existing.category,
+        });
         return {
           placement: null,
           message: `Removed “${row.title}” from featured placements.`,
@@ -101,6 +120,7 @@ export async function syncFeaturedPlacementFromSettings(
         to_date,
         ...(position !== undefined ? { position } : {}),
         category: FEATURED_DEFAULT_CATEGORY,
+        ...(actorUserId ? { featured_by: actorUserId } : {}),
       });
       return {
         placement: updated,
@@ -116,6 +136,13 @@ export async function syncFeaturedPlacementFromSettings(
       from_date,
       to_date,
       ...(position !== undefined ? { position } : {}),
+      ...(actorUserId
+        ? {
+            posted_by: actorUserId,
+            featured_by: actorUserId,
+            approved_at: nowApprovedAt(),
+          }
+        : {}),
     });
     return {
       placement: created,

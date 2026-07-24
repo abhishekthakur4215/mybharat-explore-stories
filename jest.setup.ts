@@ -15,12 +15,13 @@ process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL =
 process.env.PODCAST_API_TOKEN = process.env.PODCAST_API_TOKEN || 'test-podcast-token';
 process.env.NEXT_PUBLIC_API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.test';
-process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL =
-  process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ||
-  'http://localhost:8000/api/v1';
 process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL =
   process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL ||
   'https://api-beta.mybharats.in';
+// Featured derives from ARTICLE_API_BASE_URL + /api unless explicitly overridden.
+process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL =
+  process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ||
+  'https://api-beta.mybharats.in/api';
 process.env.NEXT_PUBLIC_TENANT_ID =
   process.env.NEXT_PUBLIC_TENANT_ID || 'MYB00001';
 

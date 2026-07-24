@@ -695,7 +695,10 @@ export function ModerationQueueView({
     row: ModerationSubmissionRow,
     settings: PublishingSettings,
   ) {
-    const result = await syncFeaturedPlacementFromSettings(row, settings);
+    const result = await syncFeaturedPlacementFromSettings(row, settings, {
+      actorUserId:
+        user?.userId != null ? String(user.userId) : undefined,
+    });
     const nextMap = {
       ...settingsMap,
       [row.id]: settings,
@@ -1007,12 +1010,6 @@ export function ModerationQueueView({
                                 ) : (
                                   <ModerationStarIcon />
                                 )}
-                                {settingsMap[row.id]?.featuredStory &&
-                                settingsMap[row.id]?.featuredPosition ? (
-                                  <span className={styles.starValue}>
-                                    {settingsMap[row.id].featuredPosition}
-                                  </span>
-                                ) : null}
                               </button>
                             )}
                           </div>

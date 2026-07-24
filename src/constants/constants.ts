@@ -42,14 +42,32 @@ export const BLOG_WP_API_BASE_URL = trimTrailingSlash(
 );
 
 /**
- * Success Stories featured-placement API.
- * Prefers `NEXT_PUBLIC_FEATURED_API_BASE_URL`, else `NEXT_PUBLIC_API_BASE_URL`.
+ * Success Stories featured-placement API (`…/api/success-stories/v1/*`).
+ * Prefers `NEXT_PUBLIC_FEATURED_API_BASE_URL`, else derives `/api` from
+ * `NEXT_PUBLIC_ARTICLE_API_BASE_URL` (host or `/api`/`/api/v1`), else
+ * `NEXT_PUBLIC_API_BASE_URL`.
  */
-export const FEATURED_API_BASE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ??
-    process.env.NEXT_PUBLIC_API_BASE_URL ??
-    '',
-);
+function resolveFeaturedApiBaseUrl(): string {
+  const explicit = trimTrailingSlash(
+    (process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ?? '').trim(),
+  );
+  if (explicit) return explicit;
+
+  const articleRaw = trimTrailingSlash(
+    (process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL ?? '').trim(),
+  );
+  if (articleRaw) {
+    if (/\/api\/v1$/i.test(articleRaw)) {
+      return articleRaw.replace(/\/v1$/i, '');
+    }
+    if (/\/api$/i.test(articleRaw)) return articleRaw;
+    return `${articleRaw}/api`;
+  }
+
+  return trimTrailingSlash(process.env.NEXT_PUBLIC_API_BASE_URL ?? '');
+}
+
+export const FEATURED_API_BASE_URL = resolveFeaturedApiBaseUrl();
 
 /**
  * Articles API origin from `NEXT_PUBLIC_ARTICLE_API_BASE_URL`.

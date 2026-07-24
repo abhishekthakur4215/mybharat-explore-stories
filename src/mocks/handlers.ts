@@ -7,7 +7,7 @@ const WP = 'https://wp.test';
 const CDN = 'https://cdn.test';
 const API = 'https://api.test';
 const PODCAST_API = 'https://podcast-api.test';
-const FEATURED_API = 'http://localhost:8000/api/v1';
+const FEATURED_API = 'https://api-beta.mybharats.in/api';
 const ARTICLES_API = 'https://api-beta.mybharats.in/api/v1';
 
 const blogListingBody = {
@@ -185,89 +185,127 @@ export const handlers = [
     ),
   ),
 
-  rest.get(`${FEATURED_API}/admin/featured`, (req, res, ctx) => {
-    const contentType = req.url.searchParams.get('content_type');
-    let items = [sampleFeaturedBlog, sampleFeaturedPodcast];
-    if (contentType === 'blog') items = [sampleFeaturedBlog];
-    if (contentType === 'podcast') items = [sampleFeaturedPodcast];
-    return res(
-      ctx.json({
-        success: true,
-        message: 'OK',
-        data: items,
-      }),
-    );
-  }),
+  rest.post(
+    `${FEATURED_API}/success-stories/v1/fetch-featured`,
+    async (req, res, ctx) => {
+      const body = (await req.json().catch(() => ({}))) as {
+        content_type?: string;
+        per_page?: number;
+        page?: number;
+      };
+      let items = [sampleFeaturedBlog, sampleFeaturedPodcast];
+      if (body.content_type === 'blog') items = [sampleFeaturedBlog];
+      if (body.content_type === 'podcast') items = [sampleFeaturedPodcast];
 
-  rest.post(`${FEATURED_API}/admin/featured`, async (req, res, ctx) => {
-    const body = (await req.json()) as Record<string, unknown>;
-    return res(
-      ctx.status(201),
-      ctx.json({
-        success: true,
-        message: 'Created',
-        data: {
-          ...sampleFeaturedBlog,
-          ...body,
-          id: 99,
-        },
-      }),
-    );
-  }),
+      if (body.per_page != null) {
+        return res(
+          ctx.json({
+            success: true,
+            message: 'OK',
+            data: {
+              items,
+              current_page: body.page ?? 1,
+              per_page: body.per_page,
+              total: items.length,
+              last_page: 1,
+            },
+          }),
+        );
+      }
 
-  rest.patch(`${FEATURED_API}/admin/featured/reorder`, async (req, res, ctx) => {
-    const body = (await req.json()) as { ordered_ids?: number[] };
-    return res(
-      ctx.json({
-        success: true,
-        message: 'Reordered',
-        data: (body.ordered_ids ?? []).map((id, index) => ({
-          ...sampleFeaturedBlog,
-          id,
-          position: index + 1,
-        })),
-      }),
-    );
-  }),
+      return res(
+        ctx.json({
+          success: true,
+          message: 'OK',
+          data: items,
+        }),
+      );
+    },
+  ),
 
-  rest.patch(`${FEATURED_API}/admin/featured/toggle`, async (req, res, ctx) => {
-    const body = (await req.json()) as { id?: number; featured?: boolean };
-    return res(
-      ctx.json({
-        success: true,
-        message: 'Toggled',
-        data: {
-          ...sampleFeaturedBlog,
-          id: body.id ?? 1,
-          featured: Boolean(body.featured),
-        },
-      }),
-    );
-  }),
+  rest.post(
+    `${FEATURED_API}/success-stories/v1/post-featured`,
+    async (req, res, ctx) => {
+      const body = (await req.json()) as Record<string, unknown>;
+      return res(
+        ctx.status(201),
+        ctx.json({
+          success: true,
+          message: 'Created',
+          data: {
+            ...sampleFeaturedBlog,
+            ...body,
+            id: 99,
+          },
+        }),
+      );
+    },
+  ),
 
-  rest.patch(`${FEATURED_API}/admin/featured/:id`, async (req, res, ctx) => {
-    const body = (await req.json()) as Record<string, unknown>;
-    return res(
-      ctx.json({
-        success: true,
-        message: 'Updated',
-        data: {
-          ...sampleFeaturedBlog,
-          id: Number(req.params.id),
-          ...body,
-        },
-      }),
-    );
-  }),
+  rest.post(
+    `${FEATURED_API}/success-stories/v1/update-featured`,
+    async (req, res, ctx) => {
+      const body = (await req.json()) as Record<string, unknown>;
+      return res(
+        ctx.json({
+          success: true,
+          message: 'Updated',
+          data: {
+            ...sampleFeaturedBlog,
+            ...body,
+            id: Number(body.id ?? 1),
+          },
+        }),
+      );
+    },
+  ),
 
-  rest.delete(`${FEATURED_API}/admin/featured/:id`, (_req, res, ctx) =>
-    res(
-      ctx.json({
-        success: true,
-        message: 'Featured content removed successfully',
-        data: null,
-      }),
-    ),
+  rest.post(
+    `${FEATURED_API}/success-stories/v1/remove-featured`,
+    (_req, res, ctx) =>
+      res(
+        ctx.json({
+          success: true,
+          message: 'Featured content removed successfully',
+          data: null,
+        }),
+      ),
+  ),
+
+  rest.post(
+    `${FEATURED_API}/success-stories/v1/reorder-featured`,
+    async (req, res, ctx) => {
+      const body = (await req.json()) as { ordered_ids?: number[] };
+      return res(
+        ctx.json({
+          success: true,
+          message: 'Reordered',
+          data: (body.ordered_ids ?? []).map((id, index) => ({
+            ...sampleFeaturedBlog,
+            id,
+            position: index + 1,
+          })),
+        }),
+      );
+    },
+  ),
+
+  rest.post(
+    `${FEATURED_API}/success-stories/v1/toggle-featured`,
+    async (req, res, ctx) => {
+      const body = (await req.json()) as { id?: number; featured?: boolean };
+      return res(
+        ctx.json({
+          success: true,
+          message: 'Toggled',
+          data: {
+            ...sampleFeaturedBlog,
+            id: body.id ?? 1,
+            featured: Boolean(body.featured),
+          },
+        }),
+      );
+    },
   ),
 
   rest.post(`${ARTICLES_API}/articles/post-article`, async (req, res, ctx) => {

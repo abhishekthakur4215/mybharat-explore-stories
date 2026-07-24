@@ -9,6 +9,20 @@ import {
 } from './moderation';
 
 describe('moderation SSR helpers', () => {
+  const previousFeaturedToken = process.env.NEXT_PUBLIC_FEATURED_API_TOKEN;
+
+  beforeAll(() => {
+    process.env.NEXT_PUBLIC_FEATURED_API_TOKEN = 'test-featured-token';
+  });
+
+  afterAll(() => {
+    if (previousFeaturedToken === undefined) {
+      delete process.env.NEXT_PUBLIC_FEATURED_API_TOKEN;
+    } else {
+      process.env.NEXT_PUBLIC_FEATURED_API_TOKEN = previousFeaturedToken;
+    }
+  });
+
   it('returns empty shells for written queues', async () => {
     await expect(getModerationPendingRows()).resolves.toEqual([]);
     await expect(getModerationApprovedRows()).resolves.toEqual([]);

@@ -13,37 +13,27 @@ import { StoriesCreatingChangeSection } from '@/components/landing/stories-creat
 type LandingPageProps = {
   blogStories: BlogStoryCard[];
   podcastEpisodes: PodcastEpisode[];
-  /** Curated Featured Youth Stories; falls back to listing slice when empty. */
+  /** Curated Featured Youth Stories from the featured-placement API only. */
   featuredStories?: BlogStoryCard[];
-  /** Curated podcast strip; falls back to listing episodes when empty. */
+  /** Curated podcast strip from the featured-placement API only. */
   featuredPodcasts?: PodcastEpisode[];
 };
 
 export function LandingPage({
   blogStories,
   podcastEpisodes,
-  featuredStories,
-  featuredPodcasts,
+  featuredStories = [],
+  featuredPodcasts = [],
 }: LandingPageProps) {
-  const { featured, changeFeatured, changeSide, journeys } =
+  const { changeFeatured, changeSide, journeys } =
     distributeBlogStories(blogStories);
-
-  const homepageFeatured =
-    featuredStories && featuredStories.length > 0
-      ? featuredStories
-      : featured;
-
-  const homepagePodcasts =
-    featuredPodcasts && featuredPodcasts.length > 0
-      ? featuredPodcasts
-      : podcastEpisodes;
 
   return (
     <>
       <HeroSection />
-      <FeaturedStoriesSection stories={homepageFeatured} />
+      <FeaturedStoriesSection stories={featuredStories} />
       <CelebratingStoriesSection />
-      <PodcastsSection episodes={homepagePodcasts} />
+      <PodcastsSection episodes={featuredPodcasts} />
       <StoriesCreatingChangeSection
         featured={changeFeatured}
         sideStories={changeSide}

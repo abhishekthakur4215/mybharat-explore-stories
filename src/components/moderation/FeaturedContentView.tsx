@@ -8,6 +8,7 @@ import {
   type DragEvent,
 } from 'react';
 
+import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
 import {
   EMPTY_MODERATION_FILTERS,
@@ -22,6 +23,7 @@ import {
   reorderFeatured,
 } from '@/lib/api/featured';
 import { FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured-config';
+import { moderationContentTypeToFeatured } from '@/lib/api/featured-hydrate';
 import {
   countModerationFilterSelections,
   matchesModerationFilters,
@@ -108,7 +110,10 @@ export function FeaturedContentView({
   subtitle,
   items: initialItems,
 }: FeaturedContentViewProps) {
+  const { user } = useApp();
   const { disapprove, resolveApprovedRows } = useModerationDecisions();
+  const actorUserId =
+    user?.userId != null ? String(user.userId) : undefined;
   const [tab, setTab] = useState<ModerationTabId>('all');
   const [items, setItems] = useState(() =>
     withPositions(
@@ -175,6 +180,7 @@ export function FeaturedContentView({
       await reorderFeatured({
         category: FEATURED_DEFAULT_CATEGORY,
         ordered_ids: [...orderedIds, ...remainder],
+        ...(actorUserId ? { featured_by: actorUserId } : {}),
       });
       setStatusMessage('Featured order updated.');
     } catch (error) {
@@ -242,9 +248,21 @@ export function FeaturedContentView({
       }
 
       const placementId = rejectItem.featuredRecordId;
-      if (placementId != null) {
+      const featuredType = moderationContentTypeToFeatured(
+        rejectItem.contentType,
+      );
+      if (
+        placementId != null &&
+        featuredType &&
+        rejectItem.contentId != null
+      ) {
         try {
-          await deleteFeatured(placementId);
+          await deleteFeatured({
+            id: placementId,
+            content_type: featuredType,
+            content_id: rejectItem.contentId,
+            category: FEATURED_DEFAULT_CATEGORY,
+          });
         } catch (error) {
           setStatusMessage(
             isFeaturedApiError(error)

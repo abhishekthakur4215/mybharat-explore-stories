@@ -1,3 +1,5 @@
+import { cookies } from 'next/headers';
+
 import { getBlogStoryCards } from '@/lib/api/blogs';
 import { listFeatured } from '@/lib/api/featured';
 import {
@@ -11,13 +13,27 @@ import type { PodcastEpisode } from '@/data/podcasts';
 
 import { LandingPage } from '@/components/landing/LandingPage';
 
-async function loadFeaturedBlogStrip(): Promise<BlogStoryCard[]> {
+async function readPortalToken(): Promise<string | undefined> {
   try {
-    const placements = await listFeatured({
-      content_type: 'blog',
-      featured: true,
-      limit: BLOG_SECTION_LIMITS.featured,
-    });
+    const store = await cookies();
+    return store.get('token')?.value?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function loadFeaturedBlogStrip(
+  token?: string,
+): Promise<BlogStoryCard[]> {
+  try {
+    const placements = await listFeatured(
+      {
+        content_type: 'blog',
+        featured: true,
+        limit: BLOG_SECTION_LIMITS.featured,
+      },
+      { token },
+    );
     return hydrateFeaturedBlogCards(placements);
   } catch (error) {
     console.error('[home] Featured blog strip failed:', error);
@@ -25,13 +41,18 @@ async function loadFeaturedBlogStrip(): Promise<BlogStoryCard[]> {
   }
 }
 
-async function loadFeaturedPodcastStrip(): Promise<PodcastEpisode[]> {
+async function loadFeaturedPodcastStrip(
+  token?: string,
+): Promise<PodcastEpisode[]> {
   try {
-    const placements = await listFeatured({
-      content_type: 'podcast',
-      featured: true,
-      limit: 3,
-    });
+    const placements = await listFeatured(
+      {
+        content_type: 'podcast',
+        featured: true,
+        limit: 3,
+      },
+      { token },
+    );
     return hydrateFeaturedPodcastEpisodes(placements);
   } catch (error) {
     console.error('[home] Featured podcast strip failed:', error);
@@ -40,12 +61,13 @@ async function loadFeaturedPodcastStrip(): Promise<PodcastEpisode[]> {
 }
 
 export default async function Home() {
+  const token = await readPortalToken();
   const [blogStories, podcastEpisodes, featuredStories, featuredPodcasts] =
     await Promise.all([
       getBlogStoryCards(),
       getPodcastEpisodes(),
-      loadFeaturedBlogStrip(),
-      loadFeaturedPodcastStrip(),
+      loadFeaturedBlogStrip(token),
+      loadFeaturedPodcastStrip(token),
     ]);
 
   return (

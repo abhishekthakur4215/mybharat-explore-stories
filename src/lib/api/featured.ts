@@ -1,10 +1,8 @@
 /**
- * Client for the Success Stories featured-placement API.
- * Public GETs stay unauthenticated (homepage ISR). Mutations require
- * the logged-in cookie `token` (Bearer + `token` headers).
+ * Client for the Success Stories featured-placement API
+ * (`POST /success-stories/v1/*`). All routes require portal JWT
+ * (cookie `token` → Bearer + `token` headers, with env fallback).
  */
-import Cookies from 'js-cookie';
-
 import {
   FEATURED_REVALIDATE_SECONDS,
   buildFeaturedUrl,
@@ -18,7 +16,9 @@ import type {
   FeaturedEnvelope,
   FeaturedErrorCode,
   FeaturedListParams,
+  FeaturedPaginatedApiData,
   FeaturedPaginatedData,
+  RemoveFeaturedPayload,
   ReorderFeaturedPayload,
   ToggleFeaturedPayload,
   UpdateFeaturedPayload,
@@ -39,6 +39,8 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 const FEATURED_LIST_PAGE_SIZE = 100;
 const FEATURED_LIST_MAX_PAGES = 50;
+
+const FEATURED_V1 = '/success-stories/v1';
 
 export function getFeaturedErrorMessage(
   errorCode?: FeaturedErrorCode,
@@ -63,37 +65,58 @@ function toFeaturedApiError(
   });
 }
 
-function isPaginatedData(
-  data: FeaturedContent[] | FeaturedPaginatedData | null | undefined,
+function isFlatPaginatedData(
+  data: FeaturedContent[] | FeaturedPaginatedApiData | FeaturedPaginatedData | null | undefined,
+): data is FeaturedPaginatedApiData {
+  return Boolean(
+    data &&
+      typeof data === 'object' &&
+      !Array.isArray(data) &&
+      Array.isArray((data as FeaturedPaginatedApiData).items) &&
+      typeof (data as FeaturedPaginatedApiData).current_page === 'number',
+  );
+}
+
+function isNestedPaginatedData(
+  data: FeaturedContent[] | FeaturedPaginatedApiData | FeaturedPaginatedData | null | undefined,
 ): data is FeaturedPaginatedData {
   return Boolean(
     data &&
       typeof data === 'object' &&
       !Array.isArray(data) &&
-      Array.isArray((data as FeaturedPaginatedData).items),
+      Array.isArray((data as FeaturedPaginatedData).items) &&
+      (data as FeaturedPaginatedData).meta &&
+      typeof (data as FeaturedPaginatedData).meta.current_page === 'number',
   );
 }
 
-function buildQuery(params: FeaturedListParams = {}): string {
-  const search = new URLSearchParams();
-  if (params.category) search.set('category', params.category);
-  if (params.content_type) search.set('content_type', params.content_type);
-  if (params.featured !== undefined) {
-    search.set('featured', params.featured ? 'true' : 'false');
+/** Normalize API list/paginated payloads into the client pagination shape. */
+function normalizePaginated(
+  data: FeaturedContent[] | FeaturedPaginatedApiData | FeaturedPaginatedData | null | undefined,
+  fallbackPerPage: number,
+): FeaturedPaginatedData {
+  if (isNestedPaginatedData(data)) return data;
+  if (isFlatPaginatedData(data)) {
+    return {
+      items: data.items,
+      meta: {
+        current_page: data.current_page,
+        per_page: data.per_page,
+        total: data.total,
+        last_page: data.last_page,
+      },
+    };
   }
-  if (params.include_expired !== undefined) {
-    search.set(
-      'include_expired',
-      params.include_expired ? 'true' : 'false',
-    );
-  }
-  if (params.limit !== undefined) search.set('limit', String(params.limit));
-  if (params.per_page !== undefined) {
-    search.set('per_page', String(params.per_page));
-  }
-  if (params.page !== undefined) search.set('page', String(params.page));
-  const qs = search.toString();
-  return qs ? `?${qs}` : '';
+  const items = Array.isArray(data) ? data : [];
+  return {
+    items,
+    meta: {
+      current_page: 1,
+      per_page: fallbackPerPage,
+      total: items.length,
+      last_page: 1,
+    },
+  };
 }
 
 function readFeaturedToken(explicit?: string): string {
@@ -104,21 +127,20 @@ function readFeaturedToken(explicit?: string): string {
 }
 
 type FeaturedFetchInit = RequestInit & {
-  /** When true, skip Next.js ISR cache (mutations / admin). */
   cache?: RequestCache;
   next?: { revalidate?: number | false };
-  /** Require auth headers (mutations). */
+  /** When false, skip auth (unused — v1 always requires JWT). */
   requireAuth?: boolean;
   token?: string;
+  /** Use ISR revalidate for list fetches (still authenticated). */
+  revalidate?: boolean;
 };
 
 async function featuredApi<T>(
   path: string,
   init?: FeaturedFetchInit,
 ): Promise<T> {
-  const method = (init?.method ?? 'GET').toUpperCase();
-  const isGet = method === 'GET';
-  const requireAuth = init?.requireAuth ?? !isGet;
+  const requireAuth = init?.requireAuth ?? true;
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
@@ -141,19 +163,20 @@ async function featuredApi<T>(
       );
     }
     Object.assign(headers, authHeadersFromToken(token));
-  } else if (typeof window !== 'undefined') {
-    // Attach token on browser GETs when present (optional for public lists).
-    const token = Cookies.get('token')?.trim();
-    if (token) Object.assign(headers, authHeadersFromToken(token));
   }
 
-  const { requireAuth: _r, token: _t, ...fetchInit } = init ?? {};
+  const {
+    requireAuth: _r,
+    token: _t,
+    revalidate: useRevalidate,
+    ...fetchInit
+  } = init ?? {};
 
   const res = await fetchWithTimeout(buildFeaturedUrl(path), {
     ...fetchInit,
-    method,
+    method: 'POST',
     headers,
-    ...(isGet
+    ...(useRevalidate
       ? {
           next: init?.next ?? { revalidate: FEATURED_REVALIDATE_SECONDS },
         }
@@ -179,34 +202,52 @@ async function featuredApi<T>(
   return json.data as T;
 }
 
+function fetchBody(params: FeaturedListParams = {}): string {
+  const body: Record<string, unknown> = {};
+  if (params.category !== undefined) body.category = params.category;
+  if (params.content_type !== undefined) body.content_type = params.content_type;
+  if (params.featured !== undefined) body.featured = params.featured;
+  if (params.include_expired !== undefined) {
+    body.include_expired = params.include_expired;
+  }
+  if (params.limit !== undefined) body.limit = params.limit;
+  if (params.per_page !== undefined) body.per_page = params.per_page;
+  if (params.page !== undefined) body.page = params.page;
+  return JSON.stringify(body);
+}
+
 /** List placements (non-paginated array, or paginated when `per_page` is set). */
 export async function listFeatured(
   params: FeaturedListParams = {},
+  options?: { token?: string },
 ): Promise<FeaturedContent[]> {
-  const data = await featuredApi<FeaturedContent[] | FeaturedPaginatedData>(
-    `/admin/featured${buildQuery(params)}`,
-  );
-  if (isPaginatedData(data)) return data.items;
+  const data = await featuredApi<
+    FeaturedContent[] | FeaturedPaginatedApiData | FeaturedPaginatedData
+  >(`${FEATURED_V1}/fetch-featured`, {
+    body: fetchBody(params),
+    requireAuth: true,
+    token: options?.token,
+    revalidate: true,
+  });
+  if (isFlatPaginatedData(data) || isNestedPaginatedData(data)) {
+    return data.items;
+  }
   return Array.isArray(data) ? data : [];
 }
 
 export async function listFeaturedPaginated(
   params: FeaturedListParams & { per_page: number },
+  options?: { token?: string },
 ): Promise<FeaturedPaginatedData> {
-  const data = await featuredApi<FeaturedContent[] | FeaturedPaginatedData>(
-    `/admin/featured${buildQuery(params)}`,
-  );
-  if (isPaginatedData(data)) return data;
-  const items = Array.isArray(data) ? data : [];
-  return {
-    items,
-    meta: {
-      current_page: 1,
-      per_page: params.per_page,
-      total: items.length,
-      last_page: 1,
-    },
-  };
+  const data = await featuredApi<
+    FeaturedContent[] | FeaturedPaginatedApiData | FeaturedPaginatedData
+  >(`${FEATURED_V1}/fetch-featured`, {
+    body: fetchBody(params),
+    requireAuth: true,
+    token: options?.token,
+    revalidate: true,
+  });
+  return normalizePaginated(data, params.per_page);
 }
 
 /**
@@ -216,15 +257,19 @@ export async function listAllFeatured(
   params: Omit<FeaturedListParams, 'limit' | 'page' | 'per_page'> = {},
   perPage = FEATURED_LIST_PAGE_SIZE,
   maxPages = FEATURED_LIST_MAX_PAGES,
+  options?: { token?: string },
 ): Promise<FeaturedContent[]> {
   const all: FeaturedContent[] = [];
 
   for (let page = 1; page <= maxPages; page += 1) {
-    const data = await listFeaturedPaginated({
-      ...params,
-      page,
-      per_page: perPage,
-    });
+    const data = await listFeaturedPaginated(
+      {
+        ...params,
+        page,
+        per_page: perPage,
+      },
+      options,
+    );
     all.push(...data.items);
 
     if (
@@ -243,8 +288,7 @@ export async function createFeatured(
   payload: CreateFeaturedPayload,
   options?: { token?: string },
 ): Promise<FeaturedContent> {
-  return featuredApi<FeaturedContent>('/admin/featured', {
-    method: 'POST',
+  return featuredApi<FeaturedContent>(`${FEATURED_V1}/post-featured`, {
     body: JSON.stringify(payload),
     requireAuth: true,
     token: options?.token,
@@ -256,20 +300,19 @@ export async function updateFeatured(
   payload: UpdateFeaturedPayload,
   options?: { token?: string },
 ): Promise<FeaturedContent> {
-  return featuredApi<FeaturedContent>(`/admin/featured/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
+  return featuredApi<FeaturedContent>(`${FEATURED_V1}/update-featured`, {
+    body: JSON.stringify({ id, ...payload }),
     requireAuth: true,
     token: options?.token,
   });
 }
 
 export async function deleteFeatured(
-  id: number,
+  payload: RemoveFeaturedPayload,
   options?: { token?: string },
 ): Promise<null> {
-  return featuredApi<null>(`/admin/featured/${id}`, {
-    method: 'DELETE',
+  return featuredApi<null>(`${FEATURED_V1}/remove-featured`, {
+    body: JSON.stringify(payload),
     requireAuth: true,
     token: options?.token,
   });
@@ -280,9 +323,8 @@ export async function reorderFeatured(
   options?: { token?: string },
 ): Promise<FeaturedContent[]> {
   const data = await featuredApi<FeaturedContent[] | null>(
-    '/admin/featured/reorder',
+    `${FEATURED_V1}/reorder-featured`,
     {
-      method: 'PATCH',
       body: JSON.stringify(payload),
       requireAuth: true,
       token: options?.token,
@@ -295,8 +337,7 @@ export async function toggleFeatured(
   payload: ToggleFeaturedPayload,
   options?: { token?: string },
 ): Promise<FeaturedContent> {
-  return featuredApi<FeaturedContent>('/admin/featured/toggle', {
-    method: 'PATCH',
+  return featuredApi<FeaturedContent>(`${FEATURED_V1}/toggle-featured`, {
     body: JSON.stringify(payload),
     requireAuth: true,
     token: options?.token,

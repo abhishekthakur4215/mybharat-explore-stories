@@ -69,14 +69,19 @@ export async function getModerationStats(): Promise<ModerationStatCard[]> {
   return MODERATION_STAT_CARDS.map((card) => ({ ...card }));
 }
 
-export async function getModerationFeaturedItems(): Promise<
-  ModerationFeaturedItem[]
-> {
+export async function getModerationFeaturedItems(
+  options?: { token?: string },
+): Promise<ModerationFeaturedItem[]> {
   try {
-    const placements = await listAllFeatured({
-      featured: true,
-      include_expired: false,
-    });
+    const placements = await listAllFeatured(
+      {
+        featured: true,
+        include_expired: false,
+      },
+      undefined,
+      undefined,
+      { token: options?.token },
+    );
     return hydrateModerationFeaturedItems(placements);
   } catch (error) {
     console.error(

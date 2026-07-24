@@ -18,7 +18,8 @@ jest.mock('js-cookie', () => ({
   ),
 }));
 
-const FEATURED_API = 'http://localhost:8000/api/v1';
+const FEATURED_API = 'https://api-beta.mybharats.in/api';
+const FEATURED_V1 = `${FEATURED_API}/success-stories/v1`;
 
 describe('featured API client', () => {
   it('lists featured placements from the success envelope', async () => {
@@ -38,22 +39,38 @@ describe('featured API client', () => {
       category: 'youth',
       from_date: '2026-07-20',
       to_date: '2026-08-20',
+      featured_by: '42',
     });
     expect(created.id).toBe(99);
 
-    const updated = await updateFeatured(1, { position: 2 });
+    const updated = await updateFeatured(1, {
+      position: 2,
+      featured_by: '42',
+    });
     expect(updated.position).toBe(2);
 
-    const toggled = await toggleFeatured({ id: 1, featured: false });
+    const toggled = await toggleFeatured({
+      id: 1,
+      featured: false,
+      featured_by: '42',
+    });
     expect(toggled.featured).toBe(false);
 
     const reordered = await reorderFeatured({
       category: 'youth',
       ordered_ids: [2, 1],
+      featured_by: '42',
     });
     expect(reordered.map((item) => item.id)).toEqual([2, 1]);
 
-    await expect(deleteFeatured(1)).resolves.toBeNull();
+    await expect(
+      deleteFeatured({
+        id: 1,
+        content_type: 'blog',
+        content_id: 101,
+        category: 'youth',
+      }),
+    ).resolves.toBeNull();
   });
 
   it('requires auth token for mutations', async () => {
@@ -61,24 +78,34 @@ describe('featured API client', () => {
       get: jest.Mock;
     };
     cookies.get.mockReturnValueOnce(undefined);
+    const previousToken = process.env.NEXT_PUBLIC_FEATURED_API_TOKEN;
+    delete process.env.NEXT_PUBLIC_FEATURED_API_TOKEN;
 
-    await expect(
-      createFeatured({
-        content_type: 'blog',
-        content_id: 101,
-        category: 'youth',
-        from_date: '2026-07-20',
-        to_date: '2026-08-20',
-      }),
-    ).rejects.toMatchObject({
-      status: 401,
-      message: expect.stringMatching(/token is missing/i),
-    });
+    try {
+      await expect(
+        createFeatured({
+          content_type: 'blog',
+          content_id: 101,
+          category: 'youth',
+          from_date: '2026-07-20',
+          to_date: '2026-08-20',
+        }),
+      ).rejects.toMatchObject({
+        status: 401,
+        message: expect.stringMatching(/token is missing/i),
+      });
+    } finally {
+      if (previousToken === undefined) {
+        delete process.env.NEXT_PUBLIC_FEATURED_API_TOKEN;
+      } else {
+        process.env.NEXT_PUBLIC_FEATURED_API_TOKEN = previousToken;
+      }
+    }
   });
 
   it('throws with error_code on business rule failures', async () => {
     server.use(
-      rest.post(`${FEATURED_API}/admin/featured`, (_req, res, ctx) =>
+      rest.post(`${FEATURED_V1}/post-featured`, (_req, res, ctx) =>
         res(
           ctx.status(422),
           ctx.json({
@@ -107,7 +134,7 @@ describe('featured API client', () => {
 
   it('unwraps paginated list payloads', async () => {
     server.use(
-      rest.get(`${FEATURED_API}/admin/featured`, (_req, res, ctx) =>
+      rest.post(`${FEATURED_V1}/fetch-featured`, (_req, res, ctx) =>
         res(
           ctx.json({
             success: true,
@@ -128,12 +155,10 @@ describe('featured API client', () => {
                   updated_at: '2026-07-20T00:00:00Z',
                 },
               ],
-              meta: {
-                current_page: 1,
-                per_page: 15,
-                total: 1,
-                last_page: 1,
-              },
+              current_page: 1,
+              per_page: 15,
+              total: 1,
+              last_page: 1,
             },
           }),
         ),

@@ -1,7 +1,7 @@
 /** Content kinds supported by the Success Stories featured-placement API. */
 export type FeaturedContentType = 'article' | 'blog' | 'podcast';
 
-/** Placement row from GET/POST/PATCH /admin/featured. */
+/** Placement row from POST /success-stories/v1/* featured endpoints. */
 export type FeaturedContent = {
   id: number;
   content_type: FeaturedContentType;
@@ -24,9 +24,19 @@ export type FeaturedListMeta = {
   last_page: number;
 };
 
+/** Normalized pagination shape used by the client (API may return flat fields). */
 export type FeaturedPaginatedData = {
   items: FeaturedContent[];
   meta: FeaturedListMeta;
+};
+
+/** Raw paginated payload when `per_page` is set on fetch-featured. */
+export type FeaturedPaginatedApiData = {
+  items: FeaturedContent[];
+  current_page: number;
+  per_page: number;
+  total: number;
+  last_page: number;
 };
 
 export type FeaturedListParams = {
@@ -47,6 +57,9 @@ export type CreateFeaturedPayload = {
   featured?: boolean;
   from_date: string;
   to_date: string;
+  posted_by?: string;
+  featured_by?: string;
+  approved_at?: string;
 };
 
 export type UpdateFeaturedPayload = Partial<{
@@ -57,16 +70,26 @@ export type UpdateFeaturedPayload = Partial<{
   featured: boolean;
   from_date: string;
   to_date: string;
+  featured_by: string;
 }>;
+
+export type RemoveFeaturedPayload = {
+  id: number;
+  content_type: FeaturedContentType;
+  content_id: number;
+  category: string;
+};
 
 export type ReorderFeaturedPayload = {
   category: string;
   ordered_ids: number[];
+  featured_by?: string;
 };
 
 export type ToggleFeaturedPayload = {
   id: number;
   featured: boolean;
+  featured_by?: string;
 };
 
 export type FeaturedErrorCode =

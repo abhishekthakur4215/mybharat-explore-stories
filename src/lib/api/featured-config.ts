@@ -20,7 +20,7 @@ export function isFeaturedApiConfigured(): boolean {
   return Boolean(FEATURED_API_BASE);
 }
 
-/** Join featured API base with a path (e.g. `/admin/featured`). */
+/** Join featured API base with a path (e.g. `/success-stories/v1/fetch-featured`). */
 export function buildFeaturedUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return `${FEATURED_API_BASE}${normalized}`;

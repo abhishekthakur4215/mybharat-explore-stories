@@ -263,8 +263,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .collageTrack {
-    animation: none;
-  }
-}

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 
 import { FeaturedContentView } from '@/components/moderation/FeaturedContentView';
 import { MODERATION_COPY } from '@/data/moderation';
@@ -17,8 +18,11 @@ export const metadata: Metadata = {
 };
 
 export default async function FeaturedContentPage() {
+  const store = await cookies();
+  const token = store.get('token')?.value?.trim() || undefined;
+
   const [items, podcastRows] = await Promise.all([
-    getModerationFeaturedItems(),
+    getModerationFeaturedItems({ token }),
     getModerationPodcastRows('approved'),
   ]);
 

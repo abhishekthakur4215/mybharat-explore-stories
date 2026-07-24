@@ -1,6 +1,6 @@
 /**
  * Config for the Success Stories articles microservice (`/api/v1/articles*`).
- * Uses `NEXT_PUBLIC_ARTICLE_API_BASE_URL` (not the featured localhost base).
+ * Uses `NEXT_PUBLIC_ARTICLE_API_BASE_URL` (featured shares the same host + `/api`).
  */
 import { ARTICLE_API_BASE_URL } from '@/constants/constants';
 
