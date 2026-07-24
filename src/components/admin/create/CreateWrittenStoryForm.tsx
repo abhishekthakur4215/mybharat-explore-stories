@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  useEffect,
   useId,
+  useMemo,
   useState,
   type FormEvent,
   type KeyboardEvent,
@@ -11,15 +13,17 @@ import {
 
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
-  JOURNEY_FILTER_DISTRICTS,
-  JOURNEY_FILTER_STATES,
-} from '@/data/journey-filters';
-import {
   WRITTEN_AUTHOR_TYPES,
   WRITTEN_STORY_CATEGORIES,
   WRITTEN_STORY_TYPES,
 } from '@/data/written-story-form';
 import type { MediaUploadFile } from '@/data/reel-media-form';
+import {
+  fetchMasterDistricts,
+  fetchMasterStates,
+  formatMasterName,
+  type MasterState,
+} from '@/lib/api/states-districts';
 import {
   firstErrorField,
   validateWrittenStoryStep,
@@ -94,7 +98,77 @@ export function CreateWrittenStoryForm() {
   const [district, setDistrict] = useState('');
   const [publishDate, setPublishDate] = useState('');
 
-  const districts = state ? (JOURNEY_FILTER_DISTRICTS[state] ?? []) : [];
+  const [masterStates, setMasterStates] = useState<MasterState[]>([]);
+  const [statesLoading, setStatesLoading] = useState(true);
+  const [districtOptions, setDistrictOptions] = useState<string[]>([]);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+
+  const stateOptions = useMemo(
+    () =>
+      masterStates
+        .map((item) => ({
+          id: item.id,
+          label: formatMasterName(item.name),
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [masterStates],
+  );
+
+  const selectedStateId = useMemo(() => {
+    const match = stateOptions.find((item) => item.label === state);
+    return match?.id;
+  }, [state, stateOptions]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatesLoading(true);
+
+    fetchMasterStates()
+      .then((data) => {
+        if (!cancelled) setMasterStates(data);
+      })
+      .catch(() => {
+        if (!cancelled) setMasterStates([]);
+      })
+      .finally(() => {
+        if (!cancelled) setStatesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedStateId) {
+      setDistrictOptions([]);
+      setDistrictsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setDistrictsLoading(true);
+
+    fetchMasterDistricts(selectedStateId)
+      .then((data) => {
+        if (cancelled) return;
+        setDistrictOptions(
+          data
+            .map((item) => formatMasterName(item.name))
+            .sort((a, b) => a.localeCompare(b)),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setDistrictOptions([]);
+      })
+      .finally(() => {
+        if (!cancelled) setDistrictsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedStateId]);
 
   function getValues() {
     return {
@@ -797,15 +871,18 @@ export function CreateWrittenStoryForm() {
                         clearFieldError('district');
                       }}
                       required
+                      disabled={statesLoading}
                       aria-invalid={Boolean(errors.state) || undefined}
                       aria-describedby={
                         errors.state ? `${ids.state}-error` : undefined
                       }
                     >
-                      <option value="">Select State</option>
-                      {JOURNEY_FILTER_STATES.map((item) => (
-                        <option key={item} value={item}>
-                          {item}
+                      <option value="">
+                        {statesLoading ? 'Loading states...' : 'Select State'}
+                      </option>
+                      {stateOptions.map((item) => (
+                        <option key={item.id} value={item.label}>
+                          {item.label}
                         </option>
                       ))}
                     </select>
@@ -841,15 +918,21 @@ export function CreateWrittenStoryForm() {
                         setDistrict(event.target.value);
                         clearFieldError('district');
                       }}
-                      disabled={!state}
+                      disabled={!state || districtsLoading}
                       required
                       aria-invalid={Boolean(errors.district) || undefined}
                       aria-describedby={
                         errors.district ? `${ids.district}-error` : undefined
                       }
                     >
-                      <option value="">Select District</option>
-                      {districts.map((item) => (
+                      <option value="">
+                        {!state
+                          ? 'Select District'
+                          : districtsLoading
+                            ? 'Loading districts...'
+                            : 'Select District'}
+                      </option>
+                      {districtOptions.map((item) => (
                         <option key={item} value={item}>
                           {item}
                         </option>
