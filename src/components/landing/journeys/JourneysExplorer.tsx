@@ -269,7 +269,7 @@ export function JourneysExplorer({
                 <MomentReelCard
                   key={moment.id}
                   moment={moment}
-                  href={`/success-stories/moments/${moment.id}`}
+                  href={`/moments/${moment.id}`}
                   variant="compact"
                 />
               ))

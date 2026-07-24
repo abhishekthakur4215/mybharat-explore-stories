@@ -19,7 +19,7 @@ const story: BlogStoryCard = {
   imageSrc: '/a.jpg',
   imageAlt: 'Story',
   location: 'Pune, Maharashtra',
-  href: '/success-stories/stories/1',
+  href: '/stories/1',
 };
 
 describe('matchesJourneyFilters', () => {

@@ -21,9 +21,9 @@ describe('detail-content', () => {
   });
 
   it('builds detail routes', () => {
-    expect(getDetailRoute('story', '1')).toBe('/success-stories/stories/1');
+    expect(getDetailRoute('story', '1')).toBe('/stories/1');
     expect(getDetailRoute('podcast', 'p')).toBe(
-      '/success-stories/podcasts/p',
+      '/podcasts/p',
     );
   });
 
@@ -32,7 +32,7 @@ describe('detail-content', () => {
     const related = getRelatedContent('podcast', ids.slice(0, 2));
     expect(related.length).toBeGreaterThan(0);
     const journey = podcastDetailToJourneyItem(related[0]);
-    expect(journey.href).toContain('/success-stories/podcasts/');
+    expect(journey.href).toContain('/podcasts/');
     expect(journey.title).toBe(related[0].title);
   });
 });

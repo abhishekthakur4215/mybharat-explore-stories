@@ -39,7 +39,7 @@ export const BLOG_SECTION_LIMITS = {
  */
 export const BLOG_DETAIL_PATH_PATTERN =
   process.env.NEXT_PUBLIC_BLOG_DETAIL_PATH_PATTERN ??
-  '/success-stories/stories/{id}';
+  '/stories/{id}';
 
 /**
  * Optional external detail URL (e.g. main MY Bharat blog reader).

@@ -15,7 +15,7 @@ describe('blog-config helpers', () => {
 
   it('builds detail href from id', () => {
     expect(buildBlogDetailHref({ id: '101' })).toBe(
-      '/success-stories/stories/101',
+      '/stories/101',
     );
     expect(buildBlogDetailHref({ id: '101', blogPostCode: 9 })).toContain(
       '101',

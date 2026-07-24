@@ -25,7 +25,7 @@ describe('blog-to-story mappers', () => {
   it('maps published blog item to card', () => {
     const card = mapBlogItemToCard(sampleBlogItem);
     expect(card?.title).toBe(sampleBlogItem.blog_title);
-    expect(card?.href).toContain('/success-stories/stories/');
+    expect(card?.href).toContain('/stories/');
     expect(card?.author).toBe('Sneha Verma');
   });
 
