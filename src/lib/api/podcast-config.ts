@@ -2,20 +2,47 @@
  * Config for public Podcasts of Young India APIs (read-only).
  * Same layered pattern as blogs: CDN base → listing URL, never hardcode in components.
  * Admin create/update/upload curls are intentionally not wired here.
+ *
+ * IMPORTANT: homepage listing runs on the **server**. Prefer `PODCAST_API_BASE_URL`
+ * (no NEXT_PUBLIC_) so Docker/runtime env works after deploy. `NEXT_PUBLIC_*` is
+ * baked at `next build` — runtime-only NEXT_PUBLIC on beta will NOT update the bundle.
  */
 import {
   COMMON_CDN_BASE_URL,
-  PODCAST_API_BASE_URL as SHARED_PODCAST_API_BASE_URL,
   PODCAST_CDN_BASE_URL as SHARED_PODCAST_CDN_BASE_URL,
 } from '@/constants/constants';
 
-const PODCAST_API_BASE_RAW = SHARED_PODCAST_API_BASE_URL;
+const DEFAULT_PODCAST_API_BASE = 'https://wp-podcasts.mybharats.in';
 
-export const PODCAST_API_BASE = PODCAST_API_BASE_RAW.replace(/\/$/, '');
+function firstNonEmpty(...values: Array<string | undefined>): string {
+  for (const value of values) {
+    const trimmed = value?.trim();
+    if (trimmed) return trimmed;
+  }
+  return '';
+}
+
+/**
+ * Resolve WordPress origin at call time (runtime-safe for server fetches).
+ * Order: server-only env → public env → default host.
+ */
+export function resolvePodcastApiBase(): string {
+  return firstNonEmpty(
+    process.env.PODCAST_API_BASE_URL,
+    process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL,
+    process.env.NEXT_PUBLIC_YUVA_BASE_URL,
+    DEFAULT_PODCAST_API_BASE,
+  ).replace(/\/$/, '');
+}
+
+/** @deprecated Prefer `resolvePodcastApiBase()` for server fetches. */
+export const PODCAST_API_BASE = resolvePodcastApiBase();
 
 /** Live WordPress / CDN hosts used by mybharat.gov.in/pages/podcasts/ */
 const PODCAST_CDN_BASE_RAW =
-  SHARED_PODCAST_CDN_BASE_URL || COMMON_CDN_BASE_URL || 'https://cdn-wp.mybharats.in';
+  SHARED_PODCAST_CDN_BASE_URL ||
+  COMMON_CDN_BASE_URL ||
+  'https://cdn-wp.mybharats.in';
 
 export const PODCAST_CDN_BASE = PODCAST_CDN_BASE_RAW.replace(/\/$/, '');
 
@@ -58,9 +85,14 @@ export const PODCAST_FALLBACK_IMAGE = '/images/podcasts/podcast-1.jpg';
 
 export const PODCAST_DESCRIPTION_MAX_LENGTH = 160;
 
+/**
+ * In-app path for Next.js `Link` (do NOT include `basePath` — Next adds
+ * `/success-stories` automatically). Wrong pattern caused
+ * `/success-stories/success-stories/podcasts/...` on beta.
+ */
 export const PODCAST_DETAIL_PATH_PATTERN =
-  process.env.NEXT_PUBLIC_PODCAST_DETAIL_PATH_PATTERN ??
-  '/success-stories/podcasts/{id}';
+  process.env.NEXT_PUBLIC_PODCAST_DETAIL_PATH_PATTERN?.trim() ||
+  '/podcasts/{id}';
 
 export const PODCAST_REST = {
   getPodcast: '/wp-json/mybpm/v1/get-podcast',
@@ -83,7 +115,7 @@ export const PODCAST_MODERATION_PAGE_SIZE = Number(
 );
 
 export function isPodcastApiConfigured(): boolean {
-  return Boolean(PODCAST_API_BASE);
+  return Boolean(resolvePodcastApiBase());
 }
 
 export function getPodcastCdnHostname(): string {
@@ -95,9 +127,10 @@ export function getPodcastCdnHostname(): string {
 }
 
 export function getPodcastApiHostname(): string | null {
-  if (!PODCAST_API_BASE) return null;
+  const base = resolvePodcastApiBase();
+  if (!base) return null;
   try {
-    return new URL(PODCAST_API_BASE).hostname;
+    return new URL(base).hostname;
   } catch {
     return null;
   }
@@ -115,18 +148,23 @@ export function buildPodcastMediaUrl(
 }
 
 export function buildPodcastDetailHref(id: string): string {
-  return PODCAST_DETAIL_PATH_PATTERN.replace('{id}', encodeURIComponent(id));
+  const pattern = PODCAST_DETAIL_PATH_PATTERN.replace(
+    /^\/success-stories(?=\/)/,
+    '',
+  );
+  return pattern.replace('{id}', encodeURIComponent(id));
 }
 
 export function buildPodcastRestUrl(
   path: string,
   query?: Record<string, string | number | undefined>,
 ): string {
-  if (!PODCAST_API_BASE) {
-    throw new Error('NEXT_PUBLIC_PODCAST_API_BASE_URL is not configured');
+  const base = resolvePodcastApiBase();
+  if (!base) {
+    throw new Error('PODCAST_API_BASE_URL is not configured');
   }
 
-  const url = new URL(`${PODCAST_API_BASE}${path}`);
+  const url = new URL(`${base}${path}`);
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined || value === '') continue;

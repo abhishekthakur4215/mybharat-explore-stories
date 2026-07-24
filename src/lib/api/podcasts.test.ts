@@ -69,7 +69,7 @@ describe('podcasts API', () => {
     );
     const episodes = await getPodcastEpisodes();
     expect(episodes.length).toBeGreaterThan(0);
-    expect(episodes[0]?.href).toContain('/success-stories/podcasts/');
+    expect(episodes[0]?.href).toContain('/podcasts/');
   });
 
   it('fetches list-podcasts and detail endpoints', async () => {
@@ -102,7 +102,7 @@ describe('podcasts API', () => {
     expect(ids.length).toBeGreaterThan(0);
   });
 
-  it('hides listing episodes when detail API cannot find them', async () => {
+  it('keeps listing episodes on homepage; detail route still hides missing', async () => {
     server.use(
       rest.get(
         'https://cdn.test/podcast/wp-content/uploads/podcast_listing.json',
@@ -152,7 +152,8 @@ describe('podcasts API', () => {
 
     const episodes = await getPodcastEpisodes();
     expect(episodes.some((ep) => ep.id === 'bridging-cultures')).toBe(true);
-    expect(episodes.some((ep) => ep.id === 'missing-detail-ep')).toBe(false);
+    // Homepage strip uses listing only (no detail fan-out) so beta Docker works.
+    expect(episodes.some((ep) => ep.id === 'missing-detail-ep')).toBe(true);
 
     await expect(getPodcastDetailContent('missing-detail-ep')).resolves.toBeNull();
   });

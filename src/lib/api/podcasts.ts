@@ -1,5 +1,4 @@
 import {
-  PODCAST_API_BASE,
   PODCAST_API_TOKEN,
   PODCAST_CANDIDATE_MULTIPLIER,
   PODCAST_LISTING_URL,
@@ -8,8 +7,10 @@ import {
   PODCAST_SECTION_LIMIT,
   buildPodcastRestUrl,
   isPodcastApiConfigured,
+  resolvePodcastApiBase,
 } from '@/lib/api/podcast-config';
 import { unwrapPodcastList } from '@/lib/api/podcast-unwrap';
+import { parsePodcastAjaxHtml } from '@/lib/api/podcasts-parse';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
   mapPodcastItemToDetailContent,
@@ -77,83 +78,7 @@ async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
   return response.json();
 }
 
-function decodeHtmlEntities(text: string): string {
-  return text
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&#(\d+);/g, (_, code: string) =>
-      String.fromCharCode(Number(code)),
-    );
-}
-
-/**
- * Parse public admin-ajax HTML cards (same source as mybharat.gov.in/pages/podcasts/).
- * Used when CDN JSON is missing and list-podcasts token is not available.
- */
-export function parsePodcastAjaxHtml(html: string): PodcastApiItem[] {
-  const items: PodcastApiItem[] = [];
-  const seen = new Set<string>();
-  const videoBySlug = new Map<string, string>();
-
-  for (const match of html.matchAll(
-    /data-vid="([^"]+)"\s+data-slug="([^"]+)"/gi,
-  )) {
-    videoBySlug.set(match[2], match[1]);
-  }
-
-  // Title / meta live in sibling columns from the video tile — split on titles.
-  const cardChunks = html.split(/<h1 class="episode-title">/i).slice(1);
-  for (const chunk of cardChunks) {
-    const titleMatch = chunk.match(
-      /<a[^>]*href="[^"]*\/podcasts\/([^"/]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/i,
-    );
-    if (!titleMatch) continue;
-
-    const slug = titleMatch[1].trim();
-    const title = decodeHtmlEntities(
-      titleMatch[2].replace(/<[^>]+>/g, '').trim(),
-    );
-    if (!slug || !title || seen.has(slug)) continue;
-    seen.add(slug);
-
-    const dateMatch = chunk.match(
-      /<div class="publish-date"[^>]*>\s*([\s\S]*?)\s*<\/div>/i,
-    );
-    const descMatch = chunk.match(
-      /<div class="publish_content"[^>]*>\s*([\s\S]*?)\s*(?:View More|<\/div>)/i,
-    );
-    const viewsMatch = chunk.match(
-      /<div class="views"[^>]*>\s*([\d,]+)\s*Views?/i,
-    );
-
-    const youtubeId = videoBySlug.get(slug);
-
-    items.push({
-      slug,
-      title,
-      description: descMatch
-        ? decodeHtmlEntities(descMatch[1].replace(/<[^>]+>/g, '').trim())
-        : undefined,
-      thumbnail: youtubeId
-        ? `https://img.youtube.com/vi/${youtubeId}/sddefault.jpg`
-        : undefined,
-      publish_date: dateMatch
-        ? decodeHtmlEntities(dateMatch[1].replace(/<[^>]+>/g, '').trim())
-        : undefined,
-      views: viewsMatch?.[1]?.replace(/,/g, ''),
-      video_type: youtubeId ? 'youtube' : undefined,
-      video_link: youtubeId
-        ? `https://www.youtube.com/watch?v=${youtubeId}`
-        : undefined,
-    });
-  }
-
-  return items;
-}
+export { parsePodcastAjaxHtml } from '@/lib/api/podcasts-parse';
 
 /** Optional CDN JSON listing (blogs-style), when the file is published. */
 export async function fetchPodcastCdnListing(): Promise<PodcastApiItem[]> {
@@ -180,18 +105,19 @@ export async function fetchListPodcasts(options?: {
   return unwrapPodcastList(payload);
 }
 
-/** Public AJAX listing — no token; same feed as the live podcasts page. */
+/** Public AJAX listing — no token; same feed as docs `mybpm_load_more_podcast`. */
 export async function fetchPodcastAjaxListing(options?: {
   page?: number;
   limit?: number;
 }): Promise<PodcastApiItem[]> {
-  if (!PODCAST_API_BASE) return [];
+  const base = resolvePodcastApiBase();
+  if (!base) return [];
 
-  const url = `${PODCAST_API_BASE}${PODCAST_REST.loadMoreAjax}`;
+  const url = `${base}${PODCAST_REST.loadMoreAjax}`;
+  // Curl docs: action + page (+ optional month). Do not send unknown params.
   const body = new URLSearchParams({
     action: 'mybpm_load_more_podcast',
     page: String(options?.page ?? 1),
-    posts_per_page: String(options?.limit ?? PODCAST_SECTION_LIMIT),
   });
 
   const response = await fetchWithTimeout(url, {
@@ -211,7 +137,9 @@ export async function fetchPodcastAjaxListing(options?: {
   }
 
   const html = await response.text();
-  return parsePodcastAjaxHtml(html);
+  const items = parsePodcastAjaxHtml(html);
+  const limit = options?.limit ?? PODCAST_SECTION_LIMIT;
+  return items.slice(0, limit);
 }
 
 export async function fetchPodcastByEncodedId(
@@ -277,13 +205,23 @@ async function loadApiPodcastItems(limit = PODCAST_SECTION_LIMIT): Promise<Podca
       const ajaxItems = await fetchPodcastAjaxListing({
         limit,
       });
-      if (ajaxItems.length) return ajaxItems;
+      if (ajaxItems.length) {
+        console.info(
+          `[podcasts] AJAX listing ok (${ajaxItems.length}) via ${resolvePodcastApiBase()}`,
+        );
+        return ajaxItems;
+      }
+      console.warn(
+        `[podcasts] AJAX listing empty via ${resolvePodcastApiBase()}`,
+      );
     } catch (error) {
       console.warn(
         '[podcasts] Public AJAX listing failed:',
         error instanceof Error ? error.message : error,
       );
     }
+  } else {
+    console.warn('[podcasts] Podcast API base URL is not configured');
   }
 
   return [];
@@ -354,21 +292,21 @@ function podcastCandidateLimit(): number {
 
 export async function getPodcastEpisodes(): Promise<PodcastEpisode[]> {
   try {
-    // Fetch extra candidates so filtering out missing-detail rows can still fill the section.
-    const items = await loadApiPodcastItems(podcastCandidateLimit());
+    // Listing only for homepage strip — detail SEO fan-out is slow and often
+    // fails from locked-down Docker (empty section → static fallback).
+    const items = await loadApiPodcastItems(PODCAST_SECTION_LIMIT);
     const mapped = mapPodcastItemsToEpisodes(items);
     if (mapped.length) {
-      const withDetail = await filterEpisodesWithDetail(mapped);
-      return withDetail.slice(0, PODCAST_SECTION_LIMIT);
+      return mapped.slice(0, PODCAST_SECTION_LIMIT);
     }
   } catch (error) {
     console.error('[podcasts] Failed to load listing:', error);
   }
 
-  // Static design fallback — keeps “Podcasts of Young India” working offline.
+  // Static design fallback — client PodcastsSection will try browser AJAX next.
   return PODCAST_EPISODES.map((episode) => ({
     ...episode,
-    href: episode.href ?? `/success-stories/podcasts/${episode.id}`,
+    href: episode.href ?? `/podcasts/${episode.id}`,
   }));
 }
 

@@ -26,7 +26,7 @@ describe('podcast-to-ui', () => {
   it('maps episode or returns null', () => {
     const episode = mapPodcastItemToEpisode(samplePodcastItem, 0);
     expect(episode?.title).toBe(samplePodcastItem.title);
-    expect(episode?.href).toContain('/success-stories/podcasts/');
+    expect(episode?.href).toContain('/podcasts/');
     expect(mapPodcastItemToEpisode({ title: 'No id' })).toBeNull();
   });
 
