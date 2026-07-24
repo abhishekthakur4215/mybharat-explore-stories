@@ -106,6 +106,22 @@ export const appBasePath = trimTrailingSlash(
 );
 
 /**
+ * Success Stories landing path for Next.js `Link` / `router`.
+ * Next prefixes `basePath` automatically → `/success-stories`.
+ * Use for in-module “back to landing” links (breadcrumb, not-found, etc.).
+ * Do NOT use for header/footer logos — those go to the main MY Bharat site homepage.
+ */
+export const SUCCESS_STORIES_HOME_HREF = '/';
+
+/**
+ * Landing URL for `window.location` / plain `<a>` (includes basePath).
+ * Example: `/success-stories`
+ */
+export function successStoriesHomeUrl(): string {
+  return appBasePath || '/';
+}
+
+/**
  * Prefix a root-relative public path with `basePath`.
  * Use for CSS `url()`, inline `backgroundImage`, and plain `<img src>`.
  * Do NOT use for `next/image` `src` — Next prefixes those automatically.

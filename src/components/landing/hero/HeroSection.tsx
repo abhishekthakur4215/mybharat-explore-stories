@@ -1,6 +1,6 @@
-import Image from 'next/image';
 import Link from 'next/link';
 
+import { withAppBasePath } from '@/constants/constants';
 import { HERO_CONTENT } from '@/data/hero';
 
 import { HeroCollage } from './HeroCollage';
@@ -40,8 +40,9 @@ export function HeroSection() {
               className={`ux4g-btn ux4g-btn-outline-primary ux4g-btn-md ${styles.secondaryBtn}`}
             >
               {HERO_CONTENT.secondaryCta}
-              <Image
-                src="/images/hero/arrow-up-right.svg"
+              {/* SVG: skip optimizer — next/image often 400s on .svg under basePath */}
+              <img
+                src={withAppBasePath('/images/hero/arrow-up-right.svg')}
                 alt=""
                 width={24}
                 height={24}

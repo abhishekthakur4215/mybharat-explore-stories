@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState, type MouseEvent } from 'react';
 
 import { ArrowUpRightIcon } from '@/components/icons/StoryMetaIcons';
+import { withAppBasePath } from '@/constants/constants';
 import { JOURNEYS_PODCASTS_HREF } from '@/data/journeys';
 import { PODCASTS_CONTENT, type PodcastEpisode } from '@/data/podcasts';
 
@@ -99,8 +100,9 @@ export function PodcastsSection({ episodes }: PodcastsSectionProps) {
                 {PODCASTS_CONTENT.titleHighlight}
               </span>
               <span className={styles.micIcon} aria-hidden="true">
-                <Image
-                  src="/images/podcasts/micicon.svg"
+                {/* SVG: skip optimizer — next/image often 400s on .svg under basePath */}
+                <img
+                  src={withAppBasePath('/images/podcasts/micicon.svg')}
                   alt=""
                   width={21}
                   height={36}

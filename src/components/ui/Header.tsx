@@ -24,6 +24,9 @@ export default function Header() {
   const { isLogin, user, logout, isLoading } = useApp();
   const headerRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
+  /** Main MY Bharat site homepage (not this module's landing). */
+  const siteHomeHref = baseUrl || "/";
+  const SiteHomeTag = /^https?:\/\//i.test(siteHomeHref) ? "a" : Link;
 
   /** Controls the right-hand mobile drawer and its dimmed backdrop. */
   const [menuOpen, setMenuOpen] = useState(false);
@@ -185,7 +188,7 @@ export default function Header() {
       {/* Main nav bar — same `.site-chrome-inner` width as top bar */}
       <header className="site-header-main">
         <div className="site-chrome-inner header-bar">
-          <Link href={baseUrl || "/"} className="header-logo-link">
+          <SiteHomeTag href={siteHomeHref} className="header-logo-link">
             <img
               src={buildCdnAssetUrl(HEADER_LOGO_PATHS.yas)}
               alt="Ministry of Youth Affairs and Sports"
@@ -197,7 +200,7 @@ export default function Header() {
               alt="MY Bharat"
               className="logo-w-sm-md-sec"
             />
-          </Link>
+          </SiteHomeTag>
 
           {/* Mobile / tablet utilities (< 1000px) */}
           <div className="header-mobile-utils">
@@ -299,13 +302,16 @@ export default function Header() {
           <div className="mobile-menu-drawer-content">
             <div className="mobile-menu-drawer-header">
               <div className="logo">
-                <Link href={baseUrl || "/"} onClick={() => setMenuOpen(false)}>
+                <SiteHomeTag
+                  href={siteHomeHref}
+                  onClick={() => setMenuOpen(false)}
+                >
                   <img
                     src={buildCdnAssetUrl(HEADER_LOGO_PATHS.mybharat)}
                     alt="MY Bharat"
                     className="logo-w-sm-md-sec"
                   />
-                </Link>
+                </SiteHomeTag>
               </div>
             </div>
 

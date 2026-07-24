@@ -1,8 +1,8 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useState } from 'react';
 
+import { withAppBasePath } from '@/constants/constants';
 import {
   CELEBRATING_STORIES_CONTENT,
   CELEBRATING_STORY_THEMES,
@@ -134,8 +134,8 @@ export function CelebratingStoriesSection() {
               >
                 <span className={styles.statGlow} aria-hidden="true" />
                 <span className={styles.statIconCard}>
-                  <Image
-                    src={stat.iconSrc}
+                  <img
+                    src={withAppBasePath(stat.iconSrc)}
                     alt=""
                     width={28}
                     height={28}

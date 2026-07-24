@@ -3,7 +3,7 @@ import { createContext, useContext, useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Cookies from "js-cookie";
 import { getYouthProfile } from "@/services/user.service";
-import { baseUrl } from "@/constants/constants";
+import { baseUrl, successStoriesHomeUrl } from "@/constants/constants";
 import { AppContextType, LoginOptions, User } from "@/types/ui/user";
 import { mapYouthProfileToUser } from "@/utils/mapYouthProfileToUser";
 
@@ -25,8 +25,8 @@ function redirectToPlatformLogout() {
     window.location.href = `${baseUrl.replace(/\/$/, "")}/users/check_user_logout`;
     return;
   }
-  // Local preview: no platform host — stay in this app after clearing session.
-  window.location.href = "/";
+  // Local preview: stay on Success Stories landing (includes basePath).
+  window.location.href = successStoriesHomeUrl();
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {

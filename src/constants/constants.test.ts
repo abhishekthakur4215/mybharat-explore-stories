@@ -2,6 +2,8 @@ import {
   buildAppApiUrl,
   buildCdnAssetUrl,
   buildPlatformUrl,
+  successStoriesHomeUrl,
+  SUCCESS_STORIES_HOME_HREF,
   withAppBasePath,
 } from '@/constants/constants';
 
@@ -27,5 +29,10 @@ describe('constants helpers', () => {
       'https://cdn.example/a.png',
     );
     expect(withAppBasePath('')).toBe('');
+  });
+
+  it('exposes Success Stories landing hrefs', () => {
+    expect(SUCCESS_STORIES_HOME_HREF).toBe('/');
+    expect(successStoriesHomeUrl()).toMatch(/success-stories|^\/$/);
   });
 });

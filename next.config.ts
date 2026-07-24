@@ -64,6 +64,9 @@ const nextConfig: NextConfig = {
   basePath: appBasePath,
   assetPrefix: appBasePath,
   images: {
+    // Bypass `/_next/image` for public assets (fixes 400 under basePath / reverse proxy).
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts',
     localPatterns: [
       {
         pathname: '/images/**',

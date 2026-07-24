@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
 import styles from '@/components/detail/shared/detail.module.css';
 
 export default function SuccessStoriesNotFound() {
@@ -10,7 +11,10 @@ export default function SuccessStoriesNotFound() {
         <p className={styles.notFoundText}>
           The success story you are looking for does not exist or may have been moved.
         </p>
-        <Link href="/" className="ux4g-btn ux4g-btn-primary ux4g-btn-md">
+        <Link
+          href={SUCCESS_STORIES_HOME_HREF}
+          className="ux4g-btn ux4g-btn-primary ux4g-btn-md"
+        >
           Back to Success Stories
         </Link>
       </div>

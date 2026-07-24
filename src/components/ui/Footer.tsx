@@ -29,7 +29,8 @@ const FOOTER_LOGO_PATHS = {
 export default function Footer() {
   const [open, setOpen] = useState(false);
   const { isLogin } = useApp();
-  const homeHref = baseUrl || "/";
+  /** Main MY Bharat site homepage (not this module's landing). */
+  const siteHomeHref = baseUrl || "/";
 
   const importantLinks = [
     { name: "Mega Events", href: buildPlatformUrl("/mega_events") },
@@ -104,14 +105,14 @@ export default function Footer() {
         <div className="site-chrome-inner site-footer-grid">
           <div className="site-footer-brand">
             <div className="site-footer-brand-logos">
-              <a href={homeHref} className="site-footer-logo-link">
+              <a href={siteHomeHref} className="site-footer-logo-link">
                 <img
                   src={buildCdnAssetUrl(FOOTER_LOGO_PATHS.yas)}
                   alt="Ministry of Youth Affairs and Sports"
                 />
               </a>
               <span className="site-footer-logo-divider" aria-hidden />
-              <a href={homeHref} className="site-footer-logo-link">
+              <a href={siteHomeHref} className="site-footer-logo-link">
                 <img
                   src={buildCdnAssetUrl(FOOTER_LOGO_PATHS.mybharat)}
                   alt="MY Bharat"
