@@ -50,6 +50,22 @@ export const FEATURED_API_BASE_URL = trimTrailingSlash(
     'http://localhost:8000/api/v1',
 );
 
+/**
+ * Articles API origin from `NEXT_PUBLIC_ARTICLE_API_BASE_URL`.
+ * Accepts either the host (`https://api-beta.mybharats.in`) or a full
+ * `/api/v1` base; host-only values get `/api/v1` appended.
+ */
+function resolveArticleApiBaseUrl(): string {
+  const raw = trimTrailingSlash(
+    (process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL ?? '').trim(),
+  );
+  if (!raw) return '';
+  if (/\/api\/v1$/i.test(raw)) return raw;
+  return `${raw}/api/v1`;
+}
+
+export const ARTICLE_API_BASE_URL = resolveArticleApiBaseUrl();
+
 /** Platform origin for auth redirects and external nav links (no trailing slash). */
 export const baseUrl = PLATFORM_BASE_URL;
 

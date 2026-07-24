@@ -31,7 +31,7 @@ describe('written story multi-step validation integration', () => {
         'A short description that is definitely longer than twenty characters.',
       category: 'Volunteering',
       tagCount: 1,
-      coverCount: 1,
+      coverCount: 0,
     };
     expect(validateWrittenStoryStep(1, filledStep1, 'next')).toEqual({});
 

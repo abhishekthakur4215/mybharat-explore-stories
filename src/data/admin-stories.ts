@@ -52,8 +52,8 @@ export const ADMIN_DATE_RANGES = [
 ] as const;
 
 /**
- * Figma sample rows (node 143:22966) for UI until list APIs are available.
- * Do not treat as production content.
+ * Legacy Figma sample rows. Prefer `ADMIN_NON_WRITTEN_STORY_ROWS` for mocks;
+ * written stories load from POST /api/v1/articles.
  */
 export const ADMIN_STORY_ROWS: AdminStoryRow[] = [
   {
@@ -123,3 +123,7 @@ export const ADMIN_STORY_ROWS: AdminStoryRow[] = [
     likes: '11K',
   },
 ];
+
+/** Non-written mock rows until podcast/reel/media list APIs exist. */
+export const ADMIN_NON_WRITTEN_STORY_ROWS: AdminStoryRow[] =
+  ADMIN_STORY_ROWS.filter((row) => row.type !== 'Written Story');

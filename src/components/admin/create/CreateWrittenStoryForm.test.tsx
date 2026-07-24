@@ -2,11 +2,20 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { CreateWrittenStoryForm } from '@/components/admin/create/CreateWrittenStoryForm';
+import { AppProvider } from '@/contexts/context';
+
+function renderForm() {
+  return render(
+    <AppProvider>
+      <CreateWrittenStoryForm />
+    </AppProvider>,
+  );
+}
 
 describe('CreateWrittenStoryForm', () => {
   it('keeps user on step 1 when required fields are incomplete', async () => {
     const user = userEvent.setup();
-    render(<CreateWrittenStoryForm />);
+    renderForm();
 
     expect(
       screen.getByRole('heading', { name: 'Story Details' }),
@@ -21,13 +30,13 @@ describe('CreateWrittenStoryForm', () => {
   });
 
   it('shows step 1 landmark content', () => {
-    render(<CreateWrittenStoryForm />);
+    renderForm();
     expect(screen.getByLabelText(/Story type/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Story Title/i)).toBeInTheDocument();
   });
 
   it('applies additive UX4G classes on step footer actions', () => {
-    render(<CreateWrittenStoryForm />);
+    renderForm();
 
     const heading = screen.getByRole('heading', {
       name: /Create Written Story/i,

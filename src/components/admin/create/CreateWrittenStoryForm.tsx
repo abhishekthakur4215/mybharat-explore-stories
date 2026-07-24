@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 
+import { useApp } from '@/contexts/context';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
   WRITTEN_AUTHOR_TYPES,
@@ -18,12 +19,15 @@ import {
   WRITTEN_STORY_TYPES,
 } from '@/data/written-story-form';
 import type { MediaUploadFile } from '@/data/reel-media-form';
+import { createArticle } from '@/lib/api/articles';
 import {
   fetchMasterDistricts,
   fetchMasterStates,
   formatMasterName,
+  type MasterDistrict,
   type MasterState,
 } from '@/lib/api/states-districts';
+import { mapWrittenStoryToCreateArticle } from '@/lib/mappers/written-story-to-article';
 import {
   firstErrorField,
   validateWrittenStoryStep,
@@ -59,6 +63,7 @@ const ALL_FIELD_ORDER: WrittenStoryField[] = [
 
 export function CreateWrittenStoryForm() {
   const router = useRouter();
+  const { user } = useApp();
   const formId = useId();
   const ids = {
     title: `${formId}-title`,
@@ -78,6 +83,9 @@ export function CreateWrittenStoryForm() {
 
   const [step, setStep] = useState<Step>(1);
   const [errors, setErrors] = useState<WrittenStoryErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [draftSaved, setDraftSaved] = useState(false);
 
   // Step 1
   const [storyType, setStoryType] = useState<string>('Article');
@@ -100,7 +108,7 @@ export function CreateWrittenStoryForm() {
 
   const [masterStates, setMasterStates] = useState<MasterState[]>([]);
   const [statesLoading, setStatesLoading] = useState(true);
-  const [districtOptions, setDistrictOptions] = useState<string[]>([]);
+  const [masterDistricts, setMasterDistricts] = useState<MasterDistrict[]>([]);
   const [districtsLoading, setDistrictsLoading] = useState(false);
 
   const stateOptions = useMemo(
@@ -114,10 +122,39 @@ export function CreateWrittenStoryForm() {
     [masterStates],
   );
 
+  const districtOptions = useMemo(
+    () =>
+      masterDistricts
+        .map((item) => ({
+          id: item.id,
+          label: formatMasterName(item.name),
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [masterDistricts],
+  );
+
+  /** Select values are master JSON ids (stringified). */
   const selectedStateId = useMemo(() => {
-    const match = stateOptions.find((item) => item.label === state);
-    return match?.id;
-  }, [state, stateOptions]);
+    const id = Number(state);
+    return Number.isFinite(id) && id > 0 ? id : undefined;
+  }, [state]);
+
+  const selectedDistrictId = useMemo(() => {
+    const id = Number(district);
+    return Number.isFinite(id) && id > 0 ? id : 0;
+  }, [district]);
+
+  const selectedStateLabel = useMemo(
+    () => stateOptions.find((item) => item.id === selectedStateId)?.label ?? '',
+    [selectedStateId, stateOptions],
+  );
+
+  const selectedDistrictLabel = useMemo(
+    () =>
+      districtOptions.find((item) => item.id === selectedDistrictId)?.label ??
+      '',
+    [selectedDistrictId, districtOptions],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -141,7 +178,7 @@ export function CreateWrittenStoryForm() {
 
   useEffect(() => {
     if (!selectedStateId) {
-      setDistrictOptions([]);
+      setMasterDistricts([]);
       setDistrictsLoading(false);
       return;
     }
@@ -151,15 +188,10 @@ export function CreateWrittenStoryForm() {
 
     fetchMasterDistricts(selectedStateId)
       .then((data) => {
-        if (cancelled) return;
-        setDistrictOptions(
-          data
-            .map((item) => formatMasterName(item.name))
-            .sort((a, b) => a.localeCompare(b)),
-        );
+        if (!cancelled) setMasterDistricts(data);
       })
       .catch(() => {
-        if (!cancelled) setDistrictOptions([]);
+        if (!cancelled) setMasterDistricts([]);
       })
       .finally(() => {
         if (!cancelled) setDistrictsLoading(false);
@@ -169,6 +201,14 @@ export function CreateWrittenStoryForm() {
       cancelled = true;
     };
   }, [selectedStateId]);
+
+  useEffect(() => {
+    if (!authorName.trim() && user?.name) {
+      setAuthorName(user.name);
+    }
+    // Prefill once when profile loads; do not overwrite user edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.name]);
 
   function getValues() {
     return {
@@ -279,33 +319,77 @@ export function CreateWrittenStoryForm() {
   }
 
   function onPublish() {
-    const values = getValues();
-    const nextErrors = {
-      ...validateWrittenStoryStep(1, values, 'publish'),
-      ...validateWrittenStoryStep(2, values, 'publish'),
-      ...validateWrittenStoryStep(3, values, 'publish'),
-    };
-
-    if (Object.keys(nextErrors).length > 0) {
-      const field = firstErrorField(nextErrors, ALL_FIELD_ORDER);
-      const target = field ? stepForField(field) : 3;
-      applyErrors(nextErrors, ALL_FIELD_ORDER, target);
-      return;
-    }
-
-    setErrors({});
-    router.push(ADMIN_CREATE_ROUTES.management);
+    void submitArticle(1);
   }
 
   function onSaveDraft(event?: FormEvent) {
     event?.preventDefault();
-    const nextErrors = validateWrittenStoryStep(1, getValues(), 'draft');
+    void submitArticle(0);
+  }
+
+  async function submitArticle(articleStatus: 0 | 1) {
+    const values = getValues();
+    const nextErrors =
+      articleStatus === 0
+        ? validateWrittenStoryStep(1, values, 'draft')
+        : {
+            ...validateWrittenStoryStep(1, values, 'publish'),
+            ...validateWrittenStoryStep(2, values, 'publish'),
+            ...validateWrittenStoryStep(3, values, 'publish'),
+          };
+
     if (Object.keys(nextErrors).length > 0) {
-      applyErrors(nextErrors, ['title'], 1);
+      const field = firstErrorField(nextErrors, ALL_FIELD_ORDER);
+      const target = field ? stepForField(field) : step;
+      applyErrors(
+        nextErrors,
+        articleStatus === 0 ? ['title'] : ALL_FIELD_ORDER,
+        target,
+      );
       return;
     }
+
     setErrors({});
-    /* UI only — API wiring later */
+    setSubmitError(null);
+    setDraftSaved(false);
+    setSubmitting(true);
+
+    try {
+      const payload = mapWrittenStoryToCreateArticle({
+        title,
+        shortDescription,
+        bodyHtml: body,
+        category,
+        tags,
+        publishDate,
+        authorName,
+        authorType,
+        authorStateId: selectedStateId ?? 0,
+        authorState: selectedStateLabel,
+        authorDistrictId: selectedDistrictId,
+        authorDistrict: selectedDistrictLabel,
+        articleUploadPath: '',
+        articleStatus,
+        user,
+      });
+
+      await createArticle(payload);
+
+      if (articleStatus === 1) {
+        router.push(ADMIN_CREATE_ROUTES.management);
+        return;
+      }
+
+      setDraftSaved(true);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Failed to save article. Please try again.';
+      setSubmitError(message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -618,7 +702,7 @@ export function CreateWrittenStoryForm() {
                   id={`${ids.cover}-label`}
                 >
                   Cover Image Upload
-                  <span className={styles.required}>*</span>
+                  <span className={styles.optionalHint}> (optional)</span>
                 </span>
                 <MediaFileUploadZone
                   inputId={ids.cover}
@@ -881,7 +965,7 @@ export function CreateWrittenStoryForm() {
                         {statesLoading ? 'Loading states...' : 'Select State'}
                       </option>
                       {stateOptions.map((item) => (
-                        <option key={item.id} value={item.label}>
+                        <option key={item.id} value={String(item.id)}>
                           {item.label}
                         </option>
                       ))}
@@ -933,8 +1017,8 @@ export function CreateWrittenStoryForm() {
                             : 'Select District'}
                       </option>
                       {districtOptions.map((item) => (
-                        <option key={item} value={item}>
-                          {item}
+                        <option key={item.id} value={String(item.id)}>
+                          {item.label}
                         </option>
                       ))}
                     </select>
@@ -991,6 +1075,7 @@ export function CreateWrittenStoryForm() {
                 type="button"
                 className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
                 onClick={goBack}
+                disabled={submitting}
               >
                 ← Back
               </button>
@@ -999,18 +1084,36 @@ export function CreateWrittenStoryForm() {
                   type="button"
                   className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnSecondary}`}
                   onClick={onSaveDraft}
+                  disabled={submitting}
                 >
-                  Save as Draft
+                  {submitting ? 'Saving…' : 'Save as Draft'}
                 </button>
                 <button
                   type="button"
                   className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`}
                   onClick={onPublish}
+                  disabled={submitting}
                 >
-                  Publish
+                  {submitting ? 'Publishing…' : 'Publish'}
                 </button>
               </div>
             </div>
+            {submitError ? (
+              <p
+                className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.fieldError}`}
+                role="alert"
+              >
+                {submitError}
+              </p>
+            ) : null}
+            {draftSaved && !submitError ? (
+              <p
+                className={`ux4g-text ux4g-fs-14 ux4g-lh-20`}
+                role="status"
+              >
+                Draft saved successfully.
+              </p>
+            ) : null}
           </section>
         ) : null}
       </div>
