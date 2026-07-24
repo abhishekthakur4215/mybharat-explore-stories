@@ -217,7 +217,8 @@ export function getDetailRoute(type: DetailContentType, id: string): string {
     change: 'change',
     moment: 'moments',
   };
-  return `/success-stories/${routes[type]}/${id}`;
+  // App-router path only — Next `basePath` (/success-stories) is added automatically.
+  return `/${routes[type]}/${id}`;
 }
 
 export function podcastDetailToJourneyItem(content: DetailPageContent): JourneyItem {

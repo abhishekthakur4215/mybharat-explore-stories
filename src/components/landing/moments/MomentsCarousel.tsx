@@ -57,7 +57,7 @@ function ChevronRightIcon() {
 export function MomentsCarousel({
   moments,
   visibleCount = 4,
-  getMomentHref = (moment) => `/success-stories/moments/${moment.id}`,
+  getMomentHref = (moment) => `/moments/${moment.id}`,
   autoAdvance = true,
   className,
 }: MomentsCarouselProps) {

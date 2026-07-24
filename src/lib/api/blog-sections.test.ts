@@ -11,7 +11,7 @@ function card(id: string): BlogStoryCard {
     date: '1 Jul 2026',
     imageSrc: '/x.jpg',
     imageAlt: 'x',
-    href: `/success-stories/stories/${id}`,
+    href: `/stories/${id}`,
   };
 }
 
