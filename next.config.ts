@@ -64,13 +64,17 @@ const nextConfig: NextConfig = {
   basePath: appBasePath,
   assetPrefix: appBasePath,
   images: {
-    // Bypass `/_next/image` for public assets (fixes 400 under basePath / reverse proxy).
-    loader: 'custom',
-    loaderFile: './src/lib/image-loader.ts',
+    /**
+     * Serve public/CDN URLs as-is (no `/_next/image` optimizer).
+     * Local paths get `basePath` via `AppImage` + `withAppBasePath` — required because
+     * unoptimized skips Next’s basePath prefix (otherwise `/images/...` → 404 under
+     * `/success-stories`). No runtime `loaderFile` (Docker often omits extra root files).
+     */
+    unoptimized: true,
     localPatterns: [
-      {
-        pathname: '/images/**',
-      },
+      // AppImage may pass either raw `/images/...` or basePath-prefixed paths
+      { pathname: '/images/**' },
+      { pathname: `${appBasePath}/images/**` },
     ],
     remotePatterns: [
       {

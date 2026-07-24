@@ -123,8 +123,8 @@ export function successStoriesHomeUrl(): string {
 
 /**
  * Prefix a root-relative public path with `basePath`.
- * Use for CSS `url()`, inline `backgroundImage`, and plain `<img src>`.
- * Do NOT use for `next/image` `src` — Next prefixes those automatically.
+ * Use for CSS `url()`, inline `backgroundImage`, plain `<img src>`, and `AppImage`
+ * (unoptimized `next/image` does not apply basePath by itself).
  */
 export function withAppBasePath(path: string): string {
   if (!path) return '';

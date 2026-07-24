@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image from '@/components/ui/AppImage';
 
 import { HERO_COLLAGE_IMAGES } from '@/data/hero';
 

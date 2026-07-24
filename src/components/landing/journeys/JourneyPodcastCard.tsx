@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/AppImage';
 
 import { CalendarIcon, HeartIcon } from '@/components/icons/StoryMetaIcons';
 import type { JourneyItem } from '@/data/journeys';

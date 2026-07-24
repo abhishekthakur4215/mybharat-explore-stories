@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image from '@/components/ui/AppImage';
 
 import { JourneysExplorer } from '@/components/landing/journeys/JourneysExplorer';
 import { CalendarIcon, HeartIcon } from '@/components/icons/StoryMetaIcons';

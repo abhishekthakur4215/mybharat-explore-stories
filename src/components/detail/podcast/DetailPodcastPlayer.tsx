@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import Image from '@/components/ui/AppImage';
 
 import { extractYouTubeVideoId } from '@/lib/mappers/podcast-to-ui';
 import type { DetailPageContent } from '@/types/detail';
