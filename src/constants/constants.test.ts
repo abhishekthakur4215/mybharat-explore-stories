@@ -2,6 +2,7 @@ import {
   buildAppApiUrl,
   buildCdnAssetUrl,
   buildPlatformUrl,
+  withAppBasePath,
 } from '@/constants/constants';
 
 describe('constants helpers', () => {
@@ -16,5 +17,15 @@ describe('constants helpers', () => {
     expect(buildAppApiUrl('/public-profile/v1/getYouthProfile')).toMatch(
       /getYouthProfile/,
     );
+  });
+
+  it('prefixes public paths with app basePath', () => {
+    expect(withAppBasePath('/images/hero/herobg.png')).toMatch(
+      /\/images\/hero\/herobg\.png$/,
+    );
+    expect(withAppBasePath('https://cdn.example/a.png')).toBe(
+      'https://cdn.example/a.png',
+    );
+    expect(withAppBasePath('')).toBe('');
   });
 });

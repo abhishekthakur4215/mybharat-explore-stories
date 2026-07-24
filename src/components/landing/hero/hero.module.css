@@ -18,7 +18,7 @@
   pointer-events: none;
   overflow: hidden;
   background-color: #fffaf5;
-  background-image: url('/images/hero/herobg.png');
+  background-image: var(--bg-hero);
   background-repeat: no-repeat;
   background-position: center top;
   background-size: 100% 100%;

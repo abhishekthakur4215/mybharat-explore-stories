@@ -107,7 +107,7 @@
   padding: 20px;
   border-radius: 16px;
   background-color: #fff;
-  background-image: url('/images/featured/story-card-bg.png');
+  background-image: var(--bg-story-card);
   background-repeat: no-repeat;
   background-position: right bottom;
   background-size: 506px 490px;

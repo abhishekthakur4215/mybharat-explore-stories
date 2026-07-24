@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 
+import { publicAssetCssUrl } from '@/constants/constants';
 import type { DetailPageContent } from '@/types/detail';
 
 import styles from './detail-moment.module.css';
@@ -95,7 +96,7 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
         <div className={styles.reelPlayer}>
           <div
             className={styles.reelMedia}
-            style={{ backgroundImage: `url(${content.imageSrc})` }}
+            style={{ backgroundImage: publicAssetCssUrl(content.imageSrc) }}
           >
             <Image
               src={content.imageSrc}

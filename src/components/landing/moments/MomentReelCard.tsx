@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { publicAssetCssUrl } from '@/constants/constants';
 import type { CommunityMoment } from '@/data/moments';
 
 import styles from './moments.module.css';
@@ -60,7 +61,7 @@ export function MomentReelCard({ moment, href, variant = 'default' }: MomentReel
         >
           <div
             className={styles.cardMedia}
-            style={{ backgroundImage: `url(${moment.imageSrc})` }}
+            style={{ backgroundImage: publicAssetCssUrl(moment.imageSrc) }}
           >
             <Image
               src={moment.imageSrc}

@@ -242,7 +242,7 @@
 
 .mainWithPageBg {
   position: relative;
-  background-image: url('/images/common/page-bg.png');
+  background-image: var(--bg-page);
   background-repeat: no-repeat;
   background-position: right top;
   background-size: min(978px, 70vw) auto;

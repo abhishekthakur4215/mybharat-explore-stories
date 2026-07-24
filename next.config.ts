@@ -64,6 +64,11 @@ const nextConfig: NextConfig = {
   basePath: appBasePath,
   assetPrefix: appBasePath,
   images: {
+    localPatterns: [
+      {
+        pathname: '/images/**',
+      },
+    ],
     remotePatterns: [
       {
         protocol: 'https',

@@ -3,7 +3,7 @@
   overflow: hidden;
   min-height: 100vh;
   background-color: #fff6ed;
-  background-image: url('/images/common/page-bg.png');
+  background-image: var(--bg-page);
   background-repeat: no-repeat;
   background-position: right top;
   background-size: min(978px, 70vw) auto;

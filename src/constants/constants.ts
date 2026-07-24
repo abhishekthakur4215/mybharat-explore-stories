@@ -105,6 +105,37 @@ export const appBasePath = trimTrailingSlash(
   process.env.NEXT_PUBLIC_BASE_PATH ?? '/success-stories',
 );
 
+/**
+ * Prefix a root-relative public path with `basePath`.
+ * Use for CSS `url()`, inline `backgroundImage`, and plain `<img src>`.
+ * Do NOT use for `next/image` `src` — Next prefixes those automatically.
+ */
+export function withAppBasePath(path: string): string {
+  if (!path) return '';
+  if (
+    path.startsWith('http://') ||
+    path.startsWith('https://') ||
+    path.startsWith('data:') ||
+    path.startsWith('blob:')
+  ) {
+    return path;
+  }
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  if (!appBasePath) return normalized;
+  if (
+    normalized === appBasePath ||
+    normalized.startsWith(`${appBasePath}/`)
+  ) {
+    return normalized;
+  }
+  return `${appBasePath}${normalized}`;
+}
+
+/** CSS `url('...')` value with basePath applied. */
+export function publicAssetCssUrl(path: string): string {
+  return `url('${withAppBasePath(path)}')`;
+}
+
 /** Session key for one-shot success message after post/update blog on the list page. */
 export const BLOGS_LIST_FLASH_KEY = "blogs-list-flash";
 

@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { ArrowUpRightIcon } from '@/components/icons/StoryMetaIcons';
+import { publicAssetCssUrl } from '@/constants/constants';
 import { getDetailRoute, getRelatedContent } from '@/lib/detail-content';
 import type { DetailPageContent } from '@/types/detail';
 
@@ -88,7 +89,7 @@ export function DetailMomentRelated({ content }: DetailMomentRelatedProps) {
               <div className={styles.relatedReel}>
                 <div
                   className={styles.relatedMedia}
-                  style={{ backgroundImage: `url(${item.imageSrc})` }}
+                  style={{ backgroundImage: publicAssetCssUrl(item.imageSrc) }}
                 >
                   <Image
                     src={item.imageSrc}

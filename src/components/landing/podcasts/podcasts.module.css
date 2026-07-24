@@ -12,7 +12,7 @@
   z-index: 0;
   width: min(560px, 55vw);
   height: min(520px, 70%);
-  background-image: url('/images/podcasts/podcast-bg.png');
+  background-image: var(--bg-podcast);
   background-repeat: no-repeat;
   background-position: top right;
   background-size: contain;
