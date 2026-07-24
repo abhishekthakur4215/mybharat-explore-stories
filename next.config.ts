@@ -1,12 +1,32 @@
 import type { NextConfig } from 'next';
-import {
-  BLOG_CDN_BASE_URL,
-  COMMON_CDN_BASE_URL,
-  PODCAST_CDN_BASE_URL,
-} from './src/constants/constants';
+
+/** Self-contained — do not import from `src/` (missing in production Docker images). */
+function trimTrailingSlash(value: string): string {
+  return value.replace(/\/$/, '');
+}
+
+function commonCdnBaseUrl(): string {
+  return trimTrailingSlash(
+    process.env.NEXT_PUBLIC_CDN_BASE_URL ??
+      process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ??
+      'https://cdn-beta.mybharats.in',
+  );
+}
+
+function blogCdnBaseUrl(): string {
+  return trimTrailingSlash(
+    process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ?? commonCdnBaseUrl(),
+  );
+}
+
+function podcastCdnBaseUrl(): string {
+  return trimTrailingSlash(
+    process.env.NEXT_PUBLIC_PODCAST_CDN_BASE_URL ?? commonCdnBaseUrl(),
+  );
+}
 
 function getBlogCdnHostname(): string {
-  const base = BLOG_CDN_BASE_URL || 'https://cdn-beta.mybharats.in';
+  const base = blogCdnBaseUrl() || 'https://cdn-beta.mybharats.in';
 
   try {
     return new URL(base).hostname;
@@ -16,7 +36,7 @@ function getBlogCdnHostname(): string {
 }
 
 function getCdnHostname(): string {
-  const base = COMMON_CDN_BASE_URL || 'https://cdn-beta.mybharats.in';
+  const base = commonCdnBaseUrl() || 'https://cdn-beta.mybharats.in';
   try {
     return new URL(base.startsWith('http') ? base : `https://${base}`).hostname;
   } catch {
@@ -25,7 +45,8 @@ function getCdnHostname(): string {
 }
 
 function getPodcastCdnHostname(): string {
-  const base = PODCAST_CDN_BASE_URL || COMMON_CDN_BASE_URL || 'https://cdn-beta.mybharats.in';
+  const base =
+    podcastCdnBaseUrl() || commonCdnBaseUrl() || 'https://cdn-beta.mybharats.in';
   try {
     return new URL(base.startsWith('http') ? base : `https://${base}`).hostname;
   } catch {
