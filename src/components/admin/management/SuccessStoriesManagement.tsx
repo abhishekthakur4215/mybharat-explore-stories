@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -11,10 +12,15 @@ import {
 import {
   ADMIN_CATEGORIES,
   ADMIN_CONTENT_TYPES,
+  ADMIN_NON_WRITTEN_STORY_ROWS,
   ADMIN_STATUSES,
-  ADMIN_STORY_ROWS,
   type AdminStoryRow,
 } from '@/data/admin-stories';
+import { listArticles } from '@/lib/api/articles';
+import {
+  adminStatusToArticleStatus,
+  mapArticleToAdminStoryRow,
+} from '@/lib/mappers/article-to-admin-row';
 
 import { CreateNewStoryModal } from '@/components/admin/create/CreateNewStoryModal';
 
@@ -525,6 +531,16 @@ function matchesFilters(row: AdminStoryRow, filters: FiltersState): boolean {
   return true;
 }
 
+function shouldIncludeWrittenStories(filters: FiltersState): boolean {
+  if (filters.contentType.length === 0) return true;
+  return filters.contentType.includes('Written Story');
+}
+
+function shouldIncludeNonWritten(filters: FiltersState): boolean {
+  if (filters.contentType.length === 0) return true;
+  return filters.contentType.some((type) => type !== 'Written Story');
+}
+
 export function SuccessStoriesManagement() {
   const titleId = useId();
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -535,19 +551,102 @@ export function SuccessStoriesManagement() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
-  const filteredRows = useMemo(
-    () => ADMIN_STORY_ROWS.filter((row) => matchesFilters(row, filters)),
-    [filters],
+  const [articleRows, setArticleRows] = useState<AdminStoryRow[]>([]);
+  const [articleTotal, setArticleTotal] = useState(0);
+  const [listLoading, setListLoading] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
+
+  const includeWritten = shouldIncludeWrittenStories(filters);
+  const includeNonWritten = shouldIncludeNonWritten(filters);
+
+  const loadArticles = useCallback(async () => {
+    if (!includeWritten) {
+      setArticleRows([]);
+      setArticleTotal(0);
+      setListError(null);
+      setListLoading(false);
+      return;
+    }
+
+    setListLoading(true);
+    setListError(null);
+
+    try {
+      const categoryName =
+        filters.category.length === 1 ? filters.category[0] : undefined;
+      const articleStatus = adminStatusToArticleStatus(filters.status);
+
+      const result = await listArticles({
+        page: currentPage,
+        offset: pageSize,
+        category_name: categoryName,
+        article_status: articleStatus,
+      });
+
+      setArticleRows(result.data.map(mapArticleToAdminStoryRow));
+      setArticleTotal(result.meta.total);
+    } catch (error) {
+      setArticleRows([]);
+      setArticleTotal(0);
+      setListError(
+        error instanceof Error
+          ? error.message
+          : 'Failed to load written stories.',
+      );
+    } finally {
+      setListLoading(false);
+    }
+  }, [
+    includeWritten,
+    currentPage,
+    pageSize,
+    filters.category,
+    filters.status,
+  ]);
+
+  useEffect(() => {
+    void loadArticles();
+  }, [loadArticles]);
+
+  const nonWrittenFiltered = useMemo(
+    () =>
+      includeNonWritten
+        ? ADMIN_NON_WRITTEN_STORY_ROWS.filter((row) =>
+            matchesFilters(row, filters),
+          )
+        : [],
+    [filters, includeNonWritten],
   );
 
-  const totalItems = filteredRows.length;
+  const filteredArticleRows = useMemo(
+    () => articleRows.filter((row) => matchesFilters(row, filters)),
+    [articleRows, filters],
+  );
 
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  /** Server-paginated articles for the current page + matching non-written mocks. */
+  const pageRows = useMemo(() => {
+    if (!includeNonWritten) return filteredArticleRows;
+    if (!includeWritten) {
+      const start = (currentPage - 1) * pageSize;
+      return nonWrittenFiltered.slice(start, start + pageSize);
+    }
+    return [...filteredArticleRows, ...nonWrittenFiltered].slice(0, pageSize);
+  }, [
+    includeWritten,
+    includeNonWritten,
+    filteredArticleRows,
+    nonWrittenFiltered,
+    currentPage,
+    pageSize,
+  ]);
+
+  const totalItems = includeWritten
+    ? articleTotal + (includeNonWritten ? nonWrittenFiltered.length : 0)
+    : nonWrittenFiltered.length;
+
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
   const safePage = Math.min(currentPage, totalPages);
   const visiblePages = getVisiblePages(safePage, totalPages);
-
-  const pageStart = (safePage - 1) * pageSize;
-  const pageRows = filteredRows.slice(pageStart, pageStart + pageSize);
 
   const allVisibleSelected =
     pageRows.length > 0 && pageRows.every((row) => selectedIds.has(row.id));
@@ -780,7 +879,26 @@ export function SuccessStoriesManagement() {
                 </tr>
               </thead>
               <tbody>
-                {pageRows.length === 0 ? (
+                {listLoading && pageRows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={9}
+                      className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
+                    >
+                      Loading stories…
+                    </td>
+                  </tr>
+                ) : listError && pageRows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={9}
+                      className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
+                      role="alert"
+                    >
+                      {listError}
+                    </td>
+                  </tr>
+                ) : pageRows.length === 0 ? (
                   <tr>
                     <td
                       colSpan={9}

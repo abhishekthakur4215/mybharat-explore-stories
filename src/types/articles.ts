@@ -1,0 +1,79 @@
+/** Create-article payload (snake_case) for POST /articles/post-article. */
+export type CreateArticlePayload = {
+  article_title: string;
+  category_id: number;
+  category_name: string;
+  tag_id: number;
+  tag_name: string;
+  article_upload_path: string;
+  article_description: string;
+  article_summary: string;
+  posted_date: string;
+  author_user_id: number;
+  author_name: string;
+  author_img: string;
+  author_bio: string;
+  author_type: string;
+  author_state_id: number;
+  author_state: string;
+  author_district_id: number;
+  author_district: string;
+  /** 0 = draft, 1 = published (aligned with blog moderation codes). */
+  article_status: number;
+};
+
+/** List filters for POST /articles. Empty strings are omitted by the client. */
+export type ListArticlesParams = {
+  page?: number;
+  /** Page size (API field name is `offset`; default 20, max 100). */
+  offset?: number;
+  article_status?: number | string;
+  article_title?: string;
+  category_name?: string;
+  author_name?: string;
+  author_country?: string;
+  author_user_mbp_id?: string;
+};
+
+/** Article row from list/get responses (camelCase as documented). */
+export type ArticleApiItem = {
+  id: string | number;
+  tenantId?: string;
+  authorId?: string;
+  title: string;
+  slug?: string;
+  summary?: string;
+  content?: string;
+  status?: string | number;
+  tags?: string[];
+  category?: string;
+  category_name?: string;
+  author_name?: string;
+  authorName?: string;
+  publishedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  /** Extra fields some backends may include alongside camelCase. */
+  article_title?: string;
+  article_summary?: string;
+  article_status?: number;
+  posted_date?: string;
+};
+
+export type ArticlesListMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+export type ArticlesListResponse = {
+  data: ArticleApiItem[];
+  meta: ArticlesListMeta;
+};
+
+export type ArticlesApiError = Error & {
+  status: number;
+  error_code?: string;
+  errors?: Record<string, unknown>;
+};

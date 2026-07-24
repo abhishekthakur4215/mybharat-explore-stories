@@ -18,6 +18,11 @@ process.env.NEXT_PUBLIC_API_BASE_URL =
 process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL =
   process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ||
   'http://localhost:8000/api/v1';
+process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL =
+  process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL ||
+  'https://api-beta.mybharats.in';
+process.env.NEXT_PUBLIC_TENANT_ID =
+  process.env.NEXT_PUBLIC_TENANT_ID || 'MYB00001';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({

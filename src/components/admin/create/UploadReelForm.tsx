@@ -2,7 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
@@ -11,9 +18,12 @@ import {
   type MediaUploadFile,
 } from '@/data/reel-media-form';
 import {
-  JOURNEY_FILTER_DISTRICTS,
-  JOURNEY_FILTER_STATES,
-} from '@/data/journey-filters';
+  fetchMasterDistricts,
+  fetchMasterStates,
+  formatMasterName,
+  type MasterDistrict,
+  type MasterState,
+} from '@/lib/api/states-districts';
 
 import { MediaFileUploadZone } from './MediaFileUploadZone';
 import styles from './written-story.module.css';
@@ -113,11 +123,87 @@ export function UploadReelForm() {
   const [district, setDistrict] = useState('');
   const [publishDate, setPublishDate] = useState('');
 
-  const districts = state ? (JOURNEY_FILTER_DISTRICTS[state] ?? []) : [];
+  const [masterStates, setMasterStates] = useState<MasterState[]>([]);
+  const [statesLoading, setStatesLoading] = useState(true);
+  const [masterDistricts, setMasterDistricts] = useState<MasterDistrict[]>([]);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+
+  const stateOptions = useMemo(
+    () =>
+      masterStates
+        .map((item) => ({
+          id: item.id,
+          label: formatMasterName(item.name),
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [masterStates],
+  );
+
+  const districtOptions = useMemo(
+    () =>
+      masterDistricts
+        .map((item) => ({
+          id: item.id,
+          label: formatMasterName(item.name),
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [masterDistricts],
+  );
+
+  const selectedStateId = useMemo(() => {
+    const id = Number(state);
+    return Number.isFinite(id) && id > 0 ? id : undefined;
+  }, [state]);
 
   useEffect(() => {
     return () => revokePreview(creatorImagePreviewRef.current);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatesLoading(true);
+
+    fetchMasterStates()
+      .then((data) => {
+        if (!cancelled) setMasterStates(data);
+      })
+      .catch(() => {
+        if (!cancelled) setMasterStates([]);
+      })
+      .finally(() => {
+        if (!cancelled) setStatesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedStateId) {
+      setMasterDistricts([]);
+      setDistrictsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setDistrictsLoading(true);
+
+    fetchMasterDistricts(selectedStateId)
+      .then((data) => {
+        if (!cancelled) setMasterDistricts(data);
+      })
+      .catch(() => {
+        if (!cancelled) setMasterDistricts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setDistrictsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedStateId]);
 
   function setCreatorImage(file: File | undefined) {
     revokePreview(creatorImagePreview);
@@ -529,11 +615,14 @@ export function UploadReelForm() {
                       setState(event.target.value);
                       setDistrict('');
                     }}
+                    disabled={statesLoading}
                   >
-                    <option value="">Select State</option>
-                    {JOURNEY_FILTER_STATES.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
+                    <option value="">
+                      {statesLoading ? 'Loading states...' : 'Select State'}
+                    </option>
+                    {stateOptions.map((item) => (
+                      <option key={item.id} value={String(item.id)}>
+                        {item.label}
                       </option>
                     ))}
                   </select>
@@ -547,12 +636,18 @@ export function UploadReelForm() {
                     className={styles.select}
                     value={district}
                     onChange={(event) => setDistrict(event.target.value)}
-                    disabled={!state}
+                    disabled={!state || districtsLoading}
                   >
-                    <option value="">Select District</option>
-                    {districts.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
+                    <option value="">
+                      {!state
+                        ? 'Select District'
+                        : districtsLoading
+                          ? 'Loading districts...'
+                          : 'Select District'}
+                    </option>
+                    {districtOptions.map((item) => (
+                      <option key={item.id} value={String(item.id)}>
+                        {item.label}
                       </option>
                     ))}
                   </select>

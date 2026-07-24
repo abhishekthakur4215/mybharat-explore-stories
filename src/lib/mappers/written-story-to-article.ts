@@ -1,0 +1,105 @@
+import {
+  WRITTEN_AUTHOR_TYPES,
+  WRITTEN_STORY_CATEGORIES,
+} from '@/data/written-story-form';
+import type { CreateArticlePayload } from '@/types/articles';
+import type { User } from '@/types/ui/user';
+
+/** Stable category ids for current UI option lists (until master API exists). */
+export const WRITTEN_CATEGORY_IDS: Record<
+  (typeof WRITTEN_STORY_CATEGORIES)[number],
+  number
+> = {
+  Volunteering: 1,
+  'Community Outreach': 2,
+  'Experiential Learning': 3,
+  'Innovation & Ideas': 4,
+  Leadership: 5,
+};
+
+/** Map UI author-type labels → API `author_type` values. */
+export const WRITTEN_AUTHOR_TYPE_API: Record<
+  (typeof WRITTEN_AUTHOR_TYPES)[number],
+  string
+> = {
+  'MY Bharat Volunteer': 'youth',
+  'Youth Leader': 'youth',
+  'Partner Organization': 'partner',
+  'Guest Contributor': 'guest',
+};
+
+/** Deterministic positive tag id from a tag name (stable across sessions). */
+export function stableTagId(tagName: string): number {
+  const normalized = tagName.trim().toLowerCase();
+  if (!normalized) return 0;
+  let hash = 0;
+  for (let i = 0; i < normalized.length; i += 1) {
+    hash = (hash * 31 + normalized.charCodeAt(i)) >>> 0;
+  }
+  return (hash % 900_000) + 1;
+}
+
+export type WrittenStoryArticleInput = {
+  title: string;
+  shortDescription: string;
+  bodyHtml: string;
+  category: string;
+  tags: string[];
+  publishDate: string;
+  authorName: string;
+  authorType: string;
+  authorStateId: number;
+  authorState: string;
+  authorDistrictId: number;
+  authorDistrict: string;
+  /** Cover upload path — empty until an upload API exists. */
+  articleUploadPath?: string;
+  /** 0 = draft, 1 = publish. */
+  articleStatus: 0 | 1;
+  user: User | null;
+};
+
+export function mapWrittenStoryToCreateArticle(
+  input: WrittenStoryArticleInput,
+): CreateArticlePayload {
+  const categoryName = input.category.trim();
+  const categoryId =
+    WRITTEN_CATEGORY_IDS[
+      categoryName as (typeof WRITTEN_STORY_CATEGORIES)[number]
+    ] ?? 0;
+
+  const firstTag = input.tags.map((t) => t.trim()).find(Boolean) ?? '';
+  const authorTypeKey = input.authorType.trim() as
+    | (typeof WRITTEN_AUTHOR_TYPES)[number]
+    | '';
+  const authorType =
+    (authorTypeKey && WRITTEN_AUTHOR_TYPE_API[authorTypeKey]) ||
+    input.authorType.trim().toLowerCase() ||
+    'youth';
+
+  const authorUserId = Number(input.user?.userId) || 0;
+  const authorImg =
+    (input.user?.profile_pic || input.user?.logoImage || '').trim();
+
+  return {
+    article_title: input.title.trim(),
+    category_id: categoryId,
+    category_name: categoryName,
+    tag_id: stableTagId(firstTag),
+    tag_name: firstTag,
+    article_upload_path: (input.articleUploadPath ?? '').trim(),
+    article_description: input.bodyHtml,
+    article_summary: input.shortDescription.trim(),
+    posted_date: input.publishDate.trim(),
+    author_user_id: authorUserId,
+    author_name: input.authorName.trim() || (input.user?.name ?? '').trim(),
+    author_img: authorImg,
+    author_bio: '',
+    author_type: authorType,
+    author_state_id: input.authorStateId,
+    author_state: input.authorState.trim(),
+    author_district_id: input.authorDistrictId,
+    author_district: input.authorDistrict.trim(),
+    article_status: input.articleStatus,
+  };
+}

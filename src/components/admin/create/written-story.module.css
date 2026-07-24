@@ -120,6 +120,11 @@
   margin-left: 4px;
 }
 
+.optionalHint {
+  color: #757575;
+  font-weight: 400;
+}
+
 .fieldError {
   margin: 6px 0 0;
   color: #db372d;

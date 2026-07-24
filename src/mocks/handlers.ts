@@ -8,6 +8,7 @@ const CDN = 'https://cdn.test';
 const API = 'https://api.test';
 const PODCAST_API = 'https://podcast-api.test';
 const FEATURED_API = 'http://localhost:8000/api/v1';
+const ARTICLES_API = 'https://api-beta.mybharats.in/api/v1';
 
 const blogListingBody = {
   blogs: [sampleBlogItem, samplePendingBlogItem],
@@ -42,6 +43,23 @@ const sampleFeaturedPodcast = {
   content_type: 'podcast' as const,
   content_id: 201,
   position: 1,
+};
+
+const sampleArticle = {
+  id: 'article-uuid',
+  tenantId: 'tenant-uuid',
+  authorId: 'user-uuid',
+  title: 'A Journey of Community Leadership',
+  slug: 'a-journey-of-community-leadership',
+  summary: 'How a young volunteer transformed a local initiative.',
+  content: '<p>This is the complete article body.</p>',
+  status: 'published',
+  tags: ['youth', 'community', 'leadership'],
+  category: 'Youth Stories',
+  authorName: 'Aishwarya Singh',
+  publishedAt: '2026-07-17T10:30:00.000Z',
+  createdAt: '2026-07-17T10:00:00.000Z',
+  updatedAt: '2026-07-17T10:30:00.000Z',
 };
 
 
@@ -234,6 +252,45 @@ export const handlers = [
         success: true,
         message: 'Featured content removed successfully',
         data: null,
+      }),
+    ),
+  ),
+
+  rest.post(`${ARTICLES_API}/articles/post-article`, async (req, res, ctx) => {
+    const body = (await req.json()) as Record<string, unknown>;
+    return res(
+      ctx.status(201),
+      ctx.json({
+        data: {
+          ...sampleArticle,
+          title: String(body.article_title ?? sampleArticle.title),
+          summary: String(body.article_summary ?? sampleArticle.summary),
+          status:
+            Number(body.article_status) === 0 ? 'draft' : 'published',
+        },
+      }),
+    );
+  }),
+
+  rest.post(`${ARTICLES_API}/articles`, async (_req, res, ctx) =>
+    res(
+      ctx.json({
+        data: [sampleArticle],
+        meta: {
+          page: 1,
+          limit: 20,
+          total: 1,
+          totalPages: 1,
+        },
+      }),
+    ),
+  ),
+
+  rest.get(`${ARTICLES_API}/articles/:id`, (req, res, ctx) =>
+    res(
+      ctx.json({
+        ...sampleArticle,
+        id: req.params.id,
       }),
     ),
   ),

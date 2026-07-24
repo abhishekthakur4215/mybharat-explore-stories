@@ -87,9 +87,7 @@ export function validateWrittenStoryStep(
       errors.tags = 'Add at least one tag related to the story.';
     }
 
-    if (values.coverCount < 1) {
-      errors.cover = 'Cover image is required.';
-    }
+    // Cover/media is temporarily optional until upload API is ready.
   }
 
   if (step === 2 || mode === 'publish') {

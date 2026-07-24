@@ -53,7 +53,13 @@ describe('validateWrittenStoryStep', () => {
     expect(errors.shortDescription).toMatch(/at least 20/);
     expect(errors.category).toBeTruthy();
     expect(errors.tags).toBeTruthy();
-    expect(errors.cover).toBeTruthy();
+    expect(errors.cover).toBeUndefined();
+  });
+
+  it('allows publishing without a cover image', () => {
+    expect(
+      validateWrittenStoryStep(1, { ...valid, coverCount: 0 }, 'publish'),
+    ).toEqual({});
   });
 
   it('rejects oversized title and short description', () => {
