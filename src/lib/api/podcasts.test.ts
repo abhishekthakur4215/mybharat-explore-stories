@@ -69,7 +69,7 @@ describe('podcasts API', () => {
     );
     const episodes = await getPodcastEpisodes();
     expect(episodes.length).toBeGreaterThan(0);
-    expect(episodes[0]?.href).toContain('/success-stories/podcasts/');
+    expect(episodes[0]?.href).toContain('/podcasts/');
   });
 
   it('fetches list-podcasts and detail endpoints', async () => {

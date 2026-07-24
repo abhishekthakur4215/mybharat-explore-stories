@@ -186,7 +186,7 @@ export function PodcastsSection({ episodes }: PodcastsSectionProps) {
           <ul className={styles.mobileList}>
             {mobileEpisodes.map((podcast) => {
               const href =
-                podcast.href ?? `/success-stories/podcasts/${podcast.id}`;
+                podcast.href ?? `/podcasts/${podcast.id}`;
               return (
                 <li key={podcast.id} className={styles.mobileItem}>
                   <Link

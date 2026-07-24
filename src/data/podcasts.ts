@@ -38,7 +38,7 @@ export const PODCAST_EPISODES: PodcastEpisode[] = [
     date: '15 July, 2026',
     imageSrc: '/images/podcasts/podcast-1.jpg',
     imageAlt: 'Podcast host recording an episode about MY Bharat',
-    href: '/success-stories/podcasts/my-journey',
+    href: '/podcasts/my-journey',
   },
   {
     id: 'ideas-to-impact',
@@ -54,7 +54,7 @@ export const PODCAST_EPISODES: PodcastEpisode[] = [
     date: '22 July, 2026',
     imageSrc: '/images/podcasts/podcast-2.jpg',
     imageAlt: 'Youth innovators discussing community impact',
-    href: '/success-stories/podcasts/ideas-to-impact',
+    href: '/podcasts/ideas-to-impact',
   },
   {
     id: 'skills-for-tomorrow',
@@ -70,6 +70,6 @@ export const PODCAST_EPISODES: PodcastEpisode[] = [
     date: '30 July, 2026',
     imageSrc: '/images/podcasts/podcast-3.jpg',
     imageAlt: 'Students collaborating during a skills workshop',
-    href: '/success-stories/podcasts/skills-for-tomorrow',
+    href: '/podcasts/skills-for-tomorrow',
   },
 ];

@@ -90,7 +90,7 @@ export function PodcastCard({
   const isActive = position === 'active';
   const isVisible = position !== 'hidden';
   const detailHref =
-    podcast.href ?? `/success-stories/podcasts/${podcast.id}`;
+    podcast.href ?? `/podcasts/${podcast.id}`;
 
   return (
     <article
