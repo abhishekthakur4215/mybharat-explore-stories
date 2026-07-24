@@ -319,18 +319,18 @@ export function CreateWrittenStoryForm() {
   }
 
   function onPublish() {
-    void submitArticle(1);
+    void submitArticle(3);
   }
 
   function onSaveDraft(event?: FormEvent) {
     event?.preventDefault();
-    void submitArticle(0);
+    void submitArticle(4);
   }
 
-  async function submitArticle(articleStatus: 0 | 1) {
+  async function submitArticle(articleStatus: 3 | 4) {
     const values = getValues();
     const nextErrors =
-      articleStatus === 0
+      articleStatus === 4
         ? validateWrittenStoryStep(1, values, 'draft')
         : {
             ...validateWrittenStoryStep(1, values, 'publish'),
@@ -343,7 +343,7 @@ export function CreateWrittenStoryForm() {
       const target = field ? stepForField(field) : step;
       applyErrors(
         nextErrors,
-        articleStatus === 0 ? ['title'] : ALL_FIELD_ORDER,
+        articleStatus === 4 ? ['title'] : ALL_FIELD_ORDER,
         target,
       );
       return;
@@ -375,7 +375,7 @@ export function CreateWrittenStoryForm() {
 
       await createArticle(payload);
 
-      if (articleStatus === 1) {
+      if (articleStatus === 3) {
         router.push(ADMIN_CREATE_ROUTES.management);
         return;
       }

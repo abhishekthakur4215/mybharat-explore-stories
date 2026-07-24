@@ -27,7 +27,7 @@ export function mapArticleStatusToAdmin(
   status: ArticleApiItem['status'] | ArticleApiItem['article_status'],
 ): AdminStoryStatus {
   if (typeof status === 'number') {
-    if (status === 0) return 'Draft';
+    if (status === 4 || status === 0) return 'Draft';
     if (status === 1) return 'Published';
     if (status === 3) return 'Submitted';
     return 'Draft';
@@ -77,7 +77,8 @@ export function adminStatusToArticleStatus(
   statuses: string[],
 ): number | undefined {
   if (statuses.length !== 1) return undefined;
-  if (statuses[0] === 'Draft') return 0;
+  if (statuses[0] === 'Draft') return 4;
+  if (statuses[0] === 'Submitted') return 3;
   if (statuses[0] === 'Published') return 1;
   return undefined;
 }

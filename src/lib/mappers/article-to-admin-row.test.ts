@@ -27,8 +27,10 @@ describe('article-to-admin-row mapper', () => {
     expect(row.dateCreated).toMatch(/17/);
   });
 
-  it('maps numeric draft status', () => {
+  it('maps numeric article statuses', () => {
+    expect(mapArticleStatusToAdmin(4)).toBe('Draft');
     expect(mapArticleStatusToAdmin(0)).toBe('Draft');
+    expect(mapArticleStatusToAdmin(3)).toBe('Submitted');
     expect(mapArticleStatusToAdmin(1)).toBe('Published');
   });
 });

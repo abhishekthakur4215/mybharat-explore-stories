@@ -20,7 +20,7 @@ describe('written-story-to-article mapper', () => {
       authorState: 'Odisha',
       authorDistrictId: 301,
       authorDistrict: 'Khordha',
-      articleStatus: 1,
+      articleStatus: 3,
       user: {
         name: 'Fallback',
         type: 1,
@@ -36,7 +36,7 @@ describe('written-story-to-article mapper', () => {
       tag_id: stableTagId('leadership'),
       tag_name: 'leadership',
       article_upload_path: '',
-      article_status: 1,
+      article_status: 3,
       author_user_id: 42,
       author_name: 'Aishwarya',
       author_img: '/uploads/authors/42.jpg',
@@ -46,7 +46,7 @@ describe('written-story-to-article mapper', () => {
     });
   });
 
-  it('uses draft status 0 and falls back to user name', () => {
+  it('uses draft status 4 and falls back to user name', () => {
     const payload = mapWrittenStoryToCreateArticle({
       title: 'Draft',
       shortDescription: 'Short description that is long enough.',
@@ -60,11 +60,11 @@ describe('written-story-to-article mapper', () => {
       authorState: '',
       authorDistrictId: 0,
       authorDistrict: '',
-      articleStatus: 0,
+      articleStatus: 4,
       user: { name: 'Sneha', type: 1, userId: 7 },
     });
 
-    expect(payload.article_status).toBe(0);
+    expect(payload.article_status).toBe(4);
     expect(payload.author_name).toBe('Sneha');
     expect(payload.tag_id).toBe(0);
     expect(payload.tag_name).toBe('');

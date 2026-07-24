@@ -54,8 +54,8 @@ export type WrittenStoryArticleInput = {
   authorDistrict: string;
   /** Cover upload path — empty until an upload API exists. */
   articleUploadPath?: string;
-  /** 0 = draft, 1 = publish. */
-  articleStatus: 0 | 1;
+  /** 4 = draft, 3 = pending (publish for review). */
+  articleStatus: 3 | 4;
   user: User | null;
 };
 

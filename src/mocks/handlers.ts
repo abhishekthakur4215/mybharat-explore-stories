@@ -266,7 +266,12 @@ export const handlers = [
           title: String(body.article_title ?? sampleArticle.title),
           summary: String(body.article_summary ?? sampleArticle.summary),
           status:
-            Number(body.article_status) === 0 ? 'draft' : 'published',
+            Number(body.article_status) === 4 ||
+            Number(body.article_status) === 0
+              ? 'draft'
+              : Number(body.article_status) === 3
+                ? 'pending'
+                : 'published',
         },
       }),
     );
