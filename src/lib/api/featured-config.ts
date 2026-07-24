@@ -4,8 +4,7 @@
  */
 import { FEATURED_API_BASE_URL as SHARED_FEATURED_API_BASE_URL } from '@/constants/constants';
 
-export const FEATURED_API_BASE =
-  SHARED_FEATURED_API_BASE_URL || 'http://localhost:8000/api/v1';
+export const FEATURED_API_BASE = SHARED_FEATURED_API_BASE_URL;
 
 /** Single reorder/create bucket for Featured Youth Stories. */
 export const FEATURED_DEFAULT_CATEGORY = 'youth';

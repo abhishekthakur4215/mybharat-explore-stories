@@ -43,12 +43,13 @@ export const BLOG_WP_API_BASE_URL = trimTrailingSlash(
 );
 
 /**
- * Success Stories featured-placement API (`/api/v1`).
- * Default targets local `php artisan serve`.
+ * Success Stories featured-placement API.
+ * Prefers `NEXT_PUBLIC_FEATURED_API_BASE_URL`, else `NEXT_PUBLIC_API_BASE_URL`.
  */
 export const FEATURED_API_BASE_URL = trimTrailingSlash(
   process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ??
-    'http://localhost:8000/api/v1',
+    process.env.NEXT_PUBLIC_API_BASE_URL ??
+    '',
 );
 
 /**
