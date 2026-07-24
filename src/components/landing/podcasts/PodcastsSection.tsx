@@ -2,12 +2,16 @@
 
 import Image from '@/components/ui/AppImage';
 import Link from 'next/link';
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 
 import { ArrowUpRightIcon } from '@/components/icons/StoryMetaIcons';
 import { withAppBasePath } from '@/constants/constants';
 import { JOURNEYS_PODCASTS_HREF } from '@/data/journeys';
 import { PODCASTS_CONTENT, type PodcastEpisode } from '@/data/podcasts';
+import {
+  fetchPodcastEpisodesInBrowser,
+  isStaticPodcastFallback,
+} from '@/lib/api/podcasts-browser';
 
 import { PodcastCard, type CardPosition } from './PodcastCard';
 import styles from './podcasts.module.css';
@@ -42,8 +46,46 @@ function getCardPosition(distance: number): CardPosition {
   return 'hidden';
 }
 
-export function PodcastsSection({ episodes }: PodcastsSectionProps) {
+export function PodcastsSection({
+  episodes: initialEpisodes,
+}: PodcastsSectionProps) {
+  const [episodes, setEpisodes] = useState(initialEpisodes);
   const [activeIdx, setActiveIdx] = useState(0);
+
+  useEffect(() => {
+    setEpisodes(initialEpisodes);
+    setActiveIdx(0);
+  }, [initialEpisodes]);
+
+  /**
+   * Beta Docker often cannot egress to WordPress (SSR → static cards), while the
+   * browser can (CORS *). Refetch live listing when SSR handed us the fallback.
+   * Requires CSP script-src (hydration) + connect-src for wp-podcasts host.
+   */
+  useEffect(() => {
+    if (!isStaticPodcastFallback(initialEpisodes)) return;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const live = await fetchPodcastEpisodesInBrowser();
+        if (!cancelled && live.length > 0) {
+          setEpisodes(live);
+          setActiveIdx(0);
+        }
+      } catch (error) {
+        console.warn(
+          '[podcasts] Browser AJAX listing failed:',
+          error instanceof Error ? error.message : error,
+        );
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialEpisodes]);
+
   const count = episodes.length;
 
   if (!count) return null;
@@ -100,7 +142,6 @@ export function PodcastsSection({ episodes }: PodcastsSectionProps) {
                 {PODCASTS_CONTENT.titleHighlight}
               </span>
               <span className={styles.micIcon} aria-hidden="true">
-                {/* SVG: skip optimizer — next/image often 400s on .svg under basePath */}
                 <img
                   src={withAppBasePath('/images/podcasts/micicon.svg')}
                   alt=""
@@ -119,7 +160,6 @@ export function PodcastsSection({ episodes }: PodcastsSectionProps) {
           <div className={styles.headerViewAll}>{viewAllLink}</div>
         </header>
 
-        {/* Desktop / tablet carousel */}
         <div
           className={styles.carouselWrapper}
           role="region"
@@ -181,12 +221,10 @@ export function PodcastsSection({ episodes }: PodcastsSectionProps) {
           </div>
         </div>
 
-        {/* Mobile: two static cards + View All (no scroll/carousel) */}
         <div className={styles.mobileStack}>
           <ul className={styles.mobileList}>
             {mobileEpisodes.map((podcast) => {
-              const href =
-                podcast.href ?? `/podcasts/${podcast.id}`;
+              const href = podcast.href ?? `/podcasts/${podcast.id}`;
               return (
                 <li key={podcast.id} className={styles.mobileItem}>
                   <Link
