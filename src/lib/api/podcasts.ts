@@ -359,7 +359,11 @@ export async function getPodcastEpisodes(): Promise<PodcastEpisode[]> {
     const mapped = mapPodcastItemsToEpisodes(items);
     if (mapped.length) {
       const withDetail = await filterEpisodesWithDetail(mapped);
-      return withDetail.slice(0, PODCAST_SECTION_LIMIT);
+      if (withDetail.length) {
+        return withDetail.slice(0, PODCAST_SECTION_LIMIT);
+      }
+      // Listing OK but detail checks empty — still show listing cards (better than static).
+      return mapped.slice(0, PODCAST_SECTION_LIMIT);
     }
   } catch (error) {
     console.error('[podcasts] Failed to load listing:', error);

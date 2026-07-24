@@ -24,11 +24,12 @@ export const BLOG_CDN_BASE_URL = trimTrailingSlash(
   process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ?? COMMON_CDN_BASE_URL,
 );
 
-/** Podcast API origin for public podcast endpoints. */
+/** Podcast API origin for public podcast endpoints (AJAX / REST). */
 export const PODCAST_API_BASE_URL = trimTrailingSlash(
   process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL ??
     process.env.NEXT_PUBLIC_YUVA_BASE_URL ??
-    '',
+    // Default so beta/prod still hit WordPress when CDN listing is 403 / unpublished.
+    'https://wp-podcasts.mybharats.in',
 );
 
 /** Podcast CDN origin for podcast media and listing JSON. */
