@@ -100,9 +100,9 @@ export const DIGITAL_INDIA_URL = trimTrailingSlash(
 );
 
 
-/** App mount path from server / `next.config` `basePath` (default `/blogs`). */
+/** App mount path from server / `next.config` `basePath` (default `/success-stories`). */
 export const appBasePath = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_BASE_PATH ?? '/blogs',
+  process.env.NEXT_PUBLIC_BASE_PATH ?? '/success-stories',
 );
 
 /** Session key for one-shot success message after post/update blog on the list page. */

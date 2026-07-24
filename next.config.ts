@@ -54,7 +54,15 @@ function getPodcastCdnHostname(): string {
   }
 }
 
+/** App mount path under the platform reverse proxy (e.g. /success-stories). */
+const appBasePath =
+  trimTrailingSlash(
+    process.env.NEXT_PUBLIC_BASE_PATH ?? '/success-stories',
+  ) || '/success-stories';
+
 const nextConfig: NextConfig = {
+  basePath: appBasePath,
+  assetPrefix: appBasePath,
   images: {
     remotePatterns: [
       {
