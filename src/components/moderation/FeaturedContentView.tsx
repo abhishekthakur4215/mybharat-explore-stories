@@ -16,10 +16,10 @@ import {
   MODERATION_TABS,
 } from '@/data/moderation';
 import {
-  deleteFeatured,
   getFeaturedErrorMessage,
   isFeaturedApiError,
   listAllFeatured,
+  removeFeaturedPlacement,
   reorderFeatured,
 } from '@/lib/api/featured';
 import { FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured-config';
@@ -265,12 +265,15 @@ export function FeaturedContentView({
         rejectItem.contentId != null
       ) {
         try {
-          await deleteFeatured({
-            id: placementId,
-            content_type: featuredType,
-            content_id: rejectItem.contentId,
-            category: FEATURED_DEFAULT_CATEGORY,
-          });
+          await removeFeaturedPlacement(
+            {
+              id: placementId,
+              content_type: featuredType,
+              content_id: rejectItem.contentId,
+              category: FEATURED_DEFAULT_CATEGORY,
+            },
+            { featuredBy: actorUserId },
+          );
         } catch (error) {
           setStatusMessage(
             isFeaturedApiError(error)

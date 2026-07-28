@@ -361,6 +361,7 @@ export async function createFeatured(
     body: JSON.stringify(payload),
     requireAuth: true,
     token: options?.token,
+    revalidate: false,
   });
 }
 
@@ -373,6 +374,7 @@ export async function updateFeatured(
     body: JSON.stringify({ id, ...payload }),
     requireAuth: true,
     token: options?.token,
+    revalidate: false,
   });
 }
 
@@ -384,7 +386,50 @@ export async function deleteFeatured(
     body: JSON.stringify(payload),
     requireAuth: true,
     token: options?.token,
+    revalidate: false,
   });
+}
+
+/** Remove a placement; falls back to toggle/update when remove-featured fails. */
+export async function removeFeaturedPlacement(
+  payload: RemoveFeaturedPayload,
+  options?: { token?: string; featuredBy?: string },
+): Promise<void> {
+  try {
+    await deleteFeatured(payload, options);
+    return;
+  } catch (error) {
+    if (!isFeaturedApiError(error)) throw error;
+
+    try {
+      await toggleFeatured(
+        {
+          id: payload.id,
+          featured: false,
+          featured_by: options?.featuredBy,
+        },
+        options,
+      );
+      return;
+    } catch (toggleError) {
+      if (!isFeaturedApiError(toggleError)) throw toggleError;
+    }
+
+    try {
+      await updateFeatured(
+        payload.id,
+        {
+          featured: false,
+          featured_by: options?.featuredBy,
+          category: payload.category,
+        },
+        options,
+      );
+      return;
+    } catch (updateError) {
+      throw updateError instanceof Error ? updateError : error;
+    }
+  }
 }
 
 export async function reorderFeatured(
@@ -397,6 +442,7 @@ export async function reorderFeatured(
       body: JSON.stringify(payload),
       requireAuth: true,
       token: options?.token,
+      revalidate: false,
     },
   );
   return Array.isArray(data) ? data : [];
@@ -410,6 +456,7 @@ export async function toggleFeatured(
     body: JSON.stringify(payload),
     requireAuth: true,
     token: options?.token,
+    revalidate: false,
   });
 }
 
