@@ -13,8 +13,8 @@ import {
   buildCdnAssetUrl,
   buildPlatformUrl,
   DIGITAL_INDIA_URL,
-  PLATFORM_HOME_URL,
 } from "@/constants/constants";
+import { usePlatformHomeUrl } from "@/lib/usePlatformHomeUrl";
 import { useApp } from "@/contexts/context";
 
 import UserFeedbackModal from "./Modal/UserFeedbackModal";
@@ -30,7 +30,7 @@ export default function Footer() {
   const [open, setOpen] = useState(false);
   const { isLogin } = useApp();
   /** Main MY Bharat site homepage (not this module's landing). */
-  const siteHomeHref = PLATFORM_HOME_URL;
+  const siteHomeHref = usePlatformHomeUrl();
 
   const importantLinks = [
     { name: "Mega Events", href: buildPlatformUrl("/mega_events") },

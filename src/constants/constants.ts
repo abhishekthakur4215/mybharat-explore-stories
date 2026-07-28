@@ -88,9 +88,48 @@ export const ARTICLE_API_BASE_URL = resolveArticleApiBaseUrl();
 /** Platform origin for auth redirects and external nav links (no trailing slash). */
 export const baseUrl = PLATFORM_BASE_URL;
 
-/** Main MY Bharat site homepage for header/footer logo links. */
-export const PLATFORM_HOME_URL =
-  PLATFORM_BASE_URL || 'https://yuva-beta.mybharats.in';
+export const BETA_PLATFORM_HOME = 'https://yuva-beta.mybharats.in';
+export const PROD_PLATFORM_HOME = 'https://mybharat.gov.in';
+
+/** True when the URL points at a local dev host (or is empty / invalid). */
+export function isLocalhostUrl(url: string): boolean {
+  if (!url) return true;
+  try {
+    const host = new URL(url).hostname;
+    return host === 'localhost' || host === '127.0.0.1';
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * MY Bharat platform homepage for header/footer logo links.
+ * Hostname wins over env so beta/prod are correct even when
+ * `NEXT_PUBLIC_BASE_URL` was baked in as `http://localhost:3000`.
+ */
+export function getPlatformHomeUrl(hostname = ''): string {
+  const host = hostname.toLowerCase();
+
+  if (host === 'mybharat.gov.in' || host.endsWith('.mybharat.gov.in')) {
+    return PROD_PLATFORM_HOME;
+  }
+  if (
+    host.includes('yuva-beta') ||
+    host.includes('beta.mybharats') ||
+    host.endsWith('.mybharats.in')
+  ) {
+    return BETA_PLATFORM_HOME;
+  }
+
+  if (PLATFORM_BASE_URL && !isLocalhostUrl(PLATFORM_BASE_URL)) {
+    return PLATFORM_BASE_URL;
+  }
+
+  return BETA_PLATFORM_HOME;
+}
+
+/** SSR / build-time default; client Header/Footer refine via `usePlatformHomeUrl`. */
+export const PLATFORM_HOME_URL = getPlatformHomeUrl();
 
 /**
  * Platform route URL — same pattern as mybharat_blog_frontend Header/Footer menu:

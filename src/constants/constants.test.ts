@@ -1,7 +1,11 @@
 import {
+  BETA_PLATFORM_HOME,
   buildAppApiUrl,
   buildCdnAssetUrl,
   buildPlatformUrl,
+  getPlatformHomeUrl,
+  isLocalhostUrl,
+  PROD_PLATFORM_HOME,
   successStoriesHomeUrl,
   SUCCESS_STORIES_HOME_HREF,
   withAppBasePath,
@@ -34,5 +38,20 @@ describe('constants helpers', () => {
   it('exposes Success Stories landing hrefs', () => {
     expect(SUCCESS_STORIES_HOME_HREF).toBe('/');
     expect(successStoriesHomeUrl()).toMatch(/success-stories|^\/$/);
+  });
+
+  it('detects localhost platform URLs', () => {
+    expect(isLocalhostUrl('http://localhost:3000')).toBe(true);
+    expect(isLocalhostUrl('http://127.0.0.1:3000')).toBe(true);
+    expect(isLocalhostUrl('https://yuva-beta.mybharats.in')).toBe(false);
+    expect(isLocalhostUrl('')).toBe(true);
+  });
+
+  it('resolves platform home from hostname', () => {
+    expect(getPlatformHomeUrl('yuva-beta.mybharats.in')).toBe(
+      BETA_PLATFORM_HOME,
+    );
+    expect(getPlatformHomeUrl('mybharat.gov.in')).toBe(PROD_PLATFORM_HOME);
+    expect(getPlatformHomeUrl('www.mybharat.gov.in')).toBe(PROD_PLATFORM_HOME);
   });
 });

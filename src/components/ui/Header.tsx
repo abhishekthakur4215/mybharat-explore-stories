@@ -5,9 +5,9 @@ import Link from "next/link";
 import {
   buildCdnAssetUrl,
   buildPlatformUrl,
-  PLATFORM_HOME_URL,
   YOUTH_PUBLIC_PROFILE_URL,
 } from "@/constants/constants";
+import { usePlatformHomeUrl } from "@/lib/usePlatformHomeUrl";
 import { Dropdown } from "@/components/ui/Dropdown/HeaderDropdown";
 import { useApp } from "@/contexts/context";
 import LanguageIcon from "@/components/icons/LanguageIcon";
@@ -25,7 +25,7 @@ export default function Header() {
   const headerRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
   /** Main MY Bharat site homepage (not this module's landing). */
-  const siteHomeHref = PLATFORM_HOME_URL;
+  const siteHomeHref = usePlatformHomeUrl();
   const SiteHomeTag = /^https?:\/\//i.test(siteHomeHref) ? "a" : Link;
 
   /** Controls the right-hand mobile drawer and its dimmed backdrop. */
