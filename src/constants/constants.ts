@@ -121,6 +121,17 @@ export function getPlatformHomeUrl(hostname = ''): string {
     return BETA_PLATFORM_HOME;
   }
 
+  // Local dev — keep logo on the same machine (env or browser origin).
+  if (host === 'localhost' || host === '127.0.0.1') {
+    if (PLATFORM_BASE_URL && isLocalhostUrl(PLATFORM_BASE_URL)) {
+      return PLATFORM_BASE_URL;
+    }
+    if (typeof window !== 'undefined') {
+      return window.location.origin;
+    }
+    return 'http://localhost:3000';
+  }
+
   if (PLATFORM_BASE_URL && !isLocalhostUrl(PLATFORM_BASE_URL)) {
     return PLATFORM_BASE_URL;
   }

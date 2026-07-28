@@ -53,5 +53,6 @@ describe('constants helpers', () => {
     );
     expect(getPlatformHomeUrl('mybharat.gov.in')).toBe(PROD_PLATFORM_HOME);
     expect(getPlatformHomeUrl('www.mybharat.gov.in')).toBe(PROD_PLATFORM_HOME);
+    expect(getPlatformHomeUrl('localhost')).toMatch(/localhost|127\.0\.0\.1/);
   });
 });
