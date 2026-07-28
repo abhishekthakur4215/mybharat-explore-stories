@@ -68,6 +68,8 @@ const sampleArticle = {
   tags: ['youth', 'community', 'leadership'],
   category: 'Youth Stories',
   authorName: 'Aishwarya Singh',
+  author_state_id: 8,
+  author_district_id: 193,
   author_state: 'DELHI',
   author_district: 'New Delhi',
   publishedAt: '2026-07-17T10:30:00.000Z',

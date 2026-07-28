@@ -12,6 +12,10 @@ import {
 } from '@/lib/api/articles-config';
 import { listArticles } from '@/lib/api/articles';
 import {
+  fetchMasterDistrictsForStates,
+  fetchMasterStates,
+} from '@/lib/api/states-districts';
+import {
   ARTICLE_MODERATION_STATUS,
   mapArticlesToModerationRows,
 } from '@/lib/mappers/article-to-moderation';
@@ -71,8 +75,23 @@ export async function fetchArticleModerationRows(
     { token: params.token },
   );
 
+  const states = await fetchMasterStates().catch(() => []);
+  const stateIds = Array.from(
+    new Set(
+      result.data
+        .map((item) => item.author_state_id)
+        .filter((value): value is number => Number.isFinite(value)),
+    ),
+  );
+  const districts = await fetchMasterDistrictsForStates(stateIds).catch(
+    () => [],
+  );
+
   return {
-    rows: mapArticlesToModerationRows(result.data, params.queue),
+    rows: mapArticlesToModerationRows(result.data, params.queue, {
+      states,
+      districts,
+    }),
     total: result.meta.total,
   };
 }
