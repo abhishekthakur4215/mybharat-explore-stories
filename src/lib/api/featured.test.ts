@@ -22,7 +22,7 @@ const FEATURED_API = 'https://api-beta.mybharats.in/api';
 const FEATURED_V1 = `${FEATURED_API}/success-stories/v1`;
 
 describe('featured API client', () => {
-  it('lists featured placements from the success envelope', async () => {
+  it('lists featured placements from the backend status_code envelope', async () => {
     const items = await listFeatured({
       content_type: 'blog',
       featured: true,
@@ -109,9 +109,11 @@ describe('featured API client', () => {
         res(
           ctx.status(422),
           ctx.json({
-            success: false,
+            status_code: 422,
             message: 'Limit exceeded',
-            error_code: 'FEATURED_LIMIT_EXCEEDED',
+            data: {
+              error_code: 'FEATURED_LIMIT_EXCEEDED',
+            },
           }),
         ),
       ),
@@ -137,7 +139,8 @@ describe('featured API client', () => {
       rest.post(`${FEATURED_V1}/fetch-featured`, (_req, res, ctx) =>
         res(
           ctx.json({
-            success: true,
+            status_code: 200,
+            message: 'Featured content retrieved successfully',
             data: {
               items: [
                 {
@@ -149,8 +152,9 @@ describe('featured API client', () => {
                   featured: true,
                   from_date: '2026-07-20',
                   to_date: '2026-08-20',
-                  created_by: null,
-                  updated_by: null,
+                  posted_by: '7',
+                  featured_by: '7',
+                  approved_at: '2026-07-20 10:00:00',
                   created_at: '2026-07-20T00:00:00Z',
                   updated_at: '2026-07-20T00:00:00Z',
                 },

@@ -114,18 +114,30 @@ export async function syncFeaturedPlacementFromSettings(
         : undefined;
 
     if (existing) {
+      if (!actorUserId) {
+        throw new Error(
+          'Sign in is required to update featured placements. Please refresh after signing in.',
+        );
+      }
+
       const updated = await updateFeatured(existing.id, {
         featured: true,
         from_date,
         to_date,
         ...(position !== undefined ? { position } : {}),
         category: FEATURED_DEFAULT_CATEGORY,
-        ...(actorUserId ? { featured_by: actorUserId } : {}),
+        featured_by: actorUserId,
       });
       return {
         placement: updated,
         message: `Featured placement updated for “${row.title}”.`,
       };
+    }
+
+    if (!actorUserId) {
+      throw new Error(
+        'Sign in is required to feature content. Please refresh after signing in.',
+      );
     }
 
     const created = await createFeatured({
@@ -136,13 +148,9 @@ export async function syncFeaturedPlacementFromSettings(
       from_date,
       to_date,
       ...(position !== undefined ? { position } : {}),
-      ...(actorUserId
-        ? {
-            posted_by: actorUserId,
-            featured_by: actorUserId,
-            approved_at: nowApprovedAt(),
-          }
-        : {}),
+      posted_by: actorUserId,
+      featured_by: actorUserId,
+      approved_at: nowApprovedAt(),
     });
     return {
       placement: created,

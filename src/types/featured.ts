@@ -11,8 +11,9 @@ export type FeaturedContent = {
   featured: boolean;
   from_date: string;
   to_date: string;
-  created_by: number | null;
-  updated_by: number | null;
+  posted_by?: string | null;
+  featured_by?: string | null;
+  approved_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -98,6 +99,7 @@ export type FeaturedErrorCode =
   | 'FEATURED_LIMIT_EXCEEDED'
   | 'FEATURED_CONTENT_EXPIRED'
   | 'FEATURED_CONTENT_NOT_FOUND'
+  | 'NOT_FOUND'
   | 'VALIDATION_ERROR'
   | 'RATE_LIMIT_EXCEEDED'
   | string;
@@ -108,10 +110,28 @@ export type FeaturedApiError = Error & {
   errors?: Record<string, unknown>;
 };
 
-export type FeaturedEnvelope<T> = {
+/** Backend newsletter-style envelope (`status_code` + `data`). */
+export type FeaturedApiEnvelope<T> = {
+  status_code?: number;
+  data?: T | FeaturedErrorData;
+  message?: string;
+  request_time?: number;
+  total_execution_time?: number;
+};
+
+/** Legacy/test envelope with a top-level `success` flag. */
+export type FeaturedLegacyEnvelope<T> = {
   success: boolean;
   message?: string;
   data?: T;
   error_code?: FeaturedErrorCode;
   errors?: Record<string, unknown>;
 };
+
+export type FeaturedErrorData = {
+  error_code?: FeaturedErrorCode;
+  errors?: Record<string, unknown>;
+};
+
+export type FeaturedEnvelope<T> = FeaturedApiEnvelope<T> &
+  Partial<FeaturedLegacyEnvelope<T>>;

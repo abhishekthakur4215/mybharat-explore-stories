@@ -21,8 +21,9 @@ const blogPlacement: FeaturedContent = {
   featured: true,
   from_date: '2026-07-20',
   to_date: '2026-08-20',
-  created_by: null,
-  updated_by: null,
+  posted_by: '7',
+  featured_by: '7',
+  approved_at: '2026-07-20 10:00:00',
   created_at: '2026-07-20T00:00:00Z',
   updated_at: '2026-07-20T00:00:00Z',
 };
