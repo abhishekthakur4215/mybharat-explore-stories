@@ -31,8 +31,9 @@ const sampleFeaturedBlog = {
   featured: true,
   from_date: '2026-07-20',
   to_date: '2026-08-20',
-  created_by: null,
-  updated_by: null,
+  posted_by: '7',
+  featured_by: '7',
+  approved_at: '2026-07-20 10:00:00',
   created_at: '2026-07-20T00:00:00Z',
   updated_at: '2026-07-20T00:00:00Z',
 };
@@ -75,6 +76,20 @@ const samplePendingArticle = {
   createdAt: '2026-07-24T08:00:00.000Z',
   updatedAt: '2026-07-24T08:00:00.000Z',
 };
+
+function featuredEnvelope<T>(
+  statusCode: number,
+  data: T,
+  message: string,
+) {
+  return {
+    status_code: statusCode,
+    data,
+    message,
+    request_time: Math.floor(Date.now() / 1000),
+    total_execution_time: 0.01,
+  };
+}
 
 
 export const handlers = [
@@ -199,26 +214,26 @@ export const handlers = [
 
       if (body.per_page != null) {
         return res(
-          ctx.json({
-            success: true,
-            message: 'OK',
-            data: {
-              items,
-              current_page: body.page ?? 1,
-              per_page: body.per_page,
-              total: items.length,
-              last_page: 1,
-            },
-          }),
+          ctx.json(
+            featuredEnvelope(
+              200,
+              {
+                items,
+                current_page: body.page ?? 1,
+                per_page: body.per_page,
+                total: items.length,
+                last_page: 1,
+              },
+              'Featured content retrieved successfully',
+            ),
+          ),
         );
       }
 
       return res(
-        ctx.json({
-          success: true,
-          message: 'OK',
-          data: items,
-        }),
+        ctx.json(
+          featuredEnvelope(200, items, 'Featured content retrieved successfully'),
+        ),
       );
     },
   ),
@@ -229,15 +244,17 @@ export const handlers = [
       const body = (await req.json()) as Record<string, unknown>;
       return res(
         ctx.status(201),
-        ctx.json({
-          success: true,
-          message: 'Created',
-          data: {
-            ...sampleFeaturedBlog,
-            ...body,
-            id: 99,
-          },
-        }),
+        ctx.json(
+          featuredEnvelope(
+            201,
+            {
+              ...sampleFeaturedBlog,
+              ...body,
+              id: 99,
+            },
+            'Featured content created successfully',
+          ),
+        ),
       );
     },
   ),
@@ -247,15 +264,17 @@ export const handlers = [
     async (req, res, ctx) => {
       const body = (await req.json()) as Record<string, unknown>;
       return res(
-        ctx.json({
-          success: true,
-          message: 'Updated',
-          data: {
-            ...sampleFeaturedBlog,
-            ...body,
-            id: Number(body.id ?? 1),
-          },
-        }),
+        ctx.json(
+          featuredEnvelope(
+            200,
+            {
+              ...sampleFeaturedBlog,
+              ...body,
+              id: Number(body.id ?? 1),
+            },
+            'Featured content updated successfully',
+          ),
+        ),
       );
     },
   ),
@@ -264,11 +283,9 @@ export const handlers = [
     `${FEATURED_API}/success-stories/v1/remove-featured`,
     (_req, res, ctx) =>
       res(
-        ctx.json({
-          success: true,
-          message: 'Featured content removed successfully',
-          data: null,
-        }),
+        ctx.json(
+          featuredEnvelope(200, null, 'Featured content removed successfully'),
+        ),
       ),
   ),
 
@@ -277,15 +294,17 @@ export const handlers = [
     async (req, res, ctx) => {
       const body = (await req.json()) as { ordered_ids?: number[] };
       return res(
-        ctx.json({
-          success: true,
-          message: 'Reordered',
-          data: (body.ordered_ids ?? []).map((id, index) => ({
-            ...sampleFeaturedBlog,
-            id,
-            position: index + 1,
-          })),
-        }),
+        ctx.json(
+          featuredEnvelope(
+            200,
+            (body.ordered_ids ?? []).map((id, index) => ({
+              ...sampleFeaturedBlog,
+              id,
+              position: index + 1,
+            })),
+            'Featured content reordered successfully',
+          ),
+        ),
       );
     },
   ),
@@ -295,15 +314,17 @@ export const handlers = [
     async (req, res, ctx) => {
       const body = (await req.json()) as { id?: number; featured?: boolean };
       return res(
-        ctx.json({
-          success: true,
-          message: 'Toggled',
-          data: {
-            ...sampleFeaturedBlog,
-            id: body.id ?? 1,
-            featured: Boolean(body.featured),
-          },
-        }),
+        ctx.json(
+          featuredEnvelope(
+            200,
+            {
+              ...sampleFeaturedBlog,
+              id: body.id ?? 1,
+              featured: Boolean(body.featured),
+            },
+            'Featured content toggled successfully',
+          ),
+        ),
       );
     },
   ),

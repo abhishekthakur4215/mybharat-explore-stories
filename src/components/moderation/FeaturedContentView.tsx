@@ -164,6 +164,13 @@ export function FeaturedContentView({
       return;
     }
 
+    if (!actorUserId) {
+      setStatusMessage(
+        'Sign in is required to reorder featured content. Please refresh after signing in.',
+      );
+      return;
+    }
+
     const previous = items;
     setItems(next);
     setReorderBusy(true);
@@ -180,7 +187,7 @@ export function FeaturedContentView({
       await reorderFeatured({
         category: FEATURED_DEFAULT_CATEGORY,
         ordered_ids: [...orderedIds, ...remainder],
-        ...(actorUserId ? { featured_by: actorUserId } : {}),
+        featured_by: actorUserId,
       });
       setStatusMessage('Featured order updated.');
     } catch (error) {

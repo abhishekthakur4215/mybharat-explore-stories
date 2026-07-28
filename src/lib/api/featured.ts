@@ -15,6 +15,7 @@ import type {
   FeaturedContent,
   FeaturedEnvelope,
   FeaturedErrorCode,
+  FeaturedErrorData,
   FeaturedListParams,
   FeaturedPaginatedApiData,
   FeaturedPaginatedData,
@@ -33,6 +34,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   FEATURED_CONTENT_EXPIRED:
     'Expired featured items cannot be re-enabled. Update the end date first.',
   FEATURED_CONTENT_NOT_FOUND: 'Featured placement was not found.',
+  NOT_FOUND: 'Featured placement was not found.',
   VALIDATION_ERROR: 'Please check the featured fields and try again.',
   RATE_LIMIT_EXCEEDED: 'Too many requests. Please wait a moment and try again.',
 };
@@ -126,6 +128,71 @@ function readFeaturedToken(explicit?: string): string {
   );
 }
 
+function isFeaturedErrorData(data: unknown): data is FeaturedErrorData {
+  return Boolean(
+    data &&
+      typeof data === 'object' &&
+      !Array.isArray(data) &&
+      'error_code' in data,
+  );
+}
+
+function resolveFeaturedStatusCode(
+  json: FeaturedEnvelope<unknown>,
+  httpStatus: number,
+): number {
+  const payloadStatus = Number(json.status_code);
+  if (Number.isFinite(payloadStatus) && payloadStatus > 0) {
+    return payloadStatus;
+  }
+  return httpStatus;
+}
+
+function isFeaturedSuccessResponse(
+  json: FeaturedEnvelope<unknown>,
+  httpStatus: number,
+): boolean {
+  if (json.success === true) return true;
+  if (json.success === false) return false;
+
+  const statusCode = resolveFeaturedStatusCode(json, httpStatus);
+  return httpStatus >= 200 && httpStatus < 300 && statusCode >= 200 && statusCode < 300;
+}
+
+function extractFeaturedFailure(
+  json: FeaturedEnvelope<unknown>,
+): {
+  errorCode?: FeaturedErrorCode;
+  errors?: Record<string, unknown>;
+  message?: string;
+} {
+  if (json.error_code) {
+    return {
+      errorCode: json.error_code,
+      errors: json.errors,
+      message: json.message,
+    };
+  }
+
+  if (isFeaturedErrorData(json.data)) {
+    return {
+      errorCode: json.data.error_code,
+      errors: json.data.errors,
+      message: json.message,
+    };
+  }
+
+  return { message: json.message };
+}
+
+function unwrapFeaturedData<T>(json: FeaturedEnvelope<T>): T {
+  if (json.success === true && json.data !== undefined) {
+    return json.data as T;
+  }
+
+  return json.data as T;
+}
+
 type FeaturedFetchInit = RequestInit & {
   cache?: RequestCache;
   next?: { revalidate?: number | false };
@@ -190,16 +257,18 @@ async function featuredApi<T>(
     throw toFeaturedApiError('Invalid response from featured API.', res.status);
   }
 
-  if (!res.ok || !json.success) {
+  if (!isFeaturedSuccessResponse(json, res.status)) {
+    const failure = extractFeaturedFailure(json);
+    const status = resolveFeaturedStatusCode(json, res.status);
     throw toFeaturedApiError(
-      getFeaturedErrorMessage(json.error_code, json.message),
-      res.status,
-      json.error_code,
-      json.errors,
+      getFeaturedErrorMessage(failure.errorCode, failure.message),
+      status,
+      failure.errorCode,
+      failure.errors,
     );
   }
 
-  return json.data as T;
+  return unwrapFeaturedData(json);
 }
 
 function fetchBody(params: FeaturedListParams = {}): string {
