@@ -88,6 +88,10 @@ export const ARTICLE_API_BASE_URL = resolveArticleApiBaseUrl();
 /** Platform origin for auth redirects and external nav links (no trailing slash). */
 export const baseUrl = PLATFORM_BASE_URL;
 
+/** Main MY Bharat site homepage for header/footer logo links. */
+export const PLATFORM_HOME_URL =
+  PLATFORM_BASE_URL || 'https://yuva-beta.mybharats.in';
+
 /**
  * Platform route URL — same pattern as mybharat_blog_frontend Header/Footer menu:
  * `${NEXT_PUBLIC_BASE_URL}/path` (falls back to path-only when base URL is unset).

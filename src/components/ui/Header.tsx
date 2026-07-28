@@ -3,9 +3,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  baseUrl,
   buildCdnAssetUrl,
   buildPlatformUrl,
+  PLATFORM_HOME_URL,
   YOUTH_PUBLIC_PROFILE_URL,
 } from "@/constants/constants";
 import { Dropdown } from "@/components/ui/Dropdown/HeaderDropdown";
@@ -25,7 +25,7 @@ export default function Header() {
   const headerRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
   /** Main MY Bharat site homepage (not this module's landing). */
-  const siteHomeHref = baseUrl || "/";
+  const siteHomeHref = PLATFORM_HOME_URL;
   const SiteHomeTag = /^https?:\/\//i.test(siteHomeHref) ? "a" : Link;
 
   /** Controls the right-hand mobile drawer and its dimmed backdrop. */

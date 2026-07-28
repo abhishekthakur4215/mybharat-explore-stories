@@ -10,10 +10,10 @@ import twitterIcon from "@/assets/icons/twitter.svg";
 import whatsappIcon from "@/assets/icons/whatsapp.svg";
 import youtubeIcon from "@/assets/icons/youtube.svg";
 import {
-  baseUrl,
   buildCdnAssetUrl,
   buildPlatformUrl,
   DIGITAL_INDIA_URL,
+  PLATFORM_HOME_URL,
 } from "@/constants/constants";
 import { useApp } from "@/contexts/context";
 
@@ -30,7 +30,7 @@ export default function Footer() {
   const [open, setOpen] = useState(false);
   const { isLogin } = useApp();
   /** Main MY Bharat site homepage (not this module's landing). */
-  const siteHomeHref = baseUrl || "/";
+  const siteHomeHref = PLATFORM_HOME_URL;
 
   const importantLinks = [
     { name: "Mega Events", href: buildPlatformUrl("/mega_events") },
