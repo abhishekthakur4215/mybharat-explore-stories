@@ -1,6 +1,7 @@
 import {
   firstUploadPodcastErrorField,
   isValidHttpUrl,
+  validatePodcastGuestFields,
   validateUploadPodcastStep,
   type UploadPodcastFormValues,
 } from '@/lib/validation/upload-podcast';
@@ -76,6 +77,45 @@ describe('validateUploadPodcastStep', () => {
 
   it('passes complete publish values', () => {
     expect(validateUploadPodcastStep(1, valid, 'publish')).toEqual({});
+  });
+
+  it('rejects blocked title and about content', () => {
+    expect(
+      validateUploadPodcastStep(
+        1,
+        { ...valid, title: '<script>alert(1)</script>' },
+        'next',
+      ).title,
+    ).toBe('Scripts and unsafe HTML are not allowed.');
+
+    expect(
+      validateUploadPodcastStep(
+        3,
+        {
+          ...valid,
+          aboutHtml: `<p>${'B'.repeat(50)}</p><iframe src="x"></iframe>`,
+        },
+        'publish',
+      ).about,
+    ).toBe('Scripts and unsafe HTML are not allowed.');
+  });
+});
+
+describe('validatePodcastGuestFields', () => {
+  it('returns null for clean guest fields', () => {
+    expect(
+      validatePodcastGuestFields([
+        { name: 'Guest', location: 'Delhi', designation: 'Speaker' },
+      ]),
+    ).toBeNull();
+  });
+
+  it('blocks unsafe guest field content', () => {
+    expect(
+      validatePodcastGuestFields([
+        { name: '<script>x</script>', location: '', designation: '' },
+      ]),
+    ).toBe('Scripts and unsafe HTML are not allowed.');
   });
 });
 

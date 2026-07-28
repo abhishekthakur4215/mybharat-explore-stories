@@ -12,7 +12,14 @@ import {
 } from '@/data/podcast-form';
 import type { MediaUploadFile } from '@/data/reel-media-form';
 import {
+  createSanitizedChangeHandler,
+  createSanitizedPasteHandler,
+  resolvePlainTextFieldValue,
+  sanitizeUrlFieldValue,
+} from '@/lib/form/sanitizedTextHandlers';
+import {
   firstUploadPodcastErrorField,
+  validatePodcastGuestFields,
   validateUploadPodcastStep,
   type UploadPodcastErrors,
   type UploadPodcastField,
@@ -240,6 +247,13 @@ export function UploadPodcastForm() {
 
   function goNext() {
     const nextErrors = validateUploadPodcastStep(step, getValues(), 'next');
+    if (step === 2) {
+      const guestError = validatePodcastGuestFields(guests);
+      if (guestError) {
+        window.alert(guestError);
+        return;
+      }
+    }
     if (!applyErrors(nextErrors, STEP_FIELD_ORDER[step])) return;
     setErrors({});
     if (step < 3) setStep((prev) => (prev + 1) as Step);
@@ -257,6 +271,12 @@ export function UploadPodcastForm() {
       const field = firstUploadPodcastErrorField(nextErrors, ALL_FIELD_ORDER);
       const target = field ? stepForField(field) : 3;
       applyErrors(nextErrors, ALL_FIELD_ORDER, target);
+      return;
+    }
+
+    const guestError = validatePodcastGuestFields(guests);
+    if (guestError) {
+      window.alert(guestError);
       return;
     }
 
@@ -348,10 +368,13 @@ export function UploadPodcastForm() {
                     id={ids.title}
                     className="ux4g-input-input"
                     value={title}
-                    onChange={(event) => {
-                      setTitle(event.target.value);
-                      clearFieldError('title');
-                    }}
+                    onChange={createSanitizedChangeHandler(setTitle, {
+                      getValue: () => title,
+                      onClearError: () => clearFieldError('title'),
+                    })}
+                    onPaste={createSanitizedPasteHandler(title, setTitle, {
+                      onClearError: () => clearFieldError('title'),
+                    })}
                     placeholder="Enter podcast title"
                     maxLength={200}
                     required
@@ -389,10 +412,17 @@ export function UploadPodcastForm() {
                     id={ids.shortDesc}
                     className="ux4g-textarea-input"
                     value={shortDescription}
-                    onChange={(event) => {
-                      setShortDescription(event.target.value);
-                      clearFieldError('shortDescription');
-                    }}
+                    onChange={createSanitizedChangeHandler(setShortDescription, {
+                      getValue: () => shortDescription,
+                      onClearError: () => clearFieldError('shortDescription'),
+                    })}
+                    onPaste={createSanitizedPasteHandler(
+                      shortDescription,
+                      setShortDescription,
+                      {
+                        onClearError: () => clearFieldError('shortDescription'),
+                      },
+                    )}
                     placeholder="Write a short introduction about this podcast"
                     maxLength={2000}
                     required
@@ -553,9 +583,16 @@ export function UploadPodcastForm() {
                     type="url"
                     value={podcastLink}
                     onChange={(event) => {
-                      setPodcastLink(event.target.value);
+                      setPodcastLink(sanitizeUrlFieldValue(event.target.value));
                       clearFieldError('podcastLink');
                     }}
+                    onPaste={createSanitizedPasteHandler(
+                      podcastLink,
+                      (value) => {
+                        setPodcastLink(sanitizeUrlFieldValue(value));
+                        clearFieldError('podcastLink');
+                      },
+                    )}
                     placeholder="Paste podcast link"
                     required
                     aria-invalid={Boolean(errors.podcastLink) || undefined}
@@ -603,10 +640,20 @@ export function UploadPodcastForm() {
                               onChange={(event) =>
                                 setGuests((prev) =>
                                   updateGuest(prev, guest.id, {
-                                    name: event.target.value,
+                                    name: resolvePlainTextFieldValue(
+                                      event.target.value,
+                                      guest.name,
+                                    ),
                                   }),
                                 )
                               }
+                              onPaste={createSanitizedPasteHandler(
+                                guest.name,
+                                (value) =>
+                                  setGuests((prev) =>
+                                    updateGuest(prev, guest.id, { name: value }),
+                                  ),
+                              )}
                               placeholder="Enter guest name"
                               maxLength={120}
                             />
@@ -628,10 +675,22 @@ export function UploadPodcastForm() {
                               onChange={(event) =>
                                 setGuests((prev) =>
                                   updateGuest(prev, guest.id, {
-                                    location: event.target.value,
+                                    location: resolvePlainTextFieldValue(
+                                      event.target.value,
+                                      guest.location,
+                                    ),
                                   }),
                                 )
                               }
+                              onPaste={createSanitizedPasteHandler(
+                                guest.location,
+                                (value) =>
+                                  setGuests((prev) =>
+                                    updateGuest(prev, guest.id, {
+                                      location: value,
+                                    }),
+                                  ),
+                              )}
                               placeholder="Enter location"
                               maxLength={120}
                             />
@@ -653,10 +712,22 @@ export function UploadPodcastForm() {
                               onChange={(event) =>
                                 setGuests((prev) =>
                                   updateGuest(prev, guest.id, {
-                                    designation: event.target.value,
+                                    designation: resolvePlainTextFieldValue(
+                                      event.target.value,
+                                      guest.designation,
+                                    ),
                                   }),
                                 )
                               }
+                              onPaste={createSanitizedPasteHandler(
+                                guest.designation,
+                                (value) =>
+                                  setGuests((prev) =>
+                                    updateGuest(prev, guest.id, {
+                                      designation: value,
+                                    }),
+                                  ),
+                              )}
                               placeholder="Enter designation"
                               maxLength={120}
                             />

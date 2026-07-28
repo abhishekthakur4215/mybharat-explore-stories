@@ -1,4 +1,18 @@
 import { stripHtmlText } from '@/lib/validation/written-story';
+import {
+  BLOCKED_CONTENT_MSG,
+  containsBlockedHtmlPayload,
+  containsBlockedPlainText,
+  containsMarkupOrCodeContent,
+  MARKUP_NOT_ALLOWED_MSG,
+} from '@/utils/sanitizeBlogHtml';
+
+function plainTextContentError(value: string): string | null {
+  if (containsBlockedHtmlPayload(value)) return BLOCKED_CONTENT_MSG;
+  if (containsMarkupOrCodeContent(value)) return MARKUP_NOT_ALLOWED_MSG;
+  if (containsBlockedPlainText(value)) return BLOCKED_CONTENT_MSG;
+  return null;
+}
 
 export type UploadPodcastField =
   | 'title'
@@ -40,6 +54,27 @@ export function isValidHttpUrl(value: string): boolean {
   }
 }
 
+export type PodcastGuestFieldValues = {
+  name: string;
+  location: string;
+  designation: string;
+};
+
+/** Returns an error message when any guest text field contains blocked content. */
+export function validatePodcastGuestFields(
+  guests: PodcastGuestFieldValues[],
+): string | null {
+  for (const guest of guests) {
+    const nameError = plainTextContentError(guest.name);
+    if (nameError) return nameError;
+    const locationError = plainTextContentError(guest.location);
+    if (locationError) return locationError;
+    const designationError = plainTextContentError(guest.designation);
+    if (designationError) return designationError;
+  }
+  return null;
+}
+
 export function validateUploadPodcastStep(
   step: 1 | 2 | 3,
   values: UploadPodcastFormValues,
@@ -51,6 +86,8 @@ export function validateUploadPodcastStep(
     const title = values.title.trim();
     if (!title) {
       errors.title = 'Add a podcast title before saving a draft.';
+    } else if (plainTextContentError(title)) {
+      errors.title = plainTextContentError(title)!;
     } else if (title.length < TITLE_MIN) {
       errors.title = `Podcast title must be at least ${TITLE_MIN} characters.`;
     }
@@ -61,6 +98,8 @@ export function validateUploadPodcastStep(
     const title = values.title.trim();
     if (!title) {
       errors.title = requiredMessage('Podcast title');
+    } else if (plainTextContentError(title)) {
+      errors.title = plainTextContentError(title)!;
     } else if (title.length < TITLE_MIN) {
       errors.title = `Podcast title must be at least ${TITLE_MIN} characters.`;
     } else if (title.length > TITLE_MAX) {
@@ -70,6 +109,8 @@ export function validateUploadPodcastStep(
     const shortDescription = values.shortDescription.trim();
     if (!shortDescription) {
       errors.shortDescription = requiredMessage('Short description');
+    } else if (plainTextContentError(shortDescription)) {
+      errors.shortDescription = plainTextContentError(shortDescription)!;
     } else if (shortDescription.length < SHORT_DESC_MIN) {
       errors.shortDescription = `Short description must be at least ${SHORT_DESC_MIN} characters.`;
     } else if (shortDescription.length > SHORT_DESC_MAX) {
@@ -89,6 +130,8 @@ export function validateUploadPodcastStep(
     const link = values.podcastLink.trim();
     if (!link) {
       errors.podcastLink = requiredMessage('Podcast link');
+    } else if (plainTextContentError(link)) {
+      errors.podcastLink = plainTextContentError(link)!;
     } else if (!isValidHttpUrl(link)) {
       errors.podcastLink = 'Enter a valid http(s) podcast URL.';
     }
@@ -98,6 +141,8 @@ export function validateUploadPodcastStep(
     const aboutText = stripHtmlText(values.aboutHtml);
     if (!aboutText) {
       errors.about = requiredMessage('About the episode');
+    } else if (containsBlockedHtmlPayload(values.aboutHtml)) {
+      errors.about = BLOCKED_CONTENT_MSG;
     } else if (aboutText.length < ABOUT_MIN) {
       errors.about = `About the episode must be at least ${ABOUT_MIN} characters.`;
     }

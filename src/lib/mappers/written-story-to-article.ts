@@ -2,6 +2,10 @@ import {
   WRITTEN_AUTHOR_TYPES,
   WRITTEN_STORY_CATEGORIES,
 } from '@/data/written-story-form';
+import {
+  sanitizeBlogHtml,
+  sanitizeInput,
+} from '@/utils/sanitizeBlogHtml';
 import type { CreateArticlePayload } from '@/types/articles';
 import type { User } from '@/types/ui/user';
 
@@ -68,7 +72,8 @@ export function mapWrittenStoryToCreateArticle(
       categoryName as (typeof WRITTEN_STORY_CATEGORIES)[number]
     ] ?? 0;
 
-  const firstTag = input.tags.map((t) => t.trim()).find(Boolean) ?? '';
+  const firstTag =
+    input.tags.map((t) => sanitizeInput(t).trim()).find(Boolean) ?? '';
   const authorTypeKey = input.authorType.trim() as
     | (typeof WRITTEN_AUTHOR_TYPES)[number]
     | '';
@@ -82,17 +87,19 @@ export function mapWrittenStoryToCreateArticle(
     (input.user?.profile_pic || input.user?.logoImage || '').trim();
 
   return {
-    article_title: input.title.trim(),
+    article_title: sanitizeInput(input.title).trim(),
     category_id: categoryId,
     category_name: categoryName,
     tag_id: stableTagId(firstTag),
     tag_name: firstTag,
     article_upload_path: (input.articleUploadPath ?? '').trim(),
-    article_description: input.bodyHtml,
-    article_summary: input.shortDescription.trim(),
+    article_description: sanitizeBlogHtml(input.bodyHtml),
+    article_summary: sanitizeInput(input.shortDescription).trim(),
     posted_date: input.publishDate.trim(),
     author_user_id: authorUserId,
-    author_name: input.authorName.trim() || (input.user?.name ?? '').trim(),
+    author_name:
+      sanitizeInput(input.authorName).trim() ||
+      sanitizeInput(input.user?.name ?? '').trim(),
     author_img: authorImg,
     author_bio: '',
     author_type: authorType,

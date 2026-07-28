@@ -1,3 +1,18 @@
+import {
+  BLOCKED_CONTENT_MSG,
+  containsBlockedHtmlPayload,
+  containsBlockedPlainText,
+  containsMarkupOrCodeContent,
+  MARKUP_NOT_ALLOWED_MSG,
+} from '@/utils/sanitizeBlogHtml';
+
+function plainTextContentError(value: string): string | null {
+  if (containsBlockedHtmlPayload(value)) return BLOCKED_CONTENT_MSG;
+  if (containsMarkupOrCodeContent(value)) return MARKUP_NOT_ALLOWED_MSG;
+  if (containsBlockedPlainText(value)) return BLOCKED_CONTENT_MSG;
+  return null;
+}
+
 export type WrittenStoryField =
   | 'storyType'
   | 'title'
@@ -64,6 +79,8 @@ export function validateWrittenStoryStep(
     const title = values.title.trim();
     if (!title) {
       errors.title = requiredMessage('Story title');
+    } else if (plainTextContentError(title)) {
+      errors.title = plainTextContentError(title)!;
     } else if (title.length < TITLE_MIN) {
       errors.title = `Story title must be at least ${TITLE_MIN} characters.`;
     } else if (title.length > TITLE_MAX) {
@@ -73,6 +90,8 @@ export function validateWrittenStoryStep(
     const shortDescription = values.shortDescription.trim();
     if (!shortDescription) {
       errors.shortDescription = requiredMessage('Short description');
+    } else if (plainTextContentError(shortDescription)) {
+      errors.shortDescription = plainTextContentError(shortDescription)!;
     } else if (shortDescription.length < SHORT_DESC_MIN) {
       errors.shortDescription = `Short description must be at least ${SHORT_DESC_MIN} characters.`;
     } else if (shortDescription.length > SHORT_DESC_MAX) {
@@ -94,6 +113,8 @@ export function validateWrittenStoryStep(
     const bodyText = stripHtmlText(values.bodyHtml);
     if (!bodyText) {
       errors.body = requiredMessage('Story description');
+    } else if (containsBlockedHtmlPayload(values.bodyHtml)) {
+      errors.body = BLOCKED_CONTENT_MSG;
     } else if (bodyText.length < BODY_MIN) {
       errors.body = `Story description must be at least ${BODY_MIN} characters.`;
     }
@@ -103,6 +124,8 @@ export function validateWrittenStoryStep(
     const title = values.title.trim();
     if (!title) {
       errors.title = 'Add a story title before saving a draft.';
+    } else if (plainTextContentError(title)) {
+      errors.title = plainTextContentError(title)!;
     } else if (title.length < TITLE_MIN) {
       errors.title = `Story title must be at least ${TITLE_MIN} characters.`;
     }
@@ -113,6 +136,8 @@ export function validateWrittenStoryStep(
     const authorName = values.authorName.trim();
     if (!authorName) {
       errors.authorName = requiredMessage('Author name');
+    } else if (plainTextContentError(authorName)) {
+      errors.authorName = plainTextContentError(authorName)!;
     } else if (authorName.length > AUTHOR_MAX) {
       errors.authorName = `Author name must be at most ${AUTHOR_MAX} characters.`;
     }

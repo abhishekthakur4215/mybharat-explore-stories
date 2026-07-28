@@ -1,0 +1,120 @@
+import type { ClipboardEvent, ChangeEvent } from 'react';
+
+import {
+  containsBlockedPlainText,
+  containsMarkupOrCodeContent,
+  decodeHtmlEntitiesForSanitize,
+  sanitizeInput,
+} from '@/utils/sanitizeBlogHtml';
+
+/** Apply live plain-text sanitization; rejects markup/code bulk inserts. */
+export function resolvePlainTextFieldValue(
+  raw: string,
+  previousValue: string,
+): string {
+  if (containsBlockedPlainText(raw) || containsMarkupOrCodeContent(raw)) {
+    return previousValue;
+  }
+
+  const decoded = decodeHtmlEntitiesForSanitize(raw);
+  const hadBrackets = /[<>]/.test(decoded);
+  const sanitized = sanitizeInput(raw);
+
+  if (containsMarkupOrCodeContent(sanitized)) {
+    return previousValue;
+  }
+
+  // Multi-character bracket insert is almost always a markup paste.
+  if (hadBrackets && raw.length > previousValue.length + 1) {
+    return previousValue;
+  }
+
+  return sanitized;
+}
+
+/** Apply live plain-text sanitization before updating state. */
+export function sanitizePlainTextValue(raw: string): string {
+  return sanitizeInput(raw);
+}
+
+/** Returns true when clipboard text must not be applied to a plain field. */
+export function isBlockedPlainPaste(raw: string): boolean {
+  return (
+    containsBlockedPlainText(raw) ||
+    containsMarkupOrCodeContent(raw) ||
+    /[<>]/.test(decodeHtmlEntitiesForSanitize(raw))
+  );
+}
+
+type SanitizedChangeOptions = {
+  getValue?: () => string;
+  onClearError?: () => void;
+};
+
+/** Standard onChange for plain text inputs — sanitizes and rejects markup/code paste. */
+export function createSanitizedChangeHandler(
+  setValue: (value: string) => void,
+  options?: SanitizedChangeOptions,
+) {
+  return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const previousValue = options?.getValue?.() ?? '';
+    const next = resolvePlainTextFieldValue(event.target.value, previousValue);
+    setValue(next);
+    if (next !== previousValue) {
+      options?.onClearError?.();
+    }
+  };
+}
+
+/**
+ * Standard onPaste for plain text inputs — text/plain only, markup/code rejected entirely.
+ */
+export function createSanitizedPasteHandler(
+  currentValue: string,
+  setValue: (value: string) => void,
+  options?: SanitizedChangeOptions,
+) {
+  return (event: ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    event.preventDefault();
+    const raw = event.clipboardData.getData('text/plain');
+    if (!raw || isBlockedPlainPaste(raw)) {
+      return;
+    }
+
+    const sanitized = sanitizePlainTextValue(raw);
+    if (!sanitized || containsMarkupOrCodeContent(sanitized)) {
+      return;
+    }
+
+    const input = event.currentTarget;
+    const start = input.selectionStart ?? currentValue.length;
+    const end = input.selectionEnd ?? currentValue.length;
+    const next = resolvePlainTextFieldValue(
+      `${currentValue.slice(0, start)}${sanitized}${currentValue.slice(end)}`,
+      currentValue,
+    );
+    setValue(next);
+    if (next !== currentValue) {
+      options?.onClearError?.();
+    }
+
+    requestAnimationFrame(() => {
+      const pos = start + sanitized.length;
+      input.setSelectionRange(pos, pos);
+    });
+  };
+}
+
+/** Sanitize a tag string before adding to the tag list. Returns null if invalid. */
+export function sanitizeTagValue(raw: string): string | null {
+  const next = sanitizePlainTextValue(raw).trim();
+  if (!next || containsBlockedPlainText(next) || containsMarkupOrCodeContent(next)) {
+    return null;
+  }
+  return next;
+}
+
+/** Sanitize podcast/URL fields — strip markup without breaking http(s) URLs. */
+export function sanitizeUrlFieldValue(raw: string): string {
+  return sanitizePlainTextValue(raw).trim();
+}

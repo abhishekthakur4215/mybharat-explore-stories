@@ -108,6 +108,36 @@ describe('validateWrittenStoryStep', () => {
   it('passes a complete publish payload', () => {
     expect(validateWrittenStoryStep(1, valid, 'publish')).toEqual({});
   });
+
+  it('rejects blocked title and body content', () => {
+    expect(
+      validateWrittenStoryStep(
+        1,
+        { ...valid, title: '<script>alert(1)</script>' },
+        'next',
+      ).title,
+    ).toBe('Scripts and unsafe HTML are not allowed.');
+
+    expect(
+      validateWrittenStoryStep(
+        1,
+        {
+          ...valid,
+          title:
+            'div className="ux4g-accordion" export default PlaygroundComponentDemo;',
+        },
+        'next',
+      ).title,
+    ).toMatch(/markup/i);
+
+    expect(
+      validateWrittenStoryStep(
+        2,
+        { ...valid, bodyHtml: '<p>ok</p><script>alert(1)</script>' },
+        'next',
+      ).body,
+    ).toBe('Scripts and unsafe HTML are not allowed.');
+  });
 });
 
 describe('firstErrorField', () => {

@@ -27,6 +27,11 @@ import {
   type MasterDistrict,
   type MasterState,
 } from '@/lib/api/states-districts';
+import {
+  createSanitizedChangeHandler,
+  createSanitizedPasteHandler,
+  sanitizeTagValue,
+} from '@/lib/form/sanitizedTextHandlers';
 import { mapWrittenStoryToCreateArticle } from '@/lib/mappers/written-story-to-article';
 import {
   firstErrorField,
@@ -289,7 +294,7 @@ export function CreateWrittenStoryForm() {
   }
 
   function addTag(value: string) {
-    const next = value.trim();
+    const next = sanitizeTagValue(value);
     if (!next || tags.includes(next)) return;
     setTags((prev) => [...prev, next]);
     setTagDraft('');
@@ -515,10 +520,13 @@ export function CreateWrittenStoryForm() {
                     id={ids.title}
                     className="ux4g-input-input"
                     value={title}
-                    onChange={(event) => {
-                      setTitle(event.target.value);
-                      clearFieldError('title');
-                    }}
+                    onChange={createSanitizedChangeHandler(setTitle, {
+                      getValue: () => title,
+                      onClearError: () => clearFieldError('title'),
+                    })}
+                    onPaste={createSanitizedPasteHandler(title, setTitle, {
+                      onClearError: () => clearFieldError('title'),
+                    })}
                     placeholder="Enter success story title"
                     maxLength={200}
                     required
@@ -556,10 +564,17 @@ export function CreateWrittenStoryForm() {
                     id={ids.shortDesc}
                     className="ux4g-textarea-input"
                     value={shortDescription}
-                    onChange={(event) => {
-                      setShortDescription(event.target.value);
-                      clearFieldError('shortDescription');
-                    }}
+                    onChange={createSanitizedChangeHandler(setShortDescription, {
+                      getValue: () => shortDescription,
+                      onClearError: () => clearFieldError('shortDescription'),
+                    })}
+                    onPaste={createSanitizedPasteHandler(
+                      shortDescription,
+                      setShortDescription,
+                      {
+                        onClearError: () => clearFieldError('shortDescription'),
+                      },
+                    )}
                     placeholder="Write a short summary about this story"
                     maxLength={2000}
                     required
@@ -668,7 +683,10 @@ export function CreateWrittenStoryForm() {
                     id={ids.tagInput}
                     className={`ux4g-input-input ${styles.tagInput}`}
                     value={tagDraft}
-                    onChange={(event) => setTagDraft(event.target.value)}
+                    onChange={createSanitizedChangeHandler(setTagDraft, {
+                      getValue: () => tagDraft,
+                    })}
+                    onPaste={createSanitizedPasteHandler(tagDraft, setTagDraft)}
                     onKeyDown={onTagKeyDown}
                     onBlur={() => addTag(tagDraft)}
                     placeholder="Type more..."
@@ -859,10 +877,13 @@ export function CreateWrittenStoryForm() {
                     id={ids.author}
                     className="ux4g-input-input"
                     value={authorName}
-                    onChange={(event) => {
-                      setAuthorName(event.target.value);
-                      clearFieldError('authorName');
-                    }}
+                    onChange={createSanitizedChangeHandler(setAuthorName, {
+                      getValue: () => authorName,
+                      onClearError: () => clearFieldError('authorName'),
+                    })}
+                    onPaste={createSanitizedPasteHandler(authorName, setAuthorName, {
+                      onClearError: () => clearFieldError('authorName'),
+                    })}
                     placeholder="Author name autofill"
                     maxLength={120}
                     autoComplete="name"

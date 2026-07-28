@@ -5,8 +5,16 @@ import {
   useId,
   useRef,
   useState,
+  type ClipboardEvent,
   type ReactNode,
 } from 'react';
+
+import {
+  containsBlockedPlainText,
+  containsMarkupOrCodeContent,
+  sanitizeBlogHtml,
+  sanitizeInput,
+} from '@/utils/sanitizeBlogHtml';
 
 import styles from './story-rich-text-editor.module.css';
 
@@ -165,8 +173,9 @@ export function StoryRichTextEditor({
   useEffect(() => {
     const el = editorRef.current;
     if (!el) return;
-    if (el.innerHTML !== value) {
-      el.innerHTML = value || '';
+    const sanitized = sanitizeBlogHtml(value);
+    if (el.innerHTML !== sanitized) {
+      el.innerHTML = sanitized || '';
     }
   }, [value]);
 
@@ -180,8 +189,31 @@ export function StoryRichTextEditor({
 
   function syncFromEditor() {
     const html = editorRef.current?.innerHTML ?? '';
-    onChange(html);
+    onChange(sanitizeBlogHtml(html));
     refreshActive();
+  }
+
+  function onEditorPaste(event: ClipboardEvent<HTMLDivElement>) {
+    const raw = event.clipboardData.getData('text/plain');
+    if (
+      !raw ||
+      containsBlockedPlainText(raw) ||
+      containsMarkupOrCodeContent(raw)
+    ) {
+      event.preventDefault();
+      return;
+    }
+
+    const sanitized = sanitizeInput(raw);
+    if (!sanitized) {
+      event.preventDefault();
+      return;
+    }
+
+    event.preventDefault();
+    editorRef.current?.focus();
+    document.execCommand('insertText', false, sanitized);
+    syncFromEditor();
   }
 
   function refreshActive() {
@@ -306,6 +338,7 @@ export function StoryRichTextEditor({
           data-placeholder={placeholder}
           suppressContentEditableWarning
           onInput={syncFromEditor}
+          onPaste={onEditorPaste}
           onFocus={() => {
             setFocused(true);
             refreshActive();

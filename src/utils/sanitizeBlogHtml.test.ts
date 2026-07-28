@@ -1,4 +1,27 @@
-import { sanitizeInput } from '@/utils/sanitizeBlogHtml';
+import {
+  BLOCKED_CONTENT_MSG,
+  containsBlockedHtmlPayload,
+  containsBlockedPlainText,
+  containsMarkupOrCodeContent,
+  MARKUP_NOT_ALLOWED_MSG,
+  sanitizeInput,
+} from '@/utils/sanitizeBlogHtml';
+import { isBlockedPlainPaste, resolvePlainTextFieldValue } from '@/lib/form/sanitizedTextHandlers';
+
+const HERO_SECTION_PASTE =
+  '<section className={styles.hero} aria-labelledby="hero-heading">' +
+  '<div className={styles.background} aria-hidden="true" />';
+
+const ACCORDION_PASTE =
+  'import React from \'react\';\n\nconst PlaygroundComponentDemo = () => (\n' +
+  '  div className="ux4g-accordion ux4g-accordion-arrow-right" id="accordionSimpleRight"\n' +
+  '    div className="ux4g-accordion__item"\n' +
+  '      button aria-controls="simpleRightOne" type="button" ux4g-toggle="collapse"\n' +
+  '        span className="ux4g-accordion__title"Accordion Item/span\n' +
+  '      /button\n' +
+  '    /div\n' +
+  '  /div\n' +
+  ');\n\nexport default PlaygroundComponentDemo;';
 
 describe('sanitizeInput', () => {
   it('strips tags and script vectors', () => {
@@ -15,5 +38,53 @@ describe('sanitizeInput', () => {
 
   it('handles nullish input', () => {
     expect(sanitizeInput(undefined as unknown as string)).toBe('');
+  });
+});
+
+describe('containsMarkupOrCodeContent', () => {
+  it('detects JSX/HTML and component code pastes', () => {
+    expect(containsMarkupOrCodeContent(HERO_SECTION_PASTE)).toBe(true);
+    expect(containsMarkupOrCodeContent(ACCORDION_PASTE)).toBe(true);
+    expect(containsMarkupOrCodeContent('Valid story title')).toBe(false);
+  });
+
+  it('detects markup even after angle brackets are stripped', () => {
+    expect(containsMarkupOrCodeContent(sanitizeInput(ACCORDION_PASTE))).toBe(
+      true,
+    );
+  });
+});
+
+describe('containsBlockedHtmlPayload', () => {
+  it('detects script and event handlers', () => {
+    expect(containsBlockedHtmlPayload('<script>alert(1)</script>')).toBe(true);
+    expect(containsBlockedHtmlPayload('<img src=x onerror=alert(1)>')).toBe(
+      true,
+    );
+    expect(containsBlockedHtmlPayload('<p>Hello</p>')).toBe(false);
+  });
+});
+
+describe('containsBlockedPlainText', () => {
+  it('blocks script-like and markup plain text', () => {
+    expect(containsBlockedPlainText('<script>alert(1)</script>')).toBe(true);
+    expect(containsBlockedPlainText(ACCORDION_PASTE)).toBe(true);
+    expect(containsBlockedPlainText('Valid story title')).toBe(false);
+  });
+});
+
+describe('plain field paste rejection', () => {
+  it('blocks accordion/component code paste entirely', () => {
+    expect(isBlockedPlainPaste(ACCORDION_PASTE)).toBe(true);
+    expect(resolvePlainTextFieldValue(ACCORDION_PASTE, 'Existing title')).toBe(
+      'Existing title',
+    );
+  });
+});
+
+describe('messages', () => {
+  it('exposes user-facing errors', () => {
+    expect(BLOCKED_CONTENT_MSG).toMatch(/not allowed/i);
+    expect(MARKUP_NOT_ALLOWED_MSG).toMatch(/markup/i);
   });
 });
