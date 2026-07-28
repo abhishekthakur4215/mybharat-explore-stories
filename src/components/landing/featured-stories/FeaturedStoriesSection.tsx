@@ -161,6 +161,10 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
 
   const { activeIdx, transition } = scrollState;
 
+  if (cardCount === 0) {
+    return null;
+  }
+
   return (
     <section
       ref={sectionRef}
