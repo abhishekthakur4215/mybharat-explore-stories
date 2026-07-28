@@ -235,7 +235,7 @@ async function featuredApi<T>(
   const {
     requireAuth: _r,
     token: _t,
-    revalidate: useRevalidate,
+    revalidate: useRevalidate = true,
     ...fetchInit
   } = init ?? {};
 
@@ -288,7 +288,7 @@ function fetchBody(params: FeaturedListParams = {}): string {
 /** List placements (non-paginated array, or paginated when `per_page` is set). */
 export async function listFeatured(
   params: FeaturedListParams = {},
-  options?: { token?: string },
+  options?: { token?: string; revalidate?: boolean },
 ): Promise<FeaturedContent[]> {
   const data = await featuredApi<
     FeaturedContent[] | FeaturedPaginatedApiData | FeaturedPaginatedData
@@ -296,7 +296,7 @@ export async function listFeatured(
     body: fetchBody(params),
     requireAuth: true,
     token: options?.token,
-    revalidate: true,
+    revalidate: options?.revalidate,
   });
   if (isFlatPaginatedData(data) || isNestedPaginatedData(data)) {
     return data.items;
@@ -306,7 +306,7 @@ export async function listFeatured(
 
 export async function listFeaturedPaginated(
   params: FeaturedListParams & { per_page: number },
-  options?: { token?: string },
+  options?: { token?: string; revalidate?: boolean },
 ): Promise<FeaturedPaginatedData> {
   const data = await featuredApi<
     FeaturedContent[] | FeaturedPaginatedApiData | FeaturedPaginatedData
@@ -314,7 +314,7 @@ export async function listFeaturedPaginated(
     body: fetchBody(params),
     requireAuth: true,
     token: options?.token,
-    revalidate: true,
+    revalidate: options?.revalidate,
   });
   return normalizePaginated(data, params.per_page);
 }
@@ -326,7 +326,7 @@ export async function listAllFeatured(
   params: Omit<FeaturedListParams, 'limit' | 'page' | 'per_page'> = {},
   perPage = FEATURED_LIST_PAGE_SIZE,
   maxPages = FEATURED_LIST_MAX_PAGES,
-  options?: { token?: string },
+  options?: { token?: string; revalidate?: boolean },
 ): Promise<FeaturedContent[]> {
   const all: FeaturedContent[] = [];
 

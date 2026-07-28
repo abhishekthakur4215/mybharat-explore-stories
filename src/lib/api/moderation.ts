@@ -80,9 +80,11 @@ export async function getModerationFeaturedItems(
       },
       undefined,
       undefined,
-      { token: options?.token },
+      { token: options?.token, revalidate: false },
     );
-    return hydrateModerationFeaturedItems(placements);
+    return hydrateModerationFeaturedItems(placements, {
+      token: options?.token,
+    });
   } catch (error) {
     console.error(
       '[moderation] Failed to load featured placements:',

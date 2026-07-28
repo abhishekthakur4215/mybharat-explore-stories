@@ -1,6 +1,8 @@
 import { buildModerationReviewHref } from '@/lib/api/moderation-config';
 import { formatBlogDate } from '@/lib/mappers/blog-to-story';
+import { resolveArticleLocation } from '@/lib/mappers/resolve-article-location';
 import { firstNonEmpty } from '@/lib/strings';
+import type { MasterDistrict, MasterState } from '@/lib/api/states-districts';
 import type { ArticleApiItem } from '@/types/articles';
 import type {
   ModerationQueue,
@@ -74,6 +76,10 @@ function queueFromArticleStatus(
 export function mapArticleToModerationRow(
   item: ArticleApiItem,
   queueOverride?: ModerationQueue,
+  locationContext?: {
+    states?: MasterState[];
+    districts?: MasterDistrict[];
+  },
 ): ModerationSubmissionRow | null {
   const title = firstNonEmpty(item.title, item.article_title);
   if (!title) return null;
@@ -94,6 +100,12 @@ export function mapArticleToModerationRow(
     status === ARTICLE_MODERATION_STATUS.published ||
     String(status).toLowerCase() === 'published';
 
+  const { state, district } = resolveArticleLocation(
+    item,
+    locationContext?.states,
+    locationContext?.districts,
+  );
+
   return {
     id: `article-${rowKey}`,
     sourceId: rowKey,
@@ -102,8 +114,8 @@ export function mapArticleToModerationRow(
     typeLabel: 'Article',
     submittedBy,
     userType: guessUserType(submittedBy, item.author_type),
-    state: firstNonEmpty(item.author_state) || '—',
-    district: firstNonEmpty(item.author_district) || '—',
+    state,
+    district,
     dateLabel: dateRaw ? formatBlogDate(dateRaw) : '—',
     dateIso: dateRaw || undefined,
     queue,
@@ -115,9 +127,15 @@ export function mapArticleToModerationRow(
 export function mapArticlesToModerationRows(
   items: ArticleApiItem[],
   queueOverride?: ModerationQueue,
+  locationContext?: {
+    states?: MasterState[];
+    districts?: MasterDistrict[];
+  },
 ): ModerationSubmissionRow[] {
   return items
-    .map((item) => mapArticleToModerationRow(item, queueOverride))
+    .map((item) =>
+      mapArticleToModerationRow(item, queueOverride, locationContext),
+    )
     .filter((row): row is ModerationSubmissionRow => row !== null)
     .sort((a, b) => {
       const aTime = a.dateIso ? new Date(a.dateIso).getTime() : 0;

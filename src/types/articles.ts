@@ -61,7 +61,9 @@ export type ArticleApiItem = {
   article_status?: number;
   posted_date?: string;
   author_state?: string;
+  author_state_id?: number;
   author_district?: string;
+  author_district_id?: number;
   author_type?: string;
 };
 

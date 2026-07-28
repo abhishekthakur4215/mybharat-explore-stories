@@ -2,13 +2,17 @@
  * Join featured placements with blog/podcast/article microservices for UI cards.
  */
 import { FEATURED_ACTIVE_LIMIT_PER_TYPE } from '@/lib/api/featured-config';
-import { listArticles } from '@/lib/api/articles';
+import { getArticle, listArticles } from '@/lib/api/articles';
+import {
+  fetchMasterDistrictsForStates,
+  fetchMasterStates,
+} from '@/lib/api/states-districts';
 import { ARTICLE_MODERATION_STATUS } from '@/lib/mappers/article-to-moderation';
 import { getPublishedBlogs } from '@/lib/api/blogs';
 import { buildModerationReviewHref } from '@/lib/api/moderation-config';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
-import { mapArticleToModerationRow } from '@/lib/mappers/article-to-moderation';
-import { mapBlogItemToCard } from '@/lib/mappers/blog-to-story';
+import { mapArticleToModerationRow, resolveArticleFeaturedId } from '@/lib/mappers/article-to-moderation';
+import { mapBlogItemToCard, formatBlogDate } from '@/lib/mappers/blog-to-story';
 import { mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
 import {
   mapPodcastItemToEpisode,
@@ -103,17 +107,62 @@ export function findArticleByContentId(
   );
 }
 
-async function getPublishedArticles(): Promise<ArticleApiItem[]> {
+async function getPublishedArticles(token?: string): Promise<ArticleApiItem[]> {
+  const all: ArticleApiItem[] = [];
+  let page = 1;
+  let totalPages = 1;
+
   try {
-    const result = await listArticles({
-      article_status: ARTICLE_MODERATION_STATUS.published,
-      offset: 100,
-    });
-    return result.data;
+    while (page <= totalPages && page <= 50) {
+      const result = await listArticles(
+        {
+          article_status: ARTICLE_MODERATION_STATUS.published,
+          offset: 100,
+          page,
+        },
+        { token },
+      );
+      all.push(...result.data);
+      totalPages = Math.max(1, result.meta.totalPages);
+      if (result.data.length === 0) break;
+      page += 1;
+    }
+    return all;
   } catch (error) {
     console.error('[featured] Failed to load articles for hydration:', error);
     return [];
   }
+}
+
+async function resolveArticlesForPlacements(
+  placements: FeaturedContent[],
+  articles: ArticleApiItem[],
+  token?: string,
+): Promise<ArticleApiItem[]> {
+  const articlePlacements = placements.filter(
+    (item) => item.content_type === 'article',
+  );
+  if (articlePlacements.length === 0) return articles;
+
+  const byContentId = new Map<number, ArticleApiItem>();
+  for (const article of articles) {
+    const featuredId = resolveArticleFeaturedId(article);
+    if (featuredId != null) byContentId.set(featuredId, article);
+  }
+
+  const resolved = [...articles];
+  for (const placement of articlePlacements) {
+    if (byContentId.has(placement.content_id)) continue;
+    try {
+      const article = await getArticle(placement.content_id, { token });
+      resolved.push(article);
+      byContentId.set(placement.content_id, article);
+    } catch {
+      // Leave placement unmatched — caller skips missing source rows.
+    }
+  }
+
+  return resolved;
 }
 
 function sortByPosition(a: FeaturedContent, b: FeaturedContent): number {
@@ -182,6 +231,7 @@ export async function hydrateFeaturedPodcastEpisodes(
  */
 export async function hydrateModerationFeaturedItems(
   placements: FeaturedContent[],
+  options?: { token?: string },
 ): Promise<ModerationFeaturedItem[]> {
   const usable = placements
     .filter(
@@ -194,11 +244,30 @@ export async function hydrateModerationFeaturedItems(
 
   if (usable.length === 0) return [];
 
-  const [blogs, podcasts, articles] = await Promise.all([
+  const [blogs, podcasts, publishedArticles, states] = await Promise.all([
     getPublishedBlogs().catch(() => [] as BlogApiItem[]),
     getPodcastApiItems().catch(() => [] as PodcastApiItem[]),
-    getPublishedArticles(),
+    getPublishedArticles(options?.token),
+    fetchMasterStates().catch(() => []),
   ]);
+
+  const articles = await resolveArticlesForPlacements(
+    usable,
+    publishedArticles,
+    options?.token,
+  );
+
+  const stateIds = Array.from(
+    new Set(
+      articles
+        .map((item) => item.author_state_id)
+        .filter((value): value is number => Number.isFinite(value)),
+    ),
+  );
+  const districts = await fetchMasterDistrictsForStates(stateIds).catch(
+    () => [],
+  );
+  const locationContext = { states, districts };
 
   const items: ModerationFeaturedItem[] = [];
 
@@ -230,7 +299,7 @@ export async function hydrateModerationFeaturedItems(
     if (placement.content_type === 'article') {
       const article = findArticleByContentId(articles, placement.content_id);
       if (!article) continue;
-      const row = mapArticleToModerationRow(article, 'approved');
+      const row = mapArticleToModerationRow(article, 'approved', locationContext);
       if (!row) continue;
       items.push({
         id: row.id,
@@ -245,8 +314,13 @@ export async function hydrateModerationFeaturedItems(
         userType: row.userType,
         state: row.state,
         district: row.district,
-        dateIso: row.dateIso,
-        dateLabel: row.dateLabel,
+        dateIso: row.dateIso ?? placement.approved_at ?? undefined,
+        dateLabel:
+          row.dateLabel !== '—'
+            ? row.dateLabel
+            : placement.approved_at
+              ? formatBlogDate(placement.approved_at)
+              : row.dateLabel,
       });
       continue;
     }

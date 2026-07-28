@@ -35,14 +35,21 @@ describe('article-to-moderation mapper', () => {
     const row = mapArticleToModerationRow({
       id: 'article-uuid',
       article_id: 27,
+      author_state_id: 8,
+      author_district_id: 193,
       title: 'Backend Test',
       article_status: 1,
       authorName: 'Test User',
+    }, undefined, {
+      states: [{ id: 8, name: 'DELHI', lgdcode: 1 }],
+      districts: [{ id: 193, name: 'CENTRAL DELHI', state_id: 8, lgdcode: 2 }],
     });
 
     expect(row).toMatchObject({
       id: 'article-27',
       sourceId: '27',
+      state: 'Delhi',
+      district: 'Central Delhi',
       reviewHref: '/review-submission/article/article-uuid',
     });
     expect(resolveArticleFeaturedId({ id: 'article-uuid', article_id: 27, title: 'x' })).toBe(27);
