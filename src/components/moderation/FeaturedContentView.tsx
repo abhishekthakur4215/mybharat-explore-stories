@@ -27,6 +27,7 @@ import { moderationContentTypeToFeatured } from '@/lib/api/featured-hydrate';
 import {
   countModerationFilterSelections,
   matchesModerationFilters,
+  matchesModerationTab,
 } from '@/lib/filters/apply-moderation-filters';
 import type {
   ModerationFeaturedItem,
@@ -148,7 +149,7 @@ export function FeaturedContentView({
   const visible = useMemo(() => {
     return items.filter((item) => {
       if (HIDDEN_CONTENT_TYPES.has(item.contentType)) return false;
-      if (tab !== 'all' && item.contentType !== tab) return false;
+      if (!matchesModerationTab(toFilterRow(item), tab)) return false;
       return matchesModerationFilters(toFilterRow(item), filters);
     });
   }, [items, tab, filters]);
@@ -160,6 +161,13 @@ export function FeaturedContentView({
     if (!orderedIds) {
       setStatusMessage(
         'Cannot reorder: missing featured placement ids. Refresh and try again.',
+      );
+      return;
+    }
+
+    if (!actorUserId) {
+      setStatusMessage(
+        'Sign in is required to reorder featured content. Please refresh after signing in.',
       );
       return;
     }
@@ -180,7 +188,7 @@ export function FeaturedContentView({
       await reorderFeatured({
         category: FEATURED_DEFAULT_CATEGORY,
         ordered_ids: [...orderedIds, ...remainder],
-        ...(actorUserId ? { featured_by: actorUserId } : {}),
+        featured_by: actorUserId,
       });
       setStatusMessage('Featured order updated.');
     } catch (error) {

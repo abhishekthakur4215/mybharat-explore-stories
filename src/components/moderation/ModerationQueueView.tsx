@@ -462,7 +462,6 @@ export function ModerationQueueView({
         const next = { ...readPublishingSettingsMap() };
         for (const row of rows) {
           const contentId = Number(row.sourceId);
-          if (!Number.isFinite(contentId) || contentId <= 0) continue;
           const expectedType =
             row.contentType === 'written'
               ? 'blog'
@@ -472,12 +471,33 @@ export function ModerationQueueView({
                   ? 'podcast'
                   : null;
           if (!expectedType) continue;
+
+          if (!Number.isFinite(contentId) || contentId <= 0) {
+            if (next[row.id]?.featuredStory) {
+              next[row.id] = {
+                ...(next[row.id] ?? EMPTY_PUBLISHING_SETTINGS),
+                featuredStory: false,
+                featuredPosition: '',
+              };
+            }
+            continue;
+          }
+
           const match = placements.find(
             (item) =>
               item.content_type === expectedType &&
               item.content_id === contentId,
           );
-          if (!match) continue;
+          if (!match) {
+            if (next[row.id]?.featuredStory) {
+              next[row.id] = {
+                ...(next[row.id] ?? EMPTY_PUBLISHING_SETTINGS),
+                featuredStory: false,
+                featuredPosition: '',
+              };
+            }
+            continue;
+          }
           const from = new Date(match.from_date);
           const to = new Date(match.to_date);
           const visibleDays =

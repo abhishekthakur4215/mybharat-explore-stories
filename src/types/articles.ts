@@ -38,6 +38,8 @@ export type ListArticlesParams = {
 /** Article row from list/get responses (camelCase as documented). */
 export type ArticleApiItem = {
   id: string | number;
+  /** Numeric id used by the featured-placement API as `content_id`. */
+  article_id?: number;
   tenantId?: string;
   authorId?: string;
   title: string;
