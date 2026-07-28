@@ -8,7 +8,7 @@ import {
   moderationContentTypeToFeatured,
   parseFeaturedContentId,
 } from '@/lib/api/featured-hydrate';
-import { buildFeaturedPositionOptions } from '@/lib/moderation/featured-positions';
+import { buildFeaturedPositionOptions, availableFeaturedPositionOptions, isFeaturedPositionAvailable } from '@/lib/moderation/featured-positions';
 import {
   EMPTY_PUBLISHING_SETTINGS,
   type PublishingSettings,
@@ -91,6 +91,10 @@ export function PublishingSettingsPopup({
       ),
     [occupiedPositions, currentPosition],
   );
+  const selectablePositionOptions = useMemo(
+    () => availableFeaturedPositionOptions(positionOptions),
+    [positionOptions],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -115,7 +119,6 @@ export function PublishingSettingsPopup({
 
     void listAllFeatured(
       {
-        content_type: contentType,
         category: FEATURED_DEFAULT_CATEGORY,
         featured: true,
         include_expired: false,
@@ -137,7 +140,9 @@ export function PublishingSettingsPopup({
                 ),
             )
             .map((item) => item.position)
-            .filter((value) => value >= 1 && value <= FEATURED_ACTIVE_LIMIT_PER_TYPE),
+            .filter(
+              (value) => value >= 1 && value <= FEATURED_ACTIVE_LIMIT_PER_TYPE,
+            ),
         );
       })
       .catch(() => {
@@ -151,6 +156,22 @@ export function PublishingSettingsPopup({
       cancelled = true;
     };
   }, [open, row, draft.featuredStory]);
+
+  useEffect(() => {
+    if (!draft.featuredStory || !draft.featuredPosition) return;
+    const selected = Number(draft.featuredPosition);
+    if (
+      !isFeaturedPositionAvailable(
+        selected,
+        occupiedPositions,
+        Number.isFinite(currentPosition) && currentPosition > 0
+          ? currentPosition
+          : undefined,
+      )
+    ) {
+      setDraft((prev) => ({ ...prev, featuredPosition: '' }));
+    }
+  }, [occupiedPositions, draft.featuredStory, draft.featuredPosition, currentPosition]);
 
   useEffect(() => {
     if (!open) return;
@@ -181,15 +202,30 @@ export function PublishingSettingsPopup({
     if (
       draft.featuredStory &&
       !draft.featuredPosition &&
-      positionOptions.length > 0
+      selectablePositionOptions.length > 0
     ) {
       setErrorMessage('Select an available featured position.');
       return;
     }
-    if (draft.featuredStory && positionOptions.length === 0) {
+    if (draft.featuredStory && selectablePositionOptions.length === 0) {
       setErrorMessage(
-        `All ${FEATURED_ACTIVE_LIMIT_PER_TYPE} featured slots are full for this content type.`,
+        `All ${FEATURED_ACTIVE_LIMIT_PER_TYPE} featured slots are full. Remove an item from Featured content first.`,
       );
+      return;
+    }
+    const selectedPosition = Number(draft.featuredPosition);
+    if (
+      draft.featuredStory &&
+      draft.featuredPosition &&
+      !isFeaturedPositionAvailable(
+        selectedPosition,
+        occupiedPositions,
+        Number.isFinite(currentPosition) && currentPosition > 0
+          ? currentPosition
+          : undefined,
+      )
+    ) {
+      setErrorMessage('That featured position is not available.');
       return;
     }
     setSaving(true);
@@ -279,7 +315,7 @@ export function PublishingSettingsPopup({
             <p className={styles.caption}>
               <InfoIcon />
               Feature on the homepage (max {FEATURED_ACTIVE_LIMIT_PER_TYPE}{' '}
-              active per content type)
+              active slots shared across blogs, articles, and podcasts)
             </p>
           </div>
 
@@ -303,12 +339,16 @@ export function PublishingSettingsPopup({
                     <option value="">
                       {positionsLoading
                         ? 'Loading available positions…'
-                        : positionOptions.length === 0
+                        : selectablePositionOptions.length === 0
                           ? 'No featured slots available'
                           : 'Select the display position within the featured section'}
                     </option>
                     {positionOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
+                      <option
+                        key={option.value}
+                        value={option.value}
+                        disabled={option.disabled}
+                      >
                         {option.label}
                       </option>
                     ))}

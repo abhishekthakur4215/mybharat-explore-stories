@@ -7,10 +7,10 @@ import {
 } from '@/lib/api/featured-config';
 import {
   createFeatured,
-  deleteFeatured,
   getFeaturedErrorMessage,
   isFeaturedApiError,
   listAllFeatured,
+  removeFeaturedPlacement,
   updateFeatured,
 } from '@/lib/api/featured';
 import {
@@ -94,12 +94,15 @@ export async function syncFeaturedPlacementFromSettings(
 
     if (!settings.featuredStory) {
       if (existing) {
-        await deleteFeatured({
-          id: existing.id,
-          content_type: existing.content_type,
-          content_id: existing.content_id,
-          category: existing.category,
-        });
+        await removeFeaturedPlacement(
+          {
+            id: existing.id,
+            content_type: existing.content_type,
+            content_id: existing.content_id,
+            category: existing.category,
+          },
+          { featuredBy: actorUserId },
+        );
         return {
           placement: null,
           message: `Removed “${row.title}” from featured placements.`,

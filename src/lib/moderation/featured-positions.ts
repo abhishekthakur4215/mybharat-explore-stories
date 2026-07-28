@@ -3,11 +3,13 @@ import { FEATURED_ACTIVE_LIMIT_PER_TYPE } from '@/lib/api/featured-config';
 export type FeaturedPositionOption = {
   value: string;
   label: string;
+  disabled?: boolean;
 };
 
 /**
- * Build featured position dropdown options, excluding slots taken by other items.
- * Always includes `currentPosition` when the row already owns a slot.
+ * Build featured position dropdown options for a category.
+ * Positions are shared across content types (blog, article, podcast).
+ * Occupied slots are shown but marked unavailable; the current slot stays selectable.
  */
 export function buildFeaturedPositionOptions(
   occupiedPositions: number[],
@@ -19,9 +21,36 @@ export function buildFeaturedPositionOptions(
   const options: FeaturedPositionOption[] = [];
 
   for (let position = 1; position <= FEATURED_ACTIVE_LIMIT_PER_TYPE; position += 1) {
-    if (occupied.has(position)) continue;
-    options.push({ value: String(position), label: String(position) });
+    const isOccupied = occupied.has(position);
+    const isCurrent = currentPosition === position;
+    options.push({
+      value: String(position),
+      label: isOccupied
+        ? `Position ${position} (not available)`
+        : isCurrent
+          ? `Position ${position} (current)`
+          : `Position ${position} (available)`,
+      disabled: isOccupied,
+    });
   }
 
   return options;
+}
+
+export function isFeaturedPositionAvailable(
+  position: number,
+  occupiedPositions: number[],
+  currentPosition?: number,
+): boolean {
+  if (!Number.isFinite(position) || position < 1) return false;
+  const occupied = new Set(
+    occupiedPositions.filter((value) => value !== currentPosition),
+  );
+  return !occupied.has(position);
+}
+
+export function availableFeaturedPositionOptions(
+  options: FeaturedPositionOption[],
+): FeaturedPositionOption[] {
+  return options.filter((option) => !option.disabled);
 }
