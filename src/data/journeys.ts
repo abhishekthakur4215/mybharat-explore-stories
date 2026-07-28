@@ -32,13 +32,31 @@ export const JOURNEYS_CONTENT = {
   totalItems: 15000,
 } as const;
 
-export const JOURNEY_TABS: { key: JourneyTabKey; label: string }[] = [
+/** Flip to `true` when a Journeys tab should appear again. */
+export const SHOW_JOURNEY_VIDEOS_TAB = false;
+export const SHOW_JOURNEY_GALLERY_TAB = false;
+export const SHOW_JOURNEY_REELS_TAB = false;
+
+const ALL_JOURNEY_TABS: { key: JourneyTabKey; label: string }[] = [
   { key: 'written', label: 'Written Stories' },
   { key: 'videos', label: 'Videos' },
   { key: 'gallery', label: 'Photo Gallery' },
   { key: 'podcasts', label: 'Podcasts' },
   { key: 'reels', label: 'Reels' },
 ];
+
+const JOURNEY_TAB_ENABLED: Record<JourneyTabKey, boolean> = {
+  written: true,
+  podcasts: true,
+  videos: SHOW_JOURNEY_VIDEOS_TAB,
+  gallery: SHOW_JOURNEY_GALLERY_TAB,
+  reels: SHOW_JOURNEY_REELS_TAB,
+};
+
+/** Tabs currently shown in Journeys That Inspire a Billion Dreams. */
+export const JOURNEY_TABS = ALL_JOURNEY_TABS.filter(
+  (tab) => JOURNEY_TAB_ENABLED[tab.key],
+);
 
 export function isJourneyTabKey(value: string | null | undefined): value is JourneyTabKey {
   return JOURNEY_TABS.some((tab) => tab.key === value);

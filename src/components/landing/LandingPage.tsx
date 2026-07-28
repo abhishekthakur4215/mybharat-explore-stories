@@ -10,6 +10,9 @@ import { MomentsSection } from '@/components/landing/moments/MomentsSection';
 import { PodcastsSection } from '@/components/landing/podcasts/PodcastsSection';
 import { StoriesCreatingChangeSection } from '@/components/landing/stories-creating-change/StoriesCreatingChangeSection';
 
+/** Set to `true` when Moments from MY Bharat Community should appear on the landing page. */
+const SHOW_MOMENTS_SECTION = false;
+
 type LandingPageProps = {
   blogStories: BlogStoryCard[];
   podcastEpisodes: PodcastEpisode[];
@@ -38,7 +41,7 @@ export function LandingPage({
         featured={changeFeatured}
         sideStories={changeSide}
       />
-      <MomentsSection />
+      {SHOW_MOMENTS_SECTION ? <MomentsSection /> : null}
       <JourneysSection
         writtenStories={journeys}
         podcastEpisodes={podcastEpisodes}
