@@ -143,14 +143,29 @@ export function getPlatformHomeUrl(hostname = ''): string {
 export const PLATFORM_HOME_URL = getPlatformHomeUrl();
 
 /**
- * Platform route URL — same pattern as mybharat_blog_frontend Header/Footer menu:
- * `${NEXT_PUBLIC_BASE_URL}/path` (falls back to path-only when base URL is unset).
+ * Platform origin for nav / auth links.
+ * Ignores baked-in localhost `NEXT_PUBLIC_BASE_URL` so beta/prod stay correct.
+ * Prefer passing `usePlatformHomeUrl()` from client Header/Footer as `platformOrigin`.
  */
-export function buildPlatformUrl(path = ''): string {
+export function getPlatformOrigin(platformOrigin?: string): string {
+  const override = trimTrailingSlash(platformOrigin ?? '');
+  if (override) return override;
+
+  if (PLATFORM_BASE_URL && !isLocalhostUrl(PLATFORM_BASE_URL)) {
+    return PLATFORM_BASE_URL;
+  }
+
+  return getPlatformHomeUrl();
+}
+
+/**
+ * Platform route URL — `${platformOrigin}/path`.
+ * Uses real platform host when env is missing or localhost (common beta Docker mistake).
+ */
+export function buildPlatformUrl(path = '', platformOrigin?: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return PLATFORM_BASE_URL
-    ? `${PLATFORM_BASE_URL}${normalizedPath}`
-    : normalizedPath;
+  const origin = getPlatformOrigin(platformOrigin);
+  return origin ? `${origin}${normalizedPath}` : normalizedPath;
 }
 
 /** Platform CDN for header/footer logos and shared MY Bharat assets. */

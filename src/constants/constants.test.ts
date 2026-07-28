@@ -20,6 +20,12 @@ describe('constants helpers', () => {
 
   it('builds platform and app API urls', () => {
     expect(buildPlatformUrl('/mega_events')).toMatch(/mega_events/);
+    expect(
+      buildPlatformUrl('/yuva_register', 'https://yuva-beta.mybharats.in'),
+    ).toBe('https://yuva-beta.mybharats.in/yuva_register');
+    expect(
+      buildPlatformUrl('/yuva_register', 'http://localhost:3000'),
+    ).toBe('http://localhost:3000/yuva_register');
     expect(buildAppApiUrl('/public-profile/v1/getYouthProfile')).toMatch(
       /getYouthProfile/,
     );

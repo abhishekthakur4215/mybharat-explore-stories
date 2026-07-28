@@ -31,22 +31,23 @@ export default function Footer() {
   const { isLogin } = useApp();
   /** Main MY Bharat site homepage (not this module's landing). */
   const siteHomeHref = usePlatformHomeUrl();
+  const platformHref = (path: string) => buildPlatformUrl(path, siteHomeHref);
 
   const importantLinks = [
-    { name: "Mega Events", href: buildPlatformUrl("/mega_events") },
+    { name: "Mega Events", href: platformHref("/mega_events") },
     {
       name: "Experiential Learning",
-      href: buildPlatformUrl("/pages/experiential_learning"),
+      href: platformHref("/pages/experiential_learning"),
     },
-    { name: "Volunteer for Bharat", href: buildPlatformUrl("/pages/events") },
-    { name: "About", href: buildPlatformUrl("/pages/about_mybharat") },
+    { name: "Volunteer for Bharat", href: platformHref("/pages/events") },
+    { name: "About", href: platformHref("/pages/about_mybharat") },
   ];
 
   const usefulLinks = [
-    { name: "Privacy Policy", href: buildPlatformUrl("/pages/policy") },
-    { name: "Resources", href: buildPlatformUrl("/resources-list") },
-    { name: "Support", href: buildPlatformUrl("/pages/support") },
-    { name: "Sitemap", href: buildPlatformUrl("/sitemap") },
+    { name: "Privacy Policy", href: platformHref("/pages/policy") },
+    { name: "Resources", href: platformHref("/resources-list") },
+    { name: "Support", href: platformHref("/pages/support") },
+    { name: "Sitemap", href: platformHref("/sitemap") },
     {
       name: "Feedback",
       href: "",
@@ -88,8 +89,8 @@ export default function Footer() {
   ];
 
   const topBarLinks = [
-    { name: "Terms & Conditions", href: buildPlatformUrl("/pages/terms_of_use") },
-    { name: "Privacy Policy", href: buildPlatformUrl("/pages/policy") },
+    { name: "Terms & Conditions", href: platformHref("/pages/terms_of_use") },
+    { name: "Privacy Policy", href: platformHref("/pages/policy") },
   ];
 
   const today = new Date();
