@@ -15,7 +15,7 @@ export function DetailBreadcrumb({ content }: DetailBreadcrumbProps) {
       <ol className={styles.breadcrumbList}>
         <li className={styles.breadcrumbItem}>
           <Link href={SUCCESS_STORIES_HOME_HREF} className={styles.breadcrumbLink}>
-            Home
+            Success Stories
           </Link>
           <span className={styles.breadcrumbSep} aria-hidden="true">
             /

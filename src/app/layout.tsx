@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Noto_Sans, Noto_Sans_Meetei_Mayek } from 'next/font/google';
-import 'ux4g-components-web/styles.css';
+import 'ux4g-web-components/styles.css';
 
 import Footer from '@/components/ui/Footer';
 import Header from '@/components/ui/Header';

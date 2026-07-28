@@ -6,7 +6,7 @@ Next.js application for the MY Bharat Success Stories landing page, built pixel-
 
 - Next.js 16 (App Router)
 - React 19 + TypeScript
-- UX4G Design System (`ux4g-components-web`)
+- UX4G Design System (`ux4g-web-components`)
 
 ## Project Structure
 
@@ -76,8 +76,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 UX4G is integrated in `src/app/layout.tsx`:
 
-1. `import 'ux4g-components-web/styles.css'` — global CSS bundle
-2. `<Ux4gProvider>` — client-side JS runtime for interactive components
+1. `import 'ux4g-web-components/styles.css'` — global CSS bundle (in `src/app/layout.tsx`)
+2. `import 'ux4g-web-components/design-system'` — client runtime (in `src/components/Ux4gProvider.tsx`)
 
 Use `className="ux4g-*"` on native HTML elements. See [UX4G Storybook](https://doc.ux4g.gov.in/web) for component class names.
 

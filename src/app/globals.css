@@ -1,14 +1,6 @@
-@layer theme, base, components, utilities;
-
-/* Theme + utilities only — skip Tailwind preflight so UX4G reset stays intact */
-@import 'tailwindcss/theme.css' layer(theme);
-@import 'tailwindcss/utilities.css' layer(utilities);
-
-@source '../components/ui';
-
 /*
  * Project-specific overrides only.
- * UX4G reset, tokens, utilities, and components come from ux4g-components-web/styles.css.
+ * UX4G reset, tokens, utilities, and components come from ux4g-web-components/styles.css.
  */
 
 :root {

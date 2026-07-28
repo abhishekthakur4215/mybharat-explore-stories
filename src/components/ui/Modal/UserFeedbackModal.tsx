@@ -1,10 +1,14 @@
 "use client";
 
+import clsx from "clsx";
 import { useState } from "react";
-import Modal from ".";
+
+import { sanitizeInput } from "@/utils/sanitizeBlogHtml";
+
 import Button from "../Button";
 import TextInput from "../TextInput/TextInput";
-import { sanitizeInput } from "@/utils/sanitizeBlogHtml";
+import styles from "../ui-shared.module.css";
+import Modal from ".";
 
 type FeedbackFormErrors = {
   rating?: string;
@@ -103,11 +107,18 @@ export default function UserFeedbackModal({
     }));
   };
 
+  const counterClass =
+    feedback.length > 250
+      ? styles.counterError
+      : feedback.length >= 200
+        ? styles.counterOk
+        : styles.counterWarn;
+
   if (!open) return null;
 
   return (
     <Modal open={open} onClose={onClose} width="lg">
-      <div className="space-y-5">
+      <div className={styles.feedbackRoot}>
         <input
           type="text"
           name="website"
@@ -116,31 +127,28 @@ export default function UserFeedbackModal({
           tabIndex={-1}
           autoComplete="off"
           aria-hidden="true"
-          className="absolute -left-[9999px] h-0 w-0 opacity-0"
+          className={styles.honeypot}
         />
 
-        {/* Rating Indicator Line */}
-        <div className="w-full flex h-1 mb-6 overflow-hidden rounded-full">
-          <div className="flex-1 bg-red-500" />
-          <div className="flex-1 bg-yellow-400" />
-          <div className="flex-1 bg-green-500" />
+        <div className={styles.ratingBar}>
+          <div className={styles.ratingBarRed} />
+          <div className={styles.ratingBarYellow} />
+          <div className={styles.ratingBarGreen} />
         </div>
 
-        {/* Rating Circles */}
-        <div className="flex justify-between">
+        <div className={styles.ratingRow}>
           {Array.from({ length: 10 }).map((_, i) => {
             const value = i + 1;
 
             return (
               <button
                 key={value}
+                type="button"
                 onClick={() => setRating(value)}
-                className={`w-14 h-14 rounded-full text-lg font-medium transition-all
-        ${
-          rating === value
-            ? "bg-blue-600 text-white"
-            : "bg-gray-200 text-gray-700"
-        }`}
+                className={clsx(
+                  styles.ratingBtn,
+                  rating === value && styles.ratingBtnActive,
+                )}
               >
                 {value}
               </button>
@@ -148,24 +156,13 @@ export default function UserFeedbackModal({
           })}
         </div>
 
-        {/* Feedback */}
-        <div className="flex flex-col gap-1">
-          <div className="flex justify-between items-center">
-            <label className="text-sm font-medium text-gray-700">
-              Write Feedback <span className="text-red-500">*</span>
+        <div className={styles.feedbackField}>
+          <div className={styles.feedbackLabelRow}>
+            <label className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+              Write Feedback <span className={styles.required}>*</span>
             </label>
 
-            <span
-              className={`text-xs ${
-                feedback.length > 250
-                  ? "text-red-600"
-                  : feedback.length >= 200
-                    ? "text-green-600"
-                    : "text-gray-500"
-              }`}
-            >
-              {feedback.length}/250
-            </span>
+            <span className={counterClass}>{feedback.length}/250</span>
           </div>
 
           <textarea
@@ -177,30 +174,24 @@ export default function UserFeedbackModal({
             }}
             placeholder="Write here (max 250 characters)"
             rows={4}
-            className={`
-      w-full resize-none rounded-md border px-3 py-2 text-sm
-      ${
-        errors.feedback
-          ? "border-red-500 focus:ring-1 focus:ring-red-500"
-          : "border-gray-300 focus:ring-1 focus:ring-gray-400"
-      }
-      focus:outline-none
-    `}
+            className={clsx(
+              styles.feedbackTextarea,
+              errors.feedback && styles.feedbackTextareaInvalid,
+            )}
           />
 
-          {errors.feedback && (
-            <p className="text-xs text-red-600 mt-1">{errors.feedback}</p>
-          )}
+          {errors.feedback ? (
+            <p className={styles.errorText}>{errors.feedback}</p>
+          ) : null}
         </div>
 
-        {/* Guest Fields */}
-        {isGuest && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {isGuest ? (
+          <div className={styles.guestGrid}>
             <TextInput
               type="text"
               placeholder="Name*"
               value={form.name}
-              onChange={(e) => handleChange("name", e)}
+              onChange={(value) => handleChange("name", value)}
               label=""
               error={errors.name}
             />
@@ -208,7 +199,7 @@ export default function UserFeedbackModal({
               type="text"
               placeholder="Mobile*"
               value={form.mobile}
-              onChange={(e) => handleChange("mobile", e)}
+              onChange={(value) => handleChange("mobile", value)}
               label=""
               error={errors.mobile}
             />
@@ -216,19 +207,20 @@ export default function UserFeedbackModal({
               type="email"
               placeholder="Email*"
               value={form.email}
-              onChange={(e) => handleChange("email", e)}
+              onChange={(value) => handleChange("email", value)}
               label=""
               error={errors.email}
             />
           </div>
-        )}
+        ) : null}
 
-        {/* Actions */}
-        <div className="flex justify-end gap-3 pt-3">
-          <Button onClick={onClose} variant="outlined">
+        <div className={styles.actions}>
+          <Button type="button" onClick={onClose} variant="outlined">
             Close
           </Button>
-          <Button onClick={handleSubmit}>Submit</Button>
+          <Button type="button" onClick={handleSubmit}>
+            Submit
+          </Button>
         </div>
       </div>
     </Modal>

@@ -1,6 +1,6 @@
 'use client';
 
-import 'ux4g-components-web/design-system';
+import 'ux4g-web-components/design-system';
 
 type Ux4gProviderProps = {
   children: React.ReactNode;

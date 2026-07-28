@@ -338,7 +338,7 @@ export default function Header() {
                       </Link>
                       <button
                         type="button"
-                        className="is-logout w-full border-0 bg-transparent p-0 text-left"
+                        className="is-logout"
                         onClick={() => {
                           setMenuOpen(false);
                           logout();

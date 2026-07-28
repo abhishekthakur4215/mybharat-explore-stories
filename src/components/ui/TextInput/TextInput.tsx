@@ -1,6 +1,10 @@
 "use client";
 
+import clsx from "clsx";
+
 import { sanitizeInput } from "@/utils/sanitizeBlogHtml";
+
+import styles from "../ui-shared.module.css";
 
 type TextInputProps = {
   label: string;
@@ -26,7 +30,6 @@ export default function TextInput({
   placeholder,
   required = false,
   type = "text",
-  variant = "bordered",
   maxLength,
   showCounter = false,
   counterType = "DEFAULT",
@@ -34,66 +37,47 @@ export default function TextInput({
   error,
   tooltip,
 }: TextInputProps) {
-  const baseInput = "w-full text-sm pb-2 outline-none bg-transparent";
-
-  const variantInput =
-    variant === "bordered"
-      ? "rounded-md border border-gray-400 px-3 py-2 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-      : // underline
-        "border-b border-gray-400 px-0 focus:border-primary";
-
-  const labelClass =
-    variant === "underline"
-      ? "text-sm font-medium text-blue"
-      : "text-sm font-medium";
-
   return (
-    <div className="w-full">
-      {/* Label */}
-      <label className={`flex items-center gap-1 ${labelClass}`}>
-        {label}
-        {required && <span className="text-red-500">*</span>}
-        {tooltip && tooltip}
-      </label>
+    <div className={styles.field}>
+      {label ? (
+        <label
+          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.labelRow}`}
+        >
+          {label}
+          {required && <span className={styles.required}>*</span>}
+          {tooltip}
+        </label>
+      ) : null}
 
-      {/* Input */}
-      <input
-        autoComplete="new-password"
-        autoCorrect="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        type={type}
-        value={value}
-        maxLength={maxLength}
-        placeholder={placeholder}
-        onChange={(e) => {
-          // Strip `<>` for fields using TextInput; backend must still parameterize queries.
-          const sanitizedValue = sanitizeInput(e.target.value);
-          onChange(sanitizedValue);
-        }}
-        onBlur={onBlur}
-        className={`
-    ${baseInput} 
-    ${variantInput}
-    ${
-      error
-        ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500"
-        : ""
-    }
-  `}
-      />
+      <div className={clsx("ux4g-input", error && styles.inputInvalid)}>
+        <input
+          autoComplete="new-password"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          type={type}
+          value={value}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          onChange={(e) => {
+            const sanitizedValue = sanitizeInput(e.target.value);
+            onChange(sanitizedValue);
+          }}
+          onBlur={onBlur}
+          className="ux4g-input-input"
+          aria-invalid={Boolean(error)}
+        />
+      </div>
 
-      {/* Counter */}
-      {showCounter && maxLength && (
-        <span className="text-xs text-gray-400 flex justify-end">
+      {showCounter && maxLength ? (
+        <span className={styles.counter}>
           {counterType === "MAX_ONLY"
             ? maxLength
             : `${value?.length || 0}/${maxLength}`}
         </span>
-      )}
+      ) : null}
 
-      {/* Error message */}
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      {error ? <p className={styles.errorText}>{error}</p> : null}
     </div>
   );
 }
