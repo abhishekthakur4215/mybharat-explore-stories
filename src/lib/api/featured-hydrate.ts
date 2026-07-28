@@ -1,10 +1,13 @@
 /**
- * Join featured placements with blog/podcast microservices for UI cards.
+ * Join featured placements with blog/podcast/article microservices for UI cards.
  */
 import { FEATURED_ACTIVE_LIMIT_PER_TYPE } from '@/lib/api/featured-config';
+import { listArticles } from '@/lib/api/articles';
+import { ARTICLE_MODERATION_STATUS } from '@/lib/mappers/article-to-moderation';
 import { getPublishedBlogs } from '@/lib/api/blogs';
 import { buildModerationReviewHref } from '@/lib/api/moderation-config';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
+import { mapArticleToModerationRow } from '@/lib/mappers/article-to-moderation';
 import { mapBlogItemToCard } from '@/lib/mappers/blog-to-story';
 import { mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
 import {
@@ -19,6 +22,7 @@ import type {
   ModerationContentType,
   ModerationFeaturedItem,
 } from '@/types/moderation';
+import type { ArticleApiItem } from '@/types/articles';
 import type { BlogApiItem } from '@/types/blog';
 import type { PodcastApiItem } from '@/types/podcast';
 
@@ -78,6 +82,38 @@ export function findBlogByContentId(
   contentId: number,
 ): BlogApiItem | null {
   return blogs.find((item) => item.blog_id === contentId) ?? null;
+}
+
+export function findArticleByContentId(
+  articles: ArticleApiItem[],
+  contentId: number,
+): ArticleApiItem | null {
+  return (
+    articles.find((item) => {
+      if (
+        typeof item.article_id === 'number' &&
+        item.article_id === contentId
+      ) {
+        return true;
+      }
+      if (typeof item.id === 'number' && item.id === contentId) return true;
+      const parsed = Number(item.id);
+      return Number.isFinite(parsed) && parsed === contentId;
+    }) ?? null
+  );
+}
+
+async function getPublishedArticles(): Promise<ArticleApiItem[]> {
+  try {
+    const result = await listArticles({
+      article_status: ARTICLE_MODERATION_STATUS.published,
+      offset: 100,
+    });
+    return result.data;
+  } catch (error) {
+    console.error('[featured] Failed to load articles for hydration:', error);
+    return [];
+  }
 }
 
 function sortByPosition(a: FeaturedContent, b: FeaturedContent): number {
@@ -142,7 +178,7 @@ export async function hydrateFeaturedPodcastEpisodes(
 
 /**
  * Map placement rows to moderation featured table rows with hydrated titles.
- * Skips `article` and placements whose source content is missing.
+ * Skips placements whose source content is missing.
  */
 export async function hydrateModerationFeaturedItems(
   placements: FeaturedContent[],
@@ -150,15 +186,18 @@ export async function hydrateModerationFeaturedItems(
   const usable = placements
     .filter(
       (item) =>
-        item.content_type === 'blog' || item.content_type === 'podcast',
+        item.content_type === 'blog' ||
+        item.content_type === 'podcast' ||
+        item.content_type === 'article',
     )
     .sort(sortByPosition);
 
   if (usable.length === 0) return [];
 
-  const [blogs, podcasts] = await Promise.all([
+  const [blogs, podcasts, articles] = await Promise.all([
     getPublishedBlogs().catch(() => [] as BlogApiItem[]),
     getPodcastApiItems().catch(() => [] as PodcastApiItem[]),
+    getPublishedArticles(),
   ]);
 
   const items: ModerationFeaturedItem[] = [];
@@ -175,6 +214,30 @@ export async function hydrateModerationFeaturedItems(
         contentId: placement.content_id,
         title: row.title,
         contentType: 'written',
+        typeLabel: row.typeLabel,
+        submittedBy: row.submittedBy,
+        position: placement.position,
+        reviewHref: row.reviewHref,
+        userType: row.userType,
+        state: row.state,
+        district: row.district,
+        dateIso: row.dateIso,
+        dateLabel: row.dateLabel,
+      });
+      continue;
+    }
+
+    if (placement.content_type === 'article') {
+      const article = findArticleByContentId(articles, placement.content_id);
+      if (!article) continue;
+      const row = mapArticleToModerationRow(article, 'approved');
+      if (!row) continue;
+      items.push({
+        id: row.id,
+        featuredRecordId: placement.id,
+        contentId: placement.content_id,
+        title: row.title,
+        contentType: 'article',
         typeLabel: row.typeLabel,
         submittedBy: row.submittedBy,
         position: placement.position,

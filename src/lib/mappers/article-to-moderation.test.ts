@@ -1,6 +1,7 @@
 import {
   mapArticleToModerationRow,
   mapArticlesToModerationRows,
+  resolveArticleFeaturedId,
 } from './article-to-moderation';
 
 describe('article-to-moderation mapper', () => {
@@ -28,6 +29,23 @@ describe('article-to-moderation mapper', () => {
       queue: 'pending',
       reviewHref: '/review-submission/article/art-1',
     });
+  });
+
+  it('uses article_id for row identity and featured content_id', () => {
+    const row = mapArticleToModerationRow({
+      id: 'article-uuid',
+      article_id: 27,
+      title: 'Backend Test',
+      article_status: 1,
+      authorName: 'Test User',
+    });
+
+    expect(row).toMatchObject({
+      id: 'article-27',
+      sourceId: '27',
+      reviewHref: '/review-submission/article/article-uuid',
+    });
+    expect(resolveArticleFeaturedId({ id: 'article-uuid', article_id: 27, title: 'x' })).toBe(27);
   });
 
   it('maps published status to approved queue', () => {

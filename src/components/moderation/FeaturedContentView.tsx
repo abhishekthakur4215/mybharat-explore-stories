@@ -27,6 +27,7 @@ import { moderationContentTypeToFeatured } from '@/lib/api/featured-hydrate';
 import {
   countModerationFilterSelections,
   matchesModerationFilters,
+  matchesModerationTab,
 } from '@/lib/filters/apply-moderation-filters';
 import type {
   ModerationFeaturedItem,
@@ -148,7 +149,7 @@ export function FeaturedContentView({
   const visible = useMemo(() => {
     return items.filter((item) => {
       if (HIDDEN_CONTENT_TYPES.has(item.contentType)) return false;
-      if (tab !== 'all' && item.contentType !== tab) return false;
+      if (!matchesModerationTab(toFilterRow(item), tab)) return false;
       return matchesModerationFilters(toFilterRow(item), filters);
     });
   }, [items, tab, filters]);

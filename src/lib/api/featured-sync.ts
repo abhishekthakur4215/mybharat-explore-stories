@@ -18,7 +18,7 @@ import {
   parseFeaturedContentId,
 } from '@/lib/api/featured-hydrate';
 import type { PublishingSettings } from '@/lib/moderation/publishing-settings';
-import type { FeaturedContent } from '@/types/featured';
+import type { FeaturedContent, FeaturedContentType } from '@/types/featured';
 import type { ModerationSubmissionRow } from '@/types/moderation';
 
 export type SyncFeaturedPlacementResult = {
@@ -32,7 +32,7 @@ export type SyncFeaturedPlacementOptions = {
 };
 
 async function findExistingPlacement(
-  contentType: 'blog' | 'podcast',
+  contentType: FeaturedContentType,
   contentId: number,
 ): Promise<FeaturedContent | null> {
   const items = await listAllFeatured({
@@ -64,19 +64,26 @@ export async function syncFeaturedPlacementFromSettings(
   options?: SyncFeaturedPlacementOptions,
 ): Promise<SyncFeaturedPlacementResult> {
   const contentType = moderationContentTypeToFeatured(row.contentType);
-  if (contentType !== 'blog' && contentType !== 'podcast') {
+  if (!contentType) {
+    if (settings.featuredStory) {
+      throw new Error('This content type cannot be featured.');
+    }
     return {
       placement: null,
-      message: 'Only written stories and podcasts can be featured.',
+      message: `Draft publishing settings saved for “${row.title}”.`,
     };
   }
 
   const contentId = parseFeaturedContentId(row.sourceId);
   if (contentId === null) {
+    if (settings.featuredStory) {
+      throw new Error(
+        'This item needs a numeric content id before it can be featured.',
+      );
+    }
     return {
       placement: null,
-      message:
-        'This item needs a numeric content id before it can be featured.',
+      message: `Draft publishing settings saved for “${row.title}”.`,
     };
   }
 
@@ -178,7 +185,7 @@ export async function findFeaturedPlacementForRow(
   row: ModerationSubmissionRow,
 ): Promise<FeaturedContent | null> {
   const contentType = moderationContentTypeToFeatured(row.contentType);
-  if (contentType !== 'blog' && contentType !== 'podcast') return null;
+  if (!contentType) return null;
   const contentId = parseFeaturedContentId(row.sourceId);
   if (contentId === null) return null;
   try {

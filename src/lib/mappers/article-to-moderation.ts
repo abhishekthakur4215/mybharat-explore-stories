@@ -35,6 +35,23 @@ function resolveArticleStatus(item: ArticleApiItem): number | string {
   return '';
 }
 
+/** Numeric id for featured API `content_id` (falls back to numeric `id`). */
+export function resolveArticleFeaturedId(item: ArticleApiItem): number | null {
+  if (
+    typeof item.article_id === 'number' &&
+    Number.isFinite(item.article_id) &&
+    item.article_id > 0
+  ) {
+    return Math.trunc(item.article_id);
+  }
+  if (typeof item.id === 'number' && Number.isFinite(item.id) && item.id > 0) {
+    return Math.trunc(item.id);
+  }
+  const parsed = Number(item.id);
+  if (Number.isFinite(parsed) && parsed > 0) return Math.trunc(parsed);
+  return null;
+}
+
 function queueFromArticleStatus(
   status: number | string,
 ): Extract<ModerationQueue, 'pending' | 'approved'> {
@@ -61,7 +78,9 @@ export function mapArticleToModerationRow(
   const title = firstNonEmpty(item.title, item.article_title);
   if (!title) return null;
 
-  const id = String(item.id);
+  const reviewId = String(item.id);
+  const featuredId = resolveArticleFeaturedId(item);
+  const rowKey = featuredId != null ? String(featuredId) : reviewId;
   const submittedBy = firstNonEmpty(item.authorName, item.author_name, 'MY Bharat');
   const dateRaw = firstNonEmpty(
     item.posted_date,
@@ -76,8 +95,8 @@ export function mapArticleToModerationRow(
     String(status).toLowerCase() === 'published';
 
   return {
-    id: `article-${id}`,
-    sourceId: id,
+    id: `article-${rowKey}`,
+    sourceId: rowKey,
     title,
     contentType: 'article',
     typeLabel: 'Article',
@@ -89,7 +108,7 @@ export function mapArticleToModerationRow(
     dateIso: dateRaw || undefined,
     queue,
     published: isPublished,
-    reviewHref: buildModerationReviewHref('article', id),
+    reviewHref: buildModerationReviewHref('article', reviewId),
   };
 }
 

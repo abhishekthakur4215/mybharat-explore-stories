@@ -2,7 +2,14 @@ import { sampleBlogItem } from '@/fixtures/blog';
 import { samplePodcastItem } from '@/fixtures/podcast';
 import type { FeaturedContent } from '@/types/featured';
 
+jest.mock('js-cookie', () => ({
+  get: jest.fn((key: string) =>
+    key === 'token' ? 'test-featured-token' : undefined,
+  ),
+}));
+
 import {
+  findArticleByContentId,
   findBlogByContentId,
   findPodcastByContentId,
   hydrateFeaturedBlogCards,
@@ -36,9 +43,29 @@ const podcastPlacement: FeaturedContent = {
   position: 1,
 };
 
+const articlePlacement: FeaturedContent = {
+  ...blogPlacement,
+  id: 3,
+  content_type: 'article',
+  content_id: 27,
+  position: 1,
+};
+
+const sampleArticleItem = {
+  id: 'article-uuid',
+  article_id: 27,
+  title: 'A Journey of Community Leadership',
+  article_status: 1,
+  authorName: 'Aishwarya Singh',
+  author_state: 'DELHI',
+  author_district: 'New Delhi',
+  publishedAt: '2026-07-17T10:30:00.000Z',
+};
+
 describe('featured-hydrate', () => {
   it('maps moderation content types and parses content ids', () => {
     expect(moderationContentTypeToFeatured('written')).toBe('blog');
+    expect(moderationContentTypeToFeatured('article')).toBe('article');
     expect(moderationContentTypeToFeatured('podcast')).toBe('podcast');
     expect(moderationContentTypeToFeatured('reel')).toBeNull();
     expect(parseFeaturedContentId('101')).toBe(101);
@@ -50,6 +77,7 @@ describe('featured-hydrate', () => {
     expect(
       findPodcastByContentId([samplePodcastItem], 201)?.podcast_id,
     ).toBe(201);
+    expect(findArticleByContentId([sampleArticleItem], 27)?.article_id).toBe(27);
     expect(findBlogByContentId([sampleBlogItem], 999)).toBeNull();
   });
 
@@ -81,5 +109,18 @@ describe('featured-hydrate', () => {
     expect(items[1]?.featuredRecordId).toBe(1);
     expect(items[0]?.position).toBe(1);
     expect(items[1]?.position).toBe(2);
+  });
+
+  it('hydrates article featured rows by article_id', async () => {
+    const items = await hydrateModerationFeaturedItems([articlePlacement]);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      id: 'article-27',
+      contentType: 'article',
+      typeLabel: 'Article',
+      featuredRecordId: 3,
+      contentId: 27,
+      submittedBy: 'Aishwarya Singh',
+    });
   });
 });

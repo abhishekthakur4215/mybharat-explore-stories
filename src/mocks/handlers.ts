@@ -46,8 +46,17 @@ const sampleFeaturedPodcast = {
   position: 1,
 };
 
+const sampleFeaturedArticle = {
+  ...sampleFeaturedBlog,
+  id: 3,
+  content_type: 'article' as const,
+  content_id: 27,
+  position: 1,
+};
+
 const sampleArticle = {
   id: 'article-uuid',
+  article_id: 27,
   tenantId: 'tenant-uuid',
   authorId: 'user-uuid',
   title: 'A Journey of Community Leadership',
@@ -69,6 +78,7 @@ const sampleArticle = {
 const samplePendingArticle = {
   ...sampleArticle,
   id: 'article-pending-uuid',
+  article_id: 28,
   title: 'Pending Article From Create Form',
   status: 'pending',
   article_status: 3,
@@ -76,6 +86,18 @@ const samplePendingArticle = {
   createdAt: '2026-07-24T08:00:00.000Z',
   updatedAt: '2026-07-24T08:00:00.000Z',
 };
+
+function sampleFeaturedByType(contentType?: unknown) {
+  if (contentType === 'article') return sampleFeaturedArticle;
+  if (contentType === 'podcast') return sampleFeaturedPodcast;
+  return sampleFeaturedBlog;
+}
+
+function sampleFeaturedById(id: number) {
+  if (id === sampleFeaturedArticle.id) return sampleFeaturedArticle;
+  if (id === sampleFeaturedPodcast.id) return sampleFeaturedPodcast;
+  return sampleFeaturedBlog;
+}
 
 function featuredEnvelope<T>(
   statusCode: number,
@@ -208,9 +230,10 @@ export const handlers = [
         per_page?: number;
         page?: number;
       };
-      let items = [sampleFeaturedBlog, sampleFeaturedPodcast];
+      let items = [sampleFeaturedBlog, sampleFeaturedPodcast, sampleFeaturedArticle];
       if (body.content_type === 'blog') items = [sampleFeaturedBlog];
       if (body.content_type === 'podcast') items = [sampleFeaturedPodcast];
+      if (body.content_type === 'article') items = [sampleFeaturedArticle];
 
       if (body.per_page != null) {
         return res(
@@ -242,13 +265,14 @@ export const handlers = [
     `${FEATURED_API}/success-stories/v1/post-featured`,
     async (req, res, ctx) => {
       const body = (await req.json()) as Record<string, unknown>;
+      const base = sampleFeaturedByType(body.content_type);
       return res(
         ctx.status(201),
         ctx.json(
           featuredEnvelope(
             201,
             {
-              ...sampleFeaturedBlog,
+              ...base,
               ...body,
               id: 99,
             },
@@ -263,12 +287,13 @@ export const handlers = [
     `${FEATURED_API}/success-stories/v1/update-featured`,
     async (req, res, ctx) => {
       const body = (await req.json()) as Record<string, unknown>;
+      const base = sampleFeaturedById(Number(body.id ?? 1));
       return res(
         ctx.json(
           featuredEnvelope(
             200,
             {
-              ...sampleFeaturedBlog,
+              ...base,
               ...body,
               id: Number(body.id ?? 1),
             },
