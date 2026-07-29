@@ -39,7 +39,7 @@ export function JourneyPodcastCard({ story, href }: JourneyPodcastCardProps) {
 
   const card = (
     <article
-      className={styles.podcastCard}
+      className={`ux4g-card ${styles.podcastCard}`}
       aria-labelledby={`journey-${story.id}-title`}
     >
       <div className={styles.podcastCoverWrapper}>

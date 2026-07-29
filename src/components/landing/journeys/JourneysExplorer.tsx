@@ -347,10 +347,10 @@ export function JourneysExplorer({
   return (
     <section
       id={sectionId}
-      className={styles.section}
+      className={`ux4g-container-fluid ${styles.section}`}
       aria-labelledby={`${sectionId}-heading`}
     >
-      <div className={styles.container}>{content}</div>
+      <div className={`ux4g-container-fluid ${styles.container}`}>{content}</div>
     </section>
   );
 }

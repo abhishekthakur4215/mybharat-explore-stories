@@ -124,13 +124,13 @@ export function PodcastsSection({
 
   return (
     <section
-      className={styles.section}
+      className={`ux4g-container-fluid ${styles.section}`}
       id="podcasts-section"
       aria-labelledby="podcasts-heading"
     >
       <div className={styles.mandalaDecor} aria-hidden="true" />
 
-      <div className={styles.container}>
+      <div className={`ux4g-container-fluid ${styles.container}`}>
         <header className={styles.sectionHeader}>
           <div className={styles.headerLeft}>
             <h2

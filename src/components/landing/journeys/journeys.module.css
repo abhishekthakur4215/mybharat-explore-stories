@@ -214,6 +214,10 @@
   gap: 24px;
 }
 
+.writtenCard:hover {
+  box-shadow: none !important;
+}
+
 .writtenImageWrapper {
   position: relative;
   width: 100%;
@@ -322,6 +326,10 @@
   overflow: hidden;
   border-radius: 16px;
   cursor: pointer;
+}
+
+.videoCard:hover {
+  box-shadow: none !important;
 }
 
 .videoImageWrapper {
@@ -440,7 +448,7 @@
 }
 
 .galleryCard:hover {
-  box-shadow: 0 8px 24px rgba(9, 27, 93, 0.12);
+  box-shadow: 0 8px 24px rgba(9, 27, 93, 0.12) !important;
   transform: translateY(-2px);
 }
 
@@ -488,6 +496,7 @@
 
 .podcastCardLink:hover .podcastCard {
   opacity: 0.92;
+  box-shadow: none !important;
 }
 
 .podcastCoverWrapper {

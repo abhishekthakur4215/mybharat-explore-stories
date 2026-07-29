@@ -9,10 +9,10 @@ import styles from './hero.module.css';
 
 export function HeroSection() {
   return (
-    <section className={styles.hero} aria-labelledby="hero-heading">
+    <section className={`ux4g-container-fluid ${styles.hero}`} aria-labelledby="hero-heading">
       <div className={styles.background} aria-hidden="true" />
 
-      <div className={styles.foreground}>
+      <div className={`ux4g-container-fluid ${styles.foreground}`}>
         <div className={styles.content}>
           <div className={styles.heading}>
             <h1

@@ -27,7 +27,7 @@ function DurationIcon() {
 
 export function JourneyVideoCard({ story }: JourneyVideoCardProps) {
   return (
-    <article className={styles.videoCard} aria-labelledby={`journey-${story.id}-title`}>
+    <article className={`ux4g-card ${styles.videoCard}`} aria-labelledby={`journey-${story.id}-title`}>
       <div className={styles.videoImageWrapper}>
         <Image
           src={story.imageSrc}

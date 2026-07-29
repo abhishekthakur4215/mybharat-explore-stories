@@ -17,7 +17,7 @@ export function JourneyWrittenCard({ story }: JourneyWrittenCardProps) {
       className={styles.writtenCardLink}
       aria-labelledby={`journey-${story.id}-title`}
     >
-      <article className={styles.writtenCard}>
+      <article className={`ux4g-card ${styles.writtenCard}`}>
         <div className={styles.writtenImageWrapper}>
           <Image
             src={story.imageSrc}

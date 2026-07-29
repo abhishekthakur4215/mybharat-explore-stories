@@ -78,7 +78,7 @@
 }
 
 .largeCard:hover {
-  box-shadow: 0 10px 40px rgba(9, 27, 93, 0.1);
+  box-shadow: 0 10px 40px rgba(9, 27, 93, 0.1) !important;
   transform: translateY(-3px);
 }
 
@@ -180,7 +180,7 @@
 }
 
 .sideCard:hover {
-  box-shadow: 0 8px 28px rgba(9, 27, 93, 0.08);
+  box-shadow: 0 8px 28px rgba(9, 27, 93, 0.08) !important;
   transform: translateY(-2px);
 }
 

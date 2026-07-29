@@ -17,7 +17,7 @@ export function ChangeStoryLargeCard({ story }: ChangeStoryLargeCardProps) {
       className={styles.cardDetailLink}
       aria-labelledby={`change-story-${story.id}-title`}
     >
-      <article className={styles.largeCard}>
+      <article className={`ux4g-card ${styles.largeCard}`}>
         <div className={styles.largeImageWrapper}>
           <Image
             src={story.imageSrc}

@@ -65,10 +65,10 @@ export function CelebratingStoriesSection() {
 
   return (
     <section
-      className={styles.section}
+      className={`ux4g-container-fluid ${styles.section}`}
       aria-labelledby="celebrating-stories-heading"
     >
-      <div className={styles.container}>
+      <div className={`ux4g-container-fluid ${styles.container}`}>
         <div className={styles.left}>
           <h2
             id="celebrating-stories-heading"

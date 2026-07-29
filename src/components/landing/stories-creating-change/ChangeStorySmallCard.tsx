@@ -23,7 +23,7 @@ export function ChangeStorySmallCard({ story }: ChangeStorySmallCardProps) {
       aria-labelledby={`change-story-${story.id}-title`}
     >
       <article
-        className={`${styles.sideCard} ${VARIANT_CLASS[story.variant]}`}
+        className={`ux4g-card ${styles.sideCard} ${VARIANT_CLASS[story.variant]}`}
       >
         <div className={styles.sideImageWrapper}>
           <Image

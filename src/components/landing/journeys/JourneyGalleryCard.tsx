@@ -10,7 +10,7 @@ type JourneyGalleryCardProps = {
 
 export function JourneyGalleryCard({ story }: JourneyGalleryCardProps) {
   return (
-    <article className={styles.galleryCard} aria-label={story.title}>
+    <article className={`ux4g-card ${styles.galleryCard}`} aria-label={story.title}>
       <div className={styles.galleryImageWrapper}>
         <Image
           src={story.imageSrc}
