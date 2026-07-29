@@ -54,9 +54,8 @@
   color: #f15b43;
 }
 
-.breadcrumbSep {
-  color: #cbd5e1;
-  user-select: none;
+.breadcrumb :global(.ux4g-breadcrumb-item + .ux4g-breadcrumb-item)::before {
+  color: #cbd5e1 !important;
 }
 
 .breadcrumbCurrent {

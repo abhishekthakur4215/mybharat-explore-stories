@@ -720,8 +720,8 @@ export function SuccessStoriesManagement() {
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.inner}>
+    <div className={`ux4g-container-fluid ${styles.page}`}>
+      <div className={`ux4g-container-fluid ${styles.inner}`}>
         <header className={styles.header}>
           <h1
             id={titleId}

@@ -169,13 +169,13 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
     <section
       ref={sectionRef}
       id="featured-stories"
-      className={styles.section}
+      className={`ux4g-container-fluid ${styles.section}`}
       aria-labelledby="featured-stories-heading"
       data-pin-mode={pinMode}
     >
       <div ref={pinRef} className={styles.pinWrapper}>
         <div className={styles.pinInner}>
-          <div className={styles.container}>
+          <div className={`ux4g-container-fluid ${styles.container}`}>
             <header className={styles.header}>
               <div className={styles.headerText}>
                 <h2

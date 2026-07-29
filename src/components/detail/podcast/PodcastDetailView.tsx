@@ -64,12 +64,12 @@ export function PodcastDetailView({
       : '';
 
   return (
-    <div className={embedded ? `${styles.page} ${styles.pageEmbedded}` : styles.page}>
+    <div className={embedded ? `ux4g-container-fluid ${styles.page} ${styles.pageEmbedded}` : `ux4g-container-fluid ${styles.page}`}>
       <main
         id={embedded ? undefined : 'main-content'}
         className={embedded ? styles.mainEmbedded : styles.main}
       >
-        <div className={embedded ? styles.containerEmbedded : styles.container}>
+        <div className={embedded ? styles.containerEmbedded : `ux4g-container-fluid ${styles.container}`}>
           {embedded ? null : <DetailBreadcrumb content={content} />}
 
           <article>

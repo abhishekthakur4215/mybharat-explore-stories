@@ -21,9 +21,9 @@ export function ModerationShell({
     <div className={styles.layout}>
       <ModerationSidebar />
       <div
-        className={`${styles.main} ${withPageBg ? styles.mainWithPageBg : ''}`}
+        className={`ux4g-container-fluid ${styles.main} ${withPageBg ? styles.mainWithPageBg : ''}`}
       >
-        <div className={styles.inner}>
+        <div className={`ux4g-container-fluid ${styles.inner}`}>
           {title ? (
             <header className={styles.header}>
               <h1

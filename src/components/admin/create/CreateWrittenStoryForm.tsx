@@ -398,8 +398,8 @@ export function CreateWrittenStoryForm() {
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.inner}>
+    <div className={`ux4g-container-fluid ${styles.page}`}>
+      <div className={`ux4g-container-fluid ${styles.inner}`}>
         <nav
           className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
           aria-label="Breadcrumb"

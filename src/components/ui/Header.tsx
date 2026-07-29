@@ -158,52 +158,101 @@ export default function Header() {
     <>
     <div ref={headerRef} className="site-header-font">
       {/* Top utility bar — full-bleed bg, content shares `.site-chrome-inner` */}
-      <div className="header-top-bar">
-        <div className="site-chrome-inner header-top-row">
-          <div className="header-top-brand">
-            <img
-              src={buildCdnAssetUrl(HEADER_LOGO_PATHS.flag)}
-              alt="Flag of India"
-              width={24}
-              height={16}
-            />
-            <p>Government of India</p>
-          </div>
+      <header className="ux4g-topbar ux4g-topbar-wide header-top-bar" role="banner">
+        <div className="ux4g-container-fluid">
+          <div className="ux4g-topbar__wrap ux4g-d-flex ux4g-jc-between ux4g-ai-center site-chrome-inner header-top-row">
+            <div>
+              <div className="ux4g-d-flex ux4g-ai-center header-top-brand">
+                <img
+                  src={buildCdnAssetUrl(HEADER_LOGO_PATHS.flag)}
+                  alt="Flag of India"
+                  width={24}
+                  height={16}
+                  className="india-flag"
+                />
+                <span className="ux4g-label-m-default">Government of India</span>
+              </div>
+            </div>
 
-          <div className="header-top-links">
-            <span aria-hidden>-A</span>
-            <span className="header-top-a-mid" aria-hidden>
-              A
-            </span>
-            <span aria-hidden>A+</span>
-            <a href="tel:18002122729">Toll Free : 14472 Or 18002122729</a>
-            <span className="header-top-sep" aria-hidden />
-            <a href={buildPlatformUrl("/pages/support")}>support.mybharat.gov.in</a>
-            <span className="header-top-sep" aria-hidden />
-            <LanguageIcon className="text-white" />
+            <nav
+              aria-label="Top utilities"
+              className="ux4g-d-flex ux4g-ai-center header-top-links"
+            >
+              <div
+                aria-label="Text size controls"
+                className="ux4g-topbar__group ux4g-d-flex ux4g-ai-center"
+                role="group"
+              >
+                <span aria-hidden>-A</span>
+                <span className="header-top-a-mid" aria-hidden>
+                  A
+                </span>
+                <span aria-hidden>A+</span>
+              </div>
+
+              <span
+                className="ux4g-bl acc-top-divider header-top-sep"
+                aria-hidden
+              />
+
+              <a href="tel:18002122729" className="ux4g-label-m-default">
+                Toll Free : 14472 Or 18002122729
+              </a>
+
+              <span
+                className="ux4g-bl acc-top-divider header-top-sep"
+                aria-hidden
+              />
+
+              <a
+                href={buildPlatformUrl("/pages/support")}
+                className="ux4g-label-m-default"
+              >
+                support.mybharat.gov.in
+              </a>
+
+              <span
+                className="ux4g-bl acc-top-divider header-top-sep"
+                aria-hidden
+              />
+
+              <span
+                aria-label="Language options"
+                className="ux4g-topbar__iconbtn ux4g-d-flex ux4g-jc-center ux4g-ai-center"
+              >
+                <LanguageIcon className="text-white" />
+              </span>
+            </nav>
           </div>
         </div>
-      </div>
+      </header>
 
       {/* Main nav bar — same `.site-chrome-inner` width as top bar */}
-      <header className="site-header-main">
-        <div className="site-chrome-inner header-bar">
-          <SiteHomeTag href={siteHomeHref} className="header-logo-link">
-            <img
-              src={buildCdnAssetUrl(HEADER_LOGO_PATHS.yas)}
-              alt="Ministry of Youth Affairs and Sports"
-              className="logo-w-sm-md1"
-            />
-            <span className="header-logo-divider" aria-hidden />
-            <img
-              src={buildCdnAssetUrl(HEADER_LOGO_PATHS.mybharat)}
-              alt="MY Bharat"
-              className="logo-w-sm-md-sec"
-            />
-          </SiteHomeTag>
+      <nav className="ux4g-navbar site-header-main">
+        <div className="ux4g-container">
+          <div className="ux4g-navbar-wrap site-chrome-inner header-bar">
+            <SiteHomeTag
+              href={siteHomeHref}
+              className="ux4g-d-flex ux4g-ai-center ux4g-inline-gap-s header-logo-link"
+            >
+              <img
+                src={buildCdnAssetUrl(HEADER_LOGO_PATHS.yas)}
+                alt="Ministry of Youth Affairs and Sports"
+                className="ux4g-navbar-logo logo-w-sm-md1"
+              />
+              <span
+                className="ux4g-divider-vertical header-logo-divider"
+                aria-hidden
+              />
+              <img
+                src={buildCdnAssetUrl(HEADER_LOGO_PATHS.mybharat)}
+                alt="MY Bharat"
+                className="ux4g-navbar-logo logo-w-sm-md-sec"
+              />
+            </SiteHomeTag>
 
-          {/* Mobile / tablet utilities (< 1000px) */}
-          <div className="header-mobile-utils">
+            {/* Mobile / tablet utilities (< 1000px) */}
+            <div className="ux4g-navbar-mobile header-mobile-utils">
             <a
               href="tel:18002122729"
               title="Toll Free"
@@ -250,43 +299,49 @@ export default function Header() {
             </div>
           </div>
 
-          <div className="header-desktop-nav">
-            <ul className="header-nav-list">
-              {menu.map((item) => (
-                <li key={item.key ?? item.name}>
-                  {item.item ? (
-                    <Dropdown item={item} />
-                  ) : (
-                    <Link href={item.href} className="header-nav-link">
-                      {item.name}
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-
-            <div className="header-auth">
-              {isLogin ? (
-                <UserDropdown item={userMenu} />
-              ) : isLoading ? (
-                <div className="header-auth-skeleton" aria-hidden />
-              ) : (
-                <div className="header-auth-btns">
-                  {buttons.map((item) => (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      className="header-auth-btn"
-                    >
-                      {item.name}
-                    </Link>
+            <div className="ux4g-navbar-desktop header-desktop-nav">
+              <div className="ux4g-d-flex ux4g-ai-center ux4g-inline-gap-l">
+                <ul className="ux4g-navbar-links header-nav-list">
+                  {menu.map((item) => (
+                    <li key={item.key ?? item.name}>
+                      {item.item ? (
+                        <Dropdown item={item} />
+                      ) : (
+                        <Link
+                          href={item.href}
+                          className="ux4g-text-link-sm header-nav-link"
+                        >
+                          {item.name}
+                        </Link>
+                      )}
+                    </li>
                   ))}
+                </ul>
+
+                <div className="ux4g-d-flex ux4g-ai-center ux4g-inline-gap-m header-auth">
+                  {isLogin ? (
+                    <UserDropdown item={userMenu} />
+                  ) : isLoading ? (
+                    <div className="header-auth-skeleton" aria-hidden />
+                  ) : (
+                    <div className="header-auth-btns">
+                      {buttons.map((item) => (
+                        <Link
+                          key={item.name}
+                          href={item.href}
+                          className="ux4g-btn-primary ux4g-btn-md header-auth-btn"
+                        >
+                          {item.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           </div>
         </div>
-      </header>
+      </nav>
 
       {/* Mobile drawer — yuva-beta #mobileMenuNew structure & CSS */}
       <div

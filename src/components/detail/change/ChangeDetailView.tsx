@@ -38,9 +38,9 @@ export function ChangeDetailView({ content }: ChangeDetailViewProps) {
   const tocItems = content.articleSections ?? [];
 
   return (
-    <div className={styles.page}>
+    <div className={`ux4g-container-fluid ${styles.page}`}>
       <main id="main-content" className={styles.main}>
-        <div className={styles.container}>
+        <div className={`ux4g-container-fluid ${styles.container}`}>
           <DetailBreadcrumb content={content} />
 
           <article>

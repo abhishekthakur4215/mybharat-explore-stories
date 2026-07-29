@@ -47,7 +47,7 @@ export function Dropdown({ item }: DropdownProps) {
   return (
     <div
       ref={ref}
-      className={`header-dropdown${open ? " is-open" : ""}`}
+      className={`ux4g-dropdown ux4g-dropdown-button header-dropdown${open ? " is-open" : ""}`}
       onMouseEnter={() => {
         if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
         setOpen(true);
@@ -60,7 +60,7 @@ export function Dropdown({ item }: DropdownProps) {
       <div className="header-dropdown-trigger-wrap">
         <button
           type="button"
-          className="header-dropdown-trigger"
+          className="ux4g-text-link-sm ux4g-dropdown-control header-dropdown-trigger header-nav-link"
           aria-expanded={open}
           aria-haspopup="true"
           onClick={() => {

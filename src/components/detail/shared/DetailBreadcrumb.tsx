@@ -11,18 +11,15 @@ type DetailBreadcrumbProps = {
 
 export function DetailBreadcrumb({ content }: DetailBreadcrumbProps) {
   return (
-    <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-      <ol className={styles.breadcrumbList}>
-        <li className={styles.breadcrumbItem}>
-          <Link href={SUCCESS_STORIES_HOME_HREF} className={styles.breadcrumbLink}>
+    <nav className={`ux4g-breadcrumb ux4g-breadcrumb-icon ${styles.breadcrumb}`} aria-label="Breadcrumb">
+      <ol className={`ux4g-breadcrumb-list ux4g-d-flex ux4g-ai-center ux4g-flex-wrap ${styles.breadcrumbList}`}>
+        <li className={`ux4g-breadcrumb-item ux4g-d-flex ux4g-ai-center ${styles.breadcrumbItem}`}>
+          <Link href={SUCCESS_STORIES_HOME_HREF} className={`ux4g-breadcrumb-link ${styles.breadcrumbLink}`}>
             Success Stories
           </Link>
-          <span className={styles.breadcrumbSep} aria-hidden="true">
-            /
-          </span>
         </li>
-        <li className={styles.breadcrumbItem}>
-          <span className={styles.breadcrumbCurrent} aria-current="page">
+        <li aria-current="page" className={`ux4g-breadcrumb-item active ${styles.breadcrumbItem}`}>
+          <span className={styles.breadcrumbCurrent}>
             {content.title}
           </span>
         </li>

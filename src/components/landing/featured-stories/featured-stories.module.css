@@ -1,6 +1,7 @@
 .section {
   position: relative;
   background: #fff6ed;
+  padding-inline: 0 !important;
 }
 
 .pinWrapper {

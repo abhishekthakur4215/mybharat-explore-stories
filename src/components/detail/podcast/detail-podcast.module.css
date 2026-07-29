@@ -301,6 +301,11 @@
 
 .related {
   margin-top: 64px;
+  padding-inline: 0 !important;
+}
+
+.relatedInner {
+  width: 100%;
 }
 
 .relatedHeader {
