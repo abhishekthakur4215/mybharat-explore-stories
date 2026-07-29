@@ -88,84 +88,21 @@ export const ARTICLE_API_BASE_URL = resolveArticleApiBaseUrl();
 /** Platform origin for auth redirects and external nav links (no trailing slash). */
 export const baseUrl = PLATFORM_BASE_URL;
 
-export const BETA_PLATFORM_HOME = 'https://yuva-beta.mybharats.in';
-export const PROD_PLATFORM_HOME = 'https://mybharat.gov.in';
-
-/** True when the URL points at a local dev host (or is empty / invalid). */
-export function isLocalhostUrl(url: string): boolean {
-  if (!url) return true;
-  try {
-    const host = new URL(url).hostname;
-    return host === 'localhost' || host === '127.0.0.1';
-  } catch {
-    return true;
-  }
-}
+/**
+ * Main MY Bharat site homepage for header/footer logo links.
+ * Always from `NEXT_PUBLIC_BASE_URL` — set per environment (local / beta / prod).
+ */
+export const PLATFORM_HOME_URL = PLATFORM_BASE_URL || '/';
 
 /**
- * MY Bharat platform homepage for header/footer logo links.
- * Hostname wins over env so beta/prod are correct even when
- * `NEXT_PUBLIC_BASE_URL` was baked in as `http://localhost:3000`.
+ * Platform route URL — `${NEXT_PUBLIC_BASE_URL}/path`.
+ * Falls back to path-only when base URL is unset.
  */
-export function getPlatformHomeUrl(hostname = ''): string {
-  const host = hostname.toLowerCase();
-
-  if (host === 'mybharat.gov.in' || host.endsWith('.mybharat.gov.in')) {
-    return PROD_PLATFORM_HOME;
-  }
-  if (
-    host.includes('yuva-beta') ||
-    host.includes('beta.mybharats') ||
-    host.endsWith('.mybharats.in')
-  ) {
-    return BETA_PLATFORM_HOME;
-  }
-
-  // Local dev — keep logo on the same machine (env or browser origin).
-  if (host === 'localhost' || host === '127.0.0.1') {
-    if (PLATFORM_BASE_URL && isLocalhostUrl(PLATFORM_BASE_URL)) {
-      return PLATFORM_BASE_URL;
-    }
-    if (typeof window !== 'undefined') {
-      return window.location.origin;
-    }
-    return 'http://localhost:3000';
-  }
-
-  if (PLATFORM_BASE_URL && !isLocalhostUrl(PLATFORM_BASE_URL)) {
-    return PLATFORM_BASE_URL;
-  }
-
-  return BETA_PLATFORM_HOME;
-}
-
-/** SSR / build-time default; client Header/Footer refine via `usePlatformHomeUrl`. */
-export const PLATFORM_HOME_URL = getPlatformHomeUrl();
-
-/**
- * Platform origin for nav / auth links.
- * Ignores baked-in localhost `NEXT_PUBLIC_BASE_URL` so beta/prod stay correct.
- * Prefer passing `usePlatformHomeUrl()` from client Header/Footer as `platformOrigin`.
- */
-export function getPlatformOrigin(platformOrigin?: string): string {
-  const override = trimTrailingSlash(platformOrigin ?? '');
-  if (override) return override;
-
-  if (PLATFORM_BASE_URL && !isLocalhostUrl(PLATFORM_BASE_URL)) {
-    return PLATFORM_BASE_URL;
-  }
-
-  return getPlatformHomeUrl();
-}
-
-/**
- * Platform route URL — `${platformOrigin}/path`.
- * Uses real platform host when env is missing or localhost (common beta Docker mistake).
- */
-export function buildPlatformUrl(path = '', platformOrigin?: string): string {
+export function buildPlatformUrl(path = ''): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const origin = getPlatformOrigin(platformOrigin);
-  return origin ? `${origin}${normalizedPath}` : normalizedPath;
+  return PLATFORM_BASE_URL
+    ? `${PLATFORM_BASE_URL}${normalizedPath}`
+    : normalizedPath;
 }
 
 /** Platform CDN for header/footer logos and shared MY Bharat assets. */

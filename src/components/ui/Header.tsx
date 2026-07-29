@@ -5,10 +5,9 @@ import Link from "next/link";
 import {
   buildCdnAssetUrl,
   buildPlatformUrl,
-  isLocalhostUrl,
+  PLATFORM_HOME_URL,
   YOUTH_PUBLIC_PROFILE_URL,
 } from "@/constants/constants";
-import { usePlatformHomeUrl } from "@/lib/usePlatformHomeUrl";
 import { Dropdown } from "@/components/ui/Dropdown/HeaderDropdown";
 import { useApp } from "@/contexts/context";
 import LanguageIcon from "@/components/icons/LanguageIcon";
@@ -25,15 +24,9 @@ export default function Header() {
   const { isLogin, user, logout, isLoading } = useApp();
   const headerRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
-  /** Main MY Bharat site homepage (not this module's landing). */
-  const siteHomeHref = usePlatformHomeUrl();
+  /** Main MY Bharat site homepage from `NEXT_PUBLIC_BASE_URL`. */
+  const siteHomeHref = PLATFORM_HOME_URL;
   const SiteHomeTag = /^https?:\/\//i.test(siteHomeHref) ? "a" : Link;
-  /** Platform host for Sign In / Register / nav — never baked-in localhost on beta. */
-  const platformHref = (path: string) => buildPlatformUrl(path, siteHomeHref);
-  const youthProfileBase =
-    YOUTH_PUBLIC_PROFILE_URL && !isLocalhostUrl(YOUTH_PUBLIC_PROFILE_URL)
-      ? YOUTH_PUBLIC_PROFILE_URL
-      : siteHomeHref;
 
   /** Controls the right-hand mobile drawer and its dimmed backdrop. */
   const [menuOpen, setMenuOpen] = useState(false);
@@ -69,9 +62,9 @@ export default function Header() {
     {
       key: "youth",
       name: "Youth",
-      href: `${youthProfileBase}/youth-public-profile`,
+      href: `${YOUTH_PUBLIC_PROFILE_URL}/youth-public-profile`,
     },
-    { key: "quiz-1", name: "Quiz & Essay", href: platformHref("/quiz") },
+    { key: "quiz-1", name: "Quiz & Essay", href: buildPlatformUrl("/quiz") },
     {
       name: "Resources",
       href: "",
@@ -82,21 +75,21 @@ export default function Header() {
           item: [
             {
               name: "Blogs",
-              href: platformHref("/blogs"),
+              href: buildPlatformUrl("/blogs"),
             },
             {
               name: "Newsletters",
-              href: platformHref("/newsletters"),
+              href: buildPlatformUrl("/newsletters"),
             },
             {
               name: "MY Bharat Podcast",
-              href: platformHref("/pages/podcasts"),
+              href: buildPlatformUrl("/pages/podcasts"),
             },
           ],
         },
         {
           name: "Other Resources",
-          href: platformHref("/resources-list"),
+          href: buildPlatformUrl("/resources-list"),
         },
       ],
     },
@@ -106,20 +99,20 @@ export default function Header() {
       item: [
         {
           name: "Experiential Learning",
-          href: platformHref("/pages/experiential_learning"),
+          href: buildPlatformUrl("/pages/experiential_learning"),
         },
-        { name: "Volunteer For Bharat", href: platformHref("/pages/events") },
-        { name: "Mega Events", href: platformHref("/mega_events") },
-        { name: "VBYLD-2026", href: platformHref("/pages/vbyld_2026") },
-        { name: "BRICS 2026", href: platformHref("/pages/brics_2026") },
+        { name: "Volunteer For Bharat", href: buildPlatformUrl("/pages/events") },
+        { name: "Mega Events", href: buildPlatformUrl("/mega_events") },
+        { name: "VBYLD-2026", href: buildPlatformUrl("/pages/vbyld_2026") },
+        { name: "BRICS 2026", href: buildPlatformUrl("/pages/brics_2026") },
       ],
     },
     {
       name: "MY Bharat Icon",
-      href: platformHref("/my-bharat-icons"),
+      href: buildPlatformUrl("/my-bharat-icons"),
     },
-    { name: "Nation First", href: platformHref("/pages/nation_first") },
-    { name: "VVVP 2026", href: platformHref("/pages/vvvp_2026") },
+    { name: "Nation First", href: buildPlatformUrl("/pages/nation_first") },
+    { name: "VVVP 2026", href: buildPlatformUrl("/pages/vvvp_2026") },
   ];
 
   /** Props shape for `UserDropdown`: profile link plus logout as an `onClick` action. */
@@ -127,15 +120,15 @@ export default function Header() {
     name: `${name}`,
     href: "",
     item: [
-      { name: "MY Bharat Profile", href: platformHref("/youth-profile") },
+      { name: "MY Bharat Profile", href: buildPlatformUrl("/youth-profile") },
       { name: "Logout", href: "", onClick: () => logout() },
     ],
   };
 
   /** Guest CTAs in the desktop header when not authenticated. */
   const buttons = [
-    { name: "Sign In", href: platformHref("/yuva_register") },
-    { name: "Register Now", href: platformHref("/yuva_register") },
+    { name: "Sign In", href: buildPlatformUrl("/yuva_register") },
+    { name: "Register Now", href: buildPlatformUrl("/yuva_register") },
   ];
 
   /** Flat mobile nav list (yuva beta style — no nested section headers). */
@@ -185,7 +178,7 @@ export default function Header() {
             <span aria-hidden>A+</span>
             <a href="tel:18002122729">Toll Free : 14472 Or 18002122729</a>
             <span className="header-top-sep" aria-hidden />
-            <a href={platformHref("/pages/support")}>support.mybharat.gov.in</a>
+            <a href={buildPlatformUrl("/pages/support")}>support.mybharat.gov.in</a>
             <span className="header-top-sep" aria-hidden />
             <LanguageIcon className="text-white" />
           </div>
@@ -338,7 +331,7 @@ export default function Header() {
                   {isLogin ? (
                     <>
                       <Link
-                        href={platformHref("/youth-profile")}
+                        href={buildPlatformUrl("/youth-profile")}
                         onClick={() => setMenuOpen(false)}
                       >
                         <li>MY Bharat Profile</li>

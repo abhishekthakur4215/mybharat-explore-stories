@@ -1,11 +1,8 @@
 import {
-  BETA_PLATFORM_HOME,
   buildAppApiUrl,
   buildCdnAssetUrl,
   buildPlatformUrl,
-  getPlatformHomeUrl,
-  isLocalhostUrl,
-  PROD_PLATFORM_HOME,
+  PLATFORM_HOME_URL,
   successStoriesHomeUrl,
   SUCCESS_STORIES_HOME_HREF,
   withAppBasePath,
@@ -18,14 +15,10 @@ describe('constants helpers', () => {
     expect(buildCdnAssetUrl('')).toBe('');
   });
 
-  it('builds platform and app API urls', () => {
+  it('builds platform urls from NEXT_PUBLIC_BASE_URL', () => {
     expect(buildPlatformUrl('/mega_events')).toMatch(/mega_events/);
-    expect(
-      buildPlatformUrl('/yuva_register', 'https://yuva-beta.mybharats.in'),
-    ).toBe('https://yuva-beta.mybharats.in/yuva_register');
-    expect(
-      buildPlatformUrl('/yuva_register', 'http://localhost:3000'),
-    ).toBe('http://localhost:3000/yuva_register');
+    expect(buildPlatformUrl('/yuva_register')).toMatch(/yuva_register/);
+    expect(PLATFORM_HOME_URL).toBeTruthy();
     expect(buildAppApiUrl('/public-profile/v1/getYouthProfile')).toMatch(
       /getYouthProfile/,
     );
@@ -44,21 +37,5 @@ describe('constants helpers', () => {
   it('exposes Success Stories landing hrefs', () => {
     expect(SUCCESS_STORIES_HOME_HREF).toBe('/');
     expect(successStoriesHomeUrl()).toMatch(/success-stories|^\/$/);
-  });
-
-  it('detects localhost platform URLs', () => {
-    expect(isLocalhostUrl('http://localhost:3000')).toBe(true);
-    expect(isLocalhostUrl('http://127.0.0.1:3000')).toBe(true);
-    expect(isLocalhostUrl('https://yuva-beta.mybharats.in')).toBe(false);
-    expect(isLocalhostUrl('')).toBe(true);
-  });
-
-  it('resolves platform home from hostname', () => {
-    expect(getPlatformHomeUrl('yuva-beta.mybharats.in')).toBe(
-      BETA_PLATFORM_HOME,
-    );
-    expect(getPlatformHomeUrl('mybharat.gov.in')).toBe(PROD_PLATFORM_HOME);
-    expect(getPlatformHomeUrl('www.mybharat.gov.in')).toBe(PROD_PLATFORM_HOME);
-    expect(getPlatformHomeUrl('localhost')).toMatch(/localhost|127\.0\.0\.1/);
   });
 });

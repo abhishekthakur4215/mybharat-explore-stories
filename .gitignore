@@ -48,6 +48,7 @@ yarn-error.log*
 .vercel
 
 # staging / production env files
+.env.prod
 .env.production
 .env.staging
 .env.beta
