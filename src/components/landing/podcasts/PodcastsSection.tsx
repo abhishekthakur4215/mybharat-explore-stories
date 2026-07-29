@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState, type MouseEvent } from 'react';
 
 import { ArrowUpRightIcon } from '@/components/icons/StoryMetaIcons';
+import { YouTubePlayIcon } from '@/components/icons/YouTubePlayIcon';
 import { withAppBasePath } from '@/constants/constants';
 import { JOURNEYS_PODCASTS_HREF } from '@/data/journeys';
 import { PODCASTS_CONTENT, type PodcastEpisode } from '@/data/podcasts';
@@ -13,7 +14,7 @@ import {
   isStaticPodcastFallback,
 } from '@/lib/api/podcasts-browser';
 
-import { PodcastCard, type CardPosition } from './PodcastCard';
+import { PodcastCard, PodcastCardMeta, type CardPosition } from './PodcastCard';
 import styles from './podcasts.module.css';
 
 type PodcastsSectionProps = {
@@ -245,14 +246,7 @@ export function PodcastsSection({
                         {podcast.episode}
                       </span>
                       <span className={styles.mobilePlay} aria-hidden="true">
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                          width="28"
-                          height="28"
-                        >
-                          <path d="M8 5v14l11-7z" />
-                        </svg>
+                        <YouTubePlayIcon width={56} height={39} />
                       </span>
                       <div className={styles.mobileCardBody}>
                         <h3 className={styles.mobileCardTitle}>
@@ -263,6 +257,7 @@ export function PodcastsSection({
                             {podcast.description}
                           </p>
                         ) : null}
+                        <PodcastCardMeta podcast={podcast} />
                       </div>
                     </div>
                   </Link>

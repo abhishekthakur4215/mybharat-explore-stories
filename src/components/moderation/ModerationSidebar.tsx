@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 
 import { MODERATION_NAV } from '@/data/moderation';
 import { MODERATION_PATHS } from '@/lib/api/moderation-config';
@@ -127,64 +127,131 @@ function ModerationSidebarInner() {
   const searchParams = useSearchParams();
   const from = searchParams.get('from');
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen]);
+
+  const showLabels = !collapsed || mobileOpen;
 
   return (
-    <aside
-      className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}
-      aria-label="Moderator navigation"
-    >
-      <div className={styles.sidebarBrand}>
-        <button
-          type="button"
-          className={styles.sidebarBrandBtn}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          onClick={() => setCollapsed((prev) => !prev)}
-        >
-          <span className={styles.sidebarBrandIcon}>
-            <MenuIcon />
-          </span>
-        </button>
-        {!collapsed ? (
-          <span className={styles.sidebarBrandLabel}>Moderator</span>
-        ) : null}
-      </div>
-
-      <div className={styles.sidebarBody}>
-        <nav className={styles.sidebarNav}>
-          {MODERATION_NAV.map((item) => {
-            const active = isNavActive(pathname, item.href, from);
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
-                title={item.label}
-              >
-                {item.icon ? (
-                  <span className={styles.navItemIcon}>
-                    <NavIcon name={item.icon} />
-                  </span>
-                ) : null}
-                {!collapsed ? (
-                  <span className={styles.navItemLabel}>{item.label}</span>
-                ) : null}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {!collapsed ? (
+    <>
+      {!mobileOpen ? (
+        <div className={styles.mobileBar}>
           <button
             type="button"
-            className={styles.sidebarCollapseFab}
-            aria-label="Collapse sidebar"
-            onClick={() => setCollapsed(true)}
+            className={styles.mobileBarBtn}
+            aria-label="Open moderator navigation"
+            aria-expanded={false}
+            aria-controls="moderation-sidebar"
+            onClick={() => setMobileOpen(true)}
           >
-            <CollapseIcon />
+            <span className={styles.sidebarBrandIcon}>
+              <MenuIcon />
+            </span>
+            <span className={styles.sidebarBrandLabel}>Moderator</span>
           </button>
-        ) : null}
-      </div>
-    </aside>
+        </div>
+      ) : null}
+
+      {mobileOpen ? (
+        <button
+          type="button"
+          className={styles.sidebarBackdrop}
+          aria-label="Close moderator navigation"
+          onClick={() => setMobileOpen(false)}
+        />
+      ) : null}
+
+      <aside
+        id="moderation-sidebar"
+        className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''} ${mobileOpen ? styles.sidebarMobileOpen : ''}`}
+        aria-label="Moderator navigation"
+      >
+        <div className={styles.sidebarBrand}>
+          <button
+            type="button"
+            className={styles.sidebarBrandBtn}
+            aria-label={
+              mobileOpen
+                ? 'Close sidebar'
+                : collapsed
+                  ? 'Expand sidebar'
+                  : 'Collapse sidebar'
+            }
+            onClick={() => {
+              if (mobileOpen) {
+                setMobileOpen(false);
+                return;
+              }
+              setCollapsed((prev) => !prev);
+            }}
+          >
+            <span className={styles.sidebarBrandIcon}>
+              <MenuIcon />
+            </span>
+          </button>
+          {showLabels ? (
+            <span className={styles.sidebarBrandLabel}>Moderator</span>
+          ) : null}
+        </div>
+
+        <div className={styles.sidebarBody}>
+          <nav className={styles.sidebarNav}>
+            {MODERATION_NAV.map((item) => {
+              const active = isNavActive(pathname, item.href, from);
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
+                  title={item.label}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {item.icon ? (
+                    <span className={styles.navItemIcon}>
+                      <NavIcon name={item.icon} />
+                    </span>
+                  ) : null}
+                  {showLabels ? (
+                    <span className={styles.navItemLabel}>{item.label}</span>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {!collapsed ? (
+            <button
+              type="button"
+              className={styles.sidebarCollapseFab}
+              aria-label="Collapse sidebar"
+              onClick={() => setCollapsed(true)}
+            >
+              <CollapseIcon />
+            </button>
+          ) : null}
+        </div>
+      </aside>
+    </>
   );
 }
 

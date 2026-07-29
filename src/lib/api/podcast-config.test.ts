@@ -26,4 +26,22 @@ describe('podcast-config helpers', () => {
       buildPodcastRestUrl('/wp-json/mybpm/v1/list-podcasts', { page: '' }),
     ).toContain('list-podcasts');
   });
+
+  it('upgrades letterboxed YouTube thumbs to maxresdefault', () => {
+    expect(
+      buildPodcastMediaUrl(
+        'https://img.youtube.com/vi/-ahuQmlDn7c/sddefault.jpg',
+      ),
+    ).toBe('https://img.youtube.com/vi/-ahuQmlDn7c/maxresdefault.jpg');
+    expect(
+      buildPodcastMediaUrl(
+        'https://i.ytimg.com/vi/abc12345678/hqdefault.jpg',
+      ),
+    ).toBe('https://i.ytimg.com/vi/abc12345678/maxresdefault.jpg');
+    expect(
+      buildPodcastMediaUrl(
+        'https://img.youtube.com/vi/abc12345678/maxresdefault.jpg',
+      ),
+    ).toBe('https://img.youtube.com/vi/abc12345678/maxresdefault.jpg');
+  });
 });

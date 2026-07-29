@@ -61,7 +61,7 @@ export function parsePodcastAjaxHtml(html: string): PodcastApiItem[] {
         ? decodeHtmlEntities(descMatch[1].replace(/<[^>]+>/g, '').trim())
         : undefined,
       thumbnail: youtubeId
-        ? `https://img.youtube.com/vi/${youtubeId}/sddefault.jpg`
+        ? `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`
         : undefined,
       publish_date: dateMatch
         ? decodeHtmlEntities(dateMatch[1].replace(/<[^>]+>/g, '').trim())

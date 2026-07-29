@@ -138,12 +138,26 @@ export function getPodcastApiHostname(): string | null {
   }
 }
 
+/**
+ * YouTube `sddefault` / `hqdefault` / `mqdefault` / `default` are 4:3 frames with
+ * letterboxed 16:9 content (black bars). Prefer `maxresdefault` (1280×720) so
+ * detail covers and carousel cards fill without bars.
+ */
+function preferYouTubeMaxResThumbnail(url: string): string {
+  return url.replace(
+    /((?:img\.youtube\.com|i\.ytimg\.com)\/vi\/[^/]+)\/(?:default|mqdefault|hqdefault|sddefault)(\.jpg)/i,
+    '$1/maxresdefault$2',
+  );
+}
+
 export function buildPodcastMediaUrl(
   path: string,
   fallback = PODCAST_FALLBACK_IMAGE,
 ): string {
   if (!path) return fallback;
-  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return preferYouTubeMaxResThumbnail(path);
+  }
 
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return `${PODCAST_CDN_BASE}${normalized}`;
