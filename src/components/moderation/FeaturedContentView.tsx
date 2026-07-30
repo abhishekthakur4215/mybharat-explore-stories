@@ -54,6 +54,15 @@ import styles from './moderation.module.css';
 
 const HIDDEN_CONTENT_TYPES = new Set<string>(MODERATION_HIDDEN_CONTENT_TYPES);
 
+/** Same moderator View Submission page used for written blogs. */
+function featuredItemViewHref(item: ModerationFeaturedItem): string {
+  const base = item.reviewHref;
+  if (!base || base === '#') return '#';
+  return base.includes('?')
+    ? `${base}&from=featured`
+    : `${base}?from=featured`;
+}
+
 type FeaturedContentViewProps = {
   title: string;
   subtitle: string;
@@ -483,9 +492,9 @@ export function FeaturedContentView({
                 </div>
                 <div className={styles.actions}>
                   <Link
-                    href={item.reviewHref}
+                    href={featuredItemViewHref(item)}
                     className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
-                    aria-label={`Review ${item.title}`}
+                    aria-label={`View ${item.title}`}
                   >
                     <ModerationViewIcon />
                   </Link>

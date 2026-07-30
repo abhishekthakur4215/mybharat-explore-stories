@@ -54,6 +54,25 @@ export function resolveArticleFeaturedId(item: ArticleApiItem): number | null {
   return null;
 }
 
+/**
+ * Prefer UUID/`id` when present; otherwise numeric `article_id`.
+ * Real list responses often omit `id` and only return `article_id`.
+ */
+export function resolveArticleDetailId(item: ArticleApiItem): string | null {
+  if (typeof item.id === 'string') {
+    const trimmed = item.id.trim();
+    if (trimmed && trimmed !== 'undefined' && trimmed !== 'null') {
+      return trimmed;
+    }
+  }
+  if (typeof item.id === 'number' && Number.isFinite(item.id) && item.id > 0) {
+    return String(Math.trunc(item.id));
+  }
+
+  const featuredId = resolveArticleFeaturedId(item);
+  return featuredId != null ? String(featuredId) : null;
+}
+
 function queueFromArticleStatus(
   status: number | string,
 ): Extract<ModerationQueue, 'pending' | 'approved'> {
@@ -84,7 +103,9 @@ export function mapArticleToModerationRow(
   const title = firstNonEmpty(item.title, item.article_title);
   if (!title) return null;
 
-  const reviewId = String(item.id);
+  const reviewId = resolveArticleDetailId(item);
+  if (!reviewId) return null;
+
   const featuredId = resolveArticleFeaturedId(item);
   const rowKey = featuredId != null ? String(featuredId) : reviewId;
   const submittedBy = firstNonEmpty(item.authorName, item.author_name, 'MY Bharat');

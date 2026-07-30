@@ -17,14 +17,12 @@ import {
   fetchPodcastModerationDetail,
 } from '@/lib/api/podcast-moderation';
 import { getPodcastDetailContent } from '@/lib/api/podcasts';
-import { mapArticleToModerationRow } from '@/lib/mappers/article-to-moderation';
+import { mapArticleItemToDetailContent } from '@/lib/mappers/article-to-detail';
 import {
-  htmlToBodyBlocks,
-  htmlToParagraphs,
-} from '@/lib/mappers/blog-to-detail';
-import { formatBlogDate, stripHtml, truncateText } from '@/lib/mappers/blog-to-story';
+  mapArticleToModerationRow,
+  resolveArticleFeaturedId,
+} from '@/lib/mappers/article-to-moderation';
 import { applyWrittenModerationAction } from '@/lib/moderation/apply-written-action';
-import { firstNonEmpty } from '@/lib/strings';
 import type { DetailPageContent } from '@/types/detail';
 import type {
   ModerationContentType,
@@ -95,7 +93,7 @@ function ReviewSubmissionViewInner({
             throw new Error('WordPress blog API is not configured.');
           }
           const preferredQueue =
-            fromQueue === 'approved'
+            fromQueue === 'approved' || fromQueue === 'featured'
               ? 'approved'
               : fromQueue === 'pending'
                 ? 'pending'
@@ -113,84 +111,35 @@ function ReviewSubmissionViewInner({
         }
 
         if (contentType === 'article') {
-          const article = await getArticle(id);
+          const cleanId = id.split('?')[0]?.split('#')[0]?.trim() ?? '';
+          const article = await getArticle(cleanId);
           if (cancelled) return;
-          const title = firstNonEmpty(article.title, article.article_title);
-          if (!title) {
+
+          // Route param may be numeric article_id when UUID `id` is absent from list API.
+          const numericParam = Number(cleanId);
+          const normalized = {
+            ...article,
+            article_id:
+              article.article_id ??
+              (Number.isFinite(numericParam) && numericParam > 0
+                ? Math.trunc(numericParam)
+                : resolveArticleFeaturedId(article) ?? undefined),
+          };
+
+          const detail = mapArticleItemToDetailContent(normalized);
+          if (!detail) {
             throw new Error('Article details not found for this submission.');
           }
-          const html = firstNonEmpty(
-            article.content,
-            article.article_summary,
-            article.summary,
-          );
-          const bodyBlocks = htmlToBodyBlocks(html);
-          const paragraphs =
-            bodyBlocks.length > 0
-              ? bodyBlocks
-                  .filter(
-                    (
-                      block,
-                    ): block is Extract<
-                      (typeof bodyBlocks)[number],
-                      { type: 'paragraph' }
-                    > => block.type === 'paragraph',
-                  )
-                  .map((block) => block.text)
-              : htmlToParagraphs(html);
-          const summaryText = stripHtml(
-            firstNonEmpty(article.summary, article.article_summary),
-          );
-          const intro = paragraphs[0] || summaryText || title;
-          const dateRaw = firstNonEmpty(
-            article.posted_date,
-            article.publishedAt,
-            article.createdAt,
-          );
-          const author = firstNonEmpty(
-            article.authorName,
-            article.author_name,
-            'MY Bharat',
-          );
-          const location = firstNonEmpty(
-            article.author_district,
-            article.author_state,
-            'India',
-          );
-          const tag = firstNonEmpty(
-            article.category,
-            article.category_name,
-            'Story',
-          );
+
           const queueOverride =
-            fromQueue === 'approved'
+            fromQueue === 'approved' || fromQueue === 'featured'
               ? 'approved'
               : fromQueue === 'pending'
                 ? 'pending'
                 : undefined;
-          const metaRow = mapArticleToModerationRow(article, queueOverride);
+          const metaRow = mapArticleToModerationRow(normalized, queueOverride);
 
-          setContent({
-            id: String(article.id),
-            type: 'story',
-            tag,
-            tags: article.tags?.length ? article.tags : [tag],
-            title,
-            description: truncateText(intro, 200),
-            body: paragraphs.length > 0 ? paragraphs : [intro],
-            bodyBlocks:
-              bodyBlocks.length > 0
-                ? bodyBlocks
-                : [{ type: 'paragraph', text: intro }],
-            author,
-            location,
-            date: dateRaw ? formatBlogDate(dateRaw) : '—',
-            likes: '',
-            imageSrc: '',
-            imageAlt: title,
-            heroMediaType: 'image',
-            relatedIds: [],
-          } satisfies DetailPageContent);
+          setContent(detail);
           setMeta(metaRow);
           return;
         }
@@ -269,17 +218,23 @@ function ReviewSubmissionViewInner({
 
   /** Approve/Reject only for pending — never for already approved stories. */
   const isPendingReview =
-    (meta?.queue ?? (fromQueue === 'approved' ? 'approved' : 'pending')) ===
-    'pending';
+    (meta?.queue ??
+      (fromQueue === 'approved' || fromQueue === 'featured'
+        ? 'approved'
+        : 'pending')) === 'pending';
 
   const parentPath =
-    fromQueue === 'approved' || meta?.queue === 'approved'
-      ? MODERATION_PATHS.approved
-      : MODERATION_PATHS.pending;
+    fromQueue === 'featured'
+      ? MODERATION_PATHS.featured
+      : fromQueue === 'approved' || meta?.queue === 'approved'
+        ? MODERATION_PATHS.approved
+        : MODERATION_PATHS.pending;
   const parentLabel =
-    parentPath === MODERATION_PATHS.approved
-      ? 'Approved submissions'
-      : 'Pending submissions';
+    parentPath === MODERATION_PATHS.featured
+      ? 'Featured content'
+      : parentPath === MODERATION_PATHS.approved
+        ? 'Approved submissions'
+        : 'Pending submissions';
 
   function buildReviewRow(): ModerationSubmissionRow | null {
     if (meta) return meta;
@@ -488,7 +443,13 @@ function ReviewSubmissionViewInner({
         <div className={styles.previewCard}>
           {loading ? (
             <div className={styles.reviewFallback} role="status">
-              <p>Loading submission details from WordPress…</p>
+              <p>
+                {contentType === 'article'
+                  ? 'Loading article details…'
+                  : contentType === 'podcast'
+                    ? 'Loading podcast details…'
+                    : 'Loading submission details from WordPress…'}
+              </p>
             </div>
           ) : content ? (
             <div className={styles.previewEmbed}>
@@ -500,12 +461,20 @@ function ReviewSubmissionViewInner({
                 {errorMessage ||
                   'Detail preview is not available for this content type yet.'}
               </p>
-              <p>
-                Written Stories load from{' '}
-                <code>POST /fetch-blog-details</code>, with a fallback to{' '}
-                <code>POST /fetch-blog-list</code>. Ensure you are logged in
-                (cookie <code>token</code>) with moderator access.
-              </p>
+              {contentType === 'article' ? (
+                <p>
+                  Articles load from <code>GET /articles/:id</code>. Ensure you
+                  are logged in (cookie <code>token</code>) with moderator
+                  access.
+                </p>
+              ) : (
+                <p>
+                  Written Stories load from{' '}
+                  <code>POST /fetch-blog-details</code>, with a fallback to{' '}
+                  <code>POST /fetch-blog-list</code>. Ensure you are logged in
+                  (cookie <code>token</code>) with moderator access.
+                </p>
+              )}
             </div>
           )}
         </div>

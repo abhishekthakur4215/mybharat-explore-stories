@@ -3,10 +3,13 @@ import { cookies } from 'next/headers';
 import { getBlogStoryCards } from '@/lib/api/blogs';
 import { listFeatured } from '@/lib/api/featured';
 import {
-  hydrateFeaturedBlogCards,
+  FEATURED_ACTIVE_LIMIT_PER_TYPE,
+  FEATURED_DEFAULT_CATEGORY,
+} from '@/lib/api/featured-config';
+import {
   hydrateFeaturedPodcastEpisodes,
+  hydrateFeaturedStoryCards,
 } from '@/lib/api/featured-hydrate';
-import { BLOG_SECTION_LIMITS } from '@/lib/api/blog-config';
 import { getPodcastEpisodes } from '@/lib/api/podcasts';
 import type { BlogStoryCard } from '@/types/blog';
 import type { PodcastEpisode } from '@/data/podcasts';
@@ -22,21 +25,23 @@ async function readPortalToken(): Promise<string | undefined> {
   }
 }
 
-async function loadFeaturedBlogStrip(
+/** Featured Youth Stories: blogs + articles from featured placements (position order). */
+async function loadFeaturedStoriesStrip(
   token?: string,
 ): Promise<BlogStoryCard[]> {
   try {
     const placements = await listFeatured(
       {
-        content_type: 'blog',
+        category: FEATURED_DEFAULT_CATEGORY,
         featured: true,
-        limit: BLOG_SECTION_LIMITS.featured,
+        include_expired: false,
+        limit: FEATURED_ACTIVE_LIMIT_PER_TYPE,
       },
       { token },
     );
-    return hydrateFeaturedBlogCards(placements);
+    return hydrateFeaturedStoryCards(placements, { token });
   } catch (error) {
-    console.error('[home] Featured blog strip failed:', error);
+    console.error('[home] Featured stories strip failed:', error);
     return [];
   }
 }
@@ -66,7 +71,7 @@ export default async function Home() {
     await Promise.all([
       getBlogStoryCards(),
       getPodcastEpisodes(),
-      loadFeaturedBlogStrip(token),
+      loadFeaturedStoriesStrip(token),
       loadFeaturedPodcastStrip(token),
     ]);
 

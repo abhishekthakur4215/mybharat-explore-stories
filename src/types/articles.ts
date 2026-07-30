@@ -35,14 +35,14 @@ export type ListArticlesParams = {
   author_user_mbp_id?: string;
 };
 
-/** Article row from list/get responses (camelCase as documented). */
+/** Article row from list/get responses (camelCase and/or snake_case from DB). */
 export type ArticleApiItem = {
-  id: string | number;
+  id?: string | number;
   /** Numeric id used by the featured-placement API as `content_id`. */
   article_id?: number;
   tenantId?: string;
   authorId?: string;
-  title: string;
+  title?: string;
   slug?: string;
   summary?: string;
   content?: string;
@@ -50,14 +50,21 @@ export type ArticleApiItem = {
   tags?: string[];
   category?: string;
   category_name?: string;
+  tag_name?: string;
   author_name?: string;
   authorName?: string;
+  author_img?: string;
+  author_bio?: string;
   publishedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
   /** Extra fields some backends may include alongside camelCase. */
   article_title?: string;
   article_summary?: string;
+  article_description?: string;
+  article_upload_path?: string;
+  article_cover_image?: string;
+  cover_image?: string;
   article_status?: number;
   posted_date?: string;
   author_state?: string;

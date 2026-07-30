@@ -16,7 +16,7 @@ const SHOW_MOMENTS_SECTION = false;
 type LandingPageProps = {
   blogStories: BlogStoryCard[];
   podcastEpisodes: PodcastEpisode[];
-  /** Curated Featured Youth Stories from the featured-placement API only. */
+  /** Curated Featured Youth Stories (blogs + articles) from the featured-placement API. */
   featuredStories?: BlogStoryCard[];
   /** Curated podcast strip from the featured-placement API only. */
   featuredPodcasts?: PodcastEpisode[];

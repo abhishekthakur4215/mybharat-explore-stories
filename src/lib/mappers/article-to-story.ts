@@ -1,0 +1,82 @@
+import {
+  BLOG_DESCRIPTION_MAX_LENGTH,
+  BLOG_FALLBACK_IMAGE,
+  buildCdnUrl,
+} from '@/lib/api/blog-config';
+import { resolveArticleDetailId } from '@/lib/mappers/article-to-moderation';
+import {
+  formatBlogDate,
+  stripHtml,
+  truncateText,
+} from '@/lib/mappers/blog-to-story';
+import { firstNonEmpty } from '@/lib/strings';
+import type { ArticleApiItem } from '@/types/articles';
+import type { BlogStoryCard } from '@/types/blog';
+
+export const DEFAULT_ARTICLE_TAG = 'Article';
+
+export { resolveArticleDetailId };
+
+/** Internal detail route for published articles. */
+export function buildArticleDetailHref(articleId: string | number): string {
+  const id = String(articleId).trim();
+  if (!id || id === 'undefined' || id === 'null') {
+    return '#';
+  }
+  return `/articles/${encodeURIComponent(id)}`;
+}
+
+export function resolveArticleCover(item: ArticleApiItem): string {
+  const path = firstNonEmpty(
+    item.article_cover_image,
+    item.cover_image,
+    item.article_upload_path,
+  );
+  return buildCdnUrl(path, BLOG_FALLBACK_IMAGE);
+}
+
+/** Map a published article → Featured Youth Stories card shape. */
+export function mapArticleItemToCard(
+  item: ArticleApiItem,
+): BlogStoryCard | null {
+  const title = firstNonEmpty(item.title, item.article_title);
+  if (!title) return null;
+
+  const detailId = resolveArticleDetailId(item);
+  if (!detailId) return null;
+
+  const summaryHtml = firstNonEmpty(
+    item.summary,
+    item.article_summary,
+    item.article_description,
+    item.content,
+  );
+  const description = truncateText(
+    stripHtml(summaryHtml),
+    BLOG_DESCRIPTION_MAX_LENGTH,
+  );
+  const dateRaw = firstNonEmpty(
+    item.posted_date,
+    item.publishedAt,
+    item.createdAt,
+  );
+  const location = firstNonEmpty(item.author_district, item.author_state);
+
+  return {
+    id: `article-${detailId}`,
+    tag: firstNonEmpty(
+      item.category_name,
+      item.category,
+      item.tag_name,
+      DEFAULT_ARTICLE_TAG,
+    ),
+    title,
+    description,
+    author: firstNonEmpty(item.authorName, item.author_name, 'MY Bharat'),
+    date: dateRaw ? formatBlogDate(dateRaw) : '—',
+    imageSrc: resolveArticleCover(item),
+    imageAlt: title,
+    location: location || undefined,
+    href: buildArticleDetailHref(detailId),
+  };
+}

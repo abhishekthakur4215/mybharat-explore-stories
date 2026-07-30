@@ -1,6 +1,7 @@
 import {
   mapArticleToModerationRow,
   mapArticlesToModerationRows,
+  resolveArticleDetailId,
   resolveArticleFeaturedId,
 } from './article-to-moderation';
 
@@ -53,6 +54,22 @@ describe('article-to-moderation mapper', () => {
       reviewHref: '/review-submission/article/article-uuid',
     });
     expect(resolveArticleFeaturedId({ id: 'article-uuid', article_id: 27, title: 'x' })).toBe(27);
+  });
+
+  it('falls back to article_id for reviewHref when id is missing', () => {
+    const row = mapArticleToModerationRow({
+      article_id: 42,
+      article_title: 'Defence Minister Rajnath Singh',
+      article_status: 1,
+      author_name: 'Aishwarya singh',
+    });
+
+    expect(resolveArticleDetailId({ article_id: 42 })).toBe('42');
+    expect(row).toMatchObject({
+      id: 'article-42',
+      sourceId: '42',
+      reviewHref: '/review-submission/article/42',
+    });
   });
 
   it('maps published status to approved queue', () => {

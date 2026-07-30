@@ -9,6 +9,7 @@ import {
 } from '@/lib/api/articles-config';
 import { authHeadersFromToken, readAuthToken, readDevOnlyEnvToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+import { mapArticleItemToDetailContent } from '@/lib/mappers/article-to-detail';
 import type {
   ArticleApiItem,
   ArticlesApiError,
@@ -17,6 +18,7 @@ import type {
   CreateArticlePayload,
   ListArticlesParams,
 } from '@/types/articles';
+import type { DetailPageContent } from '@/types/detail';
 
 function toArticlesApiError(
   message: string,
@@ -210,20 +212,63 @@ export async function listArticles(
 }
 
 /**
- * GET /articles/:id — available for later detail wiring; unused by UI for now.
+ * GET /articles/:id — fetch a single article by UUID or numeric article_id.
  */
 export async function getArticle(
   id: string | number,
   options?: { token?: string },
 ): Promise<ArticleApiItem> {
+  const cleanId = String(id).split('?')[0]?.split('#')[0]?.trim() ?? '';
+  if (!cleanId || cleanId === 'undefined' || cleanId === 'null') {
+    throw toArticlesApiError('Article id is missing or invalid.', 400);
+  }
+
   const json = await articlesRequest<unknown>({
     method: 'GET',
-    path: `/articles/${encodeURIComponent(String(id))}`,
+    path: `/articles/${encodeURIComponent(cleanId)}`,
     token: options?.token,
   });
 
   if (json && typeof json === 'object' && 'data' in json) {
-    return (json as { data: ArticleApiItem }).data;
+    const data = (json as { data: ArticleApiItem }).data;
+    const numericId = Number(cleanId);
+    return {
+      ...data,
+      article_id:
+        data.article_id ??
+        (Number.isFinite(numericId) && numericId > 0
+          ? Math.trunc(numericId)
+          : undefined),
+    };
   }
   return json as ArticleApiItem;
+}
+
+/**
+ * Load published article detail for the public `/articles/[id]` page.
+ * Accepts UUID or numeric `article_id` from the featured placement.
+ */
+export async function getArticleDetailContent(
+  id: string,
+  options?: { token?: string },
+): Promise<DetailPageContent | null> {
+  const trimmed = id.split('?')[0]?.split('#')[0]?.trim() ?? '';
+  if (!trimmed || trimmed === 'undefined' || trimmed === 'null') {
+    return null;
+  }
+
+  try {
+    const article = await getArticle(trimmed, options);
+    return mapArticleItemToDetailContent({
+      ...article,
+      article_id:
+        article.article_id ??
+        (Number.isFinite(Number(trimmed)) && Number(trimmed) > 0
+          ? Math.trunc(Number(trimmed))
+          : undefined),
+    });
+  } catch (error) {
+    console.error(`[articles] Failed to load detail for id=${trimmed}:`, error);
+    return null;
+  }
 }

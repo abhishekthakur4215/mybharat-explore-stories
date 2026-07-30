@@ -14,6 +14,7 @@ import {
   findPodcastByContentId,
   hydrateFeaturedBlogCards,
   hydrateFeaturedPodcastEpisodes,
+  hydrateFeaturedStoryCards,
   hydrateModerationFeaturedItems,
   moderationContentTypeToFeatured,
   parseFeaturedContentId,
@@ -88,6 +89,19 @@ describe('featured-hydrate', () => {
     ]);
     expect(cards).toHaveLength(1);
     expect(cards[0]?.id).toBe(String(sampleBlogItem.blog_id));
+  });
+
+  it('hydrates featured story cards with blogs and articles by position', async () => {
+    const cards = await hydrateFeaturedStoryCards([
+      { ...blogPlacement, position: 2 },
+      articlePlacement,
+    ]);
+    expect(cards.map((card) => card.title)).toEqual([
+      sampleArticleItem.title,
+      sampleBlogItem.blog_title,
+    ]);
+    expect(cards[0]?.id).toBe(`article-${sampleArticleItem.id}`);
+    expect(cards[0]?.href).toBe(`/articles/${sampleArticleItem.id}`);
   });
 
   it('hydrates podcast episodes by numeric content_id', async () => {

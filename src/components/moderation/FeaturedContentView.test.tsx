@@ -59,8 +59,12 @@ describe('FeaturedContentView', () => {
     expect(list?.className).toMatch(/ux4g-card/);
 
     const reviewLink = screen.getByRole('link', {
-      name: /Review Featured Story One/i,
+      name: /View Featured Story One/i,
     });
+    expect(reviewLink).toHaveAttribute(
+      'href',
+      '/review-submission/written/1?from=featured',
+    );
     expect(reviewLink.className).toMatch(/ux4g-icon-btn/);
     expect(reviewLink.className).toMatch(/ux4g-icon-btn-sm/);
 
@@ -80,5 +84,38 @@ describe('FeaturedContentView', () => {
       name: /Move Featured Story One down/i,
     });
     expect(moveDown.className).toMatch(/ux4g-icon-btn/);
+  });
+
+  it('opens articles on the same moderator review page as written blogs', () => {
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <FeaturedContentView
+            title="Homepage featured content"
+            subtitle="Manage featured content"
+            items={[
+              {
+                ...sampleItem,
+                id: 'article-13',
+                contentId: 13,
+                title: 'Defence Minister Rajnath Singh',
+                contentType: 'article',
+                typeLabel: 'Article',
+                reviewHref: '/review-submission/article/13',
+              },
+            ]}
+            podcastRows={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    const viewLink = screen.getByRole('link', {
+      name: /View Defence Minister Rajnath Singh/i,
+    });
+    expect(viewLink).toHaveAttribute(
+      'href',
+      '/review-submission/article/13?from=featured',
+    );
   });
 });

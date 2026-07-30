@@ -12,6 +12,7 @@ import { getPublishedBlogs } from '@/lib/api/blogs';
 import { buildModerationReviewHref } from '@/lib/api/moderation-config';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { mapArticleToModerationRow, resolveArticleFeaturedId } from '@/lib/mappers/article-to-moderation';
+import { mapArticleItemToCard } from '@/lib/mappers/article-to-story';
 import { mapBlogItemToCard, formatBlogDate } from '@/lib/mappers/blog-to-story';
 import { mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
 import {
@@ -197,6 +198,70 @@ export async function hydrateFeaturedBlogCards(
   return cards;
 }
 
+/**
+ * Hydrate Featured Youth Stories: blogs + articles in placement position order.
+ * Podcasts are excluded (they use the separate podcasts strip).
+ */
+export async function hydrateFeaturedStoryCards(
+  placements: FeaturedContent[],
+  options?: { token?: string },
+): Promise<BlogStoryCard[]> {
+  const storyPlacements = placements
+    .filter(
+      (item) =>
+        item.content_type === 'blog' || item.content_type === 'article',
+    )
+    .sort(sortByPosition);
+
+  if (storyPlacements.length === 0) return [];
+
+  const needsBlogs = storyPlacements.some((item) => item.content_type === 'blog');
+  const needsArticles = storyPlacements.some(
+    (item) => item.content_type === 'article',
+  );
+
+  const [blogs, publishedArticles] = await Promise.all([
+    needsBlogs
+      ? getPublishedBlogs().catch((error) => {
+          console.error('[featured] Failed to load blogs for hydration:', error);
+          return [] as BlogApiItem[];
+        })
+      : Promise.resolve([] as BlogApiItem[]),
+    needsArticles
+      ? getPublishedArticles(options?.token)
+      : Promise.resolve([] as ArticleApiItem[]),
+  ]);
+
+  const articles = needsArticles
+    ? await resolveArticlesForPlacements(
+        storyPlacements,
+        publishedArticles,
+        options?.token,
+      )
+    : [];
+
+  const cards: BlogStoryCard[] = [];
+  for (const placement of storyPlacements) {
+    if (placement.content_type === 'blog') {
+      const blog = findBlogByContentId(blogs, placement.content_id);
+      if (!blog) continue;
+      const card = mapBlogItemToCard(blog);
+      if (card) cards.push(card);
+      continue;
+    }
+
+    const article = findArticleByContentId(articles, placement.content_id);
+    if (!article) continue;
+    const card = mapArticleItemToCard({
+      ...article,
+      // Featured placement content_id is the canonical numeric id when list omits `id`.
+      article_id: article.article_id ?? placement.content_id,
+    });
+    if (card) cards.push(card);
+  }
+  return cards;
+}
+
 /** Hydrate featured podcast placements into episode cards (position order). */
 export async function hydrateFeaturedPodcastEpisodes(
   placements: FeaturedContent[],
@@ -299,7 +364,14 @@ export async function hydrateModerationFeaturedItems(
     if (placement.content_type === 'article') {
       const article = findArticleByContentId(articles, placement.content_id);
       if (!article) continue;
-      const row = mapArticleToModerationRow(article, 'approved', locationContext);
+      const row = mapArticleToModerationRow(
+        {
+          ...article,
+          article_id: article.article_id ?? placement.content_id,
+        },
+        'approved',
+        locationContext,
+      );
       if (!row) continue;
       items.push({
         id: row.id,

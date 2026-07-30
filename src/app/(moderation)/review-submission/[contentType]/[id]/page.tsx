@@ -27,7 +27,9 @@ export const metadata: Metadata = {
 };
 
 export default async function ReviewSubmissionPage({ params }: ReviewPageProps) {
-  const { contentType, id } = await params;
+  const { contentType, id: rawId } = await params;
+  // Guard against malformed soft-nav paths like `13?from=approved` as the id segment.
+  const id = rawId.split('?')[0]?.split('#')[0]?.trim() ?? '';
 
   if (!ALLOWED_TYPES.has(contentType) || !id) {
     notFound();
