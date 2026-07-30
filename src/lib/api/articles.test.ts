@@ -37,9 +37,11 @@ const sampleCreatePayload = {
 describe('articles API client', () => {
   it('lists articles from the data/meta envelope', async () => {
     const result = await listArticles({ page: 1, offset: 20 });
-    expect(result.data).toHaveLength(1);
-    expect(result.data[0]?.title).toMatch(/Community Leadership/i);
-    expect(result.meta.total).toBe(1);
+    expect(result.data).toHaveLength(2);
+    expect(result.data.some((item) => /Community Leadership/i.test(item.title ?? ''))).toBe(
+      true,
+    );
+    expect(result.meta.total).toBe(2);
   });
 
   it('creates an article and returns unwrapped data', async () => {

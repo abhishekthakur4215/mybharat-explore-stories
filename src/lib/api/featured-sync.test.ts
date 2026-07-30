@@ -1,4 +1,5 @@
 import {
+  findFeaturedPlacementForRow,
   syncFeaturedPlacementFromSettings,
 } from '@/lib/api/featured-sync';
 import { EMPTY_PUBLISHING_SETTINGS } from '@/lib/moderation/publishing-settings';
@@ -94,5 +95,80 @@ describe('featured-sync', () => {
         { actorUserId: '42' },
       ),
     ).rejects.toThrow(/numeric content id/i);
+  });
+
+  it('saves draft settings for non-featureable content types', async () => {
+    const result = await syncFeaturedPlacementFromSettings(
+      {
+        ...articleRow,
+        contentType: 'reel',
+        typeLabel: 'Reel',
+      },
+      EMPTY_PUBLISHING_SETTINGS,
+    );
+
+    expect(result.placement).toBeNull();
+    expect(result.message).toMatch(/Draft publishing settings saved/i);
+  });
+
+  it('updates an existing featured placement', async () => {
+    await syncFeaturedPlacementFromSettings(
+      articleRow,
+      {
+        ...EMPTY_PUBLISHING_SETTINGS,
+        featuredStory: true,
+        featuredPosition: '1',
+        visibleDays: 30,
+      },
+      { actorUserId: '42' },
+    );
+
+    const result = await syncFeaturedPlacementFromSettings(
+      articleRow,
+      {
+        ...EMPTY_PUBLISHING_SETTINGS,
+        featuredStory: true,
+        featuredPosition: '2',
+        visibleDays: 14,
+      },
+      { actorUserId: '42' },
+    );
+
+    expect(result.placement).toMatchObject({ position: 2 });
+    expect(result.message).toMatch(/updated/i);
+  });
+
+  it('requires sign-in to create a featured placement', async () => {
+    await expect(
+      syncFeaturedPlacementFromSettings(
+        {
+          ...articleRow,
+          sourceId: '99',
+        },
+        {
+          ...EMPTY_PUBLISHING_SETTINGS,
+          featuredStory: true,
+          featuredPosition: '1',
+        },
+      ),
+    ).rejects.toThrow(/Sign in is required/i);
+  });
+
+  it('finds an existing placement for a moderation row', async () => {
+    await syncFeaturedPlacementFromSettings(
+      articleRow,
+      {
+        ...EMPTY_PUBLISHING_SETTINGS,
+        featuredStory: true,
+        featuredPosition: '1',
+      },
+      { actorUserId: '42' },
+    );
+
+    const placement = await findFeaturedPlacementForRow(articleRow);
+    expect(placement).toMatchObject({
+      content_type: 'article',
+      content_id: 27,
+    });
   });
 });

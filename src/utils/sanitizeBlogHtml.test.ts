@@ -3,7 +3,9 @@ import {
   containsBlockedHtmlPayload,
   containsBlockedPlainText,
   containsMarkupOrCodeContent,
+  decodeHtmlEntitiesForSanitize,
   MARKUP_NOT_ALLOWED_MSG,
+  sanitizeBlogHtml,
   sanitizeInput,
 } from '@/utils/sanitizeBlogHtml';
 import { isBlockedPlainPaste, resolvePlainTextFieldValue } from '@/lib/form/sanitizedTextHandlers';
@@ -86,5 +88,30 @@ describe('messages', () => {
   it('exposes user-facing errors', () => {
     expect(BLOCKED_CONTENT_MSG).toMatch(/not allowed/i);
     expect(MARKUP_NOT_ALLOWED_MSG).toMatch(/markup/i);
+  });
+});
+
+describe('decodeHtmlEntitiesForSanitize', () => {
+  it('decodes entity-encoded markup in the browser', () => {
+    expect(decodeHtmlEntitiesForSanitize('&lt;script&gt;')).toBe('<script>');
+    expect(decodeHtmlEntitiesForSanitize('')).toBe('');
+  });
+
+  it('falls back to regex decoding when entities are present', () => {
+    expect(decodeHtmlEntitiesForSanitize('&#60;b&#62;')).toBe('<b>');
+  });
+});
+
+describe('sanitizeBlogHtml', () => {
+  it('keeps safe rich text and strips unsafe links', () => {
+    const html = sanitizeBlogHtml(
+      '<p>Hello <a href="https://example.com">link</a></p>' +
+        '<img src="javascript:alert(1)" alt="x" />' +
+        '<img src="https://cdn.test/ok.jpg" alt="ok" />',
+    );
+    expect(html).toContain('Hello');
+    expect(html).toContain('https://example.com');
+    expect(html).not.toMatch(/javascript:/i);
+    expect(html).toContain('https://cdn.test/ok.jpg');
   });
 });

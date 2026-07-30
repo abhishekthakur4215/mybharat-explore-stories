@@ -9,15 +9,14 @@ jest.mock('@/services/user.service', () => ({
   getYouthProfile: jest.fn().mockResolvedValue(null),
 }));
 
-jest.mock('@/lib/api/blog-moderation', () => ({
-  fetchWrittenModerationCount: jest.fn().mockResolvedValue(2),
-  fetchWrittenModerationRows: jest.fn().mockResolvedValue({
+jest.mock('@/lib/api/article-moderation', () => ({
+  fetchArticleModerationRows: jest.fn().mockResolvedValue({
     rows: [
       {
-        id: 'written-101',
+        id: 'article-101',
         title: 'Learning Today, Leading Tomorrow',
-        contentType: 'written',
-        typeLabel: 'Written Story',
+        contentType: 'article',
+        typeLabel: 'Article',
         submittedBy: 'Sneha Verma',
         userType: 'Youth',
         state: 'DELHI',
@@ -25,11 +24,19 @@ jest.mock('@/lib/api/blog-moderation', () => ({
         dateLabel: '15 Jul 2026',
         dateIso: '2026-07-15',
         queue: 'pending',
-        reviewHref: '/review-submission/written/101',
+        reviewHref: '/review-submission/article/101',
         sourceId: '101',
       },
     ],
     total: 1,
+  }),
+}));
+
+jest.mock('@/lib/api/blog-moderation', () => ({
+  fetchWrittenModerationCount: jest.fn().mockResolvedValue(2),
+  fetchWrittenModerationRows: jest.fn().mockResolvedValue({
+    rows: [],
+    total: 0,
   }),
 }));
 
