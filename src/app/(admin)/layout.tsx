@@ -3,28 +3,18 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 
+import { ProtectedRouteGate } from '@/components/auth/ProtectedRouteGate';
 import { baseUrl } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
 import { getYouthProfile } from '@/services/user.service';
+import { isLocalOrUnsetBaseUrl } from '@/lib/auth/route-guard';
 
 type AdminLayoutProps = {
   children: ReactNode;
 };
 
-function isLocalOrUnsetBaseUrl(url: string): boolean {
-  if (!url) return true;
-  try {
-    const host = new URL(url).hostname;
-    return host === 'localhost' || host === '127.0.0.1';
-  } catch {
-    return true;
-  }
-}
-
 /**
- * Admin route group — optional auth refresh in the background.
- * Renders children immediately (no Loading shell) so a blocked client
- * runtime / failed logout redirect cannot trap the page forever.
+ * Admin route group — profile refresh + protected gate before rendering children.
  */
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const { login } = useApp();
@@ -57,5 +47,5 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <>{children}</>;
+  return <ProtectedRouteGate>{children}</ProtectedRouteGate>;
 }

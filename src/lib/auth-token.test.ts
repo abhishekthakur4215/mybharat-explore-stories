@@ -1,6 +1,6 @@
 import Cookies from 'js-cookie';
 
-import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
+import { authHeadersFromToken, readAuthToken, readDevOnlyEnvToken } from '@/lib/auth-token';
 
 jest.mock('js-cookie', () => ({
   get: jest.fn(),
@@ -33,5 +33,12 @@ describe('auth-token', () => {
       Authorization: 'Bearer abc',
       token: 'abc',
     });
+  });
+
+  it('returns empty dev token fallback in production', () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    expect(readDevOnlyEnvToken('FEATURED_API_TOKEN')).toBe('');
+    process.env.NODE_ENV = previous;
   });
 });

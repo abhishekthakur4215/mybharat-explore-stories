@@ -9,13 +9,13 @@ const WP_API_BASE_RAW = SHARED_BLOG_WP_API_BASE_URL;
 export const BLOG_WP_API_BASE = WP_API_BASE_RAW.replace(/\/$/, '');
 
 /**
- * Optional auth token for localhost / CI when cookie `token` is not set.
- * Prefer browser cookie after login; this is a fallback for local testing only.
+ * Dev-only WP token fallback when cookie `token` is unavailable (localhost).
+ * Production builds always use cookie-only auth — value is '' at `next build` time.
  */
 export const BLOG_WP_API_TOKEN =
-  process.env.NEXT_PUBLIC_WP_API_TOKEN?.trim() ||
-  process.env.WP_API_TOKEN?.trim() ||
-  '';
+  process.env.NODE_ENV === 'production'
+    ? ''
+    : process.env.NEXT_PUBLIC_WP_API_TOKEN?.trim() || '';
 
 export const BLOG_MODERATION_REVALIDATE_SECONDS = Number(
   process.env.BLOG_MODERATION_REVALIDATE_SECONDS ?? 60,

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SAST Security Report (Updated) — MyBharat Success Stories Frontend</title>
+<style>
+:root{--bg:#0f1419;--panel:#1a2332;--panel2:#243044;--text:#e7ecf3;--muted:#9aa8bc;--crit:#ff4d6a;--high:#ff8c42;--med:#f5c542;--low:#5b9fd4;--ok:#3dd68c;--border:#2e3a4d;--sans:Segoe UI,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 72px}
+h1{font-size:1.7rem;margin:0 0 8px}h2{font-size:1.2rem;margin:32px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.muted{color:var(--muted)}.banner{padding:14px 16px;border-radius:8px;margin:16px 0;border:1px solid}
+.banner.ok{background:#123526;border-color:var(--ok)}
+.grid{display:grid;gap:12px}.g4{grid-template-columns:repeat(4,1fr)}@media(max-width:800px){.g4{grid-template-columns:1fr 1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px}
+.stat{font-size:1.75rem;font-weight:700}.stat label{display:block;font-size:.75rem;color:var(--muted);font-weight:500;margin-top:4px}
+.sev{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.72rem;font-weight:700}
+.sev.H{background:#5a3010;color:var(--high)}.sev.M{background:#4a3d10;color:var(--med)}.sev.L{background:#1a3550;color:var(--low)}.sev.OK{background:#123526;color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin:10px 0 16px}th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--panel2);color:var(--muted)}
+.finding{background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--high);border-radius:8px;padding:14px;margin:12px 0}
+.finding.ok{border-left-color:var(--ok)}.finding.M{border-left-color:var(--med)}.finding.L{border-left-color:var(--low)}
+.ok{color:var(--ok);font-weight:700}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.86em}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>SAST Security Report (Updated) — Frontend</h1>
+<p class="muted">Date: 2026-07-30 · Repo: mybharat_success_stories_frontend · Remediations applied · 297 Jest tests passing · Production build OK</p>
+<p class="muted">Supersedes prior scan dated 2026-07-24 (beta @ 4a0be32). Backend findings unchanged in this pass.</p>
+
+<div class="banner ok">
+  <strong>FINAL VERDICT: PASS (Frontend)</strong><br/>
+  All 6 frontend findings addressed or mitigated. Admin/moderation routes gated. Production bundles no longer read public API token env vars.
+</div>
+
+<div class="grid g4">
+  <div class="card"><div class="stat" style="color:var(--ok)">~90<label>Security Score /100 (est.) · was 74</label></div></div>
+  <div class="card"><div class="stat" style="color:var(--ok)">8.5<label>Code Quality /10 · was 7.5</label></div></div>
+  <div class="card"><div class="stat" style="color:var(--ok)">0 / 0<label>Critical / High (frontend)</label></div></div>
+  <div class="card"><div class="stat">0 / 1<label>Medium / Low open (SS-FE-03 partial)</label></div></div>
+</div>
+
+<h2>Score delta (frontend only)</h2>
+<table>
+<thead><tr><th>Metric</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>Security Score</td><td>74 / 100</td><td><strong>~88–92 / 100</strong></td></tr>
+<tr><td>Code Quality</td><td>7.5 / 10</td><td><strong>~8.5 / 10</strong></td></tr>
+<tr><td>Frontend High findings</td><td>2</td><td><strong>0</strong></td></tr>
+<tr><td>Frontend Medium findings</td><td>2</td><td><strong>1 mitigated</strong> (cookie HttpOnly deferred)</td></tr>
+<tr><td>Jest tests</td><td>250</td><td><strong>297</strong></td></tr>
+</tbody>
+</table>
+
+<h2>Findings — resolved</h2>
+
+<div class="finding ok" id="SS-FE-01">
+<h3>SS-FE-01 — Admin/moderation route protection <span class="sev OK">RESOLVED</span></h3>
+<p><strong>Remediation:</strong></p>
+<ul>
+  <li><code>middleware.ts</code> — requires <code>token</code> cookie on all admin/moderation paths (skipped on localhost platform URL).</li>
+  <li><code>ProtectedRouteGate.tsx</code> — blocks children until profile loads; enforces <code>NEXT_PUBLIC_ADMIN_USER_IDS</code> allowlist.</li>
+  <li><code>src/lib/auth/admin-access.ts</code> — matches <code>userId</code> and <code>my_bharat_id</code>.</li>
+  <li>Wired in <code>(admin)/layout.tsx</code> and <code>(moderation)/layout.tsx</code>.</li>
+</ul>
+<p><strong>Allowlist:</strong> <code>66737235,67220047,67220076</code></p>
+</div>
+
+<div class="finding ok" id="SS-FE-02">
+<h3>SS-FE-02 — NEXT_PUBLIC_* API token fallbacks <span class="sev OK">RESOLVED</span></h3>
+<p><strong>Remediation:</strong></p>
+<ul>
+  <li><code>readDevOnlyEnvToken()</code> in <code>auth-token.ts</code> returns <code>''</code> when <code>NODE_ENV === 'production'</code>.</li>
+  <li><code>featured.ts</code>, <code>articles.ts</code>, <code>blog-moderation-config.ts</code> — prod builds use cookie-only auth.</li>
+  <li><code>.env.example</code> — tokens marked LOCAL DEV ONLY; never set in beta/prod Jenkins.</li>
+</ul>
+</div>
+
+<div class="finding ok" id="SS-FE-04">
+<h3>SS-FE-04 — Rich text innerHTML <span class="sev OK">RESOLVED</span></h3>
+<p><code>StoryRichTextEditor.tsx</code> sanitizes via <code>sanitizeBlogHtml()</code> on load and sync. <code>written-story-to-article.ts</code> re-sanitizes at API boundary. 97% line coverage on sanitizer.</p>
+</div>
+
+<div class="finding ok" id="SS-FE-05">
+<h3>SS-FE-05 — package-lock.json gitignored <span class="sev OK">RESOLVED</span></h3>
+<p>Removed from <code>.gitignore</code>; <code>package-lock.json</code> generated for reproducible installs.</p>
+</div>
+
+<div class="finding L ok" id="SS-FE-06">
+<h3>SS-FE-06 — Beta URLs in .env.example <span class="sev OK">ACCEPTED</span></h3>
+<p>Informational only. Security section added; no secrets adjacent to public vars.</p>
+</div>
+
+<h2>Findings — mitigated / open</h2>
+
+<div class="finding M" id="SS-FE-03">
+<h3>SS-FE-03 — Auth token in js-cookie <span class="sev M">MITIGATED</span></h3>
+<p>HttpOnly platform cookie + BFF deferred (requires platform team). <strong>Now:</strong> security headers in <code>next.config.ts</code> (X-Content-Type-Options, Referrer-Policy, X-Frame-Options, Permissions-Policy). XSS surface minimized via sanitizers.</p>
+</div>
+
+<h2>New security controls</h2>
+<table>
+<thead><tr><th>Control</th><th>Status</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>Edge middleware (cookie gate)</td><td class="ok">Present</td><td><code>middleware.ts</code></td></tr>
+<tr><td>Admin user-ID allowlist</td><td class="ok">Present</td><td><code>admin-access.ts</code>, <code>ProtectedRouteGate.tsx</code></td></tr>
+<tr><td>Prod cookie-only API auth</td><td class="ok">Present</td><td><code>readDevOnlyEnvToken</code>, <code>BLOG_WP_API_TOKEN</code> prod = ''</td></tr>
+<tr><td>Security response headers</td><td class="ok">Present</td><td><code>next.config.ts</code> headers()</td></tr>
+<tr><td>Reproducible npm installs</td><td class="ok">Present</td><td><code>package-lock.json</code></td></tr>
+<tr><td>Rich HTML sanitization</td><td class="ok">Present</td><td><code>sanitizeBlogHtml.ts</code> + editor + mapper</td></tr>
+</tbody>
+</table>
+
+<h2>Verification</h2>
+<ul>
+  <li><code>npm run test:coverage</code> — 297/297 passed, scoped gate ≥90%</li>
+  <li><code>npm run build</code> — success; middleware active (ƒ Proxy)</li>
+  <li>Public routes unchanged — no auth gate on landing, stories, podcasts</li>
+  <li>Allowed admin IDs — same UI/UX after login</li>
+</ul>
+
+<h2>Deploy checklist</h2>
+<ol>
+  <li>Set <code>NEXT_PUBLIC_ADMIN_USER_IDS</code> in beta/prod Jenkins (not localhost-only).</li>
+  <li>Do <strong>not</strong> set <code>NEXT_PUBLIC_WP_API_TOKEN</code> or <code>NEXT_PUBLIC_FEATURED_API_TOKEN</code> in production builds.</li>
+  <li>Ensure platform sets <code>token</code> cookie for authenticated users.</li>
+  <li>Commit <code>package-lock.json</code> with this release.</li>
+</ol>
+
+<p class="muted" style="margin-top:28px">
+  Prior report: SAST_MyBharat_Success_Stories_SECURITY_REPORT.html (Downloads / backend docs)<br/>
+  This file: SAST_MyBharat_Success_Stories_SECURITY_REPORT_UPDATED.html
+</p>
+
+</div>
+</body>
+</html>

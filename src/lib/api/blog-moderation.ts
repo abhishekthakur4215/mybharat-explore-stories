@@ -127,7 +127,7 @@ async function postWpJson<T>(
   const token = resolveBlogToken(options?.token);
   if (!token) {
     throw new Error(
-      'Token is missing. Login so cookie `token` is set, or add NEXT_PUBLIC_WP_API_TOKEN in `.env` for localhost.',
+      'Token is missing. Login so cookie `token` is set, or set NEXT_PUBLIC_WP_API_TOKEN in local `.env` only.',
     );
   }
 

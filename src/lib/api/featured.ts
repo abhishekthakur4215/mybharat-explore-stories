@@ -7,7 +7,7 @@ import {
   FEATURED_REVALIDATE_SECONDS,
   buildFeaturedUrl,
 } from '@/lib/api/featured-config';
-import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
+import { authHeadersFromToken, readAuthToken, readDevOnlyEnvToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import type {
   CreateFeaturedPayload,
@@ -122,10 +122,7 @@ function normalizePaginated(
 }
 
 function readFeaturedToken(explicit?: string): string {
-  return readAuthToken(
-    explicit,
-    process.env.NEXT_PUBLIC_FEATURED_API_TOKEN ?? '',
-  );
+  return readAuthToken(explicit, readDevOnlyEnvToken('FEATURED_API_TOKEN'));
 }
 
 function isFeaturedErrorData(data: unknown): data is FeaturedErrorData {

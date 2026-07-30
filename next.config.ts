@@ -63,6 +63,22 @@ const appBasePath =
 const nextConfig: NextConfig = {
   basePath: appBasePath,
   assetPrefix: appBasePath,
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
+          },
+        ],
+      },
+    ];
+  },
   images: {
     /**
      * Serve public/CDN URLs as-is (no `/_next/image` optimizer).

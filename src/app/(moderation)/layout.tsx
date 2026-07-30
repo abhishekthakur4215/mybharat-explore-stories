@@ -3,28 +3,19 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 
+import { ProtectedRouteGate } from '@/components/auth/ProtectedRouteGate';
 import { ModerationDecisionsProvider } from '@/contexts/ModerationDecisionsContext';
 import { baseUrl } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
 import { getYouthProfile } from '@/services/user.service';
+import { isLocalOrUnsetBaseUrl } from '@/lib/auth/route-guard';
 
 type ModerationLayoutProps = {
   children: ReactNode;
 };
 
-function isLocalOrUnsetBaseUrl(url: string): boolean {
-  if (!url) return true;
-  try {
-    const host = new URL(url).hostname;
-    return host === 'localhost' || host === '127.0.0.1';
-  } catch {
-    return true;
-  }
-}
-
 /**
- * Moderation route group — optional auth refresh in the background.
- * Renders children immediately (no Loading shell) — same rationale as admin layout.
+ * Moderation route group — profile refresh + protected gate before rendering children.
  */
 export default function ModerationLayout({ children }: ModerationLayoutProps) {
   const { login } = useApp();
@@ -59,7 +50,7 @@ export default function ModerationLayout({ children }: ModerationLayoutProps) {
 
   return (
     <ModerationDecisionsProvider>
-      {children}
+      <ProtectedRouteGate>{children}</ProtectedRouteGate>
     </ModerationDecisionsProvider>
   );
 }
