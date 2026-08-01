@@ -1,10 +1,13 @@
 .hero {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   min-height: 812px;
   overflow: hidden;
-  background-color: #fffaf5;
+  background-color: #fff6ed;
   isolation: isolate;
+  padding-inline: 0 !important;
 }
 
 .background {
@@ -17,7 +20,7 @@
   width: 100%;
   pointer-events: none;
   overflow: hidden;
-  background-color: #fffaf5;
+  background-color: #fff6ed;
   background-image: var(--bg-hero);
   background-repeat: no-repeat;
   background-position: center top;
@@ -27,6 +30,11 @@
 .foreground {
   position: relative;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-inline: 0 !important;
 }
 
 .content {
@@ -110,7 +118,8 @@
 .collageWrap {
   position: relative;
   z-index: 5;
-  margin-top: 64px;
+  margin-top: auto;
+  padding-top: 64px;
   width: 100%;
   overflow: hidden;
   background: transparent;
@@ -248,7 +257,8 @@
   }
 
   .collageWrap {
-    margin-top: 28px;
+    margin-top: auto;
+    padding-top: 28px;
   }
 
   .collageItem {

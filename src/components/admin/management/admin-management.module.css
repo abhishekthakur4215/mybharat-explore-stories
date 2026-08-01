@@ -212,13 +212,24 @@
 
 .tableScroll {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  display: block;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tableScroll::-webkit-scrollbar {
+  display: none;
 }
 
 .table {
+  width: 100%;
   min-width: 1100px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
 }
 
 .table th {
@@ -236,11 +247,12 @@
 
 .table th + th,
 .table td + td {
-  padding-left: 36px;
+  padding-left: 20px;
 }
 
 .table th:first-child,
 .table td:first-child {
+  width: 26%;
   padding-left: 0;
 }
 
@@ -250,34 +262,39 @@
 }
 
 .table td {
-  padding: 6px 0 18px;
+  height: 56px;
+  max-height: 56px;
+  padding: 8px 0;
   border-bottom: 1px solid #f3f3f3;
   letter-spacing: 0.1px;
   vertical-align: middle;
+  overflow: hidden;
 }
 
 .titleCell {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 283px;
-  max-width: 283px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .thType {
-  width: 100px;
+  width: 12%;
 }
 
 .thCategory {
-  width: 110px;
+  width: 12%;
 }
 
 .thCreatedBy {
-  width: 100px;
+  width: 12%;
 }
 
 .thDate {
-  width: 90px;
+  width: 9%;
 }
 
 .visuallyHidden {
@@ -300,15 +317,29 @@
 }
 
 .thStatus {
-  width: 100px;
+  width: 11%;
 }
 .thViews,
 .thLikes {
-  width: 80px;
+  width: 7%;
 }
 .thActions {
-  width: 160px;
-  max-width: 300px;
+  width: 140px;
+}
+
+/* Keep Actions pinned while the rest of the table scrolls horizontally. */
+.table th.colActions,
+.table td.colActions {
+  position: sticky;
+  right: 0;
+  z-index: 3;
+  background: #fff;
+  padding-left: 16px;
+  overflow: visible;
+}
+
+.table th.colActions {
+  z-index: 4;
 }
 
 .tableCheckbox {
@@ -317,6 +348,8 @@
 }
 
 .storyTitle {
+  flex: 1 1 0;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

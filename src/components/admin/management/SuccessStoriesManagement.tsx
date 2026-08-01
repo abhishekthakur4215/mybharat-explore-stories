@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import {
   useCallback,
   useEffect,
@@ -12,15 +13,21 @@ import {
 import {
   ADMIN_CATEGORIES,
   ADMIN_CONTENT_TYPES,
-  ADMIN_NON_WRITTEN_STORY_ROWS,
   ADMIN_STATUSES,
   type AdminStoryRow,
 } from '@/data/admin-stories';
 import { listArticles } from '@/lib/api/articles';
+import { getPodcastApiItems } from '@/lib/api/podcasts';
+import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 import {
   adminStatusToArticleStatus,
+  buildAdminStoryViewHref,
   mapArticleToAdminStoryRow,
 } from '@/lib/mappers/article-to-admin-row';
+import {
+  mapPodcastEpisodeToAdminStoryRow,
+  mapPodcastItemsToAdminStoryRows,
+} from '@/lib/mappers/podcast-to-admin-row';
 
 import { CreateNewStoryModal } from '@/components/admin/create/CreateNewStoryModal';
 
@@ -536,9 +543,9 @@ function shouldIncludeWrittenStories(filters: FiltersState): boolean {
   return filters.contentType.includes('Written Story');
 }
 
-function shouldIncludeNonWritten(filters: FiltersState): boolean {
+function shouldIncludePodcasts(filters: FiltersState): boolean {
   if (filters.contentType.length === 0) return true;
-  return filters.contentType.some((type) => type !== 'Written Story');
+  return filters.contentType.includes('Podcast');
 }
 
 export function SuccessStoriesManagement() {
@@ -553,18 +560,31 @@ export function SuccessStoriesManagement() {
 
   const [articleRows, setArticleRows] = useState<AdminStoryRow[]>([]);
   const [articleTotal, setArticleTotal] = useState(0);
+  const [podcastRows, setPodcastRows] = useState<AdminStoryRow[]>([]);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
+  const articleTotalRef = useRef(0);
+  articleTotalRef.current = articleTotal;
 
   const includeWritten = shouldIncludeWrittenStories(filters);
-  const includeNonWritten = shouldIncludeNonWritten(filters);
+  const includePodcast = shouldIncludePodcasts(filters);
 
   const loadArticles = useCallback(async () => {
     if (!includeWritten) {
       setArticleRows([]);
       setArticleTotal(0);
-      setListError(null);
-      setListLoading(false);
+      return;
+    }
+
+    const rangeStart = (currentPage - 1) * pageSize;
+    // Podcast-only virtual pages after the article segment still need articleTotal;
+    // skip the list body fetch once we know we're past the last article.
+    if (
+      articleTotalRef.current > 0 &&
+      includePodcast &&
+      rangeStart >= articleTotalRef.current
+    ) {
+      setArticleRows([]);
       return;
     }
 
@@ -575,15 +595,20 @@ export function SuccessStoriesManagement() {
       const categoryName =
         filters.category.length === 1 ? filters.category[0] : undefined;
       const articleStatus = adminStatusToArticleStatus(filters.status);
+      const apiPage = Math.floor(rangeStart / pageSize) + 1;
 
       const result = await listArticles({
-        page: currentPage,
+        page: apiPage,
         offset: pageSize,
         category_name: categoryName,
         article_status: articleStatus,
       });
 
-      setArticleRows(result.data.map(mapArticleToAdminStoryRow));
+      setArticleRows(
+        result.data
+          .map(mapArticleToAdminStoryRow)
+          .filter((row): row is NonNullable<typeof row> => row != null),
+      );
       setArticleTotal(result.meta.total);
     } catch (error) {
       setArticleRows([]);
@@ -598,54 +623,111 @@ export function SuccessStoriesManagement() {
     }
   }, [
     includeWritten,
+    includePodcast,
     currentPage,
     pageSize,
     filters.category,
     filters.status,
   ]);
 
+  const loadPodcasts = useCallback(async () => {
+    if (!includePodcast) {
+      setPodcastRows([]);
+      return;
+    }
+
+    try {
+      let rows: AdminStoryRow[] = [];
+      try {
+        const items = await getPodcastApiItems();
+        rows = mapPodcastItemsToAdminStoryRows(items);
+      } catch {
+        rows = [];
+      }
+
+      if (rows.length === 0) {
+        const episodes = await fetchPodcastEpisodesInBrowser();
+        rows = episodes.map(mapPodcastEpisodeToAdminStoryRow);
+      }
+
+      setPodcastRows(rows);
+    } catch (error) {
+      setPodcastRows([]);
+      if (!includeWritten) {
+        setListError(
+          error instanceof Error
+            ? error.message
+            : 'Failed to load podcasts.',
+        );
+      }
+    }
+  }, [includePodcast, includeWritten]);
+
   useEffect(() => {
     void loadArticles();
   }, [loadArticles]);
 
-  const nonWrittenFiltered = useMemo(
-    () =>
-      includeNonWritten
-        ? ADMIN_NON_WRITTEN_STORY_ROWS.filter((row) =>
-            matchesFilters(row, filters),
-          )
-        : [],
-    [filters, includeNonWritten],
+  useEffect(() => {
+    void loadPodcasts();
+  }, [loadPodcasts]);
+
+  const filteredPodcastRows = useMemo(
+    () => podcastRows.filter((row) => matchesFilters(row, filters)),
+    [podcastRows, filters],
   );
 
-  const filteredArticleRows = useMemo(
-    () => articleRows.filter((row) => matchesFilters(row, filters)),
-    [articleRows, filters],
-  );
-
-  /** Server-paginated articles for the current page + matching non-written mocks. */
-  const pageRows = useMemo(() => {
-    if (!includeNonWritten) return filteredArticleRows;
-    if (!includeWritten) {
-      const start = (currentPage - 1) * pageSize;
-      return nonWrittenFiltered.slice(start, start + pageSize);
-    }
-    return [...filteredArticleRows, ...nonWrittenFiltered].slice(0, pageSize);
-  }, [
-    includeWritten,
-    includeNonWritten,
-    filteredArticleRows,
-    nonWrittenFiltered,
-    currentPage,
-    pageSize,
-  ]);
-
-  const totalItems = includeWritten
-    ? articleTotal + (includeNonWritten ? nonWrittenFiltered.length : 0)
-    : nonWrittenFiltered.length;
+  const writtenTotal = includeWritten ? articleTotal : 0;
+  const podcastTotal = includePodcast ? filteredPodcastRows.length : 0;
+  const totalItems = writtenTotal + podcastTotal;
 
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
   const safePage = Math.min(currentPage, totalPages);
+
+  /** Virtual order: written stories (API) → podcasts (same feed as landing). */
+  const pageRows = useMemo(() => {
+    const rangeStart = (safePage - 1) * pageSize;
+    const rangeEnd = rangeStart + pageSize;
+    const rows: AdminStoryRow[] = [];
+
+    if (includeWritten && rangeStart < writtenTotal) {
+      const apiStart =
+        Math.floor(rangeStart / pageSize) * pageSize;
+      const sliceStart = Math.max(0, rangeStart - apiStart);
+      const sliceEnd = Math.max(sliceStart, rangeEnd - apiStart);
+      rows.push(
+        ...articleRows
+          .filter((row) => matchesFilters(row, filters))
+          .slice(sliceStart, sliceEnd),
+      );
+    }
+
+    if (includePodcast) {
+      const podcastIndexStart = Math.max(0, rangeStart - writtenTotal);
+      const podcastSlots = Math.max(
+        0,
+        rangeEnd - Math.max(rangeStart, writtenTotal),
+      );
+      if (podcastSlots > 0) {
+        rows.push(
+          ...filteredPodcastRows.slice(
+            podcastIndexStart,
+            podcastIndexStart + podcastSlots,
+          ),
+        );
+      }
+    }
+
+    return rows;
+  }, [
+    safePage,
+    pageSize,
+    includeWritten,
+    includePodcast,
+    writtenTotal,
+    articleRows,
+    filteredPodcastRows,
+    filters,
+  ]);
   const visiblePages = getVisiblePages(safePage, totalPages);
 
   const allVisibleSelected =
@@ -869,7 +951,7 @@ export function SuccessStoriesManagement() {
                       Likes
                     </span>
                   </th>
-                  <th scope="col" className={styles.thActions}>
+                  <th scope="col" className={`${styles.thActions} ${styles.colActions}`}>
                     <span
                       className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
                     >
@@ -908,7 +990,9 @@ export function SuccessStoriesManagement() {
                     </td>
                   </tr>
                 ) : (
-                  pageRows.map((row) => (
+                  pageRows.map((row) => {
+                    const viewHref = buildAdminStoryViewHref(row);
+                    return (
                     <tr key={row.id}>
                       <td>
                         <div className={styles.titleCell}>
@@ -950,15 +1034,26 @@ export function SuccessStoriesManagement() {
                       <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
                         {row.likes}
                       </td>
-                      <td>
+                      <td className={styles.colActions}>
                         <div className={styles.actions}>
-                          <button
-                            type="button"
-                            className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
-                            aria-label={`View ${row.title}`}
-                          >
-                            <ViewIcon />
-                          </button>
+                          {viewHref ? (
+                            <Link
+                              href={viewHref}
+                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                              aria-label={`View ${row.title}`}
+                            >
+                              <ViewIcon />
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                              aria-label={`View ${row.title} (unavailable)`}
+                              disabled
+                            >
+                              <ViewIcon />
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
@@ -976,7 +1071,8 @@ export function SuccessStoriesManagement() {
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

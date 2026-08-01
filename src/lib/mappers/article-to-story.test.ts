@@ -27,7 +27,29 @@ describe('article-to-story mapper', () => {
       href: '/articles/article-uuid',
     });
     expect(card?.description).toContain('youth story');
-    expect(card?.imageSrc).toBeTruthy();
+    expect(card?.imageSrc).toBe('/images/featured/story-1.jpg');
+  });
+
+  it('ignores non-image upload paths and uses the fallback cover', () => {
+    const card = mapArticleItemToCard({
+      article_id: 27,
+      title: 'No cover article',
+      summary: 'Summary text',
+      article_upload_path: '/uploads/documents/file.pdf',
+    });
+
+    expect(card?.imageSrc).toBe('/images/featured/story-1.jpg');
+  });
+
+  it('uses a valid cover image path when present', () => {
+    const card = mapArticleItemToCard({
+      article_id: 27,
+      title: 'Covered article',
+      summary: 'Summary text',
+      article_cover_image: '/blogs/blog_images/cover.webp',
+    });
+
+    expect(card?.imageSrc).toMatch(/\/blogs\/blog_images\/cover\.webp$/);
   });
 
   it('falls back to article_id when id is missing (real DB list shape)', () => {

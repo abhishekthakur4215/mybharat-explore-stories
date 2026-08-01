@@ -59,6 +59,12 @@
   max-height: min(391px, calc(100dvh - 220px));
 }
 
+/* Date-range-only panels (moderation) — same look, less empty space */
+.bodyDateOnly {
+  height: 200px;
+  max-height: min(200px, calc(100dvh - 220px));
+}
+
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -491,6 +497,11 @@
     min-height: 0;
     height: min(420px, calc(100dvh - 200px));
     max-height: min(420px, calc(100dvh - 200px));
+  }
+
+  .bodyDateOnly {
+    height: auto;
+    max-height: none;
   }
 
   .sidebar {

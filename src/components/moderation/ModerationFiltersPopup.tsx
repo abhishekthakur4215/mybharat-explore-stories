@@ -6,8 +6,10 @@ import { EMPTY_MODERATION_FILTERS } from '@/data/moderation';
 import { countModerationFilterSelections } from '@/lib/filters/apply-moderation-filters';
 import type { ModerationFiltersState } from '@/types/moderation';
 
-import { ValidatedDateInput } from '@/components/admin/create/ValidatedDateInput';
-import { FilterCalendarIcon } from '@/components/landing/journeys/JourneyFilterIcons';
+import {
+  FilterCalendarIcon,
+  FilterChevronIcon,
+} from '@/components/landing/journeys/JourneyFilterIcons';
 import styles from '@/components/landing/journeys/journeys-filter.module.css';
 
 type ModerationFiltersPopupProps = {
@@ -18,9 +20,8 @@ type ModerationFiltersPopupProps = {
 };
 
 /**
- * Moderation filter popup — Date Range only for now.
- * Date fields use the same dd/mm/yyyy + calendar pattern as
- * Success Stories Management / ValidatedDateInput.
+ * Moderation filter popup — Date Range only.
+ * Matches the Journeys (landing) filter panel UI for date range.
  */
 export function ModerationFiltersPopup({
   open,
@@ -29,8 +30,6 @@ export function ModerationFiltersPopup({
   onApply,
 }: ModerationFiltersPopupProps) {
   const titleId = useId();
-  const fromId = useId();
-  const toId = useId();
   const [draft, setDraft] = useState(appliedFilters);
 
   useEffect(() => {
@@ -44,21 +43,46 @@ export function ModerationFiltersPopup({
 
   useEffect(() => {
     if (!open) return;
-    const previous = document.body.style.overflow;
+
+    const html = document.documentElement;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = html.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (event: KeyboardEvent) => {
+    html.style.overflow = 'hidden';
+
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
-    window.addEventListener('keydown', onKey);
+
+    window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousBodyOverflow;
+      html.style.overflow = previousHtmlOverflow;
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [open, onClose]);
 
   if (!open) return null;
 
   const dateCount = countModerationFilterSelections(draft);
+
+  function handleCancel() {
+    setDraft({
+      ...EMPTY_MODERATION_FILTERS,
+      dateFrom: appliedFilters.dateFrom,
+      dateTo: appliedFilters.dateTo,
+    });
+    onClose();
+  }
+
+  function handleApply() {
+    onApply({
+      ...EMPTY_MODERATION_FILTERS,
+      dateFrom: draft.dateFrom,
+      dateTo: draft.dateTo,
+    });
+    onClose();
+  }
 
   return (
     <div className={styles.overlay} role="presentation" onClick={onClose}>
@@ -70,20 +94,15 @@ export function ModerationFiltersPopup({
         onClick={(event) => event.stopPropagation()}
       >
         <header className={styles.header}>
-          <h2
-            id={titleId}
-            className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.title}`}
-          >
+          <h2 id={titleId} className={styles.title}>
             Filters
           </h2>
-          <p
-            className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.subtitle}`}
-          >
+          <p className={styles.subtitle}>
             See results in your view based on the filters you select here.
           </p>
         </header>
 
-        <div className={styles.body}>
+        <div className={`${styles.body} ${styles.bodyDateOnly}`}>
           <nav className={styles.sidebar} aria-label="Filter sections">
             <button
               type="button"
@@ -95,70 +114,61 @@ export function ModerationFiltersPopup({
                   <FilterCalendarIcon />
                 </span>
                 <span className={styles.sidebarLabelRow}>
-                  <span
-                    className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.sidebarLabel}`}
-                  >
-                    Date Range
-                  </span>
+                  <span className={styles.sidebarLabel}>Date Range</span>
                   {dateCount > 0 ? (
                     <span className={styles.countChip}>{dateCount}</span>
                   ) : null}
                 </span>
               </span>
+              <span className={styles.chevron}>
+                <FilterChevronIcon />
+              </span>
             </button>
           </nav>
 
           <div className={styles.panel}>
-            <h3
-              className={`ux4g-text ux4g-fs-16 ux4g-fw-semibold ux4g-lh-24 ${styles.panelHeading}`}
-            >
-              Select date range
-            </h3>
+            <h3 className={styles.panelHeading}>Select date range</h3>
             <div className={styles.dateGrid}>
-              <div className={styles.dateField}>
-                <label
-                  className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.dateLabel}`}
-                  htmlFor={fromId}
-                >
-                  From
-                </label>
-                <ValidatedDateInput
-                  id={fromId}
-                  className={styles.filterValidatedDate}
-                  value={draft.dateFrom}
-                  futureOnly={false}
-                  maxDate={draft.dateTo || undefined}
-                  calendarLabel="Open From calendar"
-                  onChange={(value) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      dateFrom: value,
-                    }))
-                  }
-                />
-              </div>
-              <div className={styles.dateField}>
-                <label
-                  className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.dateLabel}`}
-                  htmlFor={toId}
-                >
-                  To
-                </label>
-                <ValidatedDateInput
-                  id={toId}
-                  className={styles.filterValidatedDate}
-                  value={draft.dateTo}
-                  futureOnly={false}
-                  minDate={draft.dateFrom || undefined}
-                  calendarLabel="Open To calendar"
-                  onChange={(value) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      dateTo: value,
-                    }))
-                  }
-                />
-              </div>
+              <label className={styles.dateField}>
+                <span className={styles.dateLabel}>From</span>
+                <span className={styles.dateInputWrap}>
+                  <input
+                    type="date"
+                    className={styles.dateInput}
+                    value={draft.dateFrom}
+                    max={draft.dateTo || undefined}
+                    onChange={(event) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        dateFrom: event.target.value,
+                      }))
+                    }
+                  />
+                  <span className={styles.dateInputIcon}>
+                    <FilterCalendarIcon />
+                  </span>
+                </span>
+              </label>
+              <label className={styles.dateField}>
+                <span className={styles.dateLabel}>To</span>
+                <span className={styles.dateInputWrap}>
+                  <input
+                    type="date"
+                    className={styles.dateInput}
+                    value={draft.dateTo}
+                    min={draft.dateFrom || undefined}
+                    onChange={(event) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        dateTo: event.target.value,
+                      }))
+                    }
+                  />
+                  <span className={styles.dateInputIcon}>
+                    <FilterCalendarIcon />
+                  </span>
+                </span>
+              </label>
             </div>
           </div>
         </div>
@@ -166,29 +176,15 @@ export function ModerationFiltersPopup({
         <footer className={styles.footer}>
           <button
             type="button"
-            className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.cancelBtn}`}
-            onClick={() => {
-              setDraft({
-                ...EMPTY_MODERATION_FILTERS,
-                dateFrom: appliedFilters.dateFrom,
-                dateTo: appliedFilters.dateTo,
-              });
-              onClose();
-            }}
+            className={styles.cancelBtn}
+            onClick={handleCancel}
           >
             Cancel
           </button>
           <button
             type="button"
-            className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.applyBtn}`}
-            onClick={() => {
-              onApply({
-                ...EMPTY_MODERATION_FILTERS,
-                dateFrom: draft.dateFrom,
-                dateTo: draft.dateTo,
-              });
-              onClose();
-            }}
+            className={styles.applyBtn}
+            onClick={handleApply}
           >
             Apply filters
           </button>

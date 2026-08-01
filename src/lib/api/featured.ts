@@ -407,6 +407,21 @@ export async function removeFeaturedPlacement(
         },
         options,
       );
+      // Soft-off still holds unique(position) — park outside active slots 1–3.
+      try {
+        await updateFeatured(
+          payload.id,
+          {
+            featured: false,
+            position: 1000 + payload.id,
+            featured_by: options?.featuredBy,
+            category: payload.category,
+          },
+          options,
+        );
+      } catch {
+        // Toggle already applied; position park is best-effort.
+      }
       return;
     } catch (toggleError) {
       if (!isFeaturedApiError(toggleError)) throw toggleError;
@@ -417,6 +432,7 @@ export async function removeFeaturedPlacement(
         payload.id,
         {
           featured: false,
+          position: 1000 + payload.id,
           featured_by: options?.featuredBy,
           category: payload.category,
         },

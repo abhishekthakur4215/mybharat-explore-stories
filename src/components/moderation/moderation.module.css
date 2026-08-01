@@ -557,18 +557,28 @@
 
 .tableScroll {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  display: block;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tableScroll::-webkit-scrollbar {
+  display: none;
 }
 
 .table {
+  width: 100%;
   min-width: 980px;
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
 }
 
 .table col.colTitle {
-  width: 28%;
+  width: 22%;
 }
 
 .table col.colType {
@@ -576,7 +586,7 @@
 }
 
 .table col.colSubmittedBy {
-  width: 12%;
+  width: 13%;
 }
 
 .table col.colUserType {
@@ -584,27 +594,27 @@
 }
 
 .table col.colState {
-  width: 9%;
+  width: 10%;
 }
 
 .table col.colDistrict {
-  width: 9%;
+  width: 10%;
 }
 
 .table col.colDate {
-  width: 9%;
+  width: 11%;
 }
 
 .table col.colPublished {
-  width: 8%;
+  width: 10%;
 }
 
 .table col.colActions {
-  width: 110px;
+  width: 120px;
 }
 
 .tableApproved col.colTitle {
-  width: 25%;
+  width: 22%;
 }
 
 .tableApproved col.colType {
@@ -628,7 +638,7 @@
 }
 
 .tableApproved col.colActions {
-  width: 10%;
+  width: 120px;
 }
 
 .table th {
@@ -640,6 +650,11 @@
   text-transform: uppercase;
 }
 
+.table th + th,
+.table td + td {
+  padding-left: 20px;
+}
+
 .thLabel {
   color: #868686;
   letter-spacing: 0.1px;
@@ -647,19 +662,26 @@
 
 .table td {
   height: 56px;
-  padding: 6px 0 18px;
+  max-height: 56px;
+  padding: 8px 0;
   letter-spacing: 0.1px;
   vertical-align: middle;
   border-bottom: 1px solid #f3f3f3;
+  overflow: hidden;
 }
 
 .table th.colActions,
 .table td.colActions {
   position: sticky;
   right: 0;
-  z-index: 1;
+  z-index: 3;
   background: #fff;
   padding-left: 12px;
+  overflow: visible;
+}
+
+.table th.colActions {
+  z-index: 4;
 }
 
 .table tbody tr:last-child td {
@@ -672,6 +694,7 @@
   gap: 10px;
   min-width: 0;
   max-width: 100%;
+  overflow: hidden;
 }
 
 .tableCheckbox {
@@ -680,6 +703,9 @@
 }
 
 .storyTitle {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -887,25 +913,33 @@
   border: 0;
 }
 
-/* Featured — column widths aligned to Figma 143:21524 (1075px table) */
+/* Featured — compact full-width list + sticky Actions */
 .featuredList {
   display: flex;
   flex-direction: column;
   gap: 0;
   width: 100%;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.featuredList::-webkit-scrollbar {
+  display: none;
 }
 
 .featuredRow {
   display: grid;
   grid-template-columns:
-    minmax(0, 2.4fr) minmax(0, 1.05fr) minmax(0, 0.9fr) minmax(0, 0.85fr)
+    minmax(0, 1.7fr) minmax(0, 1.05fr) minmax(0, 0.9fr) minmax(0, 0.85fr)
     minmax(0, 0.85fr) minmax(0, 0.85fr) 80px 76px;
   gap: 16px;
   align-items: center;
   width: 100%;
-  min-width: 0;
+  min-width: 900px;
   padding: 18px 0;
   border-bottom: 1px solid #f3f3f3;
   font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
@@ -952,6 +986,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.featuredRow > :last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: #fff;
+  justify-self: end;
 }
 
 .dragHandle {
@@ -1351,6 +1393,12 @@
 
   .featuredList {
     overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .featuredList::-webkit-scrollbar {
+    display: none;
   }
 
   .featuredRow {

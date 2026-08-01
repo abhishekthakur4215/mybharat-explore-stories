@@ -343,7 +343,7 @@ export function ModerationQueueView({
         pageRows.push(...articleRows);
       }
 
-      // Segment 2 — WP blogs (server-paginated; map virtual index → blog page)
+      // Segment 2 — WP blogs (server-paginated; map virtual index → blog page(s))
       const blogVirtualStart = articleTotal;
       const blogSlotsNeeded = Math.max(
         0,
@@ -352,22 +352,43 @@ export function ModerationQueueView({
       let blogTotal = 0;
 
       if (blogConfigured && blogSlotsNeeded > 0) {
-        const blogIndexStart = Math.max(0, rangeStart - blogVirtualStart);
-        const blogPage = Math.floor(blogIndexStart / pageSize) + 1;
-        const blogResult = await fetchWrittenModerationRows({
-          queue: writtenQueue,
-          filters: apiFilters,
-          page: blogPage,
-          pageSize,
-        });
-        blogTotal = blogResult.total;
-        const offsetInPage = blogIndexStart % pageSize;
-        pageRows.push(
-          ...blogResult.rows.slice(
+        let blogCursor = Math.max(0, rangeStart - blogVirtualStart);
+        let blogRemaining = blogSlotsNeeded;
+
+        // A UI page can start mid–WP-page and spill into the next one
+        // (e.g. need 10 blogs starting at index 5 → WP page 1 items 5–9 + page 2 items 0–4).
+        while (blogRemaining > 0) {
+          const blogPage = Math.floor(blogCursor / pageSize) + 1;
+          const offsetInPage = blogCursor % pageSize;
+          const blogResult = await fetchWrittenModerationRows({
+            queue: writtenQueue,
+            filters: apiFilters,
+            page: blogPage,
+            pageSize,
+          });
+          blogTotal = blogResult.total;
+
+          if (
+            blogResult.rows.length === 0 ||
+            offsetInPage >= blogResult.rows.length
+          ) {
+            break;
+          }
+
+          const chunk = blogResult.rows.slice(
             offsetInPage,
-            offsetInPage + blogSlotsNeeded,
-          ),
-        );
+            offsetInPage + blogRemaining,
+          );
+          if (chunk.length === 0) break;
+
+          pageRows.push(...chunk);
+          blogRemaining -= chunk.length;
+          blogCursor += chunk.length;
+
+          if (blogCursor >= blogTotal) break;
+          // Last item of this WP page — continue loop for the next page.
+          if (offsetInPage + chunk.length < pageSize) break;
+        }
       } else if (blogConfigured) {
         // Still need blog total for pagination even when this page is articles-only.
         const blogResult = await fetchWrittenModerationRows({

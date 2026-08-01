@@ -4,13 +4,16 @@
 import {
   FEATURED_DEFAULT_CATEGORY,
   featuredDateRangeFromVisibleDays,
+  toFeaturedDateString,
 } from '@/lib/api/featured-config';
 import {
   createFeatured,
+  deleteFeatured,
   getFeaturedErrorMessage,
   isFeaturedApiError,
   listAllFeatured,
   removeFeaturedPlacement,
+  reorderFeatured,
   updateFeatured,
 } from '@/lib/api/featured';
 import {
@@ -52,6 +55,109 @@ function nowApprovedAt(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function isFeaturedPlacementExpired(
+  item: FeaturedContent,
+  today = toFeaturedDateString(),
+): boolean {
+  return Boolean(item.to_date && item.to_date < today);
+}
+
+function isActivelyFeatured(item: FeaturedContent): boolean {
+  return item.featured === true && !isFeaturedPlacementExpired(item);
+}
+
+function isDuplicatePositionError(error: unknown): boolean {
+  if (!isFeaturedApiError(error)) return false;
+  if (error.error_code === 'DUPLICATE_POSITION') return true;
+  return /position is already taken/i.test(error.message);
+}
+
+function isFeaturedPermissionError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const message = error.message.toLowerCase();
+  const code =
+    isFeaturedApiError(error) && error.error_code
+      ? String(error.error_code).toUpperCase()
+      : '';
+  return (
+    code.includes('FORBIDDEN') ||
+    code.includes('NOT_ALLOWED') ||
+    code.includes('UNAUTHORIZED') ||
+    message.includes('not allowed') ||
+    message.includes('forbidden') ||
+    message.includes('permission')
+  );
+}
+
+/** Parking slot outside homepage positions 1–3 to avoid unique(position) clashes. */
+function parkingPositionFor(contentId: number): number {
+  return 9000 + (Math.abs(contentId) % 1000);
+}
+
+/**
+ * Place a placement at the desired homepage slot by reordering the whole
+ * category. Inactive/expired rows are pushed after active ones so they stop
+ * blocking positions 1–3 even when individual update/delete is forbidden.
+ */
+async function placeFeaturedAtPosition(options: {
+  placement: FeaturedContent;
+  position: number;
+  featuredBy: string;
+}): Promise<FeaturedContent> {
+  let all: FeaturedContent[] = [];
+  try {
+    all = await listAllFeatured({
+      category: FEATURED_DEFAULT_CATEGORY,
+      include_expired: true,
+    });
+  } catch {
+    return { ...options.placement, position: options.position, featured: true };
+  }
+
+  const target =
+    all.find((item) => item.id === options.placement.id) ?? options.placement;
+  if (!all.some((item) => item.id === target.id)) {
+    all = [...all, target];
+  }
+
+  const active = all
+    .filter(
+      (item) => item.id === target.id || isActivelyFeatured(item),
+    )
+    .sort((a, b) => a.position - b.position);
+
+  const withoutTarget = active.filter((item) => item.id !== target.id);
+  const insertAt = Math.max(
+    0,
+    Math.min(options.position - 1, withoutTarget.length),
+  );
+  const orderedActive = [...withoutTarget];
+  orderedActive.splice(insertAt, 0, target);
+
+  const orderedIds = orderedActive.map((item) => item.id);
+  const orderedSet = new Set(orderedIds);
+  const remainder = all
+    .map((item) => item.id)
+    .filter((id) => !orderedSet.has(id));
+
+  try {
+    const reordered = await reorderFeatured({
+      category: FEATURED_DEFAULT_CATEGORY,
+      ordered_ids: [...orderedIds, ...remainder],
+      featured_by: options.featuredBy,
+    });
+
+    const fromReorder = reordered.find((item) => item.id === target.id);
+    return {
+      ...target,
+      position: fromReorder?.position ?? options.position,
+      featured: true,
+    };
+  } catch {
+    return { ...target, position: options.position, featured: true };
+  }
 }
 
 /**
@@ -123,55 +229,111 @@ export async function syncFeaturedPlacementFromSettings(
         ? Math.trunc(positionRaw)
         : undefined;
 
-    if (existing) {
-      if (!actorUserId) {
-        throw new Error(
-          'Sign in is required to update featured placements. Please refresh after signing in.',
-        );
-      }
-
-      const updated = await updateFeatured(existing.id, {
-        featured: true,
-        from_date,
-        to_date,
-        ...(position !== undefined ? { position } : {}),
-        category: FEATURED_DEFAULT_CATEGORY,
-        featured_by: actorUserId,
-      });
-      return {
-        placement: updated,
-        message: `Featured placement updated for “${row.title}”.`,
-      };
-    }
-
     if (!actorUserId) {
       throw new Error(
         'Sign in is required to feature content. Please refresh after signing in.',
       );
     }
 
-    const created = await createFeatured({
-      content_type: contentType,
-      content_id: contentId,
-      category: FEATURED_DEFAULT_CATEGORY,
-      featured: true,
-      from_date,
-      to_date,
-      ...(position !== undefined ? { position } : {}),
-      posted_by: actorUserId,
-      featured_by: actorUserId,
-      approved_at: nowApprovedAt(),
-    });
+    // Avoid unique(position) on write: park outside 1–3, then reorder into place.
+    const writePosition =
+      position !== undefined ? parkingPositionFor(contentId) : undefined;
+
+    let placement: FeaturedContent | null = null;
+
+    if (existing) {
+      try {
+        placement = await updateFeatured(existing.id, {
+          featured: true,
+          from_date,
+          to_date,
+          ...(writePosition !== undefined ? { position: writePosition } : {}),
+          category: FEATURED_DEFAULT_CATEGORY,
+          featured_by: actorUserId,
+        });
+      } catch (updateError) {
+        if (isDuplicatePositionError(updateError) && writePosition !== undefined) {
+          placement = await updateFeatured(existing.id, {
+            featured: true,
+            from_date,
+            to_date,
+            category: FEATURED_DEFAULT_CATEGORY,
+            featured_by: actorUserId,
+          });
+        } else if (
+          isFeaturedPermissionError(updateError) &&
+          !isActivelyFeatured(existing)
+        ) {
+          try {
+            await deleteFeatured({
+              id: existing.id,
+              content_type: existing.content_type,
+              content_id: existing.content_id,
+              category: existing.category || FEATURED_DEFAULT_CATEGORY,
+            });
+          } catch {
+            // fall through to create
+          }
+        } else {
+          throw updateError;
+        }
+      }
+    }
+
+    if (!placement) {
+      try {
+        placement = await createFeatured({
+          content_type: contentType,
+          content_id: contentId,
+          category: FEATURED_DEFAULT_CATEGORY,
+          featured: true,
+          from_date,
+          to_date,
+          ...(writePosition !== undefined ? { position: writePosition } : {}),
+          posted_by: actorUserId,
+          featured_by: actorUserId,
+          approved_at: nowApprovedAt(),
+        });
+      } catch (createError) {
+        if (
+          isDuplicatePositionError(createError) &&
+          writePosition !== undefined
+        ) {
+          placement = await createFeatured({
+            content_type: contentType,
+            content_id: contentId,
+            category: FEATURED_DEFAULT_CATEGORY,
+            featured: true,
+            from_date,
+            to_date,
+            posted_by: actorUserId,
+            featured_by: actorUserId,
+            approved_at: nowApprovedAt(),
+          });
+        } else {
+          throw createError;
+        }
+      }
+    }
+
+    if (position !== undefined && placement) {
+      placement = await placeFeaturedAtPosition({
+        placement,
+        position,
+        featuredBy: actorUserId,
+      });
+    }
+
     return {
-      placement: created,
-      message: `“${row.title}” is now featured.`,
+      placement,
+      message: existing
+        ? `Featured placement updated for “${row.title}”.`
+        : `“${row.title}” is now featured.`,
     };
   } catch (error) {
     if (isFeaturedApiError(error)) {
       throw Object.assign(
-        new Error(
-          getFeaturedErrorMessage(error.error_code, error.message),
-        ),
+        new Error(getFeaturedErrorMessage(error.error_code, error.message)),
         {
           status: error.status,
           error_code: error.error_code,

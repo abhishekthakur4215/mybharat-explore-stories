@@ -1,10 +1,14 @@
+'use client';
+
 import Image from '@/components/ui/AppImage';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 import {
   ArrowUpRightIcon,
   CalendarIcon,
 } from '@/components/icons/StoryMetaIcons';
+import { BLOG_FALLBACK_IMAGE } from '@/lib/api/blog-config';
 import type { BlogStoryCard } from '@/types/blog';
 
 import styles from './featured-stories.module.css';
@@ -26,6 +30,37 @@ const STATE_CLASS: Record<CardState, string> = {
   entering: styles.cardEntering,
 };
 
+function FeaturedStoryImage({
+  src,
+  alt,
+  priority,
+}: {
+  src: string;
+  alt: string;
+  priority?: boolean;
+}) {
+  const [currentSrc, setCurrentSrc] = useState(src || BLOG_FALLBACK_IMAGE);
+
+  useEffect(() => {
+    setCurrentSrc(src || BLOG_FALLBACK_IMAGE);
+  }, [src]);
+
+  return (
+    <Image
+      src={currentSrc}
+      alt={alt}
+      fill
+      sizes="(max-width: 1024px) 100vw, 450px"
+      priority={priority}
+      onError={() => {
+        if (currentSrc !== BLOG_FALLBACK_IMAGE) {
+          setCurrentSrc(BLOG_FALLBACK_IMAGE);
+        }
+      }}
+    />
+  );
+}
+
 export function FeaturedStoryCard({
   story,
   state,
@@ -41,11 +76,9 @@ export function FeaturedStoryCard({
       aria-hidden={!isMobile && (state === 'prev' || state === 'next')}
     >
       <div className={styles.imagePanel}>
-        <Image
+        <FeaturedStoryImage
           src={story.imageSrc}
           alt={story.imageAlt}
-          fill
-          sizes="(max-width: 1024px) 100vw, 450px"
           priority={priority}
         />
       </div>

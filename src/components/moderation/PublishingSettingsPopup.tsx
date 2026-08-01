@@ -80,16 +80,19 @@ export function PublishingSettingsPopup({
   const [occupiedPositions, setOccupiedPositions] = useState<number[]>([]);
   const [positionsLoading, setPositionsLoading] = useState(false);
 
-  const currentPosition = Number(draft.featuredPosition);
+  /** Existing saved slot only — not the dropdown draft selection. */
+  const existingPosition = Number(initialSettings?.featuredPosition);
+  const lockedCurrentPosition =
+    initialSettings?.featuredStory &&
+    Number.isFinite(existingPosition) &&
+    existingPosition > 0
+      ? existingPosition
+      : undefined;
+
   const positionOptions = useMemo(
     () =>
-      buildFeaturedPositionOptions(
-        occupiedPositions,
-        Number.isFinite(currentPosition) && currentPosition > 0
-          ? currentPosition
-          : undefined,
-      ),
-    [occupiedPositions, currentPosition],
+      buildFeaturedPositionOptions(occupiedPositions, lockedCurrentPosition),
+    [occupiedPositions, lockedCurrentPosition],
   );
   const selectablePositionOptions = useMemo(
     () => availableFeaturedPositionOptions(positionOptions),
@@ -164,14 +167,17 @@ export function PublishingSettingsPopup({
       !isFeaturedPositionAvailable(
         selected,
         occupiedPositions,
-        Number.isFinite(currentPosition) && currentPosition > 0
-          ? currentPosition
-          : undefined,
+        lockedCurrentPosition,
       )
     ) {
       setDraft((prev) => ({ ...prev, featuredPosition: '' }));
     }
-  }, [occupiedPositions, draft.featuredStory, draft.featuredPosition, currentPosition]);
+  }, [
+    occupiedPositions,
+    draft.featuredStory,
+    draft.featuredPosition,
+    lockedCurrentPosition,
+  ]);
 
   useEffect(() => {
     if (!open) return;
@@ -220,9 +226,7 @@ export function PublishingSettingsPopup({
       !isFeaturedPositionAvailable(
         selectedPosition,
         occupiedPositions,
-        Number.isFinite(currentPosition) && currentPosition > 0
-          ? currentPosition
-          : undefined,
+        lockedCurrentPosition,
       )
     ) {
       setErrorMessage('That featured position is not available.');

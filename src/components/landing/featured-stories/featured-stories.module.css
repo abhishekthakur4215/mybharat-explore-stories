@@ -32,7 +32,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  padding: 40px 0 24px;
+  padding: 80px 0 24px;
   flex-shrink: 0;
 }
 
@@ -365,7 +365,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
-    padding-top: 24px;
+    padding-top: 48px;
     padding-bottom: 16px;
   }
 

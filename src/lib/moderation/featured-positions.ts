@@ -28,7 +28,7 @@ export function buildFeaturedPositionOptions(
       label: isOccupied
         ? `Position ${position} (not available)`
         : isCurrent
-          ? `Position ${position} (current)`
+          ? `Position ${position} (assigned to this story)`
           : `Position ${position} (available)`,
       disabled: isOccupied,
     });

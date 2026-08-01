@@ -61,6 +61,10 @@
 .breadcrumbCurrent {
   color: #f15b43;
   font-weight: 500;
+  max-width: min(42ch, 70vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .contentBlock {

@@ -17,6 +17,23 @@ export const DEFAULT_ARTICLE_TAG = 'Article';
 
 export { resolveArticleDetailId };
 
+const IMAGE_PATH_PATTERN =
+  /\.(jpe?g|png|webp|gif|avif|bmp|svg)(\?|#|$)/i;
+
+function looksLikeImagePath(path: string): boolean {
+  if (!path) return false;
+  const normalized = path.trim();
+  if (!normalized) return false;
+  if (/^(null|undefined|none)$/i.test(normalized)) return false;
+  // Absolute or root-relative media URLs without an extension still allowed
+  // when they clearly point at an image CDN folder.
+  if (IMAGE_PATH_PATTERN.test(normalized)) return true;
+  if (/\/(blog_images|article_images|images|covers?|media)\//i.test(normalized)) {
+    return true;
+  }
+  return false;
+}
+
 /** Internal detail route for published articles. */
 export function buildArticleDetailHref(articleId: string | number): string {
   const id = String(articleId).trim();
@@ -27,12 +44,17 @@ export function buildArticleDetailHref(articleId: string | number): string {
 }
 
 export function resolveArticleCover(item: ArticleApiItem): string {
-  const path = firstNonEmpty(
+  const candidates = [
     item.article_cover_image,
     item.cover_image,
     item.article_upload_path,
-  );
-  return buildCdnUrl(path, BLOG_FALLBACK_IMAGE);
+  ];
+  for (const candidate of candidates) {
+    const path = firstNonEmpty(candidate);
+    if (!path || !looksLikeImagePath(path)) continue;
+    return buildCdnUrl(path, BLOG_FALLBACK_IMAGE);
+  }
+  return BLOG_FALLBACK_IMAGE;
 }
 
 /** Map a published article → Featured Youth Stories card shape. */
