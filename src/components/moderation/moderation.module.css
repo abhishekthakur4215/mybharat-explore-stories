@@ -188,6 +188,10 @@
   color: #fff;
 }
 
+.mobileCloseHeader {
+  display: none;
+}
+
 .sidebarBackdrop {
   display: none;
 }
@@ -1323,12 +1327,12 @@
 
   .sidebar {
     position: fixed;
-    top: var(--header-height, 120px);
+    top: 0;
     left: 0;
-    z-index: 40;
+    z-index: 1000;
     flex: none;
     width: min(280px, 85vw);
-    height: calc(100dvh - var(--header-height, 120px));
+    height: 100dvh;
     padding: 24px 0 48px;
     border-right: 1px solid #f0ebe4;
     border-bottom: none;
@@ -1340,14 +1344,44 @@
     pointer-events: none;
   }
 
+  .sidebarBrand {
+    display: none;
+  }
+
+  .mobileCloseHeader {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 20px 16px;
+  }
+
+  .mobileCloseBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: #f5f5f5;
+    color: #595959;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .mobileCloseBtn:hover {
+    background: #fdeae7;
+    color: #f15b43;
+  }
+
   .sidebarCollapsed {
     flex-basis: auto;
     width: min(280px, 85vw);
   }
 
   .sidebarCollapsed .sidebarBrand {
-    justify-content: flex-start;
-    padding: 0 24px 24px;
+    display: none;
   }
 
   .sidebarCollapsed .navItem {
@@ -1364,11 +1398,11 @@
   .sidebarBackdrop {
     display: block;
     position: fixed;
-    top: var(--header-height, 120px);
+    top: 0;
     right: 0;
     bottom: 0;
     left: 0;
-    z-index: 39;
+    z-index: 999;
     padding: 0;
     border: none;
     background: rgba(17, 24, 39, 0.4);

@@ -21,6 +21,20 @@ function MenuIcon() {
   );
 }
 
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
+      <path
+        d="M15 5L5 15M5 5l10 10"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function CollapseIcon() {
   return (
     <svg
@@ -186,6 +200,17 @@ function ModerationSidebarInner() {
         className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''} ${mobileOpen ? styles.sidebarMobileOpen : ''}`}
         aria-label="Moderator navigation"
       >
+        <div className={styles.mobileCloseHeader}>
+          <button
+            type="button"
+            className={styles.mobileCloseBtn}
+            aria-label="Close sidebar"
+            onClick={() => setMobileOpen(false)}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
         <div className={styles.sidebarBrand}>
           <button
             type="button"
