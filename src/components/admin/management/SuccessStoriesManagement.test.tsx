@@ -2,12 +2,18 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { SuccessStoriesManagement } from '@/components/admin/management/SuccessStoriesManagement';
-import { listArticles } from '@/lib/api/articles';
+import { getArticlesEngagementMap, listArticles } from '@/lib/api/articles';
+import { fetchBlogModerationList } from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 
 jest.mock('@/lib/api/articles', () => ({
   listArticles: jest.fn(),
+  getArticlesEngagementMap: jest.fn(),
+}));
+
+jest.mock('@/lib/api/blog-moderation', () => ({
+  fetchBlogModerationList: jest.fn(),
 }));
 
 jest.mock('@/lib/api/podcasts', () => ({
@@ -19,6 +25,10 @@ jest.mock('@/lib/api/podcasts-browser', () => ({
 }));
 
 const mockListArticles = listArticles as jest.MockedFunction<typeof listArticles>;
+const mockGetArticlesEngagementMap =
+  getArticlesEngagementMap as jest.MockedFunction<typeof getArticlesEngagementMap>;
+const mockFetchBlogModerationList =
+  fetchBlogModerationList as jest.MockedFunction<typeof fetchBlogModerationList>;
 const mockGetPodcastApiItems = getPodcastApiItems as jest.MockedFunction<
   typeof getPodcastApiItems
 >;
@@ -29,6 +39,7 @@ const mockFetchPodcastEpisodesInBrowser =
 
 const sampleArticle = {
   id: 'article-uuid',
+  article_id: 27,
   title: 'A Journey of Community Leadership',
   summary: 'Short',
   content: '<p>Body</p>',
@@ -38,6 +49,21 @@ const sampleArticle = {
   authorName: 'Aishwarya Singh',
   publishedAt: '2026-07-17T10:30:00.000Z',
   createdAt: '2026-07-17T10:00:00.000Z',
+};
+
+const sampleBlog = {
+  blog_id: 101,
+  blog_title: 'Empowering Youth Through Skill Development',
+  blog_description: '<p>Body</p>',
+  category_id: 1,
+  category_name: 'Youth Stories',
+  blog_cover_image: '',
+  posted_date: '2026-07-25T10:00:00.000Z',
+  blog_status: 3,
+  author_user_id: 1,
+  author_user_mbp_id: 'MBP1',
+  author_name: 'Rahul Singh',
+  blog_post_code: 9,
 };
 
 const samplePodcast = {
@@ -57,11 +83,28 @@ describe('SuccessStoriesManagement', () => {
       data: [sampleArticle],
       meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
     });
+    mockGetArticlesEngagementMap.mockResolvedValue(
+      new Map([
+        [
+          '27',
+          {
+            article_id: 27,
+            view_count: 15,
+            like_count: 5,
+            liked_by_me: false,
+          },
+        ],
+      ]),
+    );
+    mockFetchBlogModerationList.mockResolvedValue({
+      blogs: [sampleBlog],
+      total: 1,
+    });
     mockGetPodcastApiItems.mockResolvedValue([samplePodcast]);
     mockFetchPodcastEpisodesInBrowser.mockResolvedValue([]);
   });
 
-  it('renders title and article rows from the API', async () => {
+  it('renders Article and Written Story rows from separate APIs', async () => {
     render(<SuccessStoriesManagement />);
     expect(
       screen.getByRole('heading', { name: /Success Stories Management/i }),
@@ -69,9 +112,27 @@ describe('SuccessStoriesManagement', () => {
 
     await waitFor(() => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
     expect(mockListArticles).toHaveBeenCalled();
+    expect(mockFetchBlogModerationList).toHaveBeenCalled();
+    expect(screen.getByText('Article')).toBeInTheDocument();
+    expect(screen.getAllByText('Written Story').length).toBeGreaterThan(0);
+  });
+
+  it('hydrates article view/like counts from engagement API', async () => {
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
+    });
+
+    await waitFor(() => {
+      expect(mockGetArticlesEngagementMap).toHaveBeenCalled();
+      expect(screen.getByText('15')).toBeInTheDocument();
+      expect(screen.getByText('5')).toBeInTheDocument();
+    });
   });
 
   it('applies additive UX4G classes on create CTA, table, status, and actions', async () => {

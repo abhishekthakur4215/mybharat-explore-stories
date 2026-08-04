@@ -91,3 +91,20 @@ export type ArticlesApiError = Error & {
   error_code?: string;
   errors?: Record<string, unknown>;
 };
+
+/** GET /articles/:id/engagement */
+export type ArticleEngagement = {
+  article_id: number;
+  view_count: number;
+  like_count: number;
+  liked_by_me: boolean;
+};
+
+/** POST /articles/:id/view (201) */
+export type ArticleViewRecord = {
+  article_id: number;
+  view_id: number;
+  user_id: number;
+  viewed_at: string;
+  view_count: number;
+};

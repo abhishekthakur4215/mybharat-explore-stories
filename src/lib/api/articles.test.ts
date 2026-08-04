@@ -2,7 +2,16 @@ import { rest } from 'msw';
 
 import { server } from '@/mocks/server';
 
-import { createArticle, getArticle, listArticles } from './articles';
+import {
+  createArticle,
+  getArticle,
+  getArticleEngagement,
+  getArticlesEngagementMap,
+  likeArticle,
+  listArticles,
+  recordArticleView,
+  unlikeArticle,
+} from './articles';
 
 jest.mock('js-cookie', () => ({
   get: jest.fn((key: string) =>
@@ -116,6 +125,49 @@ describe('articles API client', () => {
       status: 422,
       error_code: 'VALIDATION_ERROR',
       message: 'Validation failed',
+    });
+  });
+
+  it('gets article engagement counts', async () => {
+    const engagement = await getArticleEngagement('article-uuid');
+    expect(engagement).toMatchObject({
+      article_id: 27,
+      view_count: 15,
+      like_count: 5,
+      liked_by_me: false,
+    });
+  });
+
+  it('likes, unlikes, and records a view', async () => {
+    await expect(likeArticle(27)).resolves.toMatchObject({
+      like_count: 6,
+      liked_by_me: true,
+    });
+    await expect(unlikeArticle(27)).resolves.toMatchObject({
+      like_count: 5,
+      liked_by_me: false,
+    });
+    await expect(recordArticleView(27)).resolves.toMatchObject({
+      view_id: 42,
+      view_count: 16,
+    });
+  });
+
+  it('maps engagement for many article ids in parallel', async () => {
+    const map = await getArticlesEngagementMap(['article-uuid', '27']);
+    expect(map.get('article-uuid')?.view_count).toBe(15);
+    expect(map.get('27')?.like_count).toBe(5);
+  });
+
+  it('surfaces duplicate-like conflicts as 409', async () => {
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/:id/like`, (_req, res, ctx) =>
+        res(ctx.status(409), ctx.json({ message: 'Already liked' })),
+      ),
+    );
+    await expect(likeArticle(27)).rejects.toMatchObject({
+      status: 409,
+      message: 'Already liked',
     });
   });
 });

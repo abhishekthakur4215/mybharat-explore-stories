@@ -1,8 +1,11 @@
 import {
   adminStatusToArticleStatus,
+  applyEngagementToAdminRow,
   buildAdminStoryViewHref,
+  formatEngagementCount,
   mapArticleStatusToAdmin,
   mapArticleToAdminStoryRow,
+  resolveAdminEngagementId,
 } from './article-to-admin-row';
 
 describe('article-to-admin-row mapper', () => {
@@ -19,7 +22,7 @@ describe('article-to-admin-row mapper', () => {
     expect(row).toMatchObject({
       id: 'article-uuid',
       title: 'A Journey',
-      type: 'Written Story',
+      type: 'Article',
       category: 'Youth Stories',
       createdBy: 'Aishwarya',
       status: 'Published',
@@ -39,7 +42,20 @@ describe('article-to-admin-row mapper', () => {
     });
 
     expect(row?.id).toBe('42');
-    expect(row?.status).toBe('Submitted');
+    // Management maps pending (3) as Published — filter is Publish/Draft only.
+    expect(row?.status).toBe('Published');
+  });
+
+  it('prefers article_status over conflicting status string', () => {
+    const row = mapArticleToAdminStoryRow({
+      article_id: 7,
+      article_title: 'Approved',
+      article_status: 1,
+      status: 'Submitted',
+      author_name: 'Aishwarya',
+    });
+
+    expect(row?.status).toBe('Published');
   });
 
   it('returns null when both id and article_id are missing', () => {
@@ -50,20 +66,36 @@ describe('article-to-admin-row mapper', () => {
     ).toBeNull();
   });
 
-  it('builds article detail href for written story view action', () => {
+  it('builds article detail href for article view action', () => {
     expect(
       buildAdminStoryViewHref({
         id: '42',
         title: 'Demo',
-        type: 'Written Story',
+        type: 'Article',
         category: 'demo',
         createdBy: 'Aishwarya',
         dateCreated: '30 Jul',
-        status: 'Submitted',
+        status: 'Published',
         views: '—',
         likes: '—',
       }),
     ).toBe('/articles/42?from=management');
+  });
+
+  it('builds blog detail href for written story view action', () => {
+    expect(
+      buildAdminStoryViewHref({
+        id: 'written-101',
+        title: 'Blog Demo',
+        type: 'Written Story',
+        category: 'Youth',
+        createdBy: 'Aishwarya',
+        dateCreated: '25 Jul',
+        status: 'Published',
+        views: '—',
+        likes: '—',
+      }),
+    ).toBe('/stories/101?from=management');
   });
 
   it('builds podcast detail href from episode slug', () => {
@@ -85,11 +117,73 @@ describe('article-to-admin-row mapper', () => {
   it('maps numeric article statuses', () => {
     expect(mapArticleStatusToAdmin(4)).toBe('Draft');
     expect(mapArticleStatusToAdmin(0)).toBe('Draft');
-    expect(mapArticleStatusToAdmin(3)).toBe('Submitted');
+    expect(mapArticleStatusToAdmin(3)).toBe('Published');
     expect(mapArticleStatusToAdmin(1)).toBe('Published');
   });
 
   it('maps draft filter to article_status 4', () => {
     expect(adminStatusToArticleStatus(['Draft'])).toBe(4);
   });
+
+  it('maps published filter to article_status 1', () => {
+    expect(adminStatusToArticleStatus(['Published'])).toBe(1);
+  });
+
+  it('formats engagement counts for table display', () => {
+    expect(formatEngagementCount(undefined)).toBe('—');
+    expect(formatEngagementCount(0)).toBe('0');
+    expect(formatEngagementCount(15)).toBe('15');
+    expect(formatEngagementCount(1500)).toBe('1.5K');
+    expect(formatEngagementCount(12_400)).toBe('12K');
+  });
+
+  it('applies engagement counts onto admin rows', () => {
+    const row = mapArticleToAdminStoryRow({
+      article_id: 42,
+      article_title: 'Demo',
+      article_status: 1,
+    });
+    expect(row?.views).toBe('—');
+    expect(row?.articleId).toBe(42);
+    expect(
+      applyEngagementToAdminRow(row!, {
+        view_count: 15,
+        like_count: 5,
+      }),
+    ).toMatchObject({
+      views: '15',
+      likes: '5',
+    });
+  });
+
+  it('prefers numeric articleId for engagement API path', () => {
+    expect(
+      resolveAdminEngagementId({
+        id: 'article-uuid',
+        articleId: 27,
+        title: 'Demo',
+        type: 'Written Story',
+        category: 'Youth',
+        createdBy: 'A',
+        dateCreated: '30 Jul',
+        status: 'Published',
+        views: '—',
+        likes: '—',
+      }),
+    ).toBe('27');
+    expect(
+      resolveAdminEngagementId({
+        id: 'article-uuid',
+        title: 'Demo',
+        type: 'Written Story',
+        category: 'Youth',
+        createdBy: 'A',
+        dateCreated: '30 Jul',
+        status: 'Published',
+        views: '—',
+        likes: '—',
+      }),
+    ).toBe('article-uuid');
+  });
 });
+

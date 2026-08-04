@@ -1,7 +1,11 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { getDetailRoute } from '@/lib/detail-content';
-import { resolveArticleDetailId } from '@/lib/mappers/article-to-moderation';
+import {
+  resolveArticleDetailId,
+  resolveArticleFeaturedId,
+} from '@/lib/mappers/article-to-moderation';
 import { buildArticleDetailHref } from '@/lib/mappers/article-to-story';
+import { buildBlogDetailHref } from '@/lib/api/blog-config';
 import type { ArticleApiItem } from '@/types/articles';
 
 function formatAdminDate(iso?: string | null): string {
@@ -26,13 +30,25 @@ function formatAdminDate(iso?: string | null): string {
   });
 }
 
+/**
+ * Prefer numeric `article_status` when present — list payloads often also
+ * send a string `status` (e.g. "Submitted") that disagrees with the code.
+ */
+export function resolveAdminArticleStatus(
+  item: Pick<ArticleApiItem, 'status' | 'article_status'>,
+): ArticleApiItem['status'] | ArticleApiItem['article_status'] {
+  if (typeof item.article_status === 'number') return item.article_status;
+  return item.status ?? item.article_status;
+}
+
 export function mapArticleStatusToAdmin(
   status: ArticleApiItem['status'] | ArticleApiItem['article_status'],
 ): AdminStoryStatus {
   if (typeof status === 'number') {
     if (status === 4 || status === 0) return 'Draft';
-    if (status === 1) return 'Published';
-    if (status === 3) return 'Submitted';
+    // Management filter only has Published / Draft. Status 3 is author
+    // "Publish" (moderation pending) — show as Published here, not Submitted.
+    if (status === 1 || status === 3) return 'Published';
     return 'Draft';
   }
 
@@ -40,8 +56,14 @@ export function mapArticleStatusToAdmin(
     .trim()
     .toLowerCase();
   if (normalized === 'draft' || normalized === 'unpublished') return 'Draft';
-  if (normalized === 'submitted' || normalized === 'pending') return 'Submitted';
-  if (normalized === 'published' || normalized === 'approved') return 'Published';
+  if (
+    normalized === 'submitted' ||
+    normalized === 'pending' ||
+    normalized === 'published' ||
+    normalized === 'approved'
+  ) {
+    return 'Published';
+  }
   return 'Published';
 }
 
@@ -55,6 +77,7 @@ export function mapArticleToAdminStoryRow(
   // checking one checkbox selected all rows.
   if (!detailId) return null;
 
+  const articleId = resolveArticleFeaturedId(item) ?? undefined;
   const title = (item.title || item.article_title || 'Untitled').trim();
   const category = (
     item.category ||
@@ -70,22 +93,64 @@ export function mapArticleToAdminStoryRow(
 
   return {
     id: detailId,
+    articleId,
     title,
-    type: 'Written Story',
+    type: 'Article',
     category,
     createdBy,
     dateCreated: formatAdminDate(
       item.publishedAt || item.createdAt || item.posted_date,
     ),
-    status: mapArticleStatusToAdmin(item.status ?? item.article_status),
+    status: mapArticleStatusToAdmin(resolveAdminArticleStatus(item)),
     views: '—',
     likes: '—',
   };
 }
 
+/** Id to use for `/articles/:id/engagement` (numeric article_id preferred). */
+export function resolveAdminEngagementId(row: AdminStoryRow): string {
+  if (
+    typeof row.articleId === 'number' &&
+    Number.isFinite(row.articleId) &&
+    row.articleId > 0
+  ) {
+    return String(Math.trunc(row.articleId));
+  }
+  return row.id;
+}
+
+/** Format engagement counts for management Views/Likes columns. */
+export function formatEngagementCount(
+  count: number | null | undefined,
+): string {
+  if (count == null || !Number.isFinite(count)) return '—';
+  const n = Math.max(0, Math.floor(count));
+  if (n < 1000) return String(n);
+  if (n < 10_000) {
+    const compact = (n / 1000).toFixed(1).replace(/\.0$/, '');
+    return `${compact}K`;
+  }
+  if (n < 1_000_000) return `${Math.round(n / 1000)}K`;
+  const compact = (n / 1_000_000).toFixed(1).replace(/\.0$/, '');
+  return `${compact}M`;
+}
+
+/** Apply GET /engagement counts onto an admin table row. */
+export function applyEngagementToAdminRow(
+  row: AdminStoryRow,
+  engagement: { view_count?: number; like_count?: number } | null | undefined,
+): AdminStoryRow {
+  if (!engagement) return row;
+  return {
+    ...row,
+    views: formatEngagementCount(engagement.view_count),
+    likes: formatEngagementCount(engagement.like_count),
+  };
+}
+
 /**
  * Public detail URL for the management table View action.
- * Written stories come from the articles API → `/articles/:id`.
+ * Article → articles API detail; Written Story → WP blog detail; Podcast → podcast.
  * Always tags `from=management` so detail breadcrumbs can return here.
  */
 export function buildAdminStoryViewHref(row: AdminStoryRow): string | null {
@@ -94,9 +159,14 @@ export function buildAdminStoryViewHref(row: AdminStoryRow): string | null {
 
   let href: string | null = null;
   switch (row.type) {
-    case 'Written Story':
+    case 'Article':
       href = buildArticleDetailHref(id);
       break;
+    case 'Written Story': {
+      const blogId = id.startsWith('written-') ? id.slice('written-'.length) : id;
+      href = buildBlogDetailHref({ id: blogId });
+      break;
+    }
     case 'Podcast':
       href = getDetailRoute('podcast', id);
       break;

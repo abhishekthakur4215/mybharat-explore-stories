@@ -16,14 +16,21 @@ import {
   ADMIN_STATUSES,
   type AdminStoryRow,
 } from '@/data/admin-stories';
-import { listArticles } from '@/lib/api/articles';
+import { listArticles, getArticlesEngagementMap } from '@/lib/api/articles';
+import { fetchBlogModerationList } from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 import {
   adminStatusToArticleStatus,
+  applyEngagementToAdminRow,
   buildAdminStoryViewHref,
   mapArticleToAdminStoryRow,
+  resolveAdminEngagementId,
 } from '@/lib/mappers/article-to-admin-row';
+import {
+  adminStatusToBlogStatuses,
+  mapBlogsToAdminStoryRows,
+} from '@/lib/mappers/blog-to-admin-row';
 import {
   mapPodcastEpisodeToAdminStoryRow,
   mapPodcastItemsToAdminStoryRows,
@@ -172,29 +179,21 @@ const DATE_INPUT_MAX = '2100-12-31';
 const DATE_YEAR_MIN = 1900;
 const DATE_YEAR_MAX = 2100;
 
-function daysInMonth(month: number, year: number): number {
-  return new Date(year, month, 0).getDate();
-}
-
-function toIsoDate(day: string, month: string, year: string): string | null {
-  if (year.length !== 4 || month.length !== 2 || day.length !== 2) return null;
-
-  const yearNum = Number(year);
-  const monthNum = Number(month);
-  const dayNum = Number(day);
-  if (
-    yearNum < DATE_YEAR_MIN ||
-    yearNum > DATE_YEAR_MAX ||
-    monthNum < 1 ||
-    monthNum > 12 ||
-    dayNum < 1 ||
-    dayNum > daysInMonth(monthNum, yearNum)
-  ) {
-    return null;
-  }
-
-  return `${year}-${month}-${day}`;
-}
+const WEEKDAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
+const MONTH_LABELS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
 
 /** Convert ISO (YYYY-MM-DD) → display (dd/mm/yyyy). */
 function isoToDisplay(iso: string): string {
@@ -203,110 +202,45 @@ function isoToDisplay(iso: string): string {
   return `${day}/${month}/${year}`;
 }
 
-/** Convert typed dd/mm/yyyy → ISO when complete and valid. */
-function displayToIso(display: string): string | null {
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(display);
-  if (!match) return null;
-  return toIsoDate(match[1], match[2], match[3]);
+function toIsoDate(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-/**
- * Mask to dd/mm/yyyy while typing:
- * - Day 1–31, month 1–12 only
- * - Ambiguous first digits stay single (day 0–3, month 0–1) so "23" works
- * - Unambiguous first digits pad (day 4–9 → 0X, month 2–9 → 0X)
- * - Invalid 2nd digit pads the 1st with 0 and reuses the key for next segment
- * - Year digits must fit [DATE_YEAR_MIN, DATE_YEAR_MAX]
- */
-function isValidYearPrefix(prefix: string): boolean {
-  if (!prefix) return true;
-  const low = Number(prefix.padEnd(4, '0'));
-  const high = Number(prefix.padEnd(4, '9'));
-  return high >= DATE_YEAR_MIN && low <= DATE_YEAR_MAX;
+function todayIso(): string {
+  const now = new Date();
+  return toIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
-function formatDateTyping(raw: string): string {
-  const input = raw.replace(/\D/g, '');
-  let day = '';
-  let month = '';
-  let year = '';
-  let index = 0;
-
-  while (index < input.length && day.length < 2) {
-    const digit = input[index];
-    index += 1;
-
-    if (day.length === 0) {
-      if (digit >= '0' && digit <= '3') {
-        day = digit;
-      } else if (digit >= '4' && digit <= '9') {
-        day = `0${digit}`;
-      }
-      continue;
-    }
-
-    const candidate = `${day}${digit}`;
-    const dayNum = Number(candidate);
-    if (dayNum >= 1 && dayNum <= 31) {
-      day = candidate;
-    } else if (day !== '0') {
-      day = `0${day}`;
-      index -= 1;
-    }
+function parseIso(iso: string): { year: number; month: number; day: number } | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const year = Number(iso.slice(0, 4));
+  const month = Number(iso.slice(5, 7));
+  const day = Number(iso.slice(8, 10));
+  if (
+    year < DATE_YEAR_MIN ||
+    year > DATE_YEAR_MAX ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return null;
   }
+  return { year, month, day };
+}
 
-  while (index < input.length && month.length < 2) {
-    const digit = input[index];
-    index += 1;
+function isIsoInRange(iso: string, minIso: string, maxIso: string): boolean {
+  return iso >= minIso && iso <= maxIso;
+}
 
-    if (month.length === 0) {
-      if (digit === '0' || digit === '1') {
-        month = digit;
-      } else if (digit >= '2' && digit <= '9') {
-        month = `0${digit}`;
-      }
-      continue;
-    }
-
-    const candidate = `${month}${digit}`;
-    const monthNum = Number(candidate);
-    if (monthNum >= 1 && monthNum <= 12) {
-      month = candidate;
-    } else if (month !== '0') {
-      month = `0${month}`;
-      index -= 1;
-    }
-  }
-
-  if (day.length === 2 && month.length === 2) {
-    const monthNum = Number(month);
-    const yearHint = year.length === 4 ? Number(year) : new Date().getFullYear();
-    const maxDay = daysInMonth(monthNum, yearHint);
-    if (Number(day) > maxDay) {
-      day = String(maxDay).padStart(2, '0');
-    }
-  }
-
-  while (index < input.length && year.length < 4) {
-    const digit = input[index];
-    index += 1;
-    if (digit < '0' || digit > '9') continue;
-    const candidate = `${year}${digit}`;
-    if (isValidYearPrefix(candidate)) {
-      year = candidate;
-    }
-  }
-
-  if (day.length === 2 && month.length === 2 && year.length === 4) {
-    const maxDay = daysInMonth(Number(month), Number(year));
-    if (Number(day) > maxDay) {
-      day = String(maxDay).padStart(2, '0');
-    }
-  }
-
-  if (year.length > 0) return `${day}/${month}/${year}`;
-  if (month.length > 0) return `${day}/${month}`;
-  return day;
+function buildMonthCells(year: number, month: number): Array<number | null> {
+  const firstWeekday = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const cells: Array<number | null> = [];
+  for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
+  for (let day = 1; day <= daysInMonth; day += 1) cells.push(day);
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
 }
 
 type DateRangeFilterProps = {
@@ -330,104 +264,231 @@ function DateTextField({
   maxIso?: string;
   onChange: (iso: string) => void;
 }) {
-  const [focused, setFocused] = useState(false);
-  const [draft, setDraft] = useState('');
-  const pickerRef = useRef<HTMLInputElement>(null);
-  const text = focused ? draft : isoToDisplay(isoValue);
-  const isCompleteInvalid =
-    focused && draft.length === 10 && displayToIso(draft) === null;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const minBound = minIso || DATE_INPUT_MIN;
+  const maxBound = maxIso || DATE_INPUT_MAX;
+  const display = isoToDisplay(isoValue);
 
-  function commitText(nextText: string) {
-    const masked = formatDateTyping(nextText);
-    setDraft(masked);
-    if (!masked) {
-      onChange('');
-      return;
-    }
-    const iso = displayToIso(masked);
-    if (iso) onChange(iso);
+  const seed = parseIso(isoValue) ?? parseIso(todayIso())!;
+  const [viewYear, setViewYear] = useState(seed.year);
+  const [viewMonth, setViewMonth] = useState(seed.month);
+
+  function openCalendar() {
+    const next = parseIso(isoValue) ?? parseIso(todayIso())!;
+    setViewYear(next.year);
+    setViewMonth(next.month);
+    setCalendarOpen(true);
   }
 
+  function closeCalendar() {
+    setCalendarOpen(false);
+  }
+
+  useEffect(() => {
+    if (!calendarOpen) return;
+
+    function onPointerDown(event: PointerEvent) {
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(event.target as Node)
+      ) {
+        closeCalendar();
+      }
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') closeCalendar();
+    }
+
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [calendarOpen]);
+
+  function shiftMonth(delta: number) {
+    const date = new Date(viewYear, viewMonth - 1 + delta, 1);
+    const nextYear = date.getFullYear();
+    if (nextYear < DATE_YEAR_MIN || nextYear > DATE_YEAR_MAX) return;
+    setViewYear(nextYear);
+    setViewMonth(date.getMonth() + 1);
+  }
+
+  function selectDay(day: number) {
+    const iso = toIsoDate(viewYear, viewMonth, day);
+    if (!isIsoInRange(iso, minBound, maxBound)) return;
+    onChange(iso);
+    closeCalendar();
+  }
+
+  function selectToday() {
+    const iso = todayIso();
+    if (!isIsoInRange(iso, minBound, maxBound)) return;
+    onChange(iso);
+    closeCalendar();
+  }
+
+  function clearDate() {
+    onChange('');
+    closeCalendar();
+  }
+
+  const cells = buildMonthCells(viewYear, viewMonth);
+  const today = todayIso();
+  const canGoPrev = !(viewYear === DATE_YEAR_MIN && viewMonth === 1);
+  const canGoNext = !(viewYear === DATE_YEAR_MAX && viewMonth === 12);
+
   return (
-    <div className={`ux4g-input-container ${styles.dateField}`}>
+    <div
+      ref={rootRef}
+      className={`ux4g-input-container ${styles.dateField}`}
+    >
       <span className="ux4g-label-m-default ux4g-text ux4g-fs-12 ux4g-lh-16">
         {label}
       </span>
       <div
-        className={`ux4g-input ${isCompleteInvalid ? styles.dateInputInvalid : ''}`}
+        className={`ux4g-input ${styles.dateInput} ${
+          calendarOpen ? styles.dateInputOpen : ''
+        }`}
+        onClick={() => {
+          if (calendarOpen) closeCalendar();
+          else openCalendar();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (calendarOpen) closeCalendar();
+            else openCalendar();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-expanded={calendarOpen}
+        aria-haspopup="dialog"
+        aria-label={`${label} date, ${display || 'not set'}. Activate to open calendar.`}
       >
         <input
           type="text"
-          inputMode="numeric"
+          readOnly
           placeholder="dd/mm/yyyy"
           autoComplete="off"
-          maxLength={10}
-          value={text}
-          aria-invalid={isCompleteInvalid || undefined}
-          className="ux4g-input-input"
-          onFocus={() => {
-            setFocused(true);
-            setDraft(isoToDisplay(isoValue));
-          }}
-          onChange={(event) => commitText(event.target.value)}
-          onBlur={() => {
-            const iso = displayToIso(draft);
-            if (iso) {
-              onChange(iso);
-            } else if (!draft) {
-              onChange('');
-            }
-            // Incomplete/invalid draft is discarded; display falls back to isoValue.
-            setFocused(false);
-            setDraft('');
-          }}
+          value={display}
+          className={`ux4g-input-input ${styles.dateInputField}`}
+          tabIndex={-1}
         />
-        <div className="ux4g-input-actions">
+        <div className={`ux4g-input-actions ${styles.dateInputActions}`}>
           <button
             type="button"
-            className="ux4g-icon-btn ux4g-icon-btn-sm"
+            className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.dateCalendarBtn}`}
             aria-label={`Open ${label} calendar`}
-            onClick={() => {
-              const picker = pickerRef.current;
-              if (!picker) return;
-              try {
-                if (typeof picker.showPicker === 'function') {
-                  picker.showPicker();
-                } else {
-                  picker.click();
-                }
-              } catch {
-                picker.click();
-              }
+            tabIndex={-1}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (calendarOpen) closeCalendar();
+              else openCalendar();
             }}
           >
             <CalendarIcon />
           </button>
         </div>
-        <input
-          ref={pickerRef}
-          type="date"
-          className={styles.datePickerHidden}
-          value={isoValue || ''}
-          min={minIso || DATE_INPUT_MIN}
-          max={maxIso || DATE_INPUT_MAX}
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(event) => {
-            const next = event.target.value;
-            if (!next) {
-              onChange('');
-              setDraft('');
-              return;
-            }
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) return;
-            const year = Number(next.slice(0, 4));
-            if (year < DATE_YEAR_MIN || year > DATE_YEAR_MAX) return;
-            onChange(next);
-            setDraft(isoToDisplay(next));
-          }}
-        />
       </div>
+
+      {calendarOpen ? (
+        <div
+          className={styles.calendarPopover}
+          role="dialog"
+          aria-label={`${label} calendar`}
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          <div className={styles.calendarHeader}>
+            <span className={styles.calendarMonthLabel}>
+              {MONTH_LABELS[viewMonth - 1]}, {viewYear}
+            </span>
+            <div className={styles.calendarNav}>
+              <button
+                type="button"
+                className={styles.calendarNavBtn}
+                aria-label="Previous month"
+                disabled={!canGoPrev}
+                onClick={() => shiftMonth(-1)}
+              >
+                <ChevronLeftIcon />
+              </button>
+              <button
+                type="button"
+                className={styles.calendarNavBtn}
+                aria-label="Next month"
+                disabled={!canGoNext}
+                onClick={() => shiftMonth(1)}
+              >
+                <ChevronRightIcon />
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.calendarWeekdays}>
+            {WEEKDAY_LABELS.map((day) => (
+              <span key={day} className={styles.calendarWeekday}>
+                {day}
+              </span>
+            ))}
+          </div>
+
+          <div className={styles.calendarGrid}>
+            {cells.map((day, index) => {
+              if (day == null) {
+                return (
+                  <span
+                    key={`empty-${index}`}
+                    className={styles.calendarDayEmpty}
+                  />
+                );
+              }
+              const iso = toIsoDate(viewYear, viewMonth, day);
+              const disabled = !isIsoInRange(iso, minBound, maxBound);
+              const selected = isoValue === iso;
+              const isToday = today === iso;
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  className={`${styles.calendarDay}${
+                    selected ? ` ${styles.calendarDaySelected}` : ''
+                  }${isToday && !selected ? ` ${styles.calendarDayToday}` : ''}`}
+                  disabled={disabled}
+                  aria-label={iso}
+                  aria-pressed={selected}
+                  onClick={() => selectDay(day)}
+                >
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={styles.calendarFooter}>
+            <button
+              type="button"
+              className={styles.calendarAction}
+              onClick={clearDate}
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              className={styles.calendarAction}
+              disabled={!isIsoInRange(today, minBound, maxBound)}
+              onClick={selectToday}
+            >
+              Today
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -515,8 +576,15 @@ function matchesFilters(row: AdminStoryRow, filters: FiltersState): boolean {
   if (filters.category.length > 0 && !filters.category.includes(row.category)) {
     return false;
   }
-  if (filters.status.length > 0 && !filters.status.includes(row.status)) {
-    return false;
+  if (filters.status.length > 0) {
+    const statusOk = filters.status.some((selected) => {
+      if (selected === 'Published') {
+        // Management maps pending/submitted → Published; keep both for safety.
+        return row.status === 'Published' || row.status === 'Submitted';
+      }
+      return row.status === selected;
+    });
+    if (!statusOk) return false;
   }
 
   if (filters.dateFrom || filters.dateTo) {
@@ -536,6 +604,11 @@ function matchesFilters(row: AdminStoryRow, filters: FiltersState): boolean {
   }
 
   return true;
+}
+
+function shouldIncludeArticles(filters: FiltersState): boolean {
+  if (filters.contentType.length === 0) return true;
+  return filters.contentType.includes('Article');
 }
 
 function shouldIncludeWrittenStories(filters: FiltersState): boolean {
@@ -560,36 +633,43 @@ export function SuccessStoriesManagement() {
 
   const [articleRows, setArticleRows] = useState<AdminStoryRow[]>([]);
   const [articleTotal, setArticleTotal] = useState(0);
+  const [blogRows, setBlogRows] = useState<AdminStoryRow[]>([]);
+  const [blogTotal, setBlogTotal] = useState(0);
   const [podcastRows, setPodcastRows] = useState<AdminStoryRow[]>([]);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const articleTotalRef = useRef(0);
+  const blogTotalRef = useRef(0);
+  const engagementGenRef = useRef(0);
   articleTotalRef.current = articleTotal;
+  blogTotalRef.current = blogTotal;
 
+  const includeArticles = shouldIncludeArticles(filters);
   const includeWritten = shouldIncludeWrittenStories(filters);
   const includePodcast = shouldIncludePodcasts(filters);
 
   const loadArticles = useCallback(async () => {
-    if (!includeWritten) {
+    if (!includeArticles) {
+      engagementGenRef.current += 1;
       setArticleRows([]);
       setArticleTotal(0);
       return;
     }
 
     const rangeStart = (currentPage - 1) * pageSize;
-    // Podcast-only virtual pages after the article segment still need articleTotal;
-    // skip the list body fetch once we know we're past the last article.
+    // Past the article segment on later virtual pages — skip body fetch.
     if (
       articleTotalRef.current > 0 &&
-      includePodcast &&
       rangeStart >= articleTotalRef.current
     ) {
+      engagementGenRef.current += 1;
       setArticleRows([]);
       return;
     }
 
     setListLoading(true);
     setListError(null);
+    const engagementGen = ++engagementGenRef.current;
 
     try {
       const categoryName =
@@ -604,30 +684,122 @@ export function SuccessStoriesManagement() {
         article_status: articleStatus,
       });
 
-      setArticleRows(
-        result.data
-          .map(mapArticleToAdminStoryRow)
-          .filter((row): row is NonNullable<typeof row> => row != null),
-      );
+      const rows = result.data
+        .map(mapArticleToAdminStoryRow)
+        .filter((row): row is NonNullable<typeof row> => row != null);
+
+      setArticleRows(rows);
       setArticleTotal(result.meta.total);
+
+      // Hydrate Views/Likes for Articles only (GET /articles/:id/engagement).
+      if (rows.length > 0) {
+        void getArticlesEngagementMap(
+          rows.map((row) => resolveAdminEngagementId(row)),
+        )
+          .then((engagementById) => {
+            if (engagementGen !== engagementGenRef.current) return;
+            if (engagementById.size === 0) return;
+            setArticleRows((prev) =>
+              prev.map((row) => {
+                const engagementId = resolveAdminEngagementId(row);
+                return applyEngagementToAdminRow(
+                  row,
+                  engagementById.get(engagementId),
+                );
+              }),
+            );
+          })
+          .catch(() => {
+            // Keep placeholder em dashes when engagement is unavailable.
+          });
+      }
     } catch (error) {
       setArticleRows([]);
       setArticleTotal(0);
       setListError(
         error instanceof Error
           ? error.message
-          : 'Failed to load written stories.',
+          : 'Failed to load articles.',
       );
     } finally {
       setListLoading(false);
     }
   }, [
-    includeWritten,
-    includePodcast,
+    includeArticles,
     currentPage,
     pageSize,
     filters.category,
     filters.status,
+  ]);
+
+  const loadBlogs = useCallback(async () => {
+    if (!includeWritten) {
+      setBlogRows([]);
+      setBlogTotal(0);
+      return;
+    }
+
+    const rangeStart = (currentPage - 1) * pageSize;
+    const articleCount = includeArticles ? articleTotalRef.current : 0;
+    // Blog virtual index starts after articles.
+    const blogRangeStart = Math.max(0, rangeStart - articleCount);
+
+    // Still need total when this UI page is articles-only.
+    const needBody =
+      articleCount === 0 ||
+      rangeStart + pageSize > articleCount ||
+      blogTotalRef.current === 0;
+
+    if (!needBody && blogRangeStart >= blogTotalRef.current && blogTotalRef.current > 0) {
+      setBlogRows([]);
+      return;
+    }
+
+    try {
+      const categoryName =
+        filters.category.length === 1 ? filters.category[0] : undefined;
+      const blogStatuses = adminStatusToBlogStatuses(filters.status);
+      const apiPage =
+        articleCount > 0 && rangeStart < articleCount
+          ? 1
+          : Math.floor(blogRangeStart / pageSize) + 1;
+
+      const result = await fetchBlogModerationList({
+        page: apiPage,
+        offset: pageSize,
+        blog_status: blogStatuses,
+        category_name: categoryName ?? '',
+        blog_title: '',
+        posted_date: '',
+        category_id: '',
+        author_name: '',
+        blog_post_code: '',
+        author_country: '',
+        author_user_mbp_id: '',
+        author_user_id: '',
+      });
+
+      setBlogRows(mapBlogsToAdminStoryRows(result.blogs));
+      setBlogTotal(result.total);
+    } catch (error) {
+      setBlogRows([]);
+      setBlogTotal(0);
+      if (!includeArticles) {
+        setListError(
+          error instanceof Error
+            ? error.message
+            : 'Failed to load written stories.',
+        );
+      }
+    }
+  }, [
+    includeWritten,
+    includeArticles,
+    currentPage,
+    pageSize,
+    filters.category,
+    filters.status,
+    articleTotal,
   ]);
 
   const loadPodcasts = useCallback(async () => {
@@ -653,7 +825,7 @@ export function SuccessStoriesManagement() {
       setPodcastRows(rows);
     } catch (error) {
       setPodcastRows([]);
-      if (!includeWritten) {
+      if (!includeArticles && !includeWritten) {
         setListError(
           error instanceof Error
             ? error.message
@@ -661,37 +833,46 @@ export function SuccessStoriesManagement() {
         );
       }
     }
-  }, [includePodcast, includeWritten]);
+  }, [includePodcast, includeArticles, includeWritten]);
 
   useEffect(() => {
     void loadArticles();
   }, [loadArticles]);
 
   useEffect(() => {
+    void loadBlogs();
+  }, [loadBlogs]);
+
+  useEffect(() => {
     void loadPodcasts();
   }, [loadPodcasts]);
+
+  const filteredBlogRows = useMemo(
+    () => blogRows.filter((row) => matchesFilters(row, filters)),
+    [blogRows, filters],
+  );
 
   const filteredPodcastRows = useMemo(
     () => podcastRows.filter((row) => matchesFilters(row, filters)),
     [podcastRows, filters],
   );
 
-  const writtenTotal = includeWritten ? articleTotal : 0;
+  const articlesTotal = includeArticles ? articleTotal : 0;
+  const writtenTotal = includeWritten ? blogTotal : 0;
   const podcastTotal = includePodcast ? filteredPodcastRows.length : 0;
-  const totalItems = writtenTotal + podcastTotal;
+  const totalItems = articlesTotal + writtenTotal + podcastTotal;
 
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
   const safePage = Math.min(currentPage, totalPages);
 
-  /** Virtual order: written stories (API) → podcasts (same feed as landing). */
+  /** Virtual order: Article → Written Story (WP blog) → Podcast. */
   const pageRows = useMemo(() => {
     const rangeStart = (safePage - 1) * pageSize;
     const rangeEnd = rangeStart + pageSize;
     const rows: AdminStoryRow[] = [];
 
-    if (includeWritten && rangeStart < writtenTotal) {
-      const apiStart =
-        Math.floor(rangeStart / pageSize) * pageSize;
+    if (includeArticles && rangeStart < articlesTotal) {
+      const apiStart = Math.floor(rangeStart / pageSize) * pageSize;
       const sliceStart = Math.max(0, rangeStart - apiStart);
       const sliceEnd = Math.max(sliceStart, rangeEnd - apiStart);
       rows.push(
@@ -701,11 +882,29 @@ export function SuccessStoriesManagement() {
       );
     }
 
+    if (includeWritten) {
+      const blogIndexStart = Math.max(0, rangeStart - articlesTotal);
+      const blogSlots = Math.max(
+        0,
+        rangeEnd - Math.max(rangeStart, articlesTotal),
+      );
+      if (blogSlots > 0) {
+        const apiStart = Math.floor(blogIndexStart / pageSize) * pageSize;
+        const sliceStart = Math.max(0, blogIndexStart - apiStart);
+        rows.push(
+          ...filteredBlogRows.slice(sliceStart, sliceStart + blogSlots),
+        );
+      }
+    }
+
     if (includePodcast) {
-      const podcastIndexStart = Math.max(0, rangeStart - writtenTotal);
+      const podcastIndexStart = Math.max(
+        0,
+        rangeStart - articlesTotal - writtenTotal,
+      );
       const podcastSlots = Math.max(
         0,
-        rangeEnd - Math.max(rangeStart, writtenTotal),
+        rangeEnd - Math.max(rangeStart, articlesTotal + writtenTotal),
       );
       if (podcastSlots > 0) {
         rows.push(
@@ -721,10 +920,13 @@ export function SuccessStoriesManagement() {
   }, [
     safePage,
     pageSize,
+    includeArticles,
     includeWritten,
     includePodcast,
+    articlesTotal,
     writtenTotal,
     articleRows,
+    filteredBlogRows,
     filteredPodcastRows,
     filters,
   ]);

@@ -410,6 +410,63 @@ export const handlers = [
       }),
     ),
   ),
+
+  rest.get(`${ARTICLES_API}/articles/:id/engagement`, (req, res, ctx) => {
+    const id = String(req.params.id);
+    const articleId =
+      id === samplePendingArticle.id || id === String(samplePendingArticle.article_id)
+        ? samplePendingArticle.article_id
+        : sampleArticle.article_id;
+    return res(
+      ctx.json({
+        article_id: articleId,
+        view_count: articleId === samplePendingArticle.article_id ? 3 : 15,
+        like_count: articleId === samplePendingArticle.article_id ? 1 : 5,
+        liked_by_me: false,
+      }),
+    );
+  }),
+
+  rest.post(`${ARTICLES_API}/articles/:id/like`, (req, res, ctx) => {
+    const id = String(req.params.id);
+    const articleId = Number(id) || sampleArticle.article_id;
+    return res(
+      ctx.json({
+        article_id: articleId,
+        view_count: 15,
+        like_count: 6,
+        liked_by_me: true,
+      }),
+    );
+  }),
+
+  rest.delete(`${ARTICLES_API}/articles/:id/like`, (req, res, ctx) => {
+    const id = String(req.params.id);
+    const articleId = Number(id) || sampleArticle.article_id;
+    return res(
+      ctx.json({
+        article_id: articleId,
+        view_count: 15,
+        like_count: 5,
+        liked_by_me: false,
+      }),
+    );
+  }),
+
+  rest.post(`${ARTICLES_API}/articles/:id/view`, (req, res, ctx) => {
+    const id = String(req.params.id);
+    const articleId = Number(id) || sampleArticle.article_id;
+    return res(
+      ctx.status(201),
+      ctx.json({
+        article_id: articleId,
+        view_id: 42,
+        user_id: 0,
+        viewed_at: '2026-08-04T07:30:00.000Z',
+        view_count: 16,
+      }),
+    );
+  }),
 ];
 
 export const errorHandlers = {

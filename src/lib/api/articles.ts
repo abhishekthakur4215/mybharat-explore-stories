@@ -1,6 +1,7 @@
 /**
  * Client for Success Stories articles API.
- * All calls require portal JWT (cookie `token`) + `x-tenant-id`.
+ * All calls require portal JWT (cookie `token`) + `x-tenant-id`
+ * (engagement GET / view POST allow missing Bearer — x-tenant-id only).
  */
 import {
   ARTICLES_TENANT_ID,
@@ -12,9 +13,11 @@ import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { mapArticleItemToDetailContent } from '@/lib/mappers/article-to-detail';
 import type {
   ArticleApiItem,
+  ArticleEngagement,
   ArticlesApiError,
   ArticlesListMeta,
   ArticlesListResponse,
+  ArticleViewRecord,
   CreateArticlePayload,
   ListArticlesParams,
 } from '@/types/articles';
@@ -37,13 +40,16 @@ function readArticlesToken(explicit?: string): string {
   return readAuthToken(explicit, readDevOnlyEnvToken('FEATURED_API_TOKEN'));
 }
 
-function articlesAuthHeaders(token: string): Record<string, string> {
-  return {
+function articlesAuthHeaders(token: string | null): Record<string, string> {
+  const headers: Record<string, string> = {
     Accept: 'application/json',
     'Content-Type': 'application/json',
     'x-tenant-id': ARTICLES_TENANT_ID,
-    ...authHeadersFromToken(token),
   };
+  if (token) {
+    Object.assign(headers, authHeadersFromToken(token));
+  }
+  return headers;
 }
 
 /** Omit empty-string filters; always keep page + offset. */
@@ -129,16 +135,50 @@ function normalizeListResponse(json: unknown): ArticlesListResponse {
   return { data: items, meta };
 }
 
+function unwrapData<T>(json: unknown): T {
+  if (json && typeof json === 'object' && 'data' in json) {
+    return (json as { data: T }).data;
+  }
+  return json as T;
+}
+
+function cleanArticlePathId(id: string | number): string {
+  const cleanId = String(id).split('?')[0]?.split('#')[0]?.trim() ?? '';
+  if (!cleanId || cleanId === 'undefined' || cleanId === 'null') {
+    throw toArticlesApiError('Article id is missing or invalid.', 400);
+  }
+  return cleanId;
+}
+
+function normalizeEngagement(raw: unknown, fallbackId: string): ArticleEngagement {
+  const data =
+    raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const numericFallback = Number(fallbackId);
+  return {
+    article_id:
+      typeof data.article_id === 'number' && Number.isFinite(data.article_id)
+        ? Math.trunc(data.article_id)
+        : Number.isFinite(numericFallback) && numericFallback > 0
+          ? Math.trunc(numericFallback)
+          : 0,
+    view_count: Math.max(0, Math.floor(Number(data.view_count) || 0)),
+    like_count: Math.max(0, Math.floor(Number(data.like_count) || 0)),
+    liked_by_me: Boolean(data.liked_by_me),
+  };
+}
+
 type ArticlesFetchInit = {
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'DELETE';
   path: string;
   body?: unknown;
   token?: string;
+  /** When true, missing cookie token is OK (x-tenant-id only). */
+  authOptional?: boolean;
 };
 
 async function articlesRequest<T>(init: ArticlesFetchInit): Promise<T> {
   const token = readArticlesToken(init.token);
-  if (!token) {
+  if (!token && !init.authOptional) {
     throw toArticlesApiError(
       'Articles auth token is missing. Please sign in again so cookie `token` is available.',
       401,
@@ -147,7 +187,7 @@ async function articlesRequest<T>(init: ArticlesFetchInit): Promise<T> {
 
   const response = await fetchWithTimeout(buildArticlesUrl(init.path), {
     method: init.method,
-    headers: articlesAuthHeaders(token),
+    headers: articlesAuthHeaders(token || null),
     cache: 'no-store',
     ...(init.body !== undefined
       ? { body: JSON.stringify(init.body) }
@@ -218,10 +258,7 @@ export async function getArticle(
   id: string | number,
   options?: { token?: string },
 ): Promise<ArticleApiItem> {
-  const cleanId = String(id).split('?')[0]?.split('#')[0]?.trim() ?? '';
-  if (!cleanId || cleanId === 'undefined' || cleanId === 'null') {
-    throw toArticlesApiError('Article id is missing or invalid.', 400);
-  }
+  const cleanId = cleanArticlePathId(id);
 
   const json = await articlesRequest<unknown>({
     method: 'GET',
@@ -242,6 +279,138 @@ export async function getArticle(
     };
   }
   return json as ArticleApiItem;
+}
+
+/**
+ * GET /articles/:id/engagement — view/like counts.
+ * Auth: x-tenant-id required; Bearer optional.
+ */
+export async function getArticleEngagement(
+  id: string | number,
+  options?: { token?: string },
+): Promise<ArticleEngagement> {
+  const cleanId = cleanArticlePathId(id);
+  const json = await articlesRequest<unknown>({
+    method: 'GET',
+    path: `/articles/${encodeURIComponent(cleanId)}/engagement`,
+    token: options?.token,
+    authOptional: true,
+  });
+  return normalizeEngagement(unwrapData(json), cleanId);
+}
+
+/**
+ * POST /articles/:id/like — like an article.
+ * Auth: Bearer + x-tenant-id. Duplicate like → 409.
+ */
+export async function likeArticle(
+  id: string | number,
+  options?: { token?: string },
+): Promise<ArticleEngagement | unknown> {
+  const cleanId = cleanArticlePathId(id);
+  const json = await articlesRequest<unknown>({
+    method: 'POST',
+    path: `/articles/${encodeURIComponent(cleanId)}/like`,
+    token: options?.token,
+  });
+  const data = unwrapData(json);
+  if (data && typeof data === 'object' && 'view_count' in (data as object)) {
+    return normalizeEngagement(data, cleanId);
+  }
+  return data;
+}
+
+/**
+ * DELETE /articles/:id/like — remove like.
+ * Auth: Bearer + x-tenant-id. Missing like → 404.
+ */
+export async function unlikeArticle(
+  id: string | number,
+  options?: { token?: string },
+): Promise<ArticleEngagement | unknown> {
+  const cleanId = cleanArticlePathId(id);
+  const json = await articlesRequest<unknown>({
+    method: 'DELETE',
+    path: `/articles/${encodeURIComponent(cleanId)}/like`,
+    token: options?.token,
+  });
+  const data = unwrapData(json);
+  if (data && typeof data === 'object' && 'view_count' in (data as object)) {
+    return normalizeEngagement(data, cleanId);
+  }
+  return data;
+}
+
+/**
+ * POST /articles/:id/view — record a view (201).
+ * Auth: x-tenant-id required; Bearer optional.
+ */
+export async function recordArticleView(
+  id: string | number,
+  options?: { token?: string },
+): Promise<ArticleViewRecord> {
+  const cleanId = cleanArticlePathId(id);
+  const json = await articlesRequest<unknown>({
+    method: 'POST',
+    path: `/articles/${encodeURIComponent(cleanId)}/view`,
+    token: options?.token,
+    authOptional: true,
+  });
+  const data = unwrapData<Record<string, unknown>>(json);
+  const numericFallback = Number(cleanId);
+  return {
+    article_id:
+      typeof data.article_id === 'number' && Number.isFinite(data.article_id)
+        ? Math.trunc(data.article_id)
+        : Number.isFinite(numericFallback) && numericFallback > 0
+          ? Math.trunc(numericFallback)
+          : 0,
+    view_id:
+      typeof data.view_id === 'number' && Number.isFinite(data.view_id)
+        ? Math.trunc(data.view_id)
+        : 0,
+    user_id:
+      typeof data.user_id === 'number' && Number.isFinite(data.user_id)
+        ? Math.trunc(data.user_id)
+        : 0,
+    viewed_at:
+      typeof data.viewed_at === 'string' && data.viewed_at.trim()
+        ? data.viewed_at.trim()
+        : new Date().toISOString(),
+    view_count: Math.max(0, Math.floor(Number(data.view_count) || 0)),
+  };
+}
+
+/**
+ * Parallel GET engagement for many article ids (management table page).
+ * Failed ids are omitted — callers keep `—` placeholders.
+ */
+export async function getArticlesEngagementMap(
+  ids: Array<string | number>,
+  options?: { token?: string },
+): Promise<Map<string, ArticleEngagement>> {
+  const unique = Array.from(
+    new Set(
+      ids
+        .map((id) => String(id).trim())
+        .filter((id) => id && id !== 'undefined' && id !== 'null'),
+    ),
+  );
+
+  const settled = await Promise.allSettled(
+    unique.map(async (id) => {
+      const engagement = await getArticleEngagement(id, options);
+      return [id, engagement] as const;
+    }),
+  );
+
+  const map = new Map<string, ArticleEngagement>();
+  for (const result of settled) {
+    if (result.status !== 'fulfilled') continue;
+    const [id, engagement] = result.value;
+    map.set(id, engagement);
+  }
+  return map;
 }
 
 /**
