@@ -1,19 +1,94 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import styles from './written-story.module.css';
 
 const MAX_DATE = '2100-12-31';
 const MAX_YEAR = 2100;
 const ABSOLUTE_MIN_DATE = '1900-01-01';
+const DATE_YEAR_MIN = 1900;
+
+const WEEKDAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
+const MONTH_LABELS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
 
 function getTodayIso(): string {
   const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return toIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+function toIsoDate(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function isoToDisplay(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+  const [year, month, day] = value.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+function parseIso(
+  iso: string,
+): { year: number; month: number; day: number } | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const year = Number(iso.slice(0, 4));
+  const month = Number(iso.slice(5, 7));
+  const day = Number(iso.slice(8, 10));
+  if (
+    year < DATE_YEAR_MIN ||
+    year > MAX_YEAR ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return null;
+  }
+  return { year, month, day };
+}
+
+function isIsoInRange(iso: string, minIso: string, maxIso: string): boolean {
+  return iso >= minIso && iso <= maxIso;
+}
+
+function buildMonthCells(year: number, month: number): Array<number | null> {
+  const firstWeekday = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const cells: Array<number | null> = [];
+  for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
+  for (let day = 1; day <= daysInMonth; day += 1) cells.push(day);
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
+
+function resolveMinIso(futureOnly: boolean, minDate?: string): string {
+  const today = getTodayIso();
+  if (futureOnly) {
+    if (minDate && /^\d{4}-\d{2}-\d{2}$/.test(minDate)) {
+      return minDate > today ? minDate : today;
+    }
+    return today;
+  }
+  if (minDate && /^\d{4}-\d{2}-\d{2}$/.test(minDate)) return minDate;
+  return ABSOLUTE_MIN_DATE;
+}
+
+function resolveMaxIso(maxDate?: string): string {
+  if (maxDate && /^\d{4}-\d{2}-\d{2}$/.test(maxDate)) return maxDate;
+  return MAX_DATE;
 }
 
 type ValidatedDateInputProps = {
@@ -33,6 +108,12 @@ type ValidatedDateInputProps = {
   className?: string;
   /** Accessible name for the calendar trigger. */
   calendarLabel?: string;
+  /**
+   * Where the popover opens relative to the field.
+   * `auto` flips above when there is not enough space below the viewport.
+   * `top` pins the calendar top to the parent dialog / viewport (vertical top-align).
+   */
+  placement?: 'auto' | 'above' | 'below' | 'top';
 };
 
 function CalendarIcon() {
@@ -63,160 +144,81 @@ function CalendarIcon() {
   );
 }
 
-function daysInMonth(month: number, year: number): number {
-  return new Date(year, month, 0).getDate();
+function ChevronLeftIcon() {
+  return (
+    <svg viewBox="0 0 18 18" width="16" height="16" fill="none" aria-hidden>
+      <path
+        d="M11.25 4.5 6.75 9l4.5 4.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
-function isoToDisplay(value: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
-  const [year, month, day] = value.split('-');
-  return `${day}/${month}/${year}`;
+function ChevronRightIcon() {
+  return (
+    <svg viewBox="0 0 18 18" width="16" height="16" fill="none" aria-hidden>
+      <path
+        d="M6.75 4.5 11.25 9l-4.5 4.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
-function displayToIso(
-  value: string,
-  minIso: string,
-  maxIso: string,
-): string | null {
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-  if (!match) return null;
+const CALENDAR_POPOVER_HEIGHT = 320;
+const VIEWPORT_EDGE = 8;
 
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
-  if (
-    year < 1900 ||
-    year > MAX_YEAR ||
-    month < 1 ||
-    month > 12 ||
-    day < 1 ||
-    day > daysInMonth(month, year)
-  ) {
-    return null;
+type PopoverCoords = {
+  top: number;
+  left: number;
+  width: number;
+  openAbove: boolean;
+};
+
+function computePopoverCoords(
+  anchor: DOMRect,
+  placement: 'auto' | 'above' | 'below' | 'top',
+  alignTopY?: number,
+): PopoverCoords {
+  const width = Math.min(Math.max(anchor.width, 260), 320);
+  const left = Math.min(
+    Math.max(VIEWPORT_EDGE, anchor.left),
+    window.innerWidth - width - VIEWPORT_EDGE,
+  );
+
+  if (placement === 'top') {
+    const maxTop =
+      window.innerHeight - CALENDAR_POPOVER_HEIGHT - VIEWPORT_EDGE;
+    const top = Math.min(
+      Math.max(VIEWPORT_EDGE, alignTopY ?? VIEWPORT_EDGE),
+      Math.max(VIEWPORT_EDGE, maxTop),
+    );
+    return { top, left, width, openAbove: false };
   }
 
-  const iso = `${match[3]}-${match[2]}-${match[1]}`;
-  if (iso < minIso || iso > maxIso) return null;
-  return iso;
-}
+  const spaceBelow = window.innerHeight - anchor.bottom;
+  const spaceAbove = anchor.top;
 
-/**
- * Mask to dd/mm/yyyy while typing:
- * - Day 1–31, month 1–12 only (rejects 33/33, 22/22, etc.)
- * - Ambiguous first digits stay single (day 0–3, month 0–1) so "23" works
- * - Unambiguous first digits pad (day 4–9 → 0X, month 2–9 → 0X)
- * - If a 2nd digit would make an invalid day/month, pad the 1st digit
- *   with 0 and use that key for the next segment (e.g. 3+3 → 03/03)
- * - Year digits must be able to form a year in [minYear, maxYear]
- */
-function isValidYearPrefix(
-  prefix: string,
-  minYear: number,
-  maxYear: number,
-): boolean {
-  if (!prefix) return true;
-  const low = Number(prefix.padEnd(4, '0'));
-  const high = Number(prefix.padEnd(4, '9'));
-  return high >= minYear && low <= maxYear;
-}
+  let openAbove: boolean;
+  if (placement === 'above') openAbove = true;
+  else if (placement === 'below') openAbove = false;
+  else openAbove = spaceBelow < CALENDAR_POPOVER_HEIGHT && spaceAbove > spaceBelow;
 
-function formatDateTyping(
-  raw: string,
-  minYear: number,
-  maxYear: number = MAX_YEAR,
-): string {
-  const input = raw.replace(/\D/g, '');
-  let day = '';
-  let month = '';
-  let year = '';
-  let index = 0;
+  let top = openAbove
+    ? anchor.top - CALENDAR_POPOVER_HEIGHT - 6
+    : anchor.bottom + 6;
 
-  while (index < input.length && day.length < 2) {
-    const digit = input[index];
-    index += 1;
+  const maxTop = window.innerHeight - CALENDAR_POPOVER_HEIGHT - VIEWPORT_EDGE;
+  top = Math.min(Math.max(VIEWPORT_EDGE, top), Math.max(VIEWPORT_EDGE, maxTop));
 
-    if (day.length === 0) {
-      if (digit >= '0' && digit <= '3') {
-        day = digit;
-      } else if (digit >= '4' && digit <= '9') {
-        day = `0${digit}`;
-      }
-      continue;
-    }
-
-    const candidate = `${day}${digit}`;
-    const dayNum = Number(candidate);
-    if (dayNum >= 1 && dayNum <= 31) {
-      day = candidate;
-    } else if (day !== '0') {
-      // e.g. "3"+"3" → pad day to 03, reuse digit for month
-      day = `0${day}`;
-      index -= 1;
-    }
-  }
-
-  while (index < input.length && month.length < 2) {
-    const digit = input[index];
-    index += 1;
-
-    if (month.length === 0) {
-      if (digit === '0' || digit === '1') {
-        month = digit;
-      } else if (digit >= '2' && digit <= '9') {
-        month = `0${digit}`;
-      }
-      continue;
-    }
-
-    const candidate = `${month}${digit}`;
-    const monthNum = Number(candidate);
-    if (monthNum >= 1 && monthNum <= 12) {
-      month = candidate;
-    } else if (month !== '0') {
-      month = `0${month}`;
-      index -= 1;
-    }
-  }
-
-  if (day.length === 2 && month.length === 2) {
-    const yearHint = year.length === 4 ? Number(year) : new Date().getFullYear();
-    const maxDay = daysInMonth(Number(month), yearHint);
-    if (Number(day) > maxDay) day = String(maxDay).padStart(2, '0');
-  }
-
-  while (index < input.length && year.length < 4) {
-    const digit = input[index];
-    index += 1;
-    if (digit < '0' || digit > '9') continue;
-    const candidate = `${year}${digit}`;
-    if (isValidYearPrefix(candidate, minYear, maxYear)) {
-      year = candidate;
-    }
-  }
-
-  if (day.length === 2 && month.length === 2 && year.length === 4) {
-    const maxDay = daysInMonth(Number(month), Number(year));
-    if (Number(day) > maxDay) day = String(maxDay).padStart(2, '0');
-  }
-
-  if (year.length > 0) return `${day}/${month}/${year}`;
-  if (month.length > 0) return `${day}/${month}`;
-  return day;
-}
-
-function resolveMinIso(futureOnly: boolean, minDate?: string): string {
-  const base = futureOnly ? getTodayIso() : ABSOLUTE_MIN_DATE;
-  if (minDate && /^\d{4}-\d{2}-\d{2}$/.test(minDate)) {
-    return minDate > base ? minDate : base;
-  }
-  return base;
-}
-
-function resolveMaxIso(maxDate?: string): string {
-  if (maxDate && /^\d{4}-\d{2}-\d{2}$/.test(maxDate) && maxDate < MAX_DATE) {
-    return maxDate;
-  }
-  return MAX_DATE;
+  return { top, left, width, openAbove };
 }
 
 export function ValidatedDateInput({
@@ -231,120 +233,277 @@ export function ValidatedDateInput({
   maxDate,
   className,
   calendarLabel = 'Open calendar',
+  placement = 'auto',
 }: ValidatedDateInputProps) {
-  const [focused, setFocused] = useState(false);
-  const [draft, setDraft] = useState('');
-  /** Keep incomplete drafts visible after blur instead of snapping to stale ISO. */
-  const [keepDraft, setKeepDraft] = useState(false);
-  const pickerRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [popoverCoords, setPopoverCoords] = useState<PopoverCoords | null>(
+    null,
+  );
   const minIso = resolveMinIso(futureOnly, minDate);
   const maxIso = resolveMaxIso(maxDate);
-  const minYear = Number(minIso.slice(0, 4));
-  const maxYear = Number(maxIso.slice(0, 4));
-  const displayValue = focused || keepDraft ? draft : isoToDisplay(value);
-  const invalidDraft =
-    (focused || keepDraft) &&
-    draft.length > 0 &&
-    displayToIso(draft, minIso, maxIso) === null;
+  const display = isoToDisplay(value);
 
-  function openPicker() {
-    const picker = pickerRef.current;
-    if (!picker) return;
+  const seed = parseIso(value) ?? parseIso(getTodayIso())!;
+  const [viewYear, setViewYear] = useState(seed.year);
+  const [viewMonth, setViewMonth] = useState(seed.month);
 
-    try {
-      if (typeof picker.showPicker === 'function') picker.showPicker();
-      else picker.click();
-    } catch {
-      picker.click();
-    }
+  function updatePopoverPosition() {
+    if (!rootRef.current) return;
+    const dialog = rootRef.current.closest('[role="dialog"]');
+    const alignTopY = dialog
+      ? dialog.getBoundingClientRect().top + 12
+      : VIEWPORT_EDGE;
+    setPopoverCoords(
+      computePopoverCoords(
+        rootRef.current.getBoundingClientRect(),
+        placement,
+        alignTopY,
+      ),
+    );
   }
 
-  function commitPickerValue(next: string) {
-    if (!next) {
-      onChange('');
-      setDraft('');
-      setKeepDraft(false);
-      return;
-    }
-    if (next < minIso || next > maxIso) return;
-    onChange(next);
-    setDraft(isoToDisplay(next));
-    setKeepDraft(false);
+  function openCalendar() {
+    const next = parseIso(value) ?? parseIso(getTodayIso())!;
+    setViewYear(next.year);
+    setViewMonth(next.month);
+    updatePopoverPosition();
+    setCalendarOpen(true);
   }
+
+  function closeCalendar() {
+    setCalendarOpen(false);
+    setPopoverCoords(null);
+  }
+
+  useEffect(() => {
+    if (!calendarOpen) return;
+
+    function onPointerDown(event: PointerEvent) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        closeCalendar();
+      }
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      closeCalendar();
+    }
+
+    function onReposition() {
+      if (!rootRef.current) return;
+      const dialog = rootRef.current.closest('[role="dialog"]');
+      const alignTopY = dialog
+        ? dialog.getBoundingClientRect().top + 12
+        : VIEWPORT_EDGE;
+      setPopoverCoords(
+        computePopoverCoords(
+          rootRef.current.getBoundingClientRect(),
+          placement,
+          alignTopY,
+        ),
+      );
+    }
+
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
+    };
+  }, [calendarOpen, placement]);
+
+  function shiftMonth(delta: number) {
+    const date = new Date(viewYear, viewMonth - 1 + delta, 1);
+    const nextYear = date.getFullYear();
+    if (nextYear < DATE_YEAR_MIN || nextYear > MAX_YEAR) return;
+    setViewYear(nextYear);
+    setViewMonth(date.getMonth() + 1);
+  }
+
+  function selectDay(day: number) {
+    const iso = toIsoDate(viewYear, viewMonth, day);
+    if (!isIsoInRange(iso, minIso, maxIso)) return;
+    onChange(iso);
+    closeCalendar();
+  }
+
+  function selectToday() {
+    const iso = getTodayIso();
+    if (!isIsoInRange(iso, minIso, maxIso)) return;
+    onChange(iso);
+    closeCalendar();
+  }
+
+  function clearDate() {
+    onChange('');
+    closeCalendar();
+  }
+
+  const cells = buildMonthCells(viewYear, viewMonth);
+  const today = getTodayIso();
+  const canGoPrev = !(viewYear === DATE_YEAR_MIN && viewMonth === 1);
+  const canGoNext = !(viewYear === MAX_YEAR && viewMonth === 12);
 
   return (
     <div
-      className={`ux4g-input ${styles.validatedDate}${
-        invalid || invalidDraft ? ` ${styles.inputInvalid}` : ''
-      }${className ? ` ${className}` : ''}`}
+      ref={rootRef}
+      className={`${styles.validatedDate}${className ? ` ${className}` : ''}`}
     >
-      <input
-        id={id}
-        className="ux4g-input-input"
-        type="text"
-        inputMode="numeric"
-        placeholder="dd/mm/yyyy"
-        autoComplete="off"
-        maxLength={10}
-        value={displayValue}
-        required={required}
-        aria-invalid={invalid || invalidDraft || undefined}
+      <div
+        className={`ux4g-input ${styles.validatedDateInput}${
+          invalid ? ` ${styles.inputInvalid}` : ''
+        }${calendarOpen ? ` ${styles.validatedDateInputOpen}` : ''}`}
+        onClick={() => {
+          if (calendarOpen) closeCalendar();
+          else openCalendar();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (calendarOpen) closeCalendar();
+            else openCalendar();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-expanded={calendarOpen}
+        aria-haspopup="dialog"
+        aria-label={`Publish date, ${display || 'not set'}. Activate to open calendar.`}
+        aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        onFocus={() => {
-          setFocused(true);
-          setKeepDraft(false);
-          setDraft(keepDraft ? draft : isoToDisplay(value));
-        }}
-        onChange={(event) => {
-          const next = formatDateTyping(event.target.value, minYear, maxYear);
-          setDraft(next);
-          setKeepDraft(false);
-          if (!next) onChange('');
-          else {
-            const iso = displayToIso(next, minIso, maxIso);
-            if (iso) onChange(iso);
-          }
-        }}
-        onBlur={() => {
-          const iso = displayToIso(draft, minIso, maxIso);
-          if (iso) {
-            onChange(iso);
-            setKeepDraft(false);
-            setDraft('');
-          } else if (!draft) {
-            onChange('');
-            setKeepDraft(false);
-            setDraft('');
-          } else {
-            // Incomplete / invalid — keep showing what the user typed.
-            setKeepDraft(true);
-          }
-          setFocused(false);
-        }}
-      />
-
-      <div className="ux4g-input-actions">
-        <button
-          type="button"
-          className="ux4g-icon-btn ux4g-icon-btn-sm"
-          aria-label={calendarLabel}
-          onClick={openPicker}
-        >
-          <CalendarIcon />
-        </button>
+      >
+        <input
+          id={id}
+          className={`ux4g-input-input ${styles.validatedDateField}`}
+          type="text"
+          readOnly
+          placeholder="dd/mm/yyyy"
+          autoComplete="off"
+          value={display}
+          required={required}
+          tabIndex={-1}
+        />
+        <div className={`ux4g-input-actions ${styles.validatedDateActions}`}>
+          <button
+            type="button"
+            className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.validatedDateCalendarBtn}`}
+            aria-label={calendarLabel}
+            tabIndex={-1}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (calendarOpen) closeCalendar();
+              else openCalendar();
+            }}
+          >
+            <CalendarIcon />
+          </button>
+        </div>
       </div>
 
-      <input
-        ref={pickerRef}
-        className={styles.validatedDatePicker}
-        type="date"
-        value={value}
-        min={minIso}
-        max={maxIso}
-        tabIndex={-1}
-        aria-hidden="true"
-        onChange={(event) => commitPickerValue(event.target.value)}
-      />
+      {calendarOpen && popoverCoords ? (
+        <div
+          className={styles.calendarPopover}
+          role="dialog"
+          aria-label="Choose date"
+          style={{
+            top: popoverCoords.top,
+            left: popoverCoords.left,
+            width: popoverCoords.width,
+          }}
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          <div className={styles.calendarHeader}>
+            <span className={styles.calendarMonthLabel}>
+              {MONTH_LABELS[viewMonth - 1]}, {viewYear}
+            </span>
+            <div className={styles.calendarNav}>
+              <button
+                type="button"
+                className={styles.calendarNavBtn}
+                aria-label="Previous month"
+                disabled={!canGoPrev}
+                onClick={() => shiftMonth(-1)}
+              >
+                <ChevronLeftIcon />
+              </button>
+              <button
+                type="button"
+                className={styles.calendarNavBtn}
+                aria-label="Next month"
+                disabled={!canGoNext}
+                onClick={() => shiftMonth(1)}
+              >
+                <ChevronRightIcon />
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.calendarWeekdays}>
+            {WEEKDAY_LABELS.map((day) => (
+              <span key={day} className={styles.calendarWeekday}>
+                {day}
+              </span>
+            ))}
+          </div>
+
+          <div className={styles.calendarGrid}>
+            {cells.map((day, index) => {
+              if (day == null) {
+                return (
+                  <span
+                    key={`empty-${index}`}
+                    className={styles.calendarDayEmpty}
+                  />
+                );
+              }
+              const iso = toIsoDate(viewYear, viewMonth, day);
+              const disabled = !isIsoInRange(iso, minIso, maxIso);
+              const selected = value === iso;
+              const isToday = today === iso;
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  className={`${styles.calendarDay}${
+                    selected ? ` ${styles.calendarDaySelected}` : ''
+                  }${isToday && !selected ? ` ${styles.calendarDayToday}` : ''}`}
+                  disabled={disabled}
+                  aria-label={iso}
+                  aria-pressed={selected}
+                  onClick={() => selectDay(day)}
+                >
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={styles.calendarFooter}>
+            <button
+              type="button"
+              className={styles.calendarAction}
+              onClick={clearDate}
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              className={styles.calendarAction}
+              disabled={!isIsoInRange(today, minIso, maxIso)}
+              onClick={selectToday}
+            >
+              Today
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

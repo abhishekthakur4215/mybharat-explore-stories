@@ -7,8 +7,8 @@
   justify-content: center;
   padding: 16px;
   background: rgba(33, 33, 33, 0.45);
-  overflow: hidden;
-  overscroll-behavior: none;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .dialog {
@@ -27,6 +27,10 @@
   box-shadow:
     0 4px 6px -2px rgba(33, 33, 33, 0.03),
     0 12px 16px -4px rgba(33, 33, 33, 0.08);
+}
+
+.dialog:has(.bodyDateOnly) {
+  overflow: visible;
 }
 
 .header {
@@ -59,10 +63,15 @@
   max-height: min(391px, calc(100dvh - 220px));
 }
 
-/* Date-range-only panels (moderation) — same look, less empty space */
+/* Date-range-only panels (moderation) — compact; calendar opens above */
 .bodyDateOnly {
   height: 200px;
   max-height: min(200px, calc(100dvh - 220px));
+  overflow: visible;
+}
+
+.bodyDateOnly .panel {
+  overflow: visible;
 }
 
 .sidebar {
@@ -410,18 +419,28 @@
 .filterValidatedDate {
   position: relative;
   width: 100%;
+  z-index: 1;
+}
+
+.filterValidatedDate:focus-within {
+  z-index: 5;
+}
+
+/* Keep open calendar above modal chrome (footer / clipped edges) */
+.filterValidatedDate:has([aria-expanded='true']) {
+  z-index: 20;
+}
+
+.filterValidatedDate :global(.ux4g-input) {
+  height: 40px !important;
+  min-height: 40px !important;
+  border-color: #ddd;
+  border-radius: 8px;
 }
 
 .filterValidatedDate input[type='text'] {
-  height: 40px;
-  padding: 0 40px 0 12px;
-  border-color: #ddd;
   color: #313033;
   font-size: 0.875rem;
-}
-
-.filterValidatedDate input[type='text']:focus {
-  border-color: var(--ux4g-color-primary-600);
 }
 
 .filterValidatedDate button {
@@ -501,7 +520,9 @@
 
   .bodyDateOnly {
     height: auto;
+    min-height: 280px;
     max-height: none;
+    overflow: visible;
   }
 
   .sidebar {
@@ -525,6 +546,13 @@
 
   .panel {
     height: min(320px, 50dvh);
+  }
+
+  .bodyDateOnly .panel {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    padding-bottom: 12px;
   }
 
   .optionsList {

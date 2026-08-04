@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 
+import { ValidatedDateInput } from '@/components/admin/create/ValidatedDateInput';
 import { EMPTY_MODERATION_FILTERS } from '@/data/moderation';
 import { countModerationFilterSelections } from '@/lib/filters/apply-moderation-filters';
 import type { ModerationFiltersState } from '@/types/moderation';
@@ -21,7 +22,8 @@ type ModerationFiltersPopupProps = {
 
 /**
  * Moderation filter popup — Date Range only.
- * Matches the Journeys (landing) filter panel UI for date range.
+ * Matches the Journeys (landing) filter panel UI for date range,
+ * with the same custom calendar as management / create forms.
  */
 export function ModerationFiltersPopup({
   open,
@@ -30,6 +32,8 @@ export function ModerationFiltersPopup({
   onApply,
 }: ModerationFiltersPopupProps) {
   const titleId = useId();
+  const fromId = useId();
+  const toId = useId();
   const [draft, setDraft] = useState(appliedFilters);
 
   useEffect(() => {
@@ -129,46 +133,46 @@ export function ModerationFiltersPopup({
           <div className={styles.panel}>
             <h3 className={styles.panelHeading}>Select date range</h3>
             <div className={styles.dateGrid}>
-              <label className={styles.dateField}>
-                <span className={styles.dateLabel}>From</span>
-                <span className={styles.dateInputWrap}>
-                  <input
-                    type="date"
-                    className={styles.dateInput}
-                    value={draft.dateFrom}
-                    max={draft.dateTo || undefined}
-                    onChange={(event) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        dateFrom: event.target.value,
-                      }))
-                    }
-                  />
-                  <span className={styles.dateInputIcon}>
-                    <FilterCalendarIcon />
-                  </span>
+              <div className={styles.dateField}>
+                <span className={styles.dateLabel} id={`${fromId}-label`}>
+                  From
                 </span>
-              </label>
-              <label className={styles.dateField}>
-                <span className={styles.dateLabel}>To</span>
-                <span className={styles.dateInputWrap}>
-                  <input
-                    type="date"
-                    className={styles.dateInput}
-                    value={draft.dateTo}
-                    min={draft.dateFrom || undefined}
-                    onChange={(event) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        dateTo: event.target.value,
-                      }))
-                    }
-                  />
-                  <span className={styles.dateInputIcon}>
-                    <FilterCalendarIcon />
-                  </span>
+                <ValidatedDateInput
+                  id={fromId}
+                  value={draft.dateFrom}
+                  futureOnly={false}
+                  maxDate={draft.dateTo || undefined}
+                  placement="top"
+                  calendarLabel="Open From calendar"
+                  className={styles.filterValidatedDate}
+                  onChange={(value) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      dateFrom: value,
+                    }))
+                  }
+                />
+              </div>
+              <div className={styles.dateField}>
+                <span className={styles.dateLabel} id={`${toId}-label`}>
+                  To
                 </span>
-              </label>
+                <ValidatedDateInput
+                  id={toId}
+                  value={draft.dateTo}
+                  futureOnly={false}
+                  minDate={draft.dateFrom || undefined}
+                  placement="top"
+                  calendarLabel="Open To calendar"
+                  className={styles.filterValidatedDate}
+                  onChange={(value) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      dateTo: value,
+                    }))
+                  }
+                />
+              </div>
             </div>
           </div>
         </div>
