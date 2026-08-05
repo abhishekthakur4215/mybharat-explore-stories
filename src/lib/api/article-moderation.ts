@@ -10,7 +10,7 @@ import {
   ARTICLES_MAX_PAGE_SIZE,
   isArticlesApiConfigured,
 } from '@/lib/api/articles-config';
-import { listArticles } from '@/lib/api/articles';
+import { listArticles, fetchArticleModerationKpi } from '@/lib/api/articles';
 import {
   fetchMasterDistrictsForStates,
   fetchMasterStates,
@@ -95,3 +95,5 @@ export async function fetchArticleModerationRows(
     total: result.meta.total,
   };
 }
+
+export { fetchArticleModerationKpi };

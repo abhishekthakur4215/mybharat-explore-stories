@@ -33,7 +33,6 @@ jest.mock('@/lib/api/article-moderation', () => ({
 }));
 
 jest.mock('@/lib/api/blog-moderation', () => ({
-  fetchWrittenModerationCount: jest.fn().mockResolvedValue(2),
   fetchWrittenModerationRows: jest.fn().mockResolvedValue({
     rows: [],
     total: 0,
@@ -45,11 +44,12 @@ jest.mock('@/lib/api/podcast-moderation', () => ({
   changePodcastModerationStatus: jest.fn(),
 }));
 
-jest.mock('@/lib/moderation/week-stats', () => ({
-  fetchModerationWeekCounts: jest.fn().mockResolvedValue({
-    written: 1,
-    podcast: 0,
-    reel: 0,
+jest.mock('@/lib/moderation/moderation-kpi', () => ({
+  fetchCombinedModerationKpi: jest.fn().mockResolvedValue({
+    pending: 3,
+    approved: 5,
+    rejected: 1,
+    this_week: { pending: 1, approved: 2, rejected: 0 },
   }),
   formatModerationWeekDelta: jest.fn().mockReturnValue('+1'),
 }));

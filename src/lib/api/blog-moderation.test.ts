@@ -7,10 +7,10 @@ import { server } from '@/mocks/server';
 import {
   approveWrittenStory,
   fetchApprovedWrittenStories,
+  fetchBlogModerationKpi,
   fetchBlogModerationList,
   fetchPendingWrittenStories,
   fetchRejectedWrittenStories,
-  fetchWrittenModerationCount,
   fetchWrittenStoryDetails,
   rejectWrittenStory,
   updateBlogModerationStatus,
@@ -46,8 +46,16 @@ describe('blog-moderation API', () => {
     expect(rejected.total).toBe(0);
   });
 
-  it('returns moderation count from pagination total', async () => {
-    await expect(fetchWrittenModerationCount('pending')).resolves.toBe(1);
+  it('fetches blog moderation KPI', async () => {
+    const kpi = await fetchBlogModerationKpi();
+    expect(kpi.pending).toBeGreaterThanOrEqual(0);
+    expect(kpi.this_week).toEqual(
+      expect.objectContaining({
+        pending: expect.any(Number),
+        approved: expect.any(Number),
+        rejected: expect.any(Number),
+      }),
+    );
   });
 
   it('approves and rejects with expected statuses', async () => {

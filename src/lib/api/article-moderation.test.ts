@@ -4,6 +4,7 @@ import { server } from '@/mocks/server';
 
 import {
   ARTICLE_QUEUE_STATUS,
+  fetchArticleModerationKpi,
   fetchArticleModerationRows,
 } from './article-moderation';
 
@@ -37,6 +38,18 @@ describe('article-moderation', () => {
 
     expect(result.rows.every((row) => row.queue === 'approved')).toBe(true);
     expect(ARTICLE_QUEUE_STATUS.approved).toBe(1);
+  });
+
+  it('fetches article moderation KPI', async () => {
+    const kpi = await fetchArticleModerationKpi();
+    expect(kpi.pending).toBeGreaterThanOrEqual(0);
+    expect(kpi.this_week).toEqual(
+      expect.objectContaining({
+        pending: expect.any(Number),
+        approved: expect.any(Number),
+        rejected: expect.any(Number),
+      }),
+    );
   });
 
   it('returns empty rows when articles API is unavailable', async () => {

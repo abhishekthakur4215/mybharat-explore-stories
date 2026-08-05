@@ -9,7 +9,6 @@ import { EMPTY_MODERATION_FILTERS, MODERATION_TABS } from '@/data/moderation';
 import { fetchArticleModerationRows } from '@/lib/api/article-moderation';
 import { isArticlesApiConfigured } from '@/lib/api/articles-config';
 import {
-  fetchWrittenModerationCount,
   fetchWrittenModerationRows,
   type WrittenModerationQueue,
 } from '@/lib/api/blog-moderation';
@@ -34,9 +33,9 @@ import {
   type PublishingSettings,
 } from '@/lib/moderation/publishing-settings';
 import {
-  fetchModerationWeekCounts,
+  fetchCombinedModerationKpi,
   formatModerationWeekDelta,
-} from '@/lib/moderation/week-stats';
+} from '@/lib/moderation/moderation-kpi';
 import type {
   ModerationFiltersState,
   ModerationStatCard,
@@ -185,21 +184,21 @@ export function ModerationQueueView({
   );
 
   const loadStats = useCallback(async () => {
-    if (mode !== 'pending' || !isBlogWpApiConfigured()) return;
+    if (
+      mode !== 'pending' ||
+      (!isBlogWpApiConfigured() && !isArticlesApiConfigured())
+    ) {
+      return;
+    }
 
     try {
-      const [pending, approved, rejected, weekCounts] = await Promise.all([
-        fetchWrittenModerationCount('pending'),
-        fetchWrittenModerationCount('approved'),
-        fetchWrittenModerationCount('rejected'),
-        fetchModerationWeekCounts(),
-      ]);
-      setPendingTotal(pending);
-      setApprovedTotal(approved);
-      setRejectedTotal(rejected);
-      setPendingWeekTotal(weekCounts.pending);
-      setApprovedWeekTotal(weekCounts.approved);
-      setRejectedWeekTotal(weekCounts.rejected);
+      const kpi = await fetchCombinedModerationKpi();
+      setPendingTotal(kpi.pending);
+      setApprovedTotal(kpi.approved);
+      setRejectedTotal(kpi.rejected);
+      setPendingWeekTotal(kpi.this_week.pending);
+      setApprovedWeekTotal(kpi.this_week.approved);
+      setRejectedWeekTotal(kpi.this_week.rejected);
     } catch {
       // First load failed → settle at real zeros. Refresh keep previous values.
       setPendingTotal((prev) => prev ?? 0);
