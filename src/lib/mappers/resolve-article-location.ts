@@ -28,6 +28,12 @@ function masterDistrictName(
   return match?.name ? formatMasterName(match.name) : '';
 }
 
+function formatApiLocationLabel(value?: string): string {
+  const trimmed = value?.trim() ?? '';
+  if (!trimmed) return '';
+  return formatMasterName(trimmed);
+}
+
 /** Resolve article state/district labels from API strings or CDN master ids. */
 export function resolveArticleLocation(
   item: ArticleApiItem,
@@ -35,11 +41,13 @@ export function resolveArticleLocation(
   districts?: MasterDistrict[],
 ): { state: string; district: string } {
   const state = firstNonEmpty(
-    item.author_state,
+    formatApiLocationLabel(item.state_name),
+    formatApiLocationLabel(item.author_state),
     masterStateName(states, item.author_state_id),
   );
   const district = firstNonEmpty(
-    item.author_district,
+    formatApiLocationLabel(item.district_name),
+    formatApiLocationLabel(item.author_district),
     masterDistrictName(districts, item.author_district_id),
   );
 

@@ -71,6 +71,9 @@ export type ArticleApiItem = {
   author_state_id?: number;
   author_district?: string;
   author_district_id?: number;
+  /** Present on newer list responses from POST /articles. */
+  state_name?: string;
+  district_name?: string;
   author_type?: string;
 };
 

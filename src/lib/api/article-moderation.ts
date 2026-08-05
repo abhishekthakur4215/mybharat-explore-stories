@@ -11,10 +11,8 @@ import {
   isArticlesApiConfigured,
 } from '@/lib/api/articles-config';
 import { listArticles, fetchArticleModerationKpi } from '@/lib/api/articles';
-import {
-  fetchMasterDistrictsForStates,
-  fetchMasterStates,
-} from '@/lib/api/states-districts';
+import { loadLocationContext } from '@/lib/mappers/location-context';
+import { firstNonEmpty } from '@/lib/strings';
 import {
   ARTICLE_MODERATION_STATUS,
   mapArticlesToModerationRows,
@@ -75,22 +73,19 @@ export async function fetchArticleModerationRows(
     { token: params.token },
   );
 
-  const states = await fetchMasterStates().catch(() => []);
-  const stateIds = Array.from(
-    new Set(
-      result.data
-        .map((item) => item.author_state_id)
-        .filter((value): value is number => Number.isFinite(value)),
-    ),
-  );
-  const districts = await fetchMasterDistrictsForStates(stateIds).catch(
-    () => [],
+  const locationContext = await loadLocationContext(
+    result.data.map((item) => ({
+      stateName: firstNonEmpty(item.state_name, item.author_state),
+      districtName: firstNonEmpty(item.district_name, item.author_district),
+      stateId: item.author_state_id,
+      districtId: item.author_district_id,
+    })),
   );
 
   return {
     rows: mapArticlesToModerationRows(result.data, params.queue, {
-      states,
-      districts,
+      states: locationContext.states,
+      districts: locationContext.districts,
     }),
     total: result.meta.total,
   };

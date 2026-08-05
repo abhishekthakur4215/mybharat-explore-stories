@@ -80,25 +80,27 @@ describe('states-districts CDN helpers', () => {
     ]);
 
     await expect(fetchMasterStates()).resolves.toHaveLength(2);
+    await expect(fetchMasterDistrictsForStates([1, 2])).resolves.toHaveLength(
+      2,
+    );
+    // Second pass hits memory/session cache — no extra network.
     expect(global.fetch).toHaveBeenCalledTimes(3);
   });
 
   it('returns empty district list for invalid state ids', async () => {
     await expect(fetchMasterDistrictsForStates([])).resolves.toEqual([]);
+    await expect(fetchMasterDistricts(-1)).resolves.toEqual([]);
   });
 
-  it('clears failed district cache so retries can succeed', async () => {
-    global.fetch = jest
-      .fn()
-      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
-          { id: 10, name: 'NEW DELHI', state_id: 2, lgdcode: 77 },
-        ],
-      });
+  it('caches failed district lookups so 403 is not retried', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({}),
+    });
 
-    await expect(fetchMasterDistricts(2)).rejects.toThrow(/CDN request failed/i);
-    await expect(fetchMasterDistricts(2)).resolves.toHaveLength(1);
+    await expect(fetchMasterDistricts(999)).resolves.toEqual([]);
+    await expect(fetchMasterDistricts(999)).resolves.toEqual([]);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });

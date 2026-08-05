@@ -3,10 +3,8 @@
  */
 import { FEATURED_ACTIVE_LIMIT_PER_TYPE } from '@/lib/api/featured-config';
 import { getArticle, listArticles } from '@/lib/api/articles';
-import {
-  fetchMasterDistrictsForStates,
-  fetchMasterStates,
-} from '@/lib/api/states-districts';
+import { loadLocationContext } from '@/lib/mappers/location-context';
+import { firstNonEmpty } from '@/lib/strings';
 import { ARTICLE_MODERATION_STATUS } from '@/lib/mappers/article-to-moderation';
 import { getPublishedBlogs } from '@/lib/api/blogs';
 import { buildModerationReviewHref } from '@/lib/api/moderation-config';
@@ -309,11 +307,10 @@ export async function hydrateModerationFeaturedItems(
 
   if (usable.length === 0) return [];
 
-  const [blogs, podcasts, publishedArticles, states] = await Promise.all([
+  const [blogs, podcasts, publishedArticles] = await Promise.all([
     getPublishedBlogs().catch(() => [] as BlogApiItem[]),
     getPodcastApiItems().catch(() => [] as PodcastApiItem[]),
     getPublishedArticles(options?.token),
-    fetchMasterStates().catch(() => []),
   ]);
 
   const articles = await resolveArticlesForPlacements(
@@ -322,17 +319,33 @@ export async function hydrateModerationFeaturedItems(
     options?.token,
   );
 
-  const stateIds = Array.from(
-    new Set(
-      articles
-        .map((item) => item.author_state_id)
-        .filter((value): value is number => Number.isFinite(value)),
-    ),
-  );
-  const districts = await fetchMasterDistrictsForStates(stateIds).catch(
-    () => [],
-  );
-  const locationContext = { states, districts };
+  const articleLookups = articles.map((item) => ({
+    stateName: firstNonEmpty(item.state_name, item.author_state),
+    districtName: firstNonEmpty(item.district_name, item.author_district),
+    stateId: item.author_state_id,
+    districtId: item.author_district_id,
+  }));
+  const blogLookups = blogs.map((item) => ({
+    stateId: item.author_state_id,
+    districtId: item.author_city_id,
+  }));
+
+  // Articles may already have labels; blogs always prefer master ids.
+  const [articleLocation, blogLocation] = await Promise.all([
+    loadLocationContext(articleLookups),
+    loadLocationContext(blogLookups, { preferMasterIds: true }),
+  ]);
+
+  const districtById = new Map<number, (typeof articleLocation.districts)[number]>();
+  const stateById = new Map<number, (typeof articleLocation.states)[number]>();
+  for (const list of [articleLocation, blogLocation]) {
+    for (const state of list.states) stateById.set(state.id, state);
+    for (const district of list.districts) districtById.set(district.id, district);
+  }
+  const locationContext = {
+    states: Array.from(stateById.values()),
+    districts: Array.from(districtById.values()),
+  };
 
   const items: ModerationFeaturedItem[] = [];
 
@@ -340,7 +353,7 @@ export async function hydrateModerationFeaturedItems(
     if (placement.content_type === 'blog') {
       const blog = findBlogByContentId(blogs, placement.content_id);
       if (!blog) continue;
-      const row = mapBlogToModerationRow(blog, 'approved');
+      const row = mapBlogToModerationRow(blog, 'approved', locationContext);
       if (!row) continue;
       items.push({
         id: row.id,

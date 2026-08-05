@@ -18,9 +18,11 @@ type ModerationLayoutProps = {
  * Moderation route group — profile refresh + protected gate before rendering children.
  */
 export default function ModerationLayout({ children }: ModerationLayoutProps) {
-  const { login } = useApp();
+  const { login, user } = useApp();
 
   useEffect(() => {
+    if (user) return;
+
     void (async () => {
       try {
         const resUser = await Promise.race([
