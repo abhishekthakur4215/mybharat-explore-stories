@@ -26,6 +26,7 @@ import { readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { mapBlogsToModerationRows, mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
+import { loadLocationContext } from '@/lib/mappers/location-context';
 import type { BlogApiItem } from '@/types/blog';
 import type { DetailPageContent } from '@/types/detail';
 import type { ModerationKpiCounts, ModerationSubmissionRow } from '@/types/moderation';
@@ -312,10 +313,24 @@ export async function fetchWrittenModerationRows(params: {
   const totalItems =
     typeof total === 'number' && total > 0 ? total : blogs.length;
 
+  // Always resolve from author_state_id / author_city_id via CDN master JSON.
+  // Free-text author_city / author_address is often placeholder junk.
+  const locationContext = await loadLocationContext(
+    blogs.map((item) => ({
+      stateId: item.author_state_id,
+      districtId: item.author_city_id,
+    })),
+    { preferMasterIds: true },
+  );
+
   return {
     rows: mapBlogsToModerationRows(
       blogs,
       queueToModerationQueue(params.queue),
+      {
+        states: locationContext.states,
+        districts: locationContext.districts,
+      },
     ),
     total: totalItems,
   };

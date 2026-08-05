@@ -1,53 +1,14 @@
 import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
 import { buildModerationReviewHref } from '@/lib/api/moderation-config';
-import { formatMasterName } from '@/lib/api/states-districts';
+import type { MasterDistrict, MasterState } from '@/lib/api/states-districts';
 import { formatBlogDate } from '@/lib/mappers/blog-to-story';
-import { firstNonEmpty } from '@/lib/strings';
+import { resolveBlogLocation } from '@/lib/mappers/resolve-blog-location';
 import type { BlogApiItem } from '@/types/blog';
 import type {
   ModerationQueue,
   ModerationSubmissionRow,
   ModerationUserType,
 } from '@/types/moderation';
-
-function parseLocationFromAddress(address?: string): {
-  state: string;
-  district: string;
-} {
-  const raw = address?.trim() ?? '';
-  if (!raw) return { state: '', district: '' };
-
-  const parts = raw
-    .split(/[,/|]/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-
-  if (parts.length >= 2) {
-    return { district: parts[0], state: parts[parts.length - 1] };
-  }
-
-  return { state: parts[0] ?? '', district: '' };
-}
-
-function resolveLocation(item: BlogApiItem): { state: string; district: string } {
-  const fromAddress = parseLocationFromAddress(item.author_address);
-  const stateRaw = firstNonEmpty(
-    item.author_state,
-    item.state,
-    fromAddress.state,
-  );
-  const districtRaw = firstNonEmpty(
-    item.author_city,
-    item.author_district,
-    item.district,
-    fromAddress.district,
-  );
-
-  return {
-    state: stateRaw ? formatMasterName(stateRaw) : '—',
-    district: districtRaw ? formatMasterName(districtRaw) : '—',
-  };
-}
 
 function guessUserType(authorName: string): ModerationUserType {
   const lower = authorName.toLowerCase();
@@ -69,13 +30,21 @@ function queueFromBlogStatus(status: number): ModerationQueue {
 export function mapBlogToModerationRow(
   item: BlogApiItem,
   queueOverride?: ModerationQueue,
+  locationContext?: {
+    states?: MasterState[];
+    districts?: MasterDistrict[];
+  },
 ): ModerationSubmissionRow | null {
   const title = item.blog_title?.trim();
   if (!title) return null;
 
   const id = String(item.blog_id);
   const submittedBy = item.author_name?.trim() || 'MY Bharat';
-  const { state, district } = resolveLocation(item);
+  const { state, district } = resolveBlogLocation(
+    item,
+    locationContext?.states,
+    locationContext?.districts,
+  );
   const status = Number(item.blog_status);
   const queue = queueOverride ?? queueFromBlogStatus(status);
   const isPublished = status === BLOG_MODERATION_STATUS.published;
@@ -101,9 +70,13 @@ export function mapBlogToModerationRow(
 export function mapBlogsToModerationRows(
   items: BlogApiItem[],
   queueOverride?: ModerationQueue,
+  locationContext?: {
+    states?: MasterState[];
+    districts?: MasterDistrict[];
+  },
 ): ModerationSubmissionRow[] {
   return items
-    .map((item) => mapBlogToModerationRow(item, queueOverride))
+    .map((item) => mapBlogToModerationRow(item, queueOverride, locationContext))
     .filter((row): row is ModerationSubmissionRow => row !== null)
     .sort((a, b) => {
       const aTime = a.dateIso ? new Date(a.dateIso).getTime() : 0;

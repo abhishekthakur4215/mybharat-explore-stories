@@ -12,6 +12,19 @@ describe('resolveArticleLocation', () => {
     ).toEqual({ state: 'Odisha', district: 'Khordha' });
   });
 
+  it('prefers state_name and district_name from newer article list API', () => {
+    expect(
+      resolveArticleLocation({
+        id: '1',
+        title: 'Test',
+        state_name: 'UTTAR PRADESH',
+        district_name: 'LUCKNOW',
+        author_state_id: 35,
+        author_district_id: 726,
+      }),
+    ).toEqual({ state: 'Uttar Pradesh', district: 'Lucknow' });
+  });
+
   it('resolves state and district names from master ids', () => {
     expect(
       resolveArticleLocation(

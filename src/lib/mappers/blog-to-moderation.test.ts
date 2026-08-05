@@ -47,4 +47,61 @@ describe('blog-to-moderation', () => {
     ]);
     expect(rows[0].sourceId).toBe(String(sampleBlogItem.blog_id));
   });
+
+  it('resolves state and district from master ids', () => {
+    const row = mapBlogToModerationRow(
+      {
+        ...sampleBlogItem,
+        author_state: undefined,
+        author_city: undefined,
+        author_address: undefined,
+        author_state_id: 35,
+        author_city_id: 726,
+      },
+      'pending',
+      {
+        states: [{ id: 35, name: 'UTTAR PRADESH', lgdcode: 1 }],
+        districts: [
+          { id: 726, name: 'LUCKNOW', state_id: 35, lgdcode: 2 },
+        ],
+      },
+    );
+    expect(row?.state).toBe('Uttar Pradesh');
+    expect(row?.district).toBe('Lucknow');
+  });
+
+  it('prefers master ids over junk author_city and author_address', () => {
+    const row = mapBlogToModerationRow(
+      {
+        ...sampleBlogItem,
+        author_state: undefined,
+        author_city: 'lko lko',
+        author_address: 'dasd dsada, Delhi',
+        author_state_id: 35,
+        author_city_id: 745,
+      },
+      'pending',
+      {
+        states: [{ id: 35, name: 'UTTAR PRADESH', lgdcode: 1 }],
+        districts: [
+          { id: 745, name: 'GHAZIABAD', state_id: 35, lgdcode: 3 },
+        ],
+      },
+    );
+    expect(row?.state).toBe('Uttar Pradesh');
+    expect(row?.district).toBe('Ghaziabad');
+  });
+
+  it('shows empty when state/city ids are 0 — ignores author_address', () => {
+    const row = mapBlogToModerationRow({
+      ...sampleBlogItem,
+      author_state: undefined,
+      author_city: undefined,
+      author_address: 'testtest',
+      author_state_id: 0,
+      author_city_id: 0,
+    });
+    expect(row?.state).toBe('—');
+    expect(row?.district).toBe('—');
+  });
 });

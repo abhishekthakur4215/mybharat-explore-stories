@@ -22,6 +22,9 @@ export type MasterDistrict = {
   lgdcode: number;
 };
 
+const STATES_SESSION_KEY = 'mb_master_states_v1';
+const DISTRICTS_SESSION_PREFIX = 'mb_master_districts_v1_';
+
 /** CDN names are UPPERCASE; title-case for UI labels. */
 export function formatMasterName(name: string): string {
   return name
@@ -40,6 +43,39 @@ function districtsMasterUrl(stateId: number | string): string {
 
 let statesPromise: Promise<MasterState[]> | null = null;
 const districtsPromises = new Map<number, Promise<MasterDistrict[]>>();
+
+function canUseSessionStorage(): boolean {
+  return typeof window !== 'undefined' && typeof sessionStorage !== 'undefined';
+}
+
+function readSessionJson<T>(key: string): T | null {
+  if (!canUseSessionStorage()) return null;
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionJson(key: string, value: unknown): void {
+  if (!canUseSessionStorage()) return;
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Quota / private mode — memory cache still applies.
+  }
+}
+
+function removeSessionKey(key: string): void {
+  if (!canUseSessionStorage()) return;
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    // ignore
+  }
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -84,11 +120,24 @@ async function fetchJson(url: string): Promise<unknown> {
   return response.json();
 }
 
-/** Cached fetch of all states from the platform CDN master. */
+/**
+ * Cached fetch of all states from the platform CDN master.
+ * Survives remounts via module memory + sessionStorage (browser).
+ */
 export function fetchMasterStates(): Promise<MasterState[]> {
   if (!statesPromise) {
+    const fromSession = readSessionJson<MasterState[]>(STATES_SESSION_KEY);
+    if (fromSession?.length) {
+      statesPromise = Promise.resolve(fromSession);
+      return statesPromise;
+    }
+
     statesPromise = fetchJson(statesMasterUrl())
-      .then(parseStates)
+      .then((payload) => {
+        const parsed = parseStates(payload);
+        writeSessionJson(STATES_SESSION_KEY, parsed);
+        return parsed;
+      })
       .catch((error) => {
         statesPromise = null;
         throw error;
@@ -97,29 +146,60 @@ export function fetchMasterStates(): Promise<MasterState[]> {
   return statesPromise;
 }
 
-/** Cached fetch of districts for one state id. */
+/**
+ * Cached fetch of districts for one state id.
+ * Soft-fails to [] on CDN errors and keeps that result cached so 403s
+ * are not retried for the rest of the session.
+ */
 export function fetchMasterDistricts(
   stateId: number,
 ): Promise<MasterDistrict[]> {
+  if (!Number.isFinite(stateId) || stateId <= 0) {
+    return Promise.resolve([]);
+  }
+
   const cached = districtsPromises.get(stateId);
   if (cached) return cached;
 
+  const sessionKey = `${DISTRICTS_SESSION_PREFIX}${stateId}`;
+  const fromSession = readSessionJson<MasterDistrict[]>(sessionKey);
+  if (fromSession) {
+    const promise = Promise.resolve(fromSession);
+    districtsPromises.set(stateId, promise);
+    return promise;
+  }
+
   const promise = fetchJson(districtsMasterUrl(stateId))
-    .then(parseDistricts)
-    .catch((error) => {
-      districtsPromises.delete(stateId);
-      throw error;
+    .then((payload) => {
+      const parsed = parseDistricts(payload);
+      writeSessionJson(sessionKey, parsed);
+      return parsed;
+    })
+    .catch(() => {
+      // Cache empty so invalid state ids (403/404) are not re-requested.
+      writeSessionJson(sessionKey, []);
+      return [] as MasterDistrict[];
     });
 
   districtsPromises.set(stateId, promise);
   return promise;
 }
 
-/** Fetch districts for many states; results are concatenated (deduped by id). */
+/**
+ * Fetch districts for many states; results are concatenated (deduped by id).
+ * Only positive finite ids are requested; each id is fetched at most once
+ * per session (memory + sessionStorage).
+ */
 export async function fetchMasterDistrictsForStates(
   stateIds: number[],
 ): Promise<MasterDistrict[]> {
-  const uniqueIds = Array.from(new Set(stateIds.filter(Number.isFinite)));
+  const uniqueIds = Array.from(
+    new Set(
+      stateIds.filter(
+        (id): id is number => Number.isFinite(id) && id > 0,
+      ),
+    ),
+  );
   if (uniqueIds.length === 0) return [];
 
   const batches = await Promise.all(
@@ -138,8 +218,20 @@ export async function fetchMasterDistrictsForStates(
   );
 }
 
-/** Test helper — clears in-memory CDN caches. */
+/** Test helper — clears in-memory + session CDN caches. */
 export function clearStatesDistrictsCache(): void {
   statesPromise = null;
   districtsPromises.clear();
+  if (!canUseSessionStorage()) return;
+  try {
+    removeSessionKey(STATES_SESSION_KEY);
+    const keys: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const key = sessionStorage.key(i);
+      if (key?.startsWith(DISTRICTS_SESSION_PREFIX)) keys.push(key);
+    }
+    for (const key of keys) removeSessionKey(key);
+  } catch {
+    // ignore
+  }
 }

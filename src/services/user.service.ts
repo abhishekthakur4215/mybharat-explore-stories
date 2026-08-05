@@ -2,7 +2,9 @@ import Cookies from "js-cookie";
 import axios from "axios";
 import { YOUTH_PROFILE_API_URL } from "@/constants/constants";
 
-export const getYouthProfile = async () => {
+let profilePromise: Promise<unknown | null> | null = null;
+
+async function fetchYouthProfile(): Promise<unknown | null> {
   try {
     const token = Cookies.get("token");
 
@@ -32,4 +34,14 @@ export const getYouthProfile = async () => {
     }
     return null;
   }
+}
+
+/** Cached in-flight request so AppProvider + route layouts share one network call. */
+export const getYouthProfile = async () => {
+  if (!profilePromise) {
+    profilePromise = fetchYouthProfile().finally(() => {
+      profilePromise = null;
+    });
+  }
+  return profilePromise;
 };

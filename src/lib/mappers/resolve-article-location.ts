@@ -28,24 +28,31 @@ function masterDistrictName(
   return match?.name ? formatMasterName(match.name) : '';
 }
 
+function formatApiLocationLabel(value?: string): string {
+  const trimmed = value?.trim() ?? '';
+  if (!trimmed) return '';
+  return formatMasterName(trimmed);
+}
+
 /** Resolve article state/district labels from API strings or CDN master ids. */
 export function resolveArticleLocation(
   item: ArticleApiItem,
   states?: MasterState[],
   districts?: MasterDistrict[],
 ): { state: string; district: string } {
-  const stateRaw = firstNonEmpty(
-    item.author_state,
+  const state = firstNonEmpty(
+    formatApiLocationLabel(item.state_name),
+    formatApiLocationLabel(item.author_state),
     masterStateName(states, item.author_state_id),
   );
-  const districtRaw = firstNonEmpty(
-    item.author_district,
+  const district = firstNonEmpty(
+    formatApiLocationLabel(item.district_name),
+    formatApiLocationLabel(item.author_district),
     masterDistrictName(districts, item.author_district_id),
   );
 
   return {
-    // Match filter / create-story labels (title case from CDN master).
-    state: stateRaw ? formatMasterName(stateRaw) : '—',
-    district: districtRaw ? formatMasterName(districtRaw) : '—',
+    state: state || '—',
+    district: district || '—',
   };
 }
