@@ -15,10 +15,17 @@ export const WRITTEN_CATEGORY_IDS: Record<
   number
 > = {
   Volunteering: 1,
-  'Community Outreach': 2,
-  'Experiential Learning': 3,
-  'Innovation & Ideas': 4,
-  Leadership: 5,
+  'Experiential Learning': 2,
+  'Skill Development': 3,
+  'Youth Leadership': 4,
+  'Innovation & Entrepreneurship': 5,
+  'Community Development': 6,
+  'Environment & Sustainability': 7,
+  'Health & Wellness': 8,
+  'Sports & Fitness': 9,
+  'Arts, Culture & Heritage': 10,
+  'Government Campaigns': 11,
+  'Success & Achievements': 12,
 };
 
 /** Map UI author-type labels → API `author_type` values. */

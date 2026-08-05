@@ -6,14 +6,17 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
-  type KeyboardEvent,
 } from 'react';
 
+import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
+import { buildPlatformUrl } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
+  getWrittenStoryTagsForCategory,
   WRITTEN_AUTHOR_TYPES,
   WRITTEN_STORY_CATEGORIES,
   WRITTEN_STORY_TYPES,
@@ -30,7 +33,6 @@ import {
 import {
   createSanitizedChangeHandler,
   createSanitizedPasteHandler,
-  sanitizeTagValue,
 } from '@/lib/form/sanitizedTextHandlers';
 import { mapWrittenStoryToCreateArticle } from '@/lib/mappers/written-story-to-article';
 import {
@@ -46,6 +48,8 @@ import { ValidatedDateInput } from './ValidatedDateInput';
 import styles from './written-story.module.css';
 
 type Step = 1 | 2 | 3;
+
+const BLOG_POST_PATH = '/blogs/post-blog/';
 
 const STEP_FIELD_ORDER: Record<Step, WrittenStoryField[]> = {
   1: [
@@ -81,8 +85,8 @@ export function CreateWrittenStoryForm() {
     state: `${formId}-state`,
     district: `${formId}-district`,
     publishDate: `${formId}-publish-date`,
-    tagInput: `${formId}-tag-input`,
     tags: `${formId}-tags`,
+    tagsMenu: `${formId}-tags-menu`,
     category: `${formId}-category`,
   };
 
@@ -98,7 +102,8 @@ export function CreateWrittenStoryForm() {
   const [shortDescription, setShortDescription] = useState('');
   const [category, setCategory] = useState('');
   const [tags, setTags] = useState<string[]>([]);
-  const [tagDraft, setTagDraft] = useState('');
+  const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
+  const tagsControlRef = useRef<HTMLDivElement>(null);
   const [coverFiles, setCoverFiles] = useState<MediaUploadFile[]>([]);
 
   // Step 2
@@ -161,6 +166,18 @@ export function CreateWrittenStoryForm() {
     [selectedDistrictId, districtOptions],
   );
 
+  const categoryTagOptions = useMemo(
+    () => getWrittenStoryTagsForCategory(category),
+    [category],
+  );
+
+  const tagsTriggerLabel = useMemo(() => {
+    if (!category) return 'Select a category first';
+    if (tags.length === 0) return 'Select tags';
+    if (tags.length === 1) return tags[0];
+    return `${tags.length} tags selected`;
+  }, [category, tags]);
+
   useEffect(() => {
     let cancelled = false;
     setStatesLoading(true);
@@ -214,6 +231,30 @@ export function CreateWrittenStoryForm() {
     // Prefill once when profile loads; do not overwrite user edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.name]);
+
+  useEffect(() => {
+    if (!tagsMenuOpen) return;
+
+    function onPointerDown(event: MouseEvent) {
+      if (
+        tagsControlRef.current &&
+        !tagsControlRef.current.contains(event.target as Node)
+      ) {
+        setTagsMenuOpen(false);
+      }
+    }
+
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') setTagsMenuOpen(false);
+    }
+
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [tagsMenuOpen]);
 
   function getValues() {
     return {
@@ -293,21 +334,21 @@ export function CreateWrittenStoryForm() {
     return 3;
   }
 
-  function addTag(value: string) {
-    const next = sanitizeTagValue(value);
-    if (!next || tags.includes(next)) return;
-    setTags((prev) => [...prev, next]);
-    setTagDraft('');
+  function toggleTag(value: string) {
+    setTags((prev) =>
+      prev.includes(value)
+        ? prev.filter((item) => item !== value)
+        : [...prev, value],
+    );
     clearFieldError('tags');
   }
 
-  function onTagKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter' || event.key === ',') {
-      event.preventDefault();
-      addTag(tagDraft);
-    } else if (event.key === 'Backspace' && !tagDraft && tags.length > 0) {
-      setTags((prev) => prev.slice(0, -1));
-    }
+  function selectCategory(nextCategory: string) {
+    setCategory(nextCategory);
+    setTags([]);
+    setTagsMenuOpen(false);
+    clearFieldError('category');
+    clearFieldError('tags');
   }
 
   function goBack() {
@@ -466,8 +507,34 @@ export function CreateWrittenStoryForm() {
                   aria-label="Story type"
                   aria-invalid={Boolean(errors.storyType) || undefined}
                 >
-                  {WRITTEN_STORY_TYPES.filter((type) => type !== 'Blog').map(
-                    (type) => (
+                  {WRITTEN_STORY_TYPES.map((type) => {
+                    if (type === 'Blog') {
+                      return (
+                        <a
+                          key={type}
+                          href={buildPlatformUrl(BLOG_POST_PATH)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`ux4g-radio ux4g-radio-md ${styles.radioLabel} ${styles.storyTypeLink}`}
+                        >
+                          <input
+                            type="radio"
+                            className="ux4g-radio-input"
+                            tabIndex={-1}
+                            aria-hidden
+                            readOnly
+                          />
+                          <span className="ux4g-radio-control" aria-hidden>
+                            <span className="ux4g-radiomark" />
+                          </span>
+                          <span className="ux4g-radio-label ux4g-text ux4g-fs-14">
+                            {type}
+                          </span>
+                        </a>
+                      );
+                    }
+
+                    return (
                       <label
                         key={type}
                         className={`ux4g-radio ux4g-radio-md ${styles.radioLabel}`}
@@ -490,8 +557,8 @@ export function CreateWrittenStoryForm() {
                           {type}
                         </span>
                       </label>
-                    ),
-                  )}
+                    );
+                  })}
                 </div>
                 {errors.storyType ? (
                   <p
@@ -624,8 +691,7 @@ export function CreateWrittenStoryForm() {
                       }`}
                       aria-pressed={category === item}
                       onClick={() => {
-                        setCategory(item);
-                        clearFieldError('category');
+                        selectCategory(item);
                       }}
                     >
                       {item}
@@ -644,59 +710,101 @@ export function CreateWrittenStoryForm() {
               </div>
 
               <div className={styles.field}>
-                <label
+                <span
                   className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
-                  htmlFor={ids.tagInput}
+                  id={`${ids.tags}-label`}
                 >
                   Tags
                   <span className={styles.required}>*</span>
-                </label>
-                <div
-                  id={ids.tags}
-                  className={`ux4g-input ${styles.tagBox} ${
-                    errors.tags ? styles.inputInvalid : ''
-                  }`}
-                  tabIndex={-1}
-                >
-                  {tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className={`ux4g-tag-tonal-primary ${styles.tagPill}`}
-                    >
-                      {tag}
-                      <button
-                        type="button"
-                        className={styles.tagRemove}
-                        aria-label={`Remove ${tag}`}
-                        onClick={() => {
-                          setTags((prev) =>
-                            prev.filter((item) => item !== tag),
-                          );
-                          clearFieldError('tags');
-                        }}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                  <input
-                    id={ids.tagInput}
-                    className={`ux4g-input-input ${styles.tagInput}`}
-                    value={tagDraft}
-                    onChange={createSanitizedChangeHandler(setTagDraft, {
-                      getValue: () => tagDraft,
-                    })}
-                    onPaste={createSanitizedPasteHandler(tagDraft, setTagDraft)}
-                    onKeyDown={onTagKeyDown}
-                    onBlur={() => addTag(tagDraft)}
-                    placeholder="Type more..."
-                    autoComplete="off"
+                </span>
+                <div ref={tagsControlRef} className={styles.tagsControl}>
+                  <button
+                    type="button"
+                    id={ids.tags}
+                    className={`${styles.tagsTrigger} ${
+                      errors.tags ? styles.tagsTriggerInvalid : ''
+                    }`}
+                    aria-labelledby={`${ids.tags}-label`}
+                    aria-haspopup="listbox"
+                    aria-expanded={tagsMenuOpen}
+                    aria-controls={ids.tagsMenu}
                     aria-invalid={Boolean(errors.tags) || undefined}
                     aria-describedby={
                       errors.tags ? `${ids.tags}-error` : undefined
                     }
-                  />
+                    disabled={!category}
+                    onClick={() => setTagsMenuOpen((open) => !open)}
+                  >
+                    <span className={styles.tagsTriggerLabel}>
+                      {tagsTriggerLabel}
+                    </span>
+                    <ChevronDownIcon
+                      className={`${styles.tagsChevron} ${
+                        tagsMenuOpen ? styles.tagsChevronOpen : ''
+                      }`}
+                    />
+                  </button>
+
+                  {tagsMenuOpen && category ? (
+                    <div
+                      id={ids.tagsMenu}
+                      className={styles.tagsMenu}
+                      role="listbox"
+                      aria-multiselectable="true"
+                      aria-labelledby={`${ids.tags}-label`}
+                    >
+                      {categoryTagOptions.map((option) => {
+                        const selected = tags.includes(option);
+                        return (
+                          <label
+                            key={option}
+                            className={`ux4g-checkbox ${styles.tagsOption}`}
+                          >
+                            <input
+                              type="checkbox"
+                              className="ux4g-checkbox-input"
+                              checked={selected}
+                              onChange={() => toggleTag(option)}
+                            />
+                            <span className="ux4g-checkbox-control">
+                              <span className="ux4g-checkmark" />
+                            </span>
+                            <span className="ux4g-text ux4g-fs-14 ux4g-lh-20">
+                              {option}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </div>
+
+                {tags.length > 0 ? (
+                  <div className={styles.tagBox} aria-live="polite">
+                    {tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className={`ux4g-tag-tonal-primary ${styles.tagPill}`}
+                      >
+                        {tag}
+                        <button
+                          type="button"
+                          className={styles.tagRemove}
+                          aria-label={`Remove ${tag}`}
+                          onClick={() => {
+                            setTags((prev) =>
+                              prev.filter((item) => item !== tag),
+                            );
+                            clearFieldError('tags');
+                          }}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+
                 {errors.tags ? (
                   <p
                     id={`${ids.tags}-error`}
@@ -709,7 +817,9 @@ export function CreateWrittenStoryForm() {
                   <p
                     className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.helpText}`}
                   >
-                    Add tags related to the story
+                    {category
+                      ? 'Select one or more tags related to the category'
+                      : 'Choose a category to see available tags'}
                   </p>
                 )}
               </div>

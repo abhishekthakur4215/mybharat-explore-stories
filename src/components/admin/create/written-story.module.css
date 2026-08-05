@@ -222,6 +222,25 @@
   cursor: pointer;
 }
 
+.storyTypeLink {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.storyTypeLink:hover .ux4g-radio-label,
+.storyTypeLink:focus-visible .ux4g-radio-label {
+  color: var(--ux4g-color-primary-600, #f15b43);
+}
+
+.storyTypeLink:focus-visible {
+  outline: 2px solid var(--ux4g-color-primary-600, #f15b43);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .textareaShell {
   width: 100%;
 }
@@ -891,8 +910,97 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  min-height: 48px;
+  min-height: 0;
   width: 100%;
+  margin-top: 8px;
+}
+
+.tagsControl {
+  position: relative;
+  width: 100%;
+}
+
+.tagsTrigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fff;
+  color: #212121;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tagsTrigger:disabled {
+  cursor: not-allowed;
+  background: #f7f7f7;
+  color: #868686;
+}
+
+.tagsTriggerInvalid {
+  border-color: #db372d;
+  box-shadow: 0 0 0 1px rgba(219, 55, 45, 0.15);
+}
+
+.tagsTrigger:focus-visible {
+  outline: 2px solid var(--ux4g-color-primary-600, #f15b43);
+  outline-offset: 1px;
+}
+
+.tagsTriggerLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.tagsChevron {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--ux4g-color-primary-600, #f15b43);
+  pointer-events: none;
+  transition: transform 0.2s ease;
+}
+
+.tagsChevronOpen {
+  transform: rotate(180deg);
+}
+
+.tagsMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.tagsOption {
+  align-items: center;
+  min-height: 36px;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  width: 100%;
+}
+
+.tagsOption:hover {
+  background: #fff6ed;
 }
 
 .tagPill {
