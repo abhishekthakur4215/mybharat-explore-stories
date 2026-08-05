@@ -98,6 +98,8 @@ type ValidatedDateInputProps = {
   required?: boolean;
   invalid?: boolean;
   describedBy?: string;
+  /** Prevent opening the calendar / changing the value. */
+  disabled?: boolean;
   /** Only allow today or future dates (default true for publish date). */
   futureOnly?: boolean;
   /** Absolute lower bound (ISO YYYY-MM-DD). Combined with futureOnly. */
@@ -228,6 +230,7 @@ export function ValidatedDateInput({
   required,
   invalid,
   describedBy,
+  disabled = false,
   futureOnly = true,
   minDate,
   maxDate,
@@ -264,6 +267,7 @@ export function ValidatedDateInput({
   }
 
   function openCalendar() {
+    if (disabled) return;
     const next = parseIso(value) ?? parseIso(getTodayIso())!;
     setViewYear(next.year);
     setViewMonth(next.month);
@@ -278,6 +282,10 @@ export function ValidatedDateInput({
 
   useEffect(() => {
     if (!calendarOpen) return;
+    if (disabled) {
+      closeCalendar();
+      return;
+    }
 
     function onPointerDown(event: PointerEvent) {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
@@ -316,7 +324,7 @@ export function ValidatedDateInput({
       window.removeEventListener('resize', onReposition);
       window.removeEventListener('scroll', onReposition, true);
     };
-  }, [calendarOpen, placement]);
+  }, [calendarOpen, placement, disabled]);
 
   function shiftMonth(delta: number) {
     const date = new Date(viewYear, viewMonth - 1 + delta, 1);
@@ -358,12 +366,16 @@ export function ValidatedDateInput({
       <div
         className={`ux4g-input ${styles.validatedDateInput}${
           invalid ? ` ${styles.inputInvalid}` : ''
-        }${calendarOpen ? ` ${styles.validatedDateInputOpen}` : ''}`}
+        }${calendarOpen ? ` ${styles.validatedDateInputOpen}` : ''}${
+          disabled ? ` ${styles.validatedDateInputDisabled}` : ''
+        }`}
         onClick={() => {
+          if (disabled) return;
           if (calendarOpen) closeCalendar();
           else openCalendar();
         }}
         onKeyDown={(event) => {
+          if (disabled) return;
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             if (calendarOpen) closeCalendar();
@@ -371,7 +383,8 @@ export function ValidatedDateInput({
           }
         }}
         role="button"
-        tabIndex={0}
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled || undefined}
         aria-expanded={calendarOpen}
         aria-haspopup="dialog"
         aria-label={`Publish date, ${display || 'not set'}. Activate to open calendar.`}
@@ -383,6 +396,7 @@ export function ValidatedDateInput({
           className={`ux4g-input-input ${styles.validatedDateField}`}
           type="text"
           readOnly
+          disabled={disabled}
           placeholder="dd/mm/yyyy"
           autoComplete="off"
           value={display}
@@ -395,8 +409,10 @@ export function ValidatedDateInput({
             className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.validatedDateCalendarBtn}`}
             aria-label={calendarLabel}
             tabIndex={-1}
+            disabled={disabled}
             onClick={(event) => {
               event.stopPropagation();
+              if (disabled) return;
               if (calendarOpen) closeCalendar();
               else openCalendar();
             }}

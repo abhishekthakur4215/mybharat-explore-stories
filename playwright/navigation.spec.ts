@@ -5,7 +5,7 @@ import { mockExternalApis, seedAuthCookie } from './helpers/mock-api';
 
 test.describe('Navigation', () => {
   test('supports deep link refresh on management', async ({ page }) => {
-    await openAuthedPage(page, '/success-stories-management');
+    await openAuthedPage(page, '/my-stories');
     await mockExternalApis(page);
     await seedAuthCookie(page);
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -14,7 +14,7 @@ test.describe('Navigation', () => {
       { timeout: 15_000 },
     );
     await expect(
-      page.getByRole('heading', { name: /Success Stories Management/i }),
+      page.getByRole('heading', { name: /My Stories/i }),
     ).toBeVisible();
   });
 });

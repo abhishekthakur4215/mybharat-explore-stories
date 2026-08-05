@@ -7,7 +7,7 @@ export const HERO_CONTENT = {
   /** Scroll target: Journeys That Inspire a Billion Dreams */
   primaryCtaHref: '#journeys-section',
   secondaryCta: 'Share Your Story',
-  secondaryCtaHref: '/success-stories-management',
+  secondaryCtaHref: '/my-stories',
 } as const;
 
 export const HERO_COLLAGE_IMAGES = [

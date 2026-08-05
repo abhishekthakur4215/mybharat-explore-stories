@@ -10,7 +10,7 @@ export type AdminCreateOption = {
 
 /** Routes under `(admin)` — URL has no `admin` segment. */
 export const ADMIN_CREATE_ROUTES = {
-  management: '/success-stories-management',
+  management: '/my-stories',
   written: '/create-written-story',
   podcast: '/upload-podcast',
   reel: '/upload-reel',

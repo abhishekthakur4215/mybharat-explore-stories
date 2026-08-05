@@ -7,7 +7,7 @@ export const MODERATION_PATHS = {
   pending: '/pending-submissions',
   approved: '/approved-submissions',
   featured: '/featured-content',
-  management: '/success-stories-management',
+  management: '/my-stories',
   /** Placeholders: {contentType}, {id} */
   reviewPattern: '/review-submission/{contentType}/{id}',
 } as const;

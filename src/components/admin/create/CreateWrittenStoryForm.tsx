@@ -225,12 +225,35 @@ export function CreateWrittenStoryForm() {
   }, [selectedStateId]);
 
   useEffect(() => {
-    if (!authorName.trim() && user?.name) {
-      setAuthorName(user.name);
+    if (!user) return;
+
+    if (user.name) setAuthorName(user.name);
+    setAuthorType((prev) => prev || 'MY Bharat Volunteer');
+    setPublishDate((prev) => {
+      if (prev) return prev;
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    });
+  }, [user]);
+
+  useEffect(() => {
+    if (!user?.state_id || state) return;
+    const nextState = String(user.state_id);
+    if (stateOptions.some((item) => String(item.id) === nextState)) {
+      setState(nextState);
     }
-    // Prefill once when profile loads; do not overwrite user edits.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.name]);
+  }, [user?.state_id, stateOptions, state]);
+
+  useEffect(() => {
+    if (!user?.city_id || district || !state) return;
+    const nextDistrict = String(user.city_id);
+    if (districtOptions.some((item) => String(item.id) === nextDistrict)) {
+      setDistrict(nextDistrict);
+    }
+  }, [user?.city_id, districtOptions, district, state]);
 
   useEffect(() => {
     if (!tagsMenuOpen) return;
@@ -449,7 +472,7 @@ export function CreateWrittenStoryForm() {
             href={ADMIN_CREATE_ROUTES.management}
             className="ux4g-text-primary"
           >
-            Success Stories Management
+            My Stories
           </Link>
           <span aria-hidden="true">/</span>
           <span className={styles.breadcrumbCurrent}>Create Written Story</span>
@@ -964,7 +987,8 @@ export function CreateWrittenStoryForm() {
                 <p
                   className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
                 >
-                  Manage contributor details and story visibility.
+                  These details are auto-filled from your profile and cannot be
+                  edited.
                 </p>
               </div>
             </div>
@@ -979,29 +1003,26 @@ export function CreateWrittenStoryForm() {
                   <span className={styles.required}>*</span>
                 </label>
                 <div
-                  className={`ux4g-input ${
+                  className={`ux4g-input ${styles.readOnlyControl} ${
                     errors.authorName ? styles.inputInvalid : ''
                   }`}
                 >
                   <input
                     id={ids.author}
-                    className="ux4g-input-input"
+                    className={`ux4g-input-input ${styles.readOnlyField}`}
                     value={authorName}
-                    onChange={createSanitizedChangeHandler(setAuthorName, {
-                      getValue: () => authorName,
-                      onClearError: () => clearFieldError('authorName'),
-                    })}
-                    onPaste={createSanitizedPasteHandler(authorName, setAuthorName, {
-                      onClearError: () => clearFieldError('authorName'),
-                    })}
+                    readOnly
+                    tabIndex={-1}
                     placeholder="Author name autofill"
                     maxLength={120}
-                    autoComplete="name"
+                    autoComplete="off"
                     required
+                    aria-readonly="true"
                     aria-invalid={Boolean(errors.authorName) || undefined}
                     aria-describedby={
                       errors.authorName ? `${ids.author}-error` : undefined
                     }
+                    onFocus={(event) => event.currentTarget.blur()}
                   />
                 </div>
                 {errors.authorName ? (
@@ -1032,10 +1053,7 @@ export function CreateWrittenStoryForm() {
                     id={ids.authorType}
                     className={`ux4g-input-input ${styles.selectNative}`}
                     value={authorType}
-                    onChange={(event) => {
-                      setAuthorType(event.target.value);
-                      clearFieldError('authorType');
-                    }}
+                    disabled
                     required
                     aria-invalid={Boolean(errors.authorType) || undefined}
                     aria-describedby={
@@ -1079,14 +1097,8 @@ export function CreateWrittenStoryForm() {
                       id={ids.state}
                       className={`ux4g-input-input ${styles.selectNative}`}
                       value={state}
-                      onChange={(event) => {
-                        setState(event.target.value);
-                        setDistrict('');
-                        clearFieldError('state');
-                        clearFieldError('district');
-                      }}
+                      disabled
                       required
-                      disabled={statesLoading}
                       aria-invalid={Boolean(errors.state) || undefined}
                       aria-describedby={
                         errors.state ? `${ids.state}-error` : undefined
@@ -1129,11 +1141,7 @@ export function CreateWrittenStoryForm() {
                       id={ids.district}
                       className={`ux4g-input-input ${styles.selectNative}`}
                       value={district}
-                      onChange={(event) => {
-                        setDistrict(event.target.value);
-                        clearFieldError('district');
-                      }}
-                      disabled={!state || districtsLoading}
+                      disabled
                       required
                       aria-invalid={Boolean(errors.district) || undefined}
                       aria-describedby={
@@ -1177,11 +1185,11 @@ export function CreateWrittenStoryForm() {
                 <ValidatedDateInput
                   id={ids.publishDate}
                   value={publishDate}
-                  onChange={(value) => {
-                    setPublishDate(value);
-                    clearFieldError('publishDate');
+                  onChange={() => {
+                    /* read-only — auto-filled from profile */
                   }}
                   required
+                  disabled
                   invalid={Boolean(errors.publishDate)}
                   describedBy={
                     errors.publishDate

@@ -425,15 +425,28 @@
   letter-spacing: 0.1px;
 }
 
+.table th:first-child,
+.table td:first-child {
+  width: 64px;
+  padding-left: 0;
+}
+
+.thSrNo {
+  width: 64px;
+}
+
+.srNo {
+  color: #212121;
+  white-space: nowrap;
+}
+
+.thTitle {
+  width: 26%;
+}
+
 .table th + th,
 .table td + td {
   padding-left: 20px;
-}
-
-.table th:first-child,
-.table td:first-child {
-  width: 26%;
-  padding-left: 0;
 }
 
 .table th:last-child,

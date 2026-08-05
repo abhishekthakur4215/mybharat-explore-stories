@@ -28,7 +28,7 @@ export function buildPlatformLogoutUrl(platformBaseUrl: string): string {
 /** Protected app routes (route groups do not appear in the URL). */
 export const PROTECTED_ROUTE_PREFIXES = [
   '/create-written-story',
-  '/success-stories-management',
+  '/my-stories',
   '/upload-podcast',
   '/upload-media',
   '/upload-reel',

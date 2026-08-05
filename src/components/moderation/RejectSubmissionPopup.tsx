@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   REJECTION_DESCRIPTION_MAX,
@@ -78,7 +79,7 @@ export function RejectSubmissionPopup({
     });
   }
 
-  return (
+  return createPortal(
     <div
       className={styles.overlay}
       role="presentation"
@@ -167,6 +168,7 @@ export function RejectSubmissionPopup({
           </button>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { ValidatedDateInput } from '@/components/admin/create/ValidatedDateInput';
 import {
@@ -335,7 +336,7 @@ export function ModerationFiltersPopup({
           ? 'Loading…'
           : 'No matches found.';
 
-  return (
+  return createPortal(
     <div className={styles.overlay} role="presentation" onClick={onClose}>
       <div
         role="dialog"
@@ -507,6 +508,7 @@ export function ModerationFiltersPopup({
           </button>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

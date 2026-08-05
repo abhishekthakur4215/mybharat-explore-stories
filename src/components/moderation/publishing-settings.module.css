@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 130;
+  z-index: 1100;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,6 +88,37 @@
   font-size: 12px;
   font-weight: 400;
   line-height: 16px;
+}
+
+.infoBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 5px 0px;
+  /* border-radius: 8px;
+  background: #e6f7f5; */
+  box-sizing: border-box;
+}
+
+.infoBannerIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.infoBannerText {
+  margin: 0;
+  color: #212121;
+  font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.infoBannerLabel {
+  font-weight: 700;
 }
 
 .toggle {

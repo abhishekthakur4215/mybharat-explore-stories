@@ -952,7 +952,7 @@ export function SuccessStoriesManagement() {
             id={titleId}
             className={`ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.title}`}
           >
-            Success Stories Management
+            My Stories
           </h1>
           <p
             className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
@@ -1030,7 +1030,14 @@ export function SuccessStoriesManagement() {
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">
+                  <th scope="col" className={styles.thSrNo}>
+                    <span
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                    >
+                      SR No.
+                    </span>
+                  </th>
+                  <th scope="col" className={styles.thTitle}>
                     <span
                       className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
                     >
@@ -1099,7 +1106,7 @@ export function SuccessStoriesManagement() {
                 {listLoading && pageRows.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={9}
+                      colSpan={10}
                       className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
                     >
                       Loading stories…
@@ -1108,7 +1115,7 @@ export function SuccessStoriesManagement() {
                 ) : listError && pageRows.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={9}
+                      colSpan={10}
                       className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
                       role="alert"
                     >
@@ -1118,17 +1125,23 @@ export function SuccessStoriesManagement() {
                 ) : pageRows.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={9}
+                      colSpan={10}
                       className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
                     >
                       No stories match the selected filters.
                     </td>
                   </tr>
                 ) : (
-                  pageRows.map((row) => {
+                  pageRows.map((row, index) => {
                     const viewHref = buildAdminStoryViewHref(row);
+                    const srNo = (safePage - 1) * pageSize + index + 1;
                     return (
                     <tr key={row.id}>
+                      <td
+                        className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.srNo}`}
+                      >
+                        {srNo}
+                      </td>
                       <td>
                         <span
                           className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}

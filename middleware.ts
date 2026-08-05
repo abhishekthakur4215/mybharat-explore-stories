@@ -34,7 +34,7 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     '/create-written-story/:path*',
-    '/success-stories-management/:path*',
+    '/my-stories/:path*',
     '/upload-podcast/:path*',
     '/upload-media/:path*',
     '/upload-reel/:path*',

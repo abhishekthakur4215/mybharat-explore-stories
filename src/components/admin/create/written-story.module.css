@@ -194,6 +194,19 @@
   outline: none;
 }
 
+.readOnlyControl {
+  background: #f7f7f7;
+  pointer-events: none;
+  cursor: default;
+}
+
+.readOnlyField {
+  caret-color: transparent !important;
+  color: #727272;
+  cursor: default;
+  user-select: none;
+}
+
 .inputInvalid,
 .selectInvalid,
 .textareaInvalid {
@@ -504,6 +517,17 @@
 
 .validatedDateInputOpen {
   border-color: var(--ux4g-color-primary-600, #f15b43) !important;
+}
+
+.validatedDateInputDisabled {
+  cursor: not-allowed;
+  background: #f7f7f7;
+  pointer-events: none;
+}
+
+.validatedDateInputDisabled .validatedDateField {
+  cursor: not-allowed;
+  color: #727272;
 }
 
 .validatedDateField {

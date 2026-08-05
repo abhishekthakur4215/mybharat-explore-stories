@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { listAllFeatured } from '@/lib/api/featured';
 import { FEATURED_ACTIVE_LIMIT_PER_TYPE, FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured-config';
@@ -41,6 +42,28 @@ function InfoIcon() {
       />
     </svg>
   );
+}
+
+function InfoBannerIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="10" fill="#0D9488" />
+      <path
+        d="M10 9.2V14M10 6.2h.01"
+        stroke="#fff"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function featuredLimitLabel(typeLabel: string): string {
+  const trimmed = typeLabel.trim();
+  if (!trimmed) return 'items';
+  if (/ies$/i.test(trimmed) || /s$/i.test(trimmed)) return trimmed;
+  if (/y$/i.test(trimmed)) return trimmed.replace(/y$/i, 'ies');
+  return `${trimmed}s`;
 }
 
 function StepperIcon() {
@@ -246,7 +269,7 @@ export function PublishingSettingsPopup({
     }
   }
 
-  return (
+  return createPortal(
     <div
       className={styles.overlay}
       role="presentation"
@@ -316,11 +339,18 @@ export function PublishingSettingsPopup({
                 <span className={styles.toggleKnob} />
               </button>
             </div>
-            <p className={styles.caption}>
-              <InfoIcon />
-              Feature on the homepage (max {FEATURED_ACTIVE_LIMIT_PER_TYPE}{' '}
-              active slots shared across blogs, articles, and podcasts)
-            </p>
+            <div
+              className={styles.infoBanner}
+              role="status"
+            >
+              <span className={styles.infoBannerIcon}>
+                <InfoBannerIcon />
+              </span>
+              <p className={styles.infoBannerText}>
+                <strong className={styles.infoBannerLabel}>Info</strong>
+                {` You can only add a maximum of ${FEATURED_ACTIVE_LIMIT_PER_TYPE} ${featuredLimitLabel(activeRow.typeLabel)} in the featured section`}
+              </p>
+            </div>
           </div>
 
           {draft.featuredStory ? (
@@ -440,6 +470,7 @@ export function PublishingSettingsPopup({
           </button>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
