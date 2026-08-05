@@ -107,7 +107,7 @@ describe('SuccessStoriesManagement', () => {
   it('renders Article and Written Story rows from separate APIs', async () => {
     render(<SuccessStoriesManagement />);
     expect(
-      screen.getByRole('heading', { name: /Success Stories Management/i }),
+      screen.getByRole('heading', { name: /My Stories/i }),
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -153,7 +153,7 @@ describe('SuccessStoriesManagement', () => {
     expect(contentTypeFilter.className).toMatch(/ux4g-btn-outline-primary/);
 
     const heading = screen.getByRole('heading', {
-      name: /Success Stories Management/i,
+      name: /My Stories/i,
     });
     expect(heading.className).toMatch(/ux4g-text/);
     expect(heading.className).toMatch(/ux4g-fs-28/);

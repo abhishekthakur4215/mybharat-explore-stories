@@ -26,7 +26,7 @@ function resolveCrumbs(from: string | null, title: string): Crumb[] {
       { href: SUCCESS_STORIES_HOME_HREF, label: 'Success Stories' },
       {
         href: MODERATION_PATHS.management,
-        label: 'Success Stories Management',
+        label: 'My Stories',
       },
       { label: title, current: true },
     ];

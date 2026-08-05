@@ -306,7 +306,7 @@ export function UploadPodcastForm() {
             href={ADMIN_CREATE_ROUTES.management}
             className="ux4g-text-primary"
           >
-            Success Stories Management
+            My Stories
           </Link>
           <span aria-hidden="true">/</span>
           <span className={styles.breadcrumbCurrent}>Upload Podcast</span>

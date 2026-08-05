@@ -176,7 +176,7 @@ export function UploadMediaForm() {
       <div className={styles.inner}>
         <nav className={styles.breadcrumb} aria-label="Breadcrumb">
           <Link href={ADMIN_CREATE_ROUTES.management}>
-            Success Stories Management
+            My Stories
           </Link>
           <span aria-hidden="true">/</span>
           <span className={styles.breadcrumbCurrent}>Upload Media</span>
