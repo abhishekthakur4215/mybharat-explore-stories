@@ -64,7 +64,7 @@ export const MODERATION_NAV: ModerationNavItem[] = [
   },
 ];
 
-/** KPI card labels — values come from WP fetch-blog-list status totals. */
+/** KPI card labels — values come from blog + article KPI endpoints. */
 export const MODERATION_STAT_CARDS: ModerationStatCard[] = [
   {
     id: 'pending',

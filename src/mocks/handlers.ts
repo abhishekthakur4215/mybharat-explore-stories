@@ -132,6 +132,22 @@ export const handlers = [
       ),
   ),
 
+  rest.post(`${WP}/fetch-blog-kpi`, (_req, res, ctx) =>
+    res(
+      ctx.json({
+        success: true,
+        status_code: 200,
+        data: {
+          pending: 1,
+          approved: 1,
+          rejected: 0,
+          this_week: { pending: 1, approved: 0, rejected: 0 },
+        },
+        message: 'Blog KPI fetched successfully',
+      }),
+    ),
+  ),
+
   rest.post(`${WP}/fetch-blog-list`, async (req, res, ctx) => {
     const body = (await req.json().catch(() => ({}))) as {
       blog_status?: number[];
@@ -376,6 +392,22 @@ export const handlers = [
       }),
     );
   }),
+
+  rest.post(`${ARTICLES_API}/articles/fetch-article-kpi`, (_req, res, ctx) =>
+    res(
+      ctx.json({
+        success: true,
+        status_code: 200,
+        data: {
+          pending: 1,
+          approved: 1,
+          rejected: 0,
+          this_week: { pending: 0, approved: 1, rejected: 0 },
+        },
+        message: 'Article KPI fetched successfully',
+      }),
+    ),
+  ),
 
   rest.post(`${ARTICLES_API}/articles`, async (req, res, ctx) => {
     const body = (await req.json()) as Record<string, unknown>;

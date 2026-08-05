@@ -7,9 +7,14 @@ import {
   ARTICLES_TENANT_ID,
   buildArticlesUrl,
   clampArticlesPageSize,
+  isArticlesApiConfigured,
 } from '@/lib/api/articles-config';
 import { authHeadersFromToken, readAuthToken, readDevOnlyEnvToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+import {
+  EMPTY_MODERATION_KPI,
+  normalizeModerationKpiEnvelope,
+} from '@/lib/moderation/kpi-normalize';
 import { mapArticleItemToDetailContent } from '@/lib/mappers/article-to-detail';
 import type {
   ArticleApiItem,
@@ -22,6 +27,7 @@ import type {
   ListArticlesParams,
 } from '@/types/articles';
 import type { DetailPageContent } from '@/types/detail';
+import type { ModerationKpiCounts } from '@/types/moderation';
 
 function toArticlesApiError(
   message: string,
@@ -249,6 +255,24 @@ export async function listArticles(
     token: options?.token,
   });
   return normalizeListResponse(json);
+}
+
+/** Moderation dashboard KPI — POST /articles/fetch-article-kpi. */
+export async function fetchArticleModerationKpi(options?: {
+  token?: string;
+}): Promise<ModerationKpiCounts> {
+  if (!isArticlesApiConfigured()) {
+    return { ...EMPTY_MODERATION_KPI, this_week: { ...EMPTY_MODERATION_KPI.this_week } };
+  }
+
+  const json = await articlesRequest<unknown>({
+    method: 'POST',
+    path: '/articles/fetch-article-kpi',
+    body: {},
+    token: options?.token,
+  });
+
+  return normalizeModerationKpiEnvelope(json);
 }
 
 /**

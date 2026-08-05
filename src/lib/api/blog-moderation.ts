@@ -18,13 +18,17 @@ import {
   isBlogWpApiConfigured,
   type BlogModerationStatusCode,
 } from '@/lib/api/blog-moderation-config';
+import {
+  EMPTY_MODERATION_KPI,
+  normalizeModerationKpiEnvelope,
+} from '@/lib/moderation/kpi-normalize';
 import { readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { mapBlogsToModerationRows, mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import type { BlogApiItem } from '@/types/blog';
 import type { DetailPageContent } from '@/types/detail';
-import type { ModerationSubmissionRow } from '@/types/moderation';
+import type { ModerationKpiCounts, ModerationSubmissionRow } from '@/types/moderation';
 
 export type FetchBlogListPayload = {
   blog_title?: string;
@@ -206,6 +210,26 @@ export async function fetchBlogModerationList(
   return { blogs, total };
 }
 
+/** Moderation dashboard KPI — POST /fetch-blog-kpi. */
+export async function fetchBlogModerationKpi(options?: {
+  token?: string;
+}): Promise<ModerationKpiCounts> {
+  if (!isBlogWpApiConfigured()) {
+    return { ...EMPTY_MODERATION_KPI, this_week: { ...EMPTY_MODERATION_KPI.this_week } };
+  }
+
+  const envelope = await postWpJson<Record<string, unknown>>(
+    BLOG_MODERATION_REST.fetchBlogKpi,
+    {},
+    {
+      token: options?.token,
+      revalidate: BLOG_MODERATION_REVALIDATE_SECONDS,
+    },
+  );
+
+  return normalizeModerationKpiEnvelope(envelope);
+}
+
 /** 1=published, 0=unpublished, 2=rejected, 3=pending — reference `statusForTab`. */
 function statusForQueue(queue: WrittenModerationQueue): number[] {
   if (queue === 'pending') return [BLOG_MODERATION_STATUS.pending];
@@ -295,21 +319,6 @@ export async function fetchWrittenModerationRows(params: {
     ),
     total: totalItems,
   };
-}
-
-/** KPI / count card — uses `pagination.total` from a minimal list request. */
-export async function fetchWrittenModerationCount(
-  queue: WrittenModerationQueue,
-  options?: { token?: string; filters?: WrittenModerationFilters },
-): Promise<number> {
-  const { total } = await fetchWrittenModerationRows({
-    queue,
-    filters: options?.filters,
-    page: 1,
-    pageSize: 1,
-    token: options?.token,
-  });
-  return total;
 }
 
 /** Pending queue = blog_status 3. */

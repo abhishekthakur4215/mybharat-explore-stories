@@ -33,6 +33,7 @@ export const BLOG_MODERATION_MAX_PAGES = Number(
 
 export const BLOG_MODERATION_REST = {
   fetchBlogList: '/fetch-blog-list',
+  fetchBlogKpi: '/fetch-blog-kpi',
   updateBlog: '/update-blog',
   fetchBlogDetails: '/fetch-blog-details',
 } as const;

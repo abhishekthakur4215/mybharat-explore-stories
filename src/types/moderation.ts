@@ -45,6 +45,16 @@ export type ModerationStatCard = {
   variant: 'pending' | 'approved' | 'rejected';
 };
 
+export type ModerationKpiWeekCounts = {
+  pending: number;
+  approved: number;
+  rejected: number;
+};
+
+export type ModerationKpiCounts = ModerationKpiWeekCounts & {
+  this_week: ModerationKpiWeekCounts;
+};
+
 export type ModerationFeaturedItem = {
   id: string;
   title: string;
