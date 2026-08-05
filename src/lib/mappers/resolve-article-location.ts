@@ -34,17 +34,18 @@ export function resolveArticleLocation(
   states?: MasterState[],
   districts?: MasterDistrict[],
 ): { state: string; district: string } {
-  const state = firstNonEmpty(
+  const stateRaw = firstNonEmpty(
     item.author_state,
     masterStateName(states, item.author_state_id),
   );
-  const district = firstNonEmpty(
+  const districtRaw = firstNonEmpty(
     item.author_district,
     masterDistrictName(districts, item.author_district_id),
   );
 
   return {
-    state: state || '—',
-    district: district || '—',
+    // Match filter / create-story labels (title case from CDN master).
+    state: stateRaw ? formatMasterName(stateRaw) : '—',
+    district: districtRaw ? formatMasterName(districtRaw) : '—',
   };
 }

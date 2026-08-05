@@ -451,16 +451,6 @@
   overflow: hidden;
 }
 
-.titleCell {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-}
-
 .thType {
   width: 12%;
 }
@@ -522,14 +512,9 @@
   z-index: 4;
 }
 
-.tableCheckbox {
-  width: auto;
-  flex-shrink: 0;
-}
-
 .storyTitle {
-  flex: 1 1 0;
-  min-width: 0;
+  display: block;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

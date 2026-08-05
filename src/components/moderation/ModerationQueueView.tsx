@@ -20,6 +20,7 @@ import {
   changePodcastModerationStatus,
   fetchPodcastModerationRows,
 } from '@/lib/api/podcast-moderation';
+import { dedupePodcastModerationRows } from '@/lib/mappers/podcast-to-moderation';
 import {
   countModerationFilterSelections,
   matchesModerationFilters,
@@ -215,24 +216,33 @@ export function ModerationQueueView({
     if (tab === 'podcast') {
       setLoading(true);
       setStatusMessage('');
-      if (writtenQueue === 'approved' && podcastRows.length > 0) {
-        setRows(podcastRows);
-        setTotalItems(podcastRows.length);
-      }
       try {
         const authRows = await fetchPodcastModerationRows(writtenQueue);
         let resolvedRows = authRows;
 
         if (writtenQueue === 'approved') {
-          if (authRows.length === 0) {
-            resolvedRows = podcastRows;
-          } else if (podcastRows.length > 0) {
-            const seen = new Set(authRows.map((row) => row.id));
-            resolvedRows = [
-              ...authRows,
-              ...podcastRows.filter((row) => !seen.has(row.id)),
+          // Keep older public/published podcasts + auth actives, deduped.
+          resolvedRows = dedupePodcastModerationRows([
+            ...authRows,
+            ...podcastRows,
+          ]);
+        } else {
+          // Pending only. Drop anything that also exists on approved/public.
+          const approvedKeys = new Set(
+            podcastRows.flatMap((row) =>
+              [row.id, row.sourceId, row.title.trim().toLowerCase()].filter(
+                Boolean,
+              ) as string[],
+            ),
+          );
+          resolvedRows = authRows.filter((row) => {
+            const keys = [
+              row.id,
+              row.sourceId,
+              row.title.trim().toLowerCase(),
             ];
-          }
+            return !keys.some((key) => key && approvedKeys.has(key));
+          });
         }
 
         setRows(resolvedRows);

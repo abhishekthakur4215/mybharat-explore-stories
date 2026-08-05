@@ -1,5 +1,6 @@
 import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
 import { buildModerationReviewHref } from '@/lib/api/moderation-config';
+import { formatMasterName } from '@/lib/api/states-districts';
 import { formatBlogDate } from '@/lib/mappers/blog-to-story';
 import { firstNonEmpty } from '@/lib/strings';
 import type { BlogApiItem } from '@/types/blog';
@@ -30,12 +31,12 @@ function parseLocationFromAddress(address?: string): {
 
 function resolveLocation(item: BlogApiItem): { state: string; district: string } {
   const fromAddress = parseLocationFromAddress(item.author_address);
-  const state = firstNonEmpty(
+  const stateRaw = firstNonEmpty(
     item.author_state,
     item.state,
     fromAddress.state,
   );
-  const district = firstNonEmpty(
+  const districtRaw = firstNonEmpty(
     item.author_city,
     item.author_district,
     item.district,
@@ -43,8 +44,8 @@ function resolveLocation(item: BlogApiItem): { state: string; district: string }
   );
 
   return {
-    state: state || '—',
-    district: district || '—',
+    state: stateRaw ? formatMasterName(stateRaw) : '—',
+    district: districtRaw ? formatMasterName(districtRaw) : '—',
   };
 }
 

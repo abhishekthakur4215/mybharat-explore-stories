@@ -81,40 +81,6 @@ type MultiSelectFilterProps = {
   onToggle: (key: FilterKey, value: string) => void;
 };
 
-type Ux4gCheckboxProps = {
-  checked: boolean;
-  onChange: () => void;
-  disabled?: boolean;
-  'aria-label'?: string;
-  className?: string;
-};
-
-function Ux4gCheckbox({
-  checked,
-  onChange,
-  disabled,
-  'aria-label': ariaLabel,
-  className,
-}: Ux4gCheckboxProps) {
-  return (
-    <label
-      className={`ux4g-checkbox ${styles.tableCheckbox}${className ? ` ${className}` : ''}`}
-    >
-      <input
-        type="checkbox"
-        className="ux4g-checkbox-input"
-        checked={checked}
-        onChange={onChange}
-        disabled={disabled}
-        aria-label={ariaLabel}
-      />
-      <span className="ux4g-checkbox-control">
-        <span className="ux4g-checkmark" />
-      </span>
-    </label>
-  );
-}
-
 function MultiSelectFilter({
   filterKey,
   label,
@@ -627,7 +593,6 @@ export function SuccessStoriesManagement() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [filters, setFilters] = useState<FiltersState>(EMPTY_FILTERS);
   const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
@@ -932,9 +897,6 @@ export function SuccessStoriesManagement() {
   ]);
   const visiblePages = getVisiblePages(safePage, totalPages);
 
-  const allVisibleSelected =
-    pageRows.length > 0 && pageRows.every((row) => selectedIds.has(row.id));
-
   useEffect(() => {
     function closeOnOutsideClick(event: PointerEvent) {
       if (
@@ -980,27 +942,6 @@ export function SuccessStoriesManagement() {
 
   function toggleOpenFilter(key: Exclude<OpenFilter, null>) {
     setOpenFilter((current) => (current === key ? null : key));
-  }
-
-  function toggleAllVisible() {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (allVisibleSelected) {
-        pageRows.forEach((row) => next.delete(row.id));
-      } else {
-        pageRows.forEach((row) => next.add(row.id));
-      }
-      return next;
-    });
-  }
-
-  function toggleRow(id: string) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   }
 
   return (
@@ -1090,19 +1031,11 @@ export function SuccessStoriesManagement() {
               <thead>
                 <tr>
                   <th scope="col">
-                    <div className={styles.titleCell}>
-                      <Ux4gCheckbox
-                        checked={allVisibleSelected}
-                        onChange={toggleAllVisible}
-                        disabled={pageRows.length === 0}
-                        aria-label="Select all stories on this page"
-                      />
-                      <span
-                        className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                      >
-                        Story Title
-                      </span>
-                    </div>
+                    <span
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                    >
+                      Story Title
+                    </span>
                   </th>
                   <th scope="col" className={styles.thType}>
                     <span
@@ -1197,19 +1130,12 @@ export function SuccessStoriesManagement() {
                     return (
                     <tr key={row.id}>
                       <td>
-                        <div className={styles.titleCell}>
-                          <Ux4gCheckbox
-                            checked={selectedIds.has(row.id)}
-                            onChange={() => toggleRow(row.id)}
-                            aria-label={`Select ${row.title}`}
-                          />
-                          <span
-                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}
-                            title={row.title}
-                          >
-                            {row.title}
-                          </span>
-                        </div>
+                        <span
+                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}
+                          title={row.title}
+                        >
+                          {row.title}
+                        </span>
                       </td>
                       <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
                         {row.type}

@@ -1,4 +1,7 @@
-import { mapPodcastToModerationRow } from '@/lib/mappers/podcast-to-moderation';
+import {
+  dedupePodcastModerationRows,
+  mapPodcastToModerationRow,
+} from '@/lib/mappers/podcast-to-moderation';
 import { samplePodcastItem } from '@/fixtures/podcast';
 
 describe('podcast-to-moderation', () => {
@@ -19,6 +22,25 @@ describe('podcast-to-moderation', () => {
 
   it('returns null without id/title', () => {
     expect(mapPodcastToModerationRow({ title: '' })).toBeNull();
+  });
+
+  it('dedupes slug vs encoded_id and matching titles', () => {
+    const bySlug = mapPodcastToModerationRow({
+      ...samplePodcastItem,
+      slug: 'nari-shakti',
+      encoded_id: undefined,
+      status: 'active',
+    });
+    const byEncoded = mapPodcastToModerationRow({
+      ...samplePodcastItem,
+      slug: undefined,
+      encoded_id: 'enc-1',
+      title: samplePodcastItem.title,
+      status: 'active',
+    });
+    expect(bySlug && byEncoded).toBeTruthy();
+    const deduped = dedupePodcastModerationRows([bySlug!, byEncoded!]);
+    expect(deduped).toHaveLength(1);
   });
 
   it('maps fallback fields, user types, location, and missing date', () => {

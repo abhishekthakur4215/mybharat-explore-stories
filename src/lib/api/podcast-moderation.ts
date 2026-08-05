@@ -10,10 +10,13 @@ import { unwrapPodcastList } from '@/lib/api/podcast-unwrap';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
+  dedupePodcastModerationRows,
   mapPodcastToModerationRow,
   mapPodcastsToModerationRows,
+  podcastItemIdentityKeys,
 } from '@/lib/mappers/podcast-to-moderation';
 import { mapPodcastItemToDetailContent } from '@/lib/mappers/podcast-to-ui';
+import { firstString } from '@/lib/strings';
 import type { PodcastApiItem } from '@/types/podcast';
 import type { DetailPageContent } from '@/types/detail';
 import type { ModerationSubmissionRow } from '@/types/moderation';
@@ -107,31 +110,93 @@ async function listByStatus(
       status,
     },
   });
-  return unwrapPodcastList(payload).map((item) => ({ ...item, status }));
+  return unwrapPodcastList(payload);
+}
+
+function titleKey(item: PodcastApiItem): string {
+  return firstString(item.title, item.post_title)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+function collectKeys(item: PodcastApiItem): string[] {
+  const keys = podcastItemIdentityKeys(item);
+  const title = titleKey(item);
+  if (title) keys.push(`title:${title}`);
+  return keys;
+}
+
+/**
+ * Fetch active + inactive + draft once, then place each podcast in exactly one
+ * queue: active wins → approved; otherwise inactive/draft → pending.
+ */
+async function loadExclusivePodcastQueues(options?: {
+  token?: string;
+  pageSize?: number;
+}): Promise<{
+  pending: ModerationSubmissionRow[];
+  approved: ModerationSubmissionRow[];
+}> {
+  const settled = await Promise.allSettled([
+    listByStatus(PODCAST_MODERATION_STATUS.active, options),
+    listByStatus(PODCAST_MODERATION_STATUS.inactive, options),
+    listByStatus(PODCAST_MODERATION_STATUS.draft, options),
+  ]);
+
+  const activeItems =
+    settled[0].status === 'fulfilled' ? settled[0].value : [];
+  const inactiveItems =
+    settled[1].status === 'fulfilled' ? settled[1].value : [];
+  const draftItems =
+    settled[2].status === 'fulfilled' ? settled[2].value : [];
+
+  const approvedKeys = new Set<string>();
+  const approvedItems: PodcastApiItem[] = [];
+
+  for (const item of activeItems) {
+    const keys = collectKeys(item);
+    if (keys.some((key) => approvedKeys.has(key))) continue;
+    for (const key of keys) approvedKeys.add(key);
+    approvedItems.push({ ...item, status: 'active' });
+  }
+
+  const pendingItems: PodcastApiItem[] = [];
+  const pendingKeys = new Set<string>();
+
+  for (const [bucketStatus, items] of [
+    [PODCAST_MODERATION_STATUS.inactive, inactiveItems],
+    [PODCAST_MODERATION_STATUS.draft, draftItems],
+  ] as const) {
+    for (const item of items) {
+      const keys = collectKeys(item);
+      // Already published/active → approved only, never pending.
+      if (keys.some((key) => approvedKeys.has(key))) continue;
+      if (keys.some((key) => pendingKeys.has(key))) continue;
+      for (const key of keys) pendingKeys.add(key);
+      pendingItems.push({
+        ...item,
+        status: item.status?.trim() ? item.status : bucketStatus,
+      });
+    }
+  }
+
+  return {
+    approved: dedupePodcastModerationRows(
+      mapPodcastsToModerationRows(approvedItems),
+    ),
+    pending: dedupePodcastModerationRows(
+      mapPodcastsToModerationRows(pendingItems),
+    ),
+  };
 }
 
 export async function fetchPodcastModerationRows(
   queue: PodcastModerationQueue,
   options?: { token?: string; pageSize?: number },
 ): Promise<ModerationSubmissionRow[]> {
-  const statuses =
-    queue === 'approved'
-      ? [PODCAST_MODERATION_STATUS.active]
-      : [
-          PODCAST_MODERATION_STATUS.inactive,
-          PODCAST_MODERATION_STATUS.draft,
-        ];
-
-  const groups = await Promise.all(
-    statuses.map((status) => listByStatus(status, options)),
-  );
-  const seen = new Set<string>();
-
-  return mapPodcastsToModerationRows(groups.flat()).filter((row) => {
-    if (seen.has(row.id)) return false;
-    seen.add(row.id);
-    return row.queue === queue;
-  });
+  const buckets = await loadExclusivePodcastQueues(options);
+  return queue === 'approved' ? buckets.approved : buckets.pending;
 }
 
 export async function fetchPodcastModerationDetail(

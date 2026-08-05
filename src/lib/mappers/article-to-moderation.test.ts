@@ -25,7 +25,7 @@ describe('article-to-moderation mapper', () => {
       typeLabel: 'Article',
       submittedBy: 'Aishwarya',
       userType: 'Youth',
-      state: 'DELHI',
+      state: 'Delhi',
       district: 'New Delhi',
       queue: 'pending',
       reviewHref: '/review-submission/article/art-1',

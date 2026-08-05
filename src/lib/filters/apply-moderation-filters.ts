@@ -57,17 +57,25 @@ function resolveRowDay(row: ModerationSubmissionRow): number | null {
   return null;
 }
 
+function normalizeFilterLabel(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function matchesAnyLabel(value: string, selected: string[]): boolean {
+  const needle = normalizeFilterLabel(value);
+  return selected.some((item) => normalizeFilterLabel(item) === needle);
+}
+
 export function matchesModerationFilters(
   row: ModerationSubmissionRow,
   filters: ModerationFiltersState,
 ): boolean {
-  // State / District / User Type hidden in UI for now — still honored if set.
-  if (filters.states.length > 0 && !filters.states.includes(row.state)) {
+  if (filters.states.length > 0 && !matchesAnyLabel(row.state, filters.states)) {
     return false;
   }
   if (
     filters.districts.length > 0 &&
-    !filters.districts.includes(row.district)
+    !matchesAnyLabel(row.district, filters.districts)
   ) {
     return false;
   }
@@ -99,8 +107,13 @@ export function matchesModerationFilters(
 export function countModerationFilterSelections(
   filters: ModerationFiltersState,
 ): number {
-  // Only Date Range is active in the UI for now.
-  return filters.dateFrom || filters.dateTo ? 1 : 0;
+  const sections = countModerationFilterSections(filters);
+  // User Type is hidden in the Filters UI — do not count it in the badge.
+  return (
+    (sections.state > 0 ? 1 : 0) +
+    (sections.district > 0 ? 1 : 0) +
+    (sections.dateRange > 0 ? 1 : 0)
+  );
 }
 
 export function countModerationFilterSections(

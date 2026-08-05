@@ -44,6 +44,13 @@ describe('matchesModerationFilters', () => {
     expect(
       matchesModerationFilters(samplePendingRow, {
         ...EMPTY_MODERATION_FILTERS,
+        // CDN / create-story title-case labels must match UPPERCASE row values.
+        states: ['Delhi'],
+      }),
+    ).toBe(true);
+    expect(
+      matchesModerationFilters(samplePendingRow, {
+        ...EMPTY_MODERATION_FILTERS,
         states: ['KERALA'],
       }),
     ).toBe(false);
@@ -88,7 +95,7 @@ describe('matchesModerationFilters', () => {
 });
 
 describe('countModerationFilterSelections', () => {
-  it('counts only date range for UI badge', () => {
+  it('counts active filter sections for UI badge', () => {
     expect(countModerationFilterSelections(EMPTY_MODERATION_FILTERS)).toBe(0);
     expect(
       countModerationFilterSelections({
@@ -96,7 +103,7 @@ describe('countModerationFilterSelections', () => {
         dateFrom: '2026-07-01',
         states: ['DELHI'],
       }),
-    ).toBe(1);
+    ).toBe(2);
   });
 });
 
