@@ -266,15 +266,24 @@ export function MediaFileUploadZone({
         <ul className={styles.fileList} aria-label={listLabel}>
           {files.map((file, index) => (
             <li key={file.id} className={styles.fileRow}>
-              <span
-                className={styles.fileIcon}
-                style={{
-                  background: FILE_ICON_COLORS[index % FILE_ICON_COLORS.length],
-                }}
-                aria-hidden="true"
-              >
-                {extLabel(file.name)}
-              </span>
+              {file.previewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- remote CDN cover preview
+                <img
+                  className={styles.filePreview}
+                  src={file.previewUrl}
+                  alt=""
+                />
+              ) : (
+                <span
+                  className={styles.fileIcon}
+                  style={{
+                    background: FILE_ICON_COLORS[index % FILE_ICON_COLORS.length],
+                  }}
+                  aria-hidden="true"
+                >
+                  {extLabel(file.name)}
+                </span>
+              )}
               <div className={styles.fileInfo}>
                 <p className={styles.fileName}>{file.name}</p>
                 <p className={styles.fileMeta}>{file.sizeLabel}</p>

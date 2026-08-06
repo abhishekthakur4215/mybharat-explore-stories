@@ -1,4 +1,4 @@
-export type AdminStoryStatus = 'Published' | 'Draft' | 'Submitted';
+export type AdminStoryStatus = 'Published' | 'Draft' | 'Pending' | 'Rejected';
 
 export type AdminStoryType =
   | 'Article'
@@ -19,10 +19,25 @@ export type AdminStoryRow = {
   category: string;
   createdBy: string;
   dateCreated: string;
+  /** Epoch ms for cross-type date sort (newest first). */
+  createdAtMs?: number;
   status: AdminStoryStatus;
   views: string;
   likes: string;
 };
+
+/** Parse API date strings into epoch ms for sorting; 0 when unknown. */
+export function parseAdminCreatedAtMs(raw?: string | null): number {
+  if (!raw?.trim()) return 0;
+  const value = raw.trim();
+  const iso = new Date(value);
+  if (!Number.isNaN(iso.getTime())) return iso.getTime();
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
+    const day = new Date(`${value.slice(0, 10)}T12:00:00`);
+    if (!Number.isNaN(day.getTime())) return day.getTime();
+  }
+  return 0;
+}
 
 /**
  * When true, Reel and Media appear in the Content Type filter.
@@ -55,6 +70,8 @@ export const ADMIN_STATUSES = [
   'All',
   'Published',
   'Draft',
+  'Pending',
+  'Rejected',
 ] as const;
 
 export const ADMIN_DATE_RANGES = [

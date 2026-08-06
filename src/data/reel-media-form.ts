@@ -18,6 +18,8 @@ export type MediaUploadFile = {
   id: string;
   name: string;
   sizeLabel: string;
+  /** Remote CDN/absolute URL for an already-uploaded cover (edit prefill). */
+  previewUrl?: string;
 };
 
 export function formatFileSize(bytes: number): string {

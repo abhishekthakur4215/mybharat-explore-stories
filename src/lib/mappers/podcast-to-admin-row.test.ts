@@ -33,13 +33,47 @@ describe('podcast-to-admin-row mapper', () => {
     expect(mapPodcastItemToAdminStoryRow({ slug: 'x' })).toBeNull();
   });
 
-  it('maps draft-like status to Draft', () => {
+  it('maps pending status to Pending', () => {
     const row = mapPodcastItemToAdminStoryRow({
       slug: 'draft-ep',
       title: 'Draft episode',
       status: 'pending',
     });
-    expect(row?.status).toBe('Draft');
+    expect(row?.status).toBe('Pending');
+  });
+
+  it('maps draft/inactive status to Draft', () => {
+    expect(
+      mapPodcastItemToAdminStoryRow({
+        slug: 'inactive-ep',
+        title: 'Inactive episode',
+        status: 'inactive',
+      })?.status,
+    ).toBe('Draft');
+    expect(
+      mapPodcastItemToAdminStoryRow({
+        slug: 'draft-ep-2',
+        title: 'Draft episode 2',
+        status: 'draft',
+      })?.status,
+    ).toBe('Draft');
+  });
+
+  it('maps rejected status to Rejected', () => {
+    expect(
+      mapPodcastItemToAdminStoryRow({
+        slug: 'rejected-ep',
+        title: 'Rejected episode',
+        status: 'rejected',
+      })?.status,
+    ).toBe('Rejected');
+    expect(
+      mapPodcastItemToAdminStoryRow({
+        slug: 'rejected-ep-2',
+        title: 'Rejected episode 2',
+        status: '2',
+      })?.status,
+    ).toBe('Rejected');
   });
 
   it('maps episode card and list helper', () => {

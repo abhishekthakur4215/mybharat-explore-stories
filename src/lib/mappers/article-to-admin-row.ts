@@ -1,4 +1,5 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
+import { parseAdminCreatedAtMs } from '@/data/admin-stories';
 import { getDetailRoute } from '@/lib/detail-content';
 import {
   resolveArticleDetailId,
@@ -46,9 +47,10 @@ export function mapArticleStatusToAdmin(
 ): AdminStoryStatus {
   if (typeof status === 'number') {
     if (status === 4 || status === 0) return 'Draft';
-    // Management filter only has Published / Draft. Status 3 is author
-    // "Publish" (moderation pending) — show as Published here, not Submitted.
-    if (status === 1 || status === 3) return 'Published';
+    // Status 3 = moderation pending — editable until approved.
+    if (status === 3) return 'Pending';
+    if (status === 2) return 'Rejected';
+    if (status === 1) return 'Published';
     return 'Draft';
   }
 
@@ -56,12 +58,11 @@ export function mapArticleStatusToAdmin(
     .trim()
     .toLowerCase();
   if (normalized === 'draft' || normalized === 'unpublished') return 'Draft';
-  if (
-    normalized === 'submitted' ||
-    normalized === 'pending' ||
-    normalized === 'published' ||
-    normalized === 'approved'
-  ) {
+  if (normalized === 'submitted' || normalized === 'pending') return 'Pending';
+  if (normalized === 'rejected' || normalized === 'disapproved') {
+    return 'Rejected';
+  }
+  if (normalized === 'published' || normalized === 'approved') {
     return 'Published';
   }
   return 'Published';
@@ -91,6 +92,8 @@ export function mapArticleToAdminStoryRow(
     '—'
   ).trim();
 
+  const dateRaw = item.publishedAt || item.createdAt || item.posted_date;
+
   return {
     id: detailId,
     articleId,
@@ -98,9 +101,8 @@ export function mapArticleToAdminStoryRow(
     type: 'Article',
     category,
     createdBy,
-    dateCreated: formatAdminDate(
-      item.publishedAt || item.createdAt || item.posted_date,
-    ),
+    dateCreated: formatAdminDate(dateRaw),
+    createdAtMs: parseAdminCreatedAtMs(dateRaw),
     status: mapArticleStatusToAdmin(resolveAdminArticleStatus(item)),
     views: '—',
     likes: '—',
@@ -186,7 +188,8 @@ export function adminStatusToArticleStatus(
 ): number | undefined {
   if (statuses.length !== 1) return undefined;
   if (statuses[0] === 'Draft') return 4;
-  if (statuses[0] === 'Submitted') return 3;
+  if (statuses[0] === 'Pending' || statuses[0] === 'Submitted') return 3;
+  if (statuses[0] === 'Rejected') return 2;
   if (statuses[0] === 'Published') return 1;
   return undefined;
 }

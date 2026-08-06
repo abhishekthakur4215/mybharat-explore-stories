@@ -1,4 +1,5 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
+import { parseAdminCreatedAtMs } from '@/data/admin-stories';
 import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
 import type { BlogApiItem } from '@/types/blog';
 
@@ -28,19 +29,15 @@ export function mapBlogStatusToAdmin(
 ): AdminStoryStatus {
   const code = Number(status);
   if (code === BLOG_MODERATION_STATUS.unpublished) return 'Draft';
-  // published (1) + pending (3) → Published on management (Publish/Draft only).
-  if (
-    code === BLOG_MODERATION_STATUS.published ||
-    code === BLOG_MODERATION_STATUS.pending
-  ) {
-    return 'Published';
-  }
+  if (code === BLOG_MODERATION_STATUS.pending) return 'Pending';
+  if (code === BLOG_MODERATION_STATUS.rejected) return 'Rejected';
+  if (code === BLOG_MODERATION_STATUS.published) return 'Published';
   return 'Draft';
 }
 
 /**
  * Map UI status filter → WP `blog_status` array.
- * Management excludes rejected (2). Empty filter → draft + published + pending.
+ * Empty filter → draft + published + pending + rejected.
  */
 export function adminStatusToBlogStatuses(
   statuses: string[],
@@ -50,19 +47,20 @@ export function adminStatusToBlogStatuses(
       BLOG_MODERATION_STATUS.unpublished,
       BLOG_MODERATION_STATUS.published,
       BLOG_MODERATION_STATUS.pending,
+      BLOG_MODERATION_STATUS.rejected,
     ];
   }
   if (statuses[0] === 'Draft') return [BLOG_MODERATION_STATUS.unpublished];
+  if (statuses[0] === 'Pending') return [BLOG_MODERATION_STATUS.pending];
+  if (statuses[0] === 'Rejected') return [BLOG_MODERATION_STATUS.rejected];
   if (statuses[0] === 'Published') {
-    return [
-      BLOG_MODERATION_STATUS.published,
-      BLOG_MODERATION_STATUS.pending,
-    ];
+    return [BLOG_MODERATION_STATUS.published];
   }
   return [
     BLOG_MODERATION_STATUS.unpublished,
     BLOG_MODERATION_STATUS.published,
     BLOG_MODERATION_STATUS.pending,
+    BLOG_MODERATION_STATUS.rejected,
   ];
 }
 
@@ -84,6 +82,7 @@ export function mapBlogToAdminStoryRow(
     category: item.category_name?.trim() || '—',
     createdBy: item.author_name?.trim() || '—',
     dateCreated: formatAdminBlogDate(item.posted_date),
+    createdAtMs: parseAdminCreatedAtMs(item.posted_date),
     status: mapBlogStatusToAdmin(item.blog_status),
     views: '—',
     likes: '—',

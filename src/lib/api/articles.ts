@@ -174,7 +174,7 @@ function normalizeEngagement(raw: unknown, fallbackId: string): ArticleEngagemen
 }
 
 type ArticlesFetchInit = {
-  method: 'GET' | 'POST' | 'DELETE';
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   path: string;
   body?: unknown;
   token?: string;
@@ -233,6 +233,29 @@ export async function createArticle(
   const json = await articlesRequest<unknown>({
     method: 'POST',
     path: '/articles/post-article',
+    body: payload,
+    token: options?.token,
+  });
+
+  if (json && typeof json === 'object' && 'data' in json) {
+    return (json as { data: unknown }).data;
+  }
+  return json;
+}
+
+/**
+ * PATCH /articles/:id — update an existing article (edit flow).
+ * Auth: Bearer + x-tenant-id.
+ */
+export async function updateArticle(
+  id: string | number,
+  payload: CreateArticlePayload,
+  options?: { token?: string },
+): Promise<ArticleApiItem | CreateArticlePayload | unknown> {
+  const cleanId = cleanArticlePathId(id);
+  const json = await articlesRequest<unknown>({
+    method: 'PATCH',
+    path: `/articles/${encodeURIComponent(cleanId)}`,
     body: payload,
     token: options?.token,
   });

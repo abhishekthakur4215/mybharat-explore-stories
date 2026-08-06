@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   useEffect,
   useId,
@@ -22,7 +22,7 @@ import {
   WRITTEN_STORY_TYPES,
 } from '@/data/written-story-form';
 import type { MediaUploadFile } from '@/data/reel-media-form';
-import { createArticle } from '@/lib/api/articles';
+import { createArticle, getArticle, updateArticle } from '@/lib/api/articles';
 import {
   fetchMasterDistricts,
   fetchMasterStates,
@@ -34,6 +34,7 @@ import {
   createSanitizedChangeHandler,
   createSanitizedPasteHandler,
 } from '@/lib/form/sanitizedTextHandlers';
+import { mapArticleApiToFormPrefill, existingCoverFileFromArticle } from '@/lib/mappers/article-to-create-payload';
 import { mapWrittenStoryToCreateArticle } from '@/lib/mappers/written-story-to-article';
 import {
   firstErrorField,
@@ -72,6 +73,9 @@ const ALL_FIELD_ORDER: WrittenStoryField[] = [
 
 export function CreateWrittenStoryForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const editArticleId = (searchParams.get('id') ?? '').trim();
+  const isEditMode = Boolean(editArticleId);
   const { user } = useApp();
   const formId = useId();
   const ids = {
@@ -95,6 +99,9 @@ export function CreateWrittenStoryForm() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadingArticle, setLoadingArticle] = useState(isEditMode);
+  const [articleUploadPath, setArticleUploadPath] = useState('');
 
   // Step 1
   const [storyType, setStoryType] = useState<string>('Article');
@@ -226,6 +233,7 @@ export function CreateWrittenStoryForm() {
 
   useEffect(() => {
     if (!user) return;
+    if (isEditMode) return;
 
     if (user.name) setAuthorName(user.name);
     setAuthorType((prev) => prev || 'MY Bharat Volunteer');
@@ -237,23 +245,73 @@ export function CreateWrittenStoryForm() {
       const day = String(now.getDate()).padStart(2, '0');
       return `${year}-${month}-${day}`;
     });
-  }, [user]);
+  }, [user, isEditMode]);
 
   useEffect(() => {
-    if (!user?.state_id || state) return;
+    if (!user?.state_id || state || isEditMode) return;
     const nextState = String(user.state_id);
     if (stateOptions.some((item) => String(item.id) === nextState)) {
       setState(nextState);
     }
-  }, [user?.state_id, stateOptions, state]);
+  }, [user?.state_id, stateOptions, state, isEditMode]);
 
   useEffect(() => {
-    if (!user?.city_id || district || !state) return;
+    if (!user?.city_id || district || !state || isEditMode) return;
     const nextDistrict = String(user.city_id);
     if (districtOptions.some((item) => String(item.id) === nextDistrict)) {
       setDistrict(nextDistrict);
     }
-  }, [user?.city_id, districtOptions, district, state]);
+  }, [user?.city_id, districtOptions, district, state, isEditMode]);
+
+  useEffect(() => {
+    if (!isEditMode || !editArticleId) {
+      setLoadingArticle(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingArticle(true);
+    setLoadError(null);
+
+    getArticle(editArticleId)
+      .then((article) => {
+        if (cancelled) return;
+        const prefill = mapArticleApiToFormPrefill(article);
+        setStoryType('Article');
+        setTitle(prefill.title);
+        setShortDescription(prefill.shortDescription);
+        setBody(prefill.bodyHtml);
+        setCategory(prefill.category);
+        setTags(prefill.tags);
+        setAuthorName(prefill.authorName);
+        setAuthorType(prefill.authorType || 'MY Bharat Volunteer');
+        setPublishDate(prefill.publishDate);
+        setArticleUploadPath(prefill.articleUploadPath);
+        const existingCover = existingCoverFileFromArticle(article);
+        setCoverFiles(existingCover ? [existingCover] : []);
+        if (prefill.authorStateId > 0) {
+          setState(String(prefill.authorStateId));
+        }
+        if (prefill.authorDistrictId > 0) {
+          setDistrict(String(prefill.authorDistrictId));
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : 'Failed to load article for editing.',
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingArticle(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditMode, editArticleId]);
 
   useEffect(() => {
     if (!tagsMenuOpen) return;
@@ -437,12 +495,16 @@ export function CreateWrittenStoryForm() {
         authorState: selectedStateLabel,
         authorDistrictId: selectedDistrictId,
         authorDistrict: selectedDistrictLabel,
-        articleUploadPath: '',
+        articleUploadPath,
         articleStatus,
         user,
       });
 
-      await createArticle(payload);
+      if (isEditMode && editArticleId) {
+        await updateArticle(editArticleId, payload);
+      } else {
+        await createArticle(payload);
+      }
 
       if (articleStatus === 3) {
         router.push(ADMIN_CREATE_ROUTES.management);
@@ -461,6 +523,35 @@ export function CreateWrittenStoryForm() {
     }
   }
 
+  if (loadingArticle) {
+    return (
+      <div className={`ux4g-container-fluid ${styles.page}`}>
+        <p className={`ux4g-text ux4g-fs-16 ux4g-lh-24 ${styles.subtitle}`}>
+          Loading article…
+        </p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className={`ux4g-container-fluid ${styles.page}`}>
+        <p
+          className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.fieldError}`}
+          role="alert"
+        >
+          {loadError}
+        </p>
+        <Link
+          href={ADMIN_CREATE_ROUTES.management}
+          className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
+        >
+          ← Back to My Stories
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className={`ux4g-container-fluid ${styles.page}`}>
       <div className={`ux4g-container-fluid ${styles.inner}`}>
@@ -475,20 +566,23 @@ export function CreateWrittenStoryForm() {
             My Stories
           </Link>
           <span aria-hidden="true">/</span>
-          <span className={styles.breadcrumbCurrent}>Create Written Story</span>
+          <span className={styles.breadcrumbCurrent}>
+            {isEditMode ? 'Edit Written Story' : 'Create Written Story'}
+          </span>
         </nav>
 
         <header className={styles.header}>
           <h1
             className={`ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.title}`}
           >
-            Create Written Story
+            {isEditMode ? 'Edit Written Story' : 'Create Written Story'}
           </h1>
           <p
             className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
           >
-            Share inspiring journeys, achievements, and impact stories through
-            articles.
+            {isEditMode
+              ? 'Update the story details and save as draft or submit for review.'
+              : 'Share inspiring journeys, achievements, and impact stories through articles.'}
           </p>
         </header>
 
@@ -532,6 +626,7 @@ export function CreateWrittenStoryForm() {
                 >
                   {WRITTEN_STORY_TYPES.map((type) => {
                     if (type === 'Blog') {
+                      if (isEditMode) return null;
                       return (
                         <a
                           key={type}
@@ -568,6 +663,7 @@ export function CreateWrittenStoryForm() {
                           className="ux4g-radio-input"
                           value={type}
                           checked={storyType === type}
+                          disabled={isEditMode}
                           onChange={() => {
                             setStoryType(type);
                             clearFieldError('storyType');
@@ -860,6 +956,15 @@ export function CreateWrittenStoryForm() {
                   files={coverFiles}
                   onChange={(files) => {
                     setCoverFiles(files);
+                    const remote = files.find((file) => file.previewUrl);
+                    if (!files.length) {
+                      setArticleUploadPath('');
+                    } else if (remote?.previewUrl) {
+                      // Keep API path when the existing remote cover remains.
+                      // New local picks clear path until an upload API is wired.
+                    } else {
+                      setArticleUploadPath('');
+                    }
                     clearFieldError('cover');
                   }}
                   accept=".jpg,.jpeg,.png,image/jpeg,image/png"
@@ -1179,17 +1284,17 @@ export function CreateWrittenStoryForm() {
                   className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
                   htmlFor={ids.publishDate}
                 >
-                  Publish Date
+                  Post Date
                   <span className={styles.required}>*</span>
                 </label>
                 <ValidatedDateInput
                   id={ids.publishDate}
                   value={publishDate}
-                  onChange={() => {
-                    /* read-only — auto-filled from profile */
+                  onChange={(next) => {
+                    setPublishDate(next);
+                    clearFieldError('publishDate');
                   }}
                   required
-                  disabled
                   invalid={Boolean(errors.publishDate)}
                   describedBy={
                     errors.publishDate
