@@ -1,6 +1,6 @@
 /**
  * CDN master for Create Written Story category → tags.
- * Infra hosts `written_story_categories-tags.json` on CDN.
+ * Live (beta): `{CDN}/mybharat/assets/MYBharat_json/written_story_categories-tags.json`
  */
 import { COMMON_CDN_BASE_URL } from '@/constants/constants';
 
@@ -9,9 +9,12 @@ const CDN_BASE = (COMMON_CDN_BASE_URL || 'https://cdn-beta.mybharats.in').replac
   '',
 );
 
-/** Default CDN path — override full URL via NEXT_PUBLIC_WRITTEN_STORY_CATEGORIES_URL. */
+/**
+ * Default CDN path under `NEXT_PUBLIC_CDN_BASE_URL`.
+ * Override full URL via `NEXT_PUBLIC_WRITTEN_STORY_CATEGORIES_URL` if needed.
+ */
 export const WRITTEN_STORY_CATEGORIES_PATH =
-  '/success-stories/config/written_story_categories-tags.json';
+  '/mybharat/assets/MYBharat_json/written_story_categories-tags.json';
 
 export const WRITTEN_STORY_CATEGORIES_URL =
   process.env.NEXT_PUBLIC_WRITTEN_STORY_CATEGORIES_URL ??
