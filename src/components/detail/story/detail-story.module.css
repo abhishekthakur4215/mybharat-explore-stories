@@ -241,7 +241,9 @@
 }
 
 .authorBioInner {
+  display: flex;
   align-items: center;
+  gap: 16px;
   width: 100%;
   padding: 20px 0;
 }
@@ -259,15 +261,35 @@
 }
 
 .authorAvatarFallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   background: #fdeae7;
   color: var(--ux4g-color-primary-600);
   font-weight: 600;
 }
 
+.authorBioCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.authorBioName {
+  margin: 0;
+  color: #091b5d;
+}
+
+.authorBioLocation {
+  font-weight: 400;
+  color: #525c66;
+}
+
 .authorBioText {
   margin: 0;
-  flex: 1;
 }
 
 @media (max-width: 768px) {

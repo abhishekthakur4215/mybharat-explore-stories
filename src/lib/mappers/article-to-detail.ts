@@ -24,12 +24,13 @@ export function mapArticleItemToDetailContent(
   const detailId = resolveArticleDetailId(item);
   if (!detailId) return null;
 
-  const html = firstNonEmpty(
+  const bodyHtml = firstNonEmpty(
     item.article_description,
     item.content,
     item.article_summary,
     item.summary,
   );
+  const html = bodyHtml;
   const bodyBlocks = htmlToBodyBlocks(html);
   const paragraphs =
     bodyBlocks.length > 0
@@ -57,9 +58,17 @@ export function mapArticleItemToDetailContent(
     item.tag_name,
     DEFAULT_ARTICLE_TAG,
   );
-  const authorBio = item.author_bio?.trim()
-    ? stripHtml(item.author_bio).trim() || undefined
-    : undefined;
+  const rawAuthorBio = item.author_bio?.trim()
+    ? stripHtml(item.author_bio).trim()
+    : '';
+  const bodyPlain = paragraphs.join(' ').replace(/\s+/g, ' ').trim();
+  /** Ignore author_bio when it is empty, huge, or a copy of the article body. */
+  const authorBio =
+    rawAuthorBio &&
+    rawAuthorBio.length <= 480 &&
+    !bodyPlain.toLowerCase().includes(rawAuthorBio.toLowerCase().slice(0, 80))
+      ? rawAuthorBio
+      : undefined;
   const authorImageSrc = item.author_img?.trim()
     ? buildCdnUrl(item.author_img.trim())
     : undefined;

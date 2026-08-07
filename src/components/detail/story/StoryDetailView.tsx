@@ -132,7 +132,23 @@ export function StoryDetailView({
   const viewsLabel = content.views
     ? formatCountLabel(content.views, 'Views')
     : '';
-  const hasAuthorBio = Boolean(content.authorBio || content.authorImageSrc);
+  const authorName = content.author?.trim() || 'MY Bharat';
+  const authorLocation = content.location?.trim() || '';
+  const bodyFingerprint = (content.body ?? [])
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  const rawBio = content.authorBio?.replace(/\s+/g, ' ').trim() || '';
+  /** Drop bios that are empty, huge, or clearly the article body pasted into author_bio. */
+  const authorBioText =
+    rawBio &&
+    rawBio.length <= 480 &&
+    (!bodyFingerprint ||
+      !bodyFingerprint.includes(rawBio.toLowerCase().slice(0, 80)))
+      ? rawBio
+      : '';
+  const hasAuthorSection = Boolean(content.authorImageSrc || authorBioText);
 
   return (
     <div className={embedded ? `ux4g-container-fluid ${styles.page} ${styles.pageEmbedded}` : `ux4g-container-fluid ${styles.page}`}>
@@ -167,8 +183,8 @@ export function StoryDetailView({
 
               <div className={styles.metaRow}>
                 <span className={styles.metaAuthor}>
-                  {content.author}
-                  {content.location ? `, ${content.location}` : ''}
+                  {authorName}
+                  {authorLocation ? `, ${authorLocation}` : ''}
                 </span>
                 {content.date ? (
                   <>
@@ -273,29 +289,35 @@ export function StoryDetailView({
               </div>
             </section>
 
-            {hasAuthorBio ? (
+            {hasAuthorSection ? (
               <aside
                 className={`ux4g-card ${styles.authorBio}`}
-                aria-label="Author bio"
+                aria-label="Author"
               >
                 <div className={`ux4g-card-body ${styles.authorBioInner}`}>
                   <AuthorAvatar
                     src={content.authorImageSrc}
-                    author={content.author}
+                    author={authorName}
                   />
-                  {content.authorBio ? (
+                  <div className={styles.authorBioCopy}>
                     <p
-                      className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary ${styles.authorBioText}`}
+                      className={`ux4g-text ux4g-fs-16 ux4g-fw-semibold ux4g-lh-24 ${styles.authorBioName}`}
                     >
-                      {content.authorBio}
+                      {authorName}
+                      {authorLocation ? (
+                        <span className={styles.authorBioLocation}>
+                          {`, ${authorLocation}`}
+                        </span>
+                      ) : null}
                     </p>
-                  ) : (
-                    <p
-                      className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary ${styles.authorBioText}`}
-                    >
-                      {content.author}
-                    </p>
-                  )}
+                    {authorBioText ? (
+                      <p
+                        className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary ${styles.authorBioText}`}
+                      >
+                        {authorBioText}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
               </aside>
             ) : null}

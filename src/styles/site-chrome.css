@@ -751,7 +751,10 @@
   border-top: 1px solid rgba(9, 27, 93, 0.08);
 }
 
-/* UX4G footer: keep MY Bharat layout and colors */
+/* UX4G footer: keep MY Bharat layout and colors.
+ * Production CSS chunk order can load ux4g.css AFTER this file, so critical
+ * layout rules use higher specificity (+ !important where UX4G single-class
+ * rules would otherwise win and break the footer — e.g. logo overlap). */
 .site-footer-main.ux4g-footer {
   padding: 0;
   margin: 0;
@@ -761,21 +764,34 @@
 .site-footer-main .ux4g-footer-wrapper {
   width: 100%;
   max-width: none;
-  padding: 0;
+  padding: 0 !important;
   margin: 0;
 }
 
-.site-footer-main .ux4g-footer-row {
-  display: grid;
-  margin: 0;
-  gap: inherit;
+.site-footer-main .ux4g-footer-row.site-footer-grid {
+  display: grid !important;
+  justify-content: unset;
+  width: 100%;
+  max-width: 1440px;
+  /* Keep horizontal centering from `.site-chrome-inner` (do not zero margin). */
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 0;
+  margin-bottom: 0;
+  gap: 32px;
+  box-sizing: border-box;
 }
 
-.site-footer-main .ux4g-dept-wrapper {
-  max-width: none;
+.site-footer-main .ux4g-dept-wrapper.site-footer-brand {
+  max-width: 100%;
+  min-width: 0;
 }
 
+.site-footer-main .site-footer-logo-link img.ux4g-dept-logo,
 .site-footer-main .ux4g-dept-logo {
+  aspect-ratio: auto;
+  min-height: 0;
+  max-height: none;
   height: auto;
   width: auto;
   max-width: none;
@@ -818,12 +834,24 @@
 }
 
 .site-footer-bottom.ux4g-fbs-t1 {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
+  max-width: none;
   background: #000627 !important;
   color: #fff;
   padding: 10px 80px;
-  flex-wrap: wrap;
   gap: 10px 16px;
+  box-sizing: border-box;
+}
+
+@media (min-width: 1441px) {
+  .site-footer-bottom.ux4g-fbs-t1 {
+    padding-left: max(80px, calc((100% - 1440px) / 2 + 80px));
+    padding-right: max(80px, calc((100% - 1440px) / 2 + 80px));
+  }
 }
 
 @media (max-width: 767px) {
@@ -858,6 +886,7 @@
 }
 
 @media (min-width: 768px) {
+  .site-footer-main .ux4g-footer-row.site-footer-grid,
   .site-footer-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 32px 40px;
@@ -865,6 +894,7 @@
 }
 
 @media (min-width: 1000px) {
+  .site-footer-main .ux4g-footer-row.site-footer-grid,
   .site-footer-grid {
     grid-template-columns:
       minmax(0, 1.45fr)
@@ -881,6 +911,15 @@
   max-width: 100%;
 }
 
+/* If UX4G flex ever wins momentarily, keep columns from squeezing logos out. */
+.site-footer-main .site-footer-grid > .site-footer-brand,
+.site-footer-main .site-footer-grid > .ux4g-col {
+  flex: unset;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .site-footer-brand-logos {
   display: flex;
   flex-direction: column;
@@ -893,6 +932,7 @@
   .site-footer-brand-logos {
     flex-direction: row;
     align-items: center;
+    flex-wrap: nowrap;
     gap: 12px;
   }
 }
@@ -904,16 +944,21 @@
   text-decoration: none;
 }
 
+.site-footer-main .site-footer-logo-link img,
 .site-footer-logo-link img {
   display: block;
-  height: 52px;
-  width: auto;
-  max-width: 168px;
+  height: 52px !important;
+  width: auto !important;
+  max-width: 168px !important;
   object-fit: contain;
+  aspect-ratio: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
 }
 
+.site-footer-main .site-footer-logo-link img.footer-logo-my-bharat,
 .site-footer-logo-link img.footer-logo-my-bharat {
-  max-width: 132px;
+  max-width: 132px !important;
 }
 
 .site-footer-logo-divider {
