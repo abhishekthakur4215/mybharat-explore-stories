@@ -40,6 +40,14 @@ function toPostedDate(raw?: string | null): string {
   return `${year}-${month}-${day}`;
 }
 
+/** Local calendar date as YYYY-MM-DD (for duplicate draft posted_date). */
+export function todayIsoDate(now = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function resolveCategoryName(item: ArticleApiItem): string {
   const raw = firstNonEmpty(item.category_name, item.category);
   if (
@@ -87,10 +95,11 @@ function resolveCategoryId(item: ArticleApiItem, categoryName: string): number {
 /**
  * Map GET /articles/:id item → create/update payload.
  * Pass `articleStatus` to override (e.g. `4` for duplicate-as-draft).
+ * Pass `useTodayPostedDate` so duplicate drafts get today's posted_date.
  */
 export function mapArticleApiToCreatePayload(
   item: ArticleApiItem,
-  options?: { articleStatus?: number },
+  options?: { articleStatus?: number; useTodayPostedDate?: boolean },
 ): CreateArticlePayload {
   const categoryName = resolveCategoryName(item);
   const tags = resolveTags(item);
@@ -101,9 +110,9 @@ export function mapArticleApiToCreatePayload(
     item.article_description,
     item.content,
   );
-  const postedDate = toPostedDate(
-    item.posted_date || item.publishedAt || item.createdAt,
-  );
+  const postedDate = options?.useTodayPostedDate
+    ? todayIsoDate()
+    : toPostedDate(item.posted_date || item.publishedAt || item.createdAt);
   const authorType = firstNonEmpty(item.author_type) || 'youth';
   const tagId =
     typeof item.tag_id === 'number' && Number.isFinite(item.tag_id)

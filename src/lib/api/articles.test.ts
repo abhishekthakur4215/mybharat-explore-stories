@@ -1,6 +1,6 @@
-import { rest } from 'msw';
+import { rest } from "msw";
 
-import { server } from '@/mocks/server';
+import { server } from "@/mocks/server";
 
 import {
   createArticle,
@@ -11,76 +11,78 @@ import {
   recordArticleView,
   unlikeArticle,
   updateArticle,
-} from './articles';
+} from "./articles";
 
-jest.mock('js-cookie', () => ({
+jest.mock("js-cookie", () => ({
   get: jest.fn((key: string) =>
-    key === 'token' ? 'test-articles-token' : undefined,
+    key === "token" ? "test-articles-token" : undefined,
   ),
 }));
 
-const ARTICLES_API = 'https://api-beta.mybharats.in/api/v1';
+const ARTICLES_API = "https://api-beta.mybharats.in/api/v1";
 
 const sampleCreatePayload = {
-  article_title: 'A Journey of Community Leadership',
+  article_title: "A Journey of Community Leadership",
   category_id: 10,
-  category_name: 'Youth Stories',
+  category_name: "Youth Stories",
   tag_id: 5,
-  tag_name: 'leadership',
-  article_upload_path: '',
-  article_description: '<p>Full article content...</p>',
-  article_summary: 'Short description',
-  posted_date: '2026-07-17',
+  tag_name: "leadership",
+  article_upload_path: "",
+  article_description: "<p>Full article content...</p>",
+  article_summary: "Short description",
+  posted_date: "2026-07-17",
   author_user_id: 42,
-  author_name: 'Aishwarya Singh',
-  author_img: '/uploads/authors/42.jpg',
-  author_bio: 'Community volunteer',
-  author_type: 'youth',
+  author_name: "Aishwarya Singh",
+  author_img: "/uploads/authors/42.jpg",
+  author_bio: "Community volunteer",
+  author_type: "youth",
   author_state_id: 21,
-  author_state: 'Odisha',
+  author_state: "Odisha",
   author_district_id: 301,
-  author_district: 'Khordha',
+  author_district: "Khordha",
   article_status: 1,
 };
 
-describe('articles API client', () => {
-  it('lists articles from the data/meta envelope', async () => {
+describe("articles API client", () => {
+  it("lists articles from the data/meta envelope", async () => {
     const result = await listArticles({ page: 1, offset: 20 });
     expect(result.data).toHaveLength(2);
-    expect(result.data.some((item) => /Community Leadership/i.test(item.title ?? ''))).toBe(
-      true,
-    );
+    expect(
+      result.data.some((item) =>
+        /Community Leadership/i.test(item.title ?? ""),
+      ),
+    ).toBe(true);
     expect(result.meta.total).toBe(2);
   });
 
-  it('creates an article and returns unwrapped data', async () => {
+  it("creates an article and returns unwrapped data", async () => {
     const created = await createArticle(sampleCreatePayload);
     expect(created).toMatchObject({
       title: sampleCreatePayload.article_title,
-      status: 'published',
+      status: "published",
     });
   });
 
-  it('gets an article by id', async () => {
-    const article = await getArticle('article-uuid');
-    expect(article.id).toBe('article-uuid');
+  it("gets an article by id", async () => {
+    const article = await getArticle("article-uuid");
+    expect(article.id).toBe("article-uuid");
     expect(article.title).toBeTruthy();
   });
 
-  it('updates an article via PATCH', async () => {
-    const updated = await updateArticle('article-uuid', {
+  it("updates an article via PATCH", async () => {
+    const updated = await updateArticle("article-uuid", {
       ...sampleCreatePayload,
-      article_title: 'Updated Title',
+      article_title: "Updated Title",
       article_status: 4,
     });
     expect(updated).toMatchObject({
-      title: 'Updated Title',
-      status: 'draft',
+      title: "Updated Title",
+      status: "draft",
     });
   });
 
-  it('requires auth token', async () => {
-    const cookies = jest.requireMock('js-cookie') as {
+  it("requires auth token", async () => {
+    const cookies = jest.requireMock("js-cookie") as {
       get: jest.Mock;
     };
     cookies.get.mockReturnValueOnce(undefined);
@@ -91,7 +93,7 @@ describe('articles API client', () => {
     });
   });
 
-  it('omits empty-string list filters and clamps page size', async () => {
+  it("omits empty-string list filters and clamps page size", async () => {
     let captured: Record<string, unknown> | null = null;
     server.use(
       rest.post(`${ARTICLES_API}/articles`, async (req, res, ctx) => {
@@ -108,26 +110,26 @@ describe('articles API client', () => {
     await listArticles({
       page: 2,
       offset: 500,
-      article_title: '',
-      category_name: 'Youth Stories',
-      author_name: '  ',
+      article_title: "",
+      category_name: "Youth Stories",
+      author_name: "  ",
     });
 
     expect(captured).toEqual({
       page: 2,
       offset: 100,
-      category_name: 'Youth Stories',
+      category_name: "Youth Stories",
     });
   });
 
-  it('throws on API error responses', async () => {
+  it("throws on API error responses", async () => {
     server.use(
       rest.post(`${ARTICLES_API}/articles/post-article`, (_req, res, ctx) =>
         res(
           ctx.status(422),
           ctx.json({
-            message: 'Validation failed',
-            error_code: 'VALIDATION_ERROR',
+            message: "Validation failed",
+            error_code: "VALIDATION_ERROR",
           }),
         ),
       ),
@@ -135,13 +137,13 @@ describe('articles API client', () => {
 
     await expect(createArticle(sampleCreatePayload)).rejects.toMatchObject({
       status: 422,
-      error_code: 'VALIDATION_ERROR',
-      message: 'Validation failed',
+      error_code: "VALIDATION_ERROR",
+      message: "Validation failed",
     });
   });
 
-  it('gets article engagement counts', async () => {
-    const engagement = await getArticleEngagement('article-uuid');
+  it("gets article engagement counts", async () => {
+    const engagement = await getArticleEngagement("article-uuid");
     expect(engagement).toMatchObject({
       article_id: 27,
       view_count: 15,
@@ -150,7 +152,7 @@ describe('articles API client', () => {
     });
   });
 
-  it('likes, unlikes, and records a view', async () => {
+  it("likes, unlikes, and records a view", async () => {
     await expect(likeArticle(27)).resolves.toMatchObject({
       like_count: 6,
       liked_by_me: true,
@@ -165,15 +167,15 @@ describe('articles API client', () => {
     });
   });
 
-  it('surfaces duplicate-like conflicts as 409', async () => {
+  it("surfaces duplicate-like conflicts as 409", async () => {
     server.use(
       rest.post(`${ARTICLES_API}/articles/:id/like`, (_req, res, ctx) =>
-        res(ctx.status(409), ctx.json({ message: 'Already liked' })),
+        res(ctx.status(409), ctx.json({ message: "Already liked" })),
       ),
     );
     await expect(likeArticle(27)).rejects.toMatchObject({
       status: 409,
-      message: 'Already liked',
+      message: "Already liked",
     });
   });
 });

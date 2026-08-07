@@ -27,7 +27,7 @@ import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { mapBlogsToModerationRows, mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import { loadLocationContext } from '@/lib/mappers/location-context';
-import type { BlogApiItem } from '@/types/blog';
+import type { BlogApiItem, CreateBlogPayload } from '@/types/blog';
 import type { DetailPageContent } from '@/types/detail';
 import type { ModerationKpiCounts, ModerationSubmissionRow } from '@/types/moderation';
 
@@ -510,6 +510,35 @@ export async function updateBlogModerationStatus(
       extractMessage(envelope.message, 'Failed to update blog status'),
     );
   }
+}
+
+/**
+ * POST /post-blog — create a blog (or duplicate as draft with blog_status 4).
+ * Auth: Bearer / token header. Author fields are bound from the token server-side.
+ */
+export async function postBlog(
+  payload: CreateBlogPayload,
+  options?: { token?: string },
+): Promise<BlogApiItem | CreateBlogPayload | unknown> {
+  if (!isBlogWpApiConfigured()) {
+    throw new Error('Blog WordPress API is not configured');
+  }
+
+  const envelope = await postWpJson<WpEnvelope>(
+    BLOG_MODERATION_REST.postBlog,
+    payload as unknown as Record<string, unknown>,
+    { token: options?.token },
+  );
+
+  const statusCode = String(envelope.status_code ?? '200');
+  if (statusCode !== '200' && statusCode !== '201') {
+    throw new Error(
+      extractMessage(envelope.message, 'Failed to create blog'),
+    );
+  }
+
+  const blog = asBlogApiItem(envelope.data);
+  return blog ?? envelope.data ?? payload;
 }
 
 export async function approveWrittenStory(params: {

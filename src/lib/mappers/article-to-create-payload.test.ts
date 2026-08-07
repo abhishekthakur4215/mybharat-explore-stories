@@ -58,6 +58,17 @@ describe('article-to-create-payload mapper', () => {
     expect(payload.article_status).toBe(4);
   });
 
+  it('uses today for posted_date when duplicating as draft', () => {
+    const payload = mapArticleApiToCreatePayload(sampleItem, {
+      articleStatus: 4,
+      useTodayPostedDate: true,
+    });
+    const now = new Date();
+    const expected = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    expect(payload.posted_date).toBe(expected);
+    expect(payload.posted_date).not.toBe('2026-07-20');
+  });
+
   it('maps API item to form prefill', () => {
     const prefill = mapArticleApiToFormPrefill(sampleItem);
     expect(prefill).toMatchObject({

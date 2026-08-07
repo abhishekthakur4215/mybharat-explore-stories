@@ -201,6 +201,25 @@ export const handlers = [
     );
   }),
 
+  rest.post(`${WP}/post-blog`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as {
+      blog_title?: string;
+      blog_status?: number;
+    };
+    return res(
+      ctx.json({
+        status_code: 200,
+        message: 'Blog created',
+        data: {
+          ...sampleBlogItem,
+          blog_id: 999,
+          blog_title: body.blog_title ?? sampleBlogItem.blog_title,
+          blog_status: body.blog_status ?? 4,
+        },
+      }),
+    );
+  }),
+
   rest.get(`${PODCAST_API}/wp-json/mybpm/v1/list-podcasts`, (_req, res, ctx) =>
     res(ctx.json({ podcasts: [samplePodcastItem] })),
   ),

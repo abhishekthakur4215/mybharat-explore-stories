@@ -10,7 +10,10 @@ import {
   useState,
 } from 'react';
 
-import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
+import {
+  buildPlatformUrl,
+  SUCCESS_STORIES_HOME_HREF,
+} from '@/constants/constants';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
   ADMIN_CONTENT_TYPES,
@@ -28,7 +31,11 @@ import {
   getArticle,
   listArticles,
 } from '@/lib/api/articles';
-import { fetchBlogModerationList } from '@/lib/api/blog-moderation';
+import {
+  fetchBlogModerationList,
+  fetchWrittenStoryDetails,
+  postBlog,
+} from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 import { getWrittenStoryCategoryNames } from '@/lib/api/written-story-categories';
@@ -42,6 +49,7 @@ import {
   adminStatusToBlogStatuses,
   mapBlogsToAdminStoryRows,
 } from '@/lib/mappers/blog-to-admin-row';
+import { mapBlogApiToCreatePayload } from '@/lib/mappers/blog-to-create-payload';
 import {
   mapPodcastEpisodeToAdminStoryRow,
   mapPodcastItemsToAdminStoryRows,
@@ -596,16 +604,29 @@ function shouldIncludePodcasts(filters: FiltersState): boolean {
   return filters.contentType.includes('Podcast');
 }
 
-function canEditArticleRow(row: AdminStoryRow): boolean {
-  return (
-    row.type === 'Article' &&
-    (row.status === 'Pending' || row.status === 'Draft')
-  );
+const BLOG_POST_PATH = '/blogs/post-blog/';
+
+function canEditStoryRow(row: AdminStoryRow): boolean {
+  if (row.status !== 'Pending' && row.status !== 'Draft') return false;
+  return row.type === 'Article' || row.type === 'Written Story';
 }
 
 function articleEditHref(row: AdminStoryRow): string {
-  const id = row.id?.trim() || (row.articleId != null ? String(row.articleId) : '');
+  const id =
+    row.id?.trim() || (row.articleId != null ? String(row.articleId) : '');
   return `${ADMIN_CREATE_ROUTES.written}?id=${encodeURIComponent(id)}`;
+}
+
+function writtenStoryEditHref(row: AdminStoryRow): string {
+  const raw = row.id?.trim() ?? '';
+  const blogId = raw.startsWith('written-') ? raw.slice('written-'.length) : raw;
+  return `${buildPlatformUrl(BLOG_POST_PATH)}?blog_id=${encodeURIComponent(blogId)}`;
+}
+
+function storyEditHref(row: AdminStoryRow): string | null {
+  if (row.type === 'Article') return articleEditHref(row);
+  if (row.type === 'Written Story') return writtenStoryEditHref(row);
+  return null;
 }
 
 export function SuccessStoriesManagement() {
@@ -818,33 +839,60 @@ export function SuccessStoriesManagement() {
 
   const visiblePages = getVisiblePages(safePage, totalPages);
 
-  async function duplicateArticle(row: AdminStoryRow) {
-    if (row.type !== 'Article') return;
-    const sourceId =
-      row.id?.trim() ||
-      (row.articleId != null ? String(row.articleId) : '');
-    if (!sourceId) {
-      setActionError('Cannot duplicate: article id is missing.');
-      return;
-    }
+  async function duplicateStory(row: AdminStoryRow) {
+    if (row.type !== 'Article' && row.type !== 'Written Story') return;
 
     setActionMessage(null);
     setActionError(null);
     setDuplicatingId(row.id);
 
     try {
-      const article = await getArticle(sourceId);
-      const payload = mapArticleApiToCreatePayload(article, {
-        articleStatus: 4,
+      if (row.type === 'Article') {
+        const sourceId =
+          row.id?.trim() ||
+          (row.articleId != null ? String(row.articleId) : '');
+        if (!sourceId) {
+          setActionError('Cannot duplicate: article id is missing.');
+          return;
+        }
+
+        const article = await getArticle(sourceId);
+        const payload = mapArticleApiToCreatePayload(article, {
+          articleStatus: 4,
+          useTodayPostedDate: true,
+        });
+        await createArticle(payload);
+        setActionMessage(`Draft copy created for “${row.title}”.`);
+        await loadArticles();
+        return;
+      }
+
+      const raw = row.id?.trim() ?? '';
+      const blogId = raw.startsWith('written-')
+        ? raw.slice('written-'.length)
+        : raw;
+      if (!blogId) {
+        setActionError('Cannot duplicate: blog id is missing.');
+        return;
+      }
+
+      const details = await fetchWrittenStoryDetails(blogId);
+      if (!details?.blog) {
+        throw new Error('Failed to load written story for duplicate.');
+      }
+
+      const payload = mapBlogApiToCreatePayload(details.blog, {
+        blogStatus: 4,
+        useTodayPostedDate: true,
       });
-      await createArticle(payload);
+      await postBlog(payload);
       setActionMessage(`Draft copy created for “${row.title}”.`);
-      await loadArticles();
+      await loadBlogs();
     } catch (error) {
       setActionError(
         error instanceof Error
           ? error.message
-          : 'Failed to duplicate article.',
+          : 'Failed to duplicate story.',
       );
     } finally {
       setDuplicatingId(null);
@@ -1178,7 +1226,8 @@ export function SuccessStoriesManagement() {
                               <ViewIcon />
                             </button>
                           )}
-                          {row.type === 'Article' ? (
+                          {row.type === 'Article' ||
+                          row.type === 'Written Story' ? (
                             <button
                               type="button"
                               className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
@@ -1189,7 +1238,7 @@ export function SuccessStoriesManagement() {
                               }
                               disabled={duplicatingId === row.id}
                               onClick={() => {
-                                void duplicateArticle(row);
+                                void duplicateStory(row);
                               }}
                             >
                               <DuplicateIcon />
@@ -1198,28 +1247,41 @@ export function SuccessStoriesManagement() {
                             <button
                               type="button"
                               className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
-                              aria-label={`Duplicate ${row.title} (articles only)`}
+                              aria-label={`Duplicate ${row.title} (not available)`}
                               disabled
                             >
                               <DuplicateIcon />
                             </button>
                           )}
-                          {canEditArticleRow(row) ? (
-                            <Link
-                              href={articleEditHref(row)}
-                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
-                              aria-label={`Edit ${row.title}`}
-                            >
-                              <EditIcon />
-                            </Link>
+                          {canEditStoryRow(row) ? (
+                            row.type === 'Written Story' ? (
+                              <a
+                                href={storyEditHref(row) ?? '#'}
+                                className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                                aria-label={`Edit ${row.title}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <EditIcon />
+                              </a>
+                            ) : (
+                              <Link
+                                href={storyEditHref(row) ?? '#'}
+                                className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                                aria-label={`Edit ${row.title}`}
+                              >
+                                <EditIcon />
+                              </Link>
+                            )
                           ) : (
                             <button
                               type="button"
                               className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
                               aria-label={
-                                row.type === 'Article'
+                                row.type === 'Article' ||
+                                row.type === 'Written Story'
                                   ? `Edit ${row.title} (available for Pending or Draft only)`
-                                  : `Edit ${row.title} (articles only)`
+                                  : `Edit ${row.title} (not available)`
                               }
                               disabled
                             >

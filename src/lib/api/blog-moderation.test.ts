@@ -12,6 +12,7 @@ import {
   fetchPendingWrittenStories,
   fetchRejectedWrittenStories,
   fetchWrittenStoryDetails,
+  postBlog,
   rejectWrittenStory,
   updateBlogModerationStatus,
 } from './blog-moderation';
@@ -112,6 +113,40 @@ describe('blog-moderation API', () => {
     expect(detail?.blog.blog_id).toBe(sampleBlogItem.blog_id);
     expect(detail?.content.title).toBeTruthy();
     expect(detail?.meta.id).toBe(`written-${sampleBlogItem.blog_id}`);
+  });
+
+  it('posts a blog with status 4 for duplicate-as-draft', async () => {
+    let lastBody: Record<string, unknown> | undefined;
+    server.use(
+      rest.post('https://wp.test/post-blog', async (req, res, ctx) => {
+        lastBody = (await req.json()) as Record<string, unknown>;
+        expect(req.headers.get('token')).toBeTruthy();
+        return res(
+          ctx.json({
+            status_code: 200,
+            message: 'ok',
+            data: { ...sampleBlogItem, blog_id: 999, blog_status: 4 },
+          }),
+        );
+      }),
+    );
+
+    await postBlog({
+      blog_title: 'Copy',
+      blog_status: 4,
+      blog_description: '<p>x</p>',
+      category_id: 1,
+      category_name: 'Edu',
+      blog_cover_image: 'blogs/cover.webp',
+      author_country: 'India',
+    });
+
+    expect(lastBody).toEqual(
+      expect.objectContaining({
+        blog_title: 'Copy',
+        blog_status: 4,
+      }),
+    );
   });
 
   it('falls back to list when details endpoint denies access', async () => {

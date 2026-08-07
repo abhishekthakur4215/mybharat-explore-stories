@@ -7,7 +7,11 @@ import {
   getArticle,
   listArticles,
 } from '@/lib/api/articles';
-import { fetchBlogModerationList } from '@/lib/api/blog-moderation';
+import {
+  fetchBlogModerationList,
+  fetchWrittenStoryDetails,
+  postBlog,
+} from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 
@@ -20,6 +24,8 @@ jest.mock('@/lib/api/articles', () => ({
 
 jest.mock('@/lib/api/blog-moderation', () => ({
   fetchBlogModerationList: jest.fn(),
+  fetchWrittenStoryDetails: jest.fn(),
+  postBlog: jest.fn(),
 }));
 
 jest.mock('@/lib/api/podcasts', () => ({
@@ -35,6 +41,11 @@ const mockGetArticle = getArticle as jest.MockedFunction<typeof getArticle>;
 const mockCreateArticle = createArticle as jest.MockedFunction<typeof createArticle>;
 const mockFetchBlogModerationList =
   fetchBlogModerationList as jest.MockedFunction<typeof fetchBlogModerationList>;
+const mockFetchWrittenStoryDetails =
+  fetchWrittenStoryDetails as jest.MockedFunction<
+    typeof fetchWrittenStoryDetails
+  >;
+const mockPostBlog = postBlog as jest.MockedFunction<typeof postBlog>;
 const mockGetPodcastApiItems = getPodcastApiItems as jest.MockedFunction<
   typeof getPodcastApiItems
 >;
@@ -118,6 +129,12 @@ describe('SuccessStoriesManagement', () => {
     mockFetchPodcastEpisodesInBrowser.mockResolvedValue([]);
     mockGetArticle.mockResolvedValue(sampleArticle);
     mockCreateArticle.mockResolvedValue({ id: 'new-draft' });
+    mockFetchWrittenStoryDetails.mockResolvedValue({
+      blog: sampleBlog,
+      content: {} as never,
+      meta: {} as never,
+    });
+    mockPostBlog.mockResolvedValue({ ...sampleBlog, blog_id: 999, blog_status: 4 });
   });
 
   it('renders Article and Written Story rows from separate APIs', async () => {
@@ -174,12 +191,13 @@ describe('SuccessStoriesManagement', () => {
     });
   });
 
-  it('enables edit for pending articles and duplicate for articles only', async () => {
+  it('enables edit for pending articles and pending/draft blogs', async () => {
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
       expect(screen.getByText(samplePendingArticle.title)).toBeInTheDocument();
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
     const publishedEdit = screen.getByRole('button', {
@@ -195,10 +213,13 @@ describe('SuccessStoriesManagement', () => {
       `/create-written-story?id=${encodeURIComponent(samplePendingArticle.id)}`,
     );
 
-    const blogEdit = screen.getByRole('button', {
-      name: `Edit ${sampleBlog.blog_title} (articles only)`,
+    const blogEdit = screen.getByRole('link', {
+      name: `Edit ${sampleBlog.blog_title}`,
     });
-    expect(blogEdit).toBeDisabled();
+    expect(blogEdit).toHaveAttribute(
+      'href',
+      expect.stringContaining(`blog_id=${sampleBlog.blog_id}`),
+    );
 
     const articleDuplicate = screen.getByRole('button', {
       name: `Duplicate ${sampleArticle.title}`,
@@ -206,9 +227,9 @@ describe('SuccessStoriesManagement', () => {
     expect(articleDuplicate).toBeEnabled();
 
     const blogDuplicate = screen.getByRole('button', {
-      name: `Duplicate ${sampleBlog.blog_title} (articles only)`,
+      name: `Duplicate ${sampleBlog.blog_title}`,
     });
-    expect(blogDuplicate).toBeDisabled();
+    expect(blogDuplicate).toBeEnabled();
   });
 
   it('duplicates an article as draft status 4', async () => {
@@ -231,6 +252,43 @@ describe('SuccessStoriesManagement', () => {
         expect.objectContaining({
           article_status: 4,
           article_title: sampleArticle.title,
+          posted_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        }),
+      );
+      expect(
+        screen.getByText(/Draft copy created/i),
+      ).toBeInTheDocument();
+    });
+
+    const createArg = mockCreateArticle.mock.calls[0]?.[0] as {
+      posted_date: string;
+    };
+    expect(createArg.posted_date).not.toBe('2026-07-17');
+  });
+
+  it('duplicates a written story as draft status 4 via post-blog', async () => {
+    const user = userEvent.setup();
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    await user.click(
+      screen.getByRole('button', {
+        name: `Duplicate ${sampleBlog.blog_title}`,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockFetchWrittenStoryDetails).toHaveBeenCalledWith(
+        String(sampleBlog.blog_id),
+      );
+      expect(mockPostBlog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          blog_status: 4,
+          blog_title: sampleBlog.blog_title,
+          posted_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         }),
       );
       expect(
