@@ -1295,6 +1295,7 @@ export function CreateWrittenStoryForm() {
                     clearFieldError('publishDate');
                   }}
                   required
+                  disabled={isEditMode}
                   invalid={Boolean(errors.publishDate)}
                   describedBy={
                     errors.publishDate

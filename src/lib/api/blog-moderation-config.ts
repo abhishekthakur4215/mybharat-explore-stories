@@ -36,17 +36,19 @@ export const BLOG_MODERATION_REST = {
   fetchBlogKpi: '/fetch-blog-kpi',
   updateBlog: '/update-blog',
   fetchBlogDetails: '/fetch-blog-details',
+  postBlog: '/post-blog',
 } as const;
 
 /**
  * Blog moderation statuses (WordPress Voices / mybharat v1):
- * 1 = published, 0 = unpublished, 2 = rejected, 3 = pending
+ * 1 = published, 0 = unpublished, 2 = rejected, 3 = pending, 4 = draft (post-blog copy)
  */
 export const BLOG_MODERATION_STATUS = {
   unpublished: 0,
   published: 1,
   rejected: 2,
   pending: 3,
+  draft: 4,
 } as const;
 
 export type BlogModerationStatusCode =
