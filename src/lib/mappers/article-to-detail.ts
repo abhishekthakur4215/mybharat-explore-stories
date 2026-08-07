@@ -1,4 +1,4 @@
-import { BLOG_FALLBACK_IMAGE, buildCdnUrl } from '@/lib/api/blog-config';
+import { buildCdnUrl } from '@/lib/api/blog-config';
 import { htmlToBodyBlocks, htmlToParagraphs } from '@/lib/mappers/blog-to-detail';
 import {
   DEFAULT_ARTICLE_TAG,
@@ -86,7 +86,7 @@ export function mapArticleItemToDetailContent(
     likes: '',
     authorBio,
     authorImageSrc,
-    imageSrc: resolveArticleCover(item) || BLOG_FALLBACK_IMAGE,
+    imageSrc: resolveArticleCover(item),
     imageAlt: title,
     heroMediaType: 'image',
     relatedIds: [],

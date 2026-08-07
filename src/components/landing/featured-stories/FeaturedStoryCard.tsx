@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import {
-  ArrowUpRightIcon,
   CalendarIcon,
 } from '@/components/icons/StoryMetaIcons';
+import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { BLOG_FALLBACK_IMAGE } from '@/lib/api/blog-config';
 import type { BlogStoryCard } from '@/types/blog';
 
@@ -103,7 +103,7 @@ export function FeaturedStoryCard({
             className={`ux4g-btn ux4g-btn-outline-primary ux4g-btn-md ${styles.readStoryBtn}`}
           >
             Read Story
-            <ArrowUpRightIcon />
+            <CtaArrowIcon size={24} />
           </Link>
         </div>
 

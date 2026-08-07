@@ -1,3 +1,5 @@
+import { MaskedAssetIcon } from '@/components/icons/MaskedAssetIcon';
+
 type IconProps = {
   className?: string;
 };
@@ -45,45 +47,21 @@ export function ModerationFilterIcon({ className }: IconProps) {
 
 export function ModerationViewIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 20 20"
-      width="18"
-      height="18"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M1.667 10s2.916-5.833 8.333-5.833S18.333 10 18.333 10s-2.916 5.833-8.333 5.833S1.667 10 1.667 10Z"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="10" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
+      size={18}
+      src="/images/common/view-icon.svg"
+    />
   );
 }
 
 export function ModerationApproveIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 20 20"
-      width="18"
-      height="18"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle cx="10" cy="10" r="7.25" stroke="currentColor" strokeWidth="1.4" />
-      <path
-        d="M6.75 10.25 9 12.5l4.5-5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+      size={18}
+      src="/images/common/approvedicon.svg"
+    />
   );
 }
 
@@ -110,42 +88,21 @@ export function ModerationDeleteIcon({ className }: IconProps) {
 
 export function ModerationDisapproveIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 20 20"
-      width="18"
-      height="18"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle cx="10" cy="10" r="7.25" stroke="currentColor" strokeWidth="1.4" />
-      <path
-        d="M7.5 7.5l5 5M12.5 7.5l-5 5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
+      size={18}
+      src="/images/common/closeicon.svg"
+    />
   );
 }
 
 export function ModerationStarIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 20 20"
-      width="18"
-      height="18"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M10 2.5 12.06 7.4l5.19.4-3.95 3.35 1.2 5.05L10 13.9 5.5 16.2l1.2-5.05L2.75 7.8l5.19-.4L10 2.5Z"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-    </svg>
+      size={18}
+      src="/images/common/featuredicon.svg"
+    />
   );
 }
 
@@ -166,65 +123,31 @@ export function ModerationStarFilledIcon({ className }: IconProps) {
 
 export function ModerationClockIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 24 24"
-      width="24"
-      height="24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M12 8v4.5l3 1.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
+      size={24}
+      src="/images/common/pendingicon.svg"
+    />
   );
 }
 
 export function ModerationCheckIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 24 24"
-      width="24"
-      height="24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M8.5 12.2 10.8 14.5 15.5 9.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+      size={24}
+      src="/images/common/approvedicon.svg"
+    />
   );
 }
 
 export function ModerationRejectIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 24 24"
-      width="24"
-      height="24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M9 9l6 6M15 9l-6 6"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
+      size={24}
+      src="/images/common/closeicon.svg"
+    />
   );
 }
 

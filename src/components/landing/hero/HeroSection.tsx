@@ -1,10 +1,8 @@
-import Link from 'next/link';
-
-import { withAppBasePath } from '@/constants/constants';
 import { HERO_CONTENT } from '@/data/hero';
 
 import { HeroCollage } from './HeroCollage';
 import { HeroExploreCta } from './HeroExploreCta';
+import { HeroShareCta } from './HeroShareCta';
 import styles from './hero.module.css';
 
 export function HeroSection() {
@@ -35,21 +33,9 @@ export function HeroSection() {
             <HeroExploreCta
               className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.primaryBtn}`}
             />
-            <Link
-              href={HERO_CONTENT.secondaryCtaHref}
+            <HeroShareCta
               className={`ux4g-btn ux4g-btn-outline-primary ux4g-btn-md ${styles.secondaryBtn}`}
-            >
-              {HERO_CONTENT.secondaryCta}
-              {/* SVG: skip optimizer — next/image often 400s on .svg under basePath */}
-              <img
-                src={withAppBasePath('/images/hero/arrow-up-right.svg')}
-                alt=""
-                width={24}
-                height={24}
-                className={styles.secondaryIcon}
-                aria-hidden="true"
-              />
-            </Link>
+            />
           </div>
         </div>
 

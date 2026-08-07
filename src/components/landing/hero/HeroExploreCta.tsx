@@ -2,6 +2,7 @@
 
 import type { MouseEvent } from 'react';
 
+import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { HERO_CONTENT } from '@/data/hero';
 
 import styles from './hero.module.css';
@@ -70,6 +71,7 @@ export function HeroExploreCta({ className }: HeroExploreCtaProps) {
       onClick={onClick}
     >
       {HERO_CONTENT.primaryCta}
+      <CtaArrowIcon size={24} onPrimary className={styles.primaryIcon} />
     </a>
   );
 }

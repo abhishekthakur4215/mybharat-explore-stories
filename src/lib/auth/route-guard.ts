@@ -17,6 +17,29 @@ export function isLocalOrUnsetBaseUrl(url: string): boolean {
   }
 }
 
+/** Platform login/register path (same as blog Write a Blog flow). */
+export const YUVA_REGISTER_PATH = '/yuva_register';
+
+/**
+ * Login/register URL from platform base (`NEXT_PUBLIC_BASE_URL`).
+ * Prefer this over hardcoding the host.
+ */
+export function buildPlatformRegisterUrl(
+  platformBaseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? '',
+): string {
+  const base = trimTrailingSlash(platformBaseUrl);
+  const path = YUVA_REGISTER_PATH;
+  return base ? `${base}${path}` : path;
+}
+
+/** Client redirect to platform login/register when the user is not signed in. */
+export function redirectToPlatformRegister(
+  platformBaseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? '',
+): void {
+  if (typeof window === 'undefined') return;
+  window.location.assign(buildPlatformRegisterUrl(platformBaseUrl));
+}
+
 export function buildPlatformLogoutUrl(platformBaseUrl: string): string {
   const base = trimTrailingSlash(platformBaseUrl);
   if (!base || isLocalOrUnsetBaseUrl(base)) {

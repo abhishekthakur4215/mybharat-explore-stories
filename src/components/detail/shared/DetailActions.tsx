@@ -1,4 +1,4 @@
-import { HeartIcon } from '@/components/icons/StoryMetaIcons';
+import { LikedIcon } from '@/components/icons/CommonDetailIcons';
 import type { DetailPageContent } from '@/types/detail';
 
 import styles from './detail.module.css';
@@ -10,7 +10,7 @@ export function DetailActions() {
         type="button"
         className={`ux4g-btn ux4g-btn-outline-primary ux4g-btn-md ${styles.actionBtn}`}
       >
-        <HeartIcon />
+        <LikedIcon size={16} />
         Like Story
       </button>
       <button

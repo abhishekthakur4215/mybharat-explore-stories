@@ -1,8 +1,10 @@
 import {
   buildPlatformLogoutUrl,
+  buildPlatformRegisterUrl,
   isLocalOrUnsetBaseUrl,
   isProtectedAppPath,
   PROTECTED_ROUTE_PREFIXES,
+  YUVA_REGISTER_PATH,
 } from '@/lib/auth/route-guard';
 
 describe('route-guard', () => {
@@ -17,6 +19,14 @@ describe('route-guard', () => {
       'https://yuva-beta.mybharats.in/users/check_user_logout',
     );
     expect(buildPlatformLogoutUrl('http://localhost:3000')).toBe('');
+  });
+
+  it('builds platform register url from NEXT_PUBLIC_BASE_URL', () => {
+    expect(YUVA_REGISTER_PATH).toBe('/yuva_register');
+    expect(
+      buildPlatformRegisterUrl('https://yuva-beta.mybharats.in/'),
+    ).toBe('https://yuva-beta.mybharats.in/yuva_register');
+    expect(buildPlatformRegisterUrl('')).toBe('/yuva_register');
   });
 
   it('matches protected admin and moderation paths', () => {

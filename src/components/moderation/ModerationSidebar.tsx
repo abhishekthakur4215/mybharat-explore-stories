@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
+import { MaskedAssetIcon } from '@/components/icons/MaskedAssetIcon';
 import { MODERATION_NAV } from '@/data/moderation';
 import { MODERATION_PATHS } from '@/lib/api/moderation-config';
 import type { ModerationNavIcon } from '@/types/moderation';
@@ -12,12 +13,7 @@ import styles from './moderation.module.css';
 
 function MenuIcon() {
   return (
-    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
-      <path
-        d="M3.333 15H16.667c.458 0 .833-.375.833-.833 0-.459-.375-.834-.833-.834H3.333c-.458 0-.833.375-.833.834 0 .458.375.833.833.833Zm0-4.167H16.667c.458 0 .833-.375.833-.833 0-.458-.375-.833-.833-.833H3.333c-.458 0-.833.375-.833.833 0 .458.375.833.833.833ZM2.5 5.833c0 .459.375.834.833.834H16.667c.458 0 .833-.375.833-.834 0-.458-.375-.833-.833-.833H3.333c-.458 0-.833.375-.833.833Z"
-        fill="currentColor"
-      />
-    </svg>
+    <MaskedAssetIcon src="/images/common/drawericon.svg" size={20} />
   );
 }
 
@@ -67,58 +63,14 @@ function CollapseIcon() {
 }
 
 function NavIcon({ name }: { name: ModerationNavIcon }) {
-  if (name === 'clock') {
-    return (
-      <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
-        <path
-          d="M18.333 10A8.333 8.333 0 1 1 1.667 10a8.333 8.333 0 0 1 16.666 0Z"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M13.092 12.65 10.508 11.108c-.45-.266-.816-.908-.816-1.433V6.258"
-          stroke="currentColor"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
+  const src =
+    name === 'clock'
+      ? '/images/common/pendingicon.svg'
+      : name === 'tick'
+        ? '/images/common/approvedicon.svg'
+        : '/images/common/featuredicon.svg';
 
-  if (name === 'tick') {
-    return (
-      <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
-        <path
-          d="M10 18.333A8.333 8.333 0 1 0 10 1.667a8.333 8.333 0 0 0 0 16.666Z"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="m6.458 10 2.359 2.358 4.725-4.716"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  return (
-    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
-      <path
-        d="M10 1.875 12.06 7.2l5.69.42-4.355 3.85 1.33 5.525L10 14.188 5.275 17l1.33-5.53L2.25 7.62l5.69-.42L10 1.875Z"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <MaskedAssetIcon src={src} size={20} />;
 }
 
 function isNavActive(

@@ -1,6 +1,6 @@
 export const WRITTEN_STORY_TYPES = ['Article', 'Blog'] as const;
 
-/** Category → allowed tags (create written story). */
+/** Category → allowed tags (create written story). Local fallback when CDN is down. */
 export const WRITTEN_STORY_CATEGORY_TAGS = {
   Volunteering: [
     'NYV',
@@ -119,7 +119,9 @@ export const WRITTEN_STORY_CATEGORY_TAGS = {
     'Change Maker',
     'Community Hero',
   ],
-} as const;
+} as const satisfies Record<string, readonly string[]>;
+
+export type WrittenStoryCategoryTagsMap = Record<string, readonly string[]>;
 
 export type WrittenStoryCategory =
   keyof typeof WRITTEN_STORY_CATEGORY_TAGS;
@@ -130,11 +132,16 @@ export const WRITTEN_STORY_CATEGORIES = Object.keys(
 
 export function getWrittenStoryTagsForCategory(
   category: string,
+  map: WrittenStoryCategoryTagsMap = WRITTEN_STORY_CATEGORY_TAGS,
 ): readonly string[] {
-  if (!category || !(category in WRITTEN_STORY_CATEGORY_TAGS)) {
-    return [];
-  }
-  return WRITTEN_STORY_CATEGORY_TAGS[category as WrittenStoryCategory];
+  if (!category) return [];
+  return map[category] ?? [];
+}
+
+export function listWrittenStoryCategories(
+  map: WrittenStoryCategoryTagsMap = WRITTEN_STORY_CATEGORY_TAGS,
+): string[] {
+  return Object.keys(map);
 }
 
 export const WRITTEN_AUTHOR_TYPES = [

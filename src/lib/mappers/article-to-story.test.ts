@@ -27,10 +27,10 @@ describe('article-to-story mapper', () => {
       href: '/articles/article-uuid',
     });
     expect(card?.description).toContain('youth story');
-    expect(card?.imageSrc).toBe('/images/featured/story-1.jpg');
+    expect(card?.imageSrc).toBe('');
   });
 
-  it('ignores non-image upload paths and uses the fallback cover', () => {
+  it('ignores non-image upload paths and leaves cover empty', () => {
     const card = mapArticleItemToCard({
       article_id: 27,
       title: 'No cover article',
@@ -38,7 +38,7 @@ describe('article-to-story mapper', () => {
       article_upload_path: '/uploads/documents/file.pdf',
     });
 
-    expect(card?.imageSrc).toBe('/images/featured/story-1.jpg');
+    expect(card?.imageSrc).toBe('');
   });
 
   it('uses a valid cover image path when present', () => {

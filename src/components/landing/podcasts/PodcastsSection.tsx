@@ -4,7 +4,7 @@ import Image from '@/components/ui/AppImage';
 import Link from 'next/link';
 import { useEffect, useState, type MouseEvent } from 'react';
 
-import { ArrowUpRightIcon } from '@/components/icons/StoryMetaIcons';
+import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { YouTubePlayIcon } from '@/components/icons/YouTubePlayIcon';
 import { withAppBasePath } from '@/constants/constants';
 import { JOURNEYS_PODCASTS_HREF } from '@/data/journeys';
@@ -119,7 +119,7 @@ export function PodcastsSection({
       className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.viewAllBtn}`}
     >
       {PODCASTS_CONTENT.viewAllLabel}
-      <ArrowUpRightIcon />
+      <CtaArrowIcon size={24} onPrimary />
     </a>
   );
 

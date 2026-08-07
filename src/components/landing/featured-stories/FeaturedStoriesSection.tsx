@@ -7,7 +7,7 @@ import {
   type CSSProperties,
 } from 'react';
 
-import { ArrowUpRightIcon } from '@/components/icons/StoryMetaIcons';
+import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { FEATURED_STORIES_CONTENT } from '@/data/featured-stories';
 import type { BlogStoryCard } from '@/types/blog';
 
@@ -199,7 +199,7 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
                 className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.viewAllBtn}`}
               >
                 {FEATURED_STORIES_CONTENT.viewAllLabel}
-                <ArrowUpRightIcon />
+                <CtaArrowIcon size={24} onPrimary />
               </a>
             </header>
 

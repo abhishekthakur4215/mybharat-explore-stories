@@ -96,8 +96,17 @@
 }
 
 .primaryBtn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background-color: var(--ux4g-color-primary-600) !important;
   border-color: var(--ux4g-color-primary-600) !important;
+}
+
+.primaryIcon,
+.secondaryIcon {
+  flex-shrink: 0;
 }
 
 .secondaryBtn {
@@ -109,10 +118,6 @@
   color: var(--ux4g-color-primary-600) !important;
   border: 1px solid var(--ux4g-color-primary-600) !important;
   padding-right: 16px !important;
-}
-
-.secondaryIcon {
-  flex-shrink: 0;
 }
 
 .collageWrap {
@@ -248,12 +253,6 @@
   .secondaryBtn {
     gap: 6px;
     padding-right: 14px !important;
-  }
-
-  .secondaryIcon {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
   }
 
   .collageWrap {

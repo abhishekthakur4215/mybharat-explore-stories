@@ -72,6 +72,15 @@
   text-transform: uppercase;
 }
 
+.typeTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ux4g-color-primary-600, #f15b43);
+  border-color: #fdeae7;
+  background: #fffaf7;
+}
+
 .title {
   margin: 0 0 16px;
   color: #091b5d;
