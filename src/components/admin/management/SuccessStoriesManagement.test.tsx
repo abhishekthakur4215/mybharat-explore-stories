@@ -2,7 +2,12 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { SuccessStoriesManagement } from '@/components/admin/management/SuccessStoriesManagement';
-import { getArticlesEngagementMap, listArticles } from '@/lib/api/articles';
+import {
+  createArticle,
+  getArticle,
+  getArticlesEngagementMap,
+  listArticles,
+} from '@/lib/api/articles';
 import { fetchBlogModerationList } from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
@@ -10,6 +15,9 @@ import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 jest.mock('@/lib/api/articles', () => ({
   listArticles: jest.fn(),
   getArticlesEngagementMap: jest.fn(),
+  getArticle: jest.fn(),
+  createArticle: jest.fn(),
+  updateArticle: jest.fn(),
 }));
 
 jest.mock('@/lib/api/blog-moderation', () => ({
@@ -27,6 +35,8 @@ jest.mock('@/lib/api/podcasts-browser', () => ({
 const mockListArticles = listArticles as jest.MockedFunction<typeof listArticles>;
 const mockGetArticlesEngagementMap =
   getArticlesEngagementMap as jest.MockedFunction<typeof getArticlesEngagementMap>;
+const mockGetArticle = getArticle as jest.MockedFunction<typeof getArticle>;
+const mockCreateArticle = createArticle as jest.MockedFunction<typeof createArticle>;
 const mockFetchBlogModerationList =
   fetchBlogModerationList as jest.MockedFunction<typeof fetchBlogModerationList>;
 const mockGetPodcastApiItems = getPodcastApiItems as jest.MockedFunction<
@@ -44,11 +54,27 @@ const sampleArticle = {
   summary: 'Short',
   content: '<p>Body</p>',
   status: 'published',
+  article_status: 1,
   tags: ['leadership'],
   category: 'Youth Stories',
   authorName: 'Aishwarya Singh',
   publishedAt: '2026-07-17T10:30:00.000Z',
   createdAt: '2026-07-17T10:00:00.000Z',
+};
+
+const samplePendingArticle = {
+  id: 'article-pending-uuid',
+  article_id: 28,
+  title: 'Pending Article From Create Form',
+  summary: 'Short',
+  content: '<p>Body</p>',
+  status: 'pending',
+  article_status: 3,
+  tags: ['leadership'],
+  category: 'Youth Stories',
+  authorName: 'Aishwarya Singh',
+  publishedAt: null,
+  createdAt: '2026-07-24T08:00:00.000Z',
 };
 
 const sampleBlog = {
@@ -80,8 +106,8 @@ const samplePodcast = {
 describe('SuccessStoriesManagement', () => {
   beforeEach(() => {
     mockListArticles.mockResolvedValue({
-      data: [sampleArticle],
-      meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      data: [sampleArticle, samplePendingArticle],
+      meta: { page: 1, limit: 10, total: 2, totalPages: 1 },
     });
     mockGetArticlesEngagementMap.mockResolvedValue(
       new Map([
@@ -102,6 +128,8 @@ describe('SuccessStoriesManagement', () => {
     });
     mockGetPodcastApiItems.mockResolvedValue([samplePodcast]);
     mockFetchPodcastEpisodesInBrowser.mockResolvedValue([]);
+    mockGetArticle.mockResolvedValue(sampleArticle);
+    mockCreateArticle.mockResolvedValue({ id: 'new-draft' });
   });
 
   it('renders Article and Written Story rows from separate APIs', async () => {
@@ -117,8 +145,32 @@ describe('SuccessStoriesManagement', () => {
 
     expect(mockListArticles).toHaveBeenCalled();
     expect(mockFetchBlogModerationList).toHaveBeenCalled();
-    expect(screen.getByText('Article')).toBeInTheDocument();
+    expect(screen.getAllByText('Article').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Written Story').length).toBeGreaterThan(0);
+  });
+
+  it('orders mixed types by date newest first (not Article then Blog)', async () => {
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+      expect(screen.getByText(samplePodcast.title)).toBeInTheDocument();
+    });
+
+    const titles = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.querySelector('td:nth-child(2)')?.textContent?.trim())
+      .filter(Boolean);
+
+    // Blog 25 Jul > Pending article 24 Jul > Published article 17 Jul > Podcast 15 Jul
+    expect(titles).toEqual([
+      sampleBlog.blog_title,
+      samplePendingArticle.title,
+      sampleArticle.title,
+      samplePodcast.title,
+    ]);
   });
 
   it('hydrates article view/like counts from engagement API', async () => {
@@ -132,6 +184,71 @@ describe('SuccessStoriesManagement', () => {
       expect(mockGetArticlesEngagementMap).toHaveBeenCalled();
       expect(screen.getByText('15')).toBeInTheDocument();
       expect(screen.getByText('5')).toBeInTheDocument();
+    });
+  });
+
+  it('enables edit for pending articles and duplicate for articles only', async () => {
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
+      expect(screen.getByText(samplePendingArticle.title)).toBeInTheDocument();
+    });
+
+    const publishedEdit = screen.getByRole('button', {
+      name: `Edit ${sampleArticle.title} (available for Pending or Draft only)`,
+    });
+    expect(publishedEdit).toBeDisabled();
+
+    const pendingEdit = screen.getByRole('link', {
+      name: `Edit ${samplePendingArticle.title}`,
+    });
+    expect(pendingEdit).toHaveAttribute(
+      'href',
+      `/create-written-story?id=${encodeURIComponent(samplePendingArticle.id)}`,
+    );
+
+    const blogEdit = screen.getByRole('button', {
+      name: `Edit ${sampleBlog.blog_title} (articles only)`,
+    });
+    expect(blogEdit).toBeDisabled();
+
+    const articleDuplicate = screen.getByRole('button', {
+      name: `Duplicate ${sampleArticle.title}`,
+    });
+    expect(articleDuplicate).toBeEnabled();
+
+    const blogDuplicate = screen.getByRole('button', {
+      name: `Duplicate ${sampleBlog.blog_title} (articles only)`,
+    });
+    expect(blogDuplicate).toBeDisabled();
+  });
+
+  it('duplicates an article as draft status 4', async () => {
+    const user = userEvent.setup();
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
+    });
+
+    await user.click(
+      screen.getByRole('button', {
+        name: `Duplicate ${sampleArticle.title}`,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockGetArticle).toHaveBeenCalledWith(sampleArticle.id);
+      expect(mockCreateArticle).toHaveBeenCalledWith(
+        expect.objectContaining({
+          article_status: 4,
+          article_title: sampleArticle.title,
+        }),
+      );
+      expect(
+        screen.getByText(/Draft copy created/i),
+      ).toBeInTheDocument();
     });
   });
 

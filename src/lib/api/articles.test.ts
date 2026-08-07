@@ -11,6 +11,7 @@ import {
   listArticles,
   recordArticleView,
   unlikeArticle,
+  updateArticle,
 } from './articles';
 
 jest.mock('js-cookie', () => ({
@@ -65,6 +66,18 @@ describe('articles API client', () => {
     const article = await getArticle('article-uuid');
     expect(article.id).toBe('article-uuid');
     expect(article.title).toBeTruthy();
+  });
+
+  it('updates an article via PATCH', async () => {
+    const updated = await updateArticle('article-uuid', {
+      ...sampleCreatePayload,
+      article_title: 'Updated Title',
+      article_status: 4,
+    });
+    expect(updated).toMatchObject({
+      title: 'Updated Title',
+      status: 'draft',
+    });
   });
 
   it('requires auth token', async () => {

@@ -18,7 +18,10 @@ export type CreateArticlePayload = {
   author_state: string;
   author_district_id: number;
   author_district: string;
-  /** 0 = draft, 1 = published (aligned with blog moderation codes). */
+  /**
+   * Status codes used by create/list/admin:
+   * `4` or `0` = draft · `3` = pending · `1` = published · `2` = rejected.
+   */
   article_status: number;
 };
 
@@ -50,9 +53,12 @@ export type ArticleApiItem = {
   tags?: string[];
   category?: string;
   category_name?: string;
+  category_id?: number;
   tag_name?: string;
+  tag_id?: number;
   author_name?: string;
   authorName?: string;
+  author_user_id?: number;
   author_img?: string;
   author_bio?: string;
   publishedAt?: string | null;

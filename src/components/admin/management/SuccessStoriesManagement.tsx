@@ -11,13 +11,24 @@ import {
 } from 'react';
 
 import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
+import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
   ADMIN_CATEGORIES,
   ADMIN_CONTENT_TYPES,
   ADMIN_STATUSES,
   type AdminStoryRow,
 } from '@/data/admin-stories';
-import { listArticles, getArticlesEngagementMap } from '@/lib/api/articles';
+import { ARTICLES_MAX_PAGE_SIZE } from '@/lib/api/articles-config';
+import {
+  BLOG_MODERATION_MAX_PAGES,
+  BLOG_MODERATION_PAGE_SIZE,
+} from '@/lib/api/blog-moderation-config';
+import {
+  createArticle,
+  getArticle,
+  getArticlesEngagementMap,
+  listArticles,
+} from '@/lib/api/articles';
 import { fetchBlogModerationList } from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
@@ -28,6 +39,7 @@ import {
   mapArticleToAdminStoryRow,
   resolveAdminEngagementId,
 } from '@/lib/mappers/article-to-admin-row';
+import { mapArticleApiToCreatePayload } from '@/lib/mappers/article-to-create-payload';
 import {
   adminStatusToBlogStatuses,
   mapBlogsToAdminStoryRows,
@@ -52,6 +64,11 @@ import {
 import styles from './admin-management.module.css';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+/** Cap article page fetches so we can merge+sort client-side by date. */
+const ARTICLES_FETCH_PAGE_SIZE = ARTICLES_MAX_PAGE_SIZE;
+const ARTICLES_MAX_FETCH_PAGES = 50;
+const BLOGS_FETCH_PAGE_SIZE = BLOG_MODERATION_PAGE_SIZE;
+const BLOGS_MAX_FETCH_PAGES = BLOG_MODERATION_MAX_PAGES;
 
 type FiltersState = {
   contentType: string[];
@@ -543,30 +560,21 @@ function matchesFilters(row: AdminStoryRow, filters: FiltersState): boolean {
   if (filters.category.length > 0 && !filters.category.includes(row.category)) {
     return false;
   }
-  if (filters.status.length > 0) {
-    const statusOk = filters.status.some((selected) => {
-      if (selected === 'Published') {
-        // Management maps pending/submitted → Published; keep both for safety.
-        return row.status === 'Published' || row.status === 'Submitted';
-      }
-      return row.status === selected;
-    });
-    if (!statusOk) return false;
+  if (filters.status.length > 0 && !filters.status.includes(row.status)) {
+    return false;
   }
 
   if (filters.dateFrom || filters.dateTo) {
-    const rowDate = new Date(
-      `${row.dateCreated} ${new Date().getFullYear()} 12:00:00`,
-    );
-    if (Number.isNaN(rowDate.getTime())) return false;
+    const rowMs = row.createdAtMs ?? 0;
+    if (!rowMs) return false;
 
     if (filters.dateFrom) {
-      const from = new Date(`${filters.dateFrom}T00:00:00`);
-      if (rowDate < from) return false;
+      const from = new Date(`${filters.dateFrom}T00:00:00`).getTime();
+      if (rowMs < from) return false;
     }
     if (filters.dateTo) {
-      const to = new Date(`${filters.dateTo}T23:59:59`);
-      if (rowDate > to) return false;
+      const to = new Date(`${filters.dateTo}T23:59:59`).getTime();
+      if (rowMs > to) return false;
     }
   }
 
@@ -588,6 +596,18 @@ function shouldIncludePodcasts(filters: FiltersState): boolean {
   return filters.contentType.includes('Podcast');
 }
 
+function canEditArticleRow(row: AdminStoryRow): boolean {
+  return (
+    row.type === 'Article' &&
+    (row.status === 'Pending' || row.status === 'Draft')
+  );
+}
+
+function articleEditHref(row: AdminStoryRow): string {
+  const id = row.id?.trim() || (row.articleId != null ? String(row.articleId) : '');
+  return `${ADMIN_CREATE_ROUTES.written}?id=${encodeURIComponent(id)}`;
+}
+
 export function SuccessStoriesManagement() {
   const titleId = useId();
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -598,17 +618,14 @@ export function SuccessStoriesManagement() {
   const [pageSize, setPageSize] = useState<number>(10);
 
   const [articleRows, setArticleRows] = useState<AdminStoryRow[]>([]);
-  const [articleTotal, setArticleTotal] = useState(0);
   const [blogRows, setBlogRows] = useState<AdminStoryRow[]>([]);
-  const [blogTotal, setBlogTotal] = useState(0);
   const [podcastRows, setPodcastRows] = useState<AdminStoryRow[]>([]);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
-  const articleTotalRef = useRef(0);
-  const blogTotalRef = useRef(0);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const engagementGenRef = useRef(0);
-  articleTotalRef.current = articleTotal;
-  blogTotalRef.current = blogTotal;
 
   const includeArticles = shouldIncludeArticles(filters);
   const includeWritten = shouldIncludeWrittenStories(filters);
@@ -618,70 +635,42 @@ export function SuccessStoriesManagement() {
     if (!includeArticles) {
       engagementGenRef.current += 1;
       setArticleRows([]);
-      setArticleTotal(0);
-      return;
-    }
-
-    const rangeStart = (currentPage - 1) * pageSize;
-    // Past the article segment on later virtual pages — skip body fetch.
-    if (
-      articleTotalRef.current > 0 &&
-      rangeStart >= articleTotalRef.current
-    ) {
-      engagementGenRef.current += 1;
-      setArticleRows([]);
       return;
     }
 
     setListLoading(true);
     setListError(null);
-    const engagementGen = ++engagementGenRef.current;
 
     try {
       const categoryName =
         filters.category.length === 1 ? filters.category[0] : undefined;
       const articleStatus = adminStatusToArticleStatus(filters.status);
-      const apiPage = Math.floor(rangeStart / pageSize) + 1;
+      const collected: AdminStoryRow[] = [];
+      let page = 1;
+      let total = Infinity;
 
-      const result = await listArticles({
-        page: apiPage,
-        offset: pageSize,
-        category_name: categoryName,
-        article_status: articleStatus,
-      });
-
-      const rows = result.data
-        .map(mapArticleToAdminStoryRow)
-        .filter((row): row is NonNullable<typeof row> => row != null);
-
-      setArticleRows(rows);
-      setArticleTotal(result.meta.total);
-
-      // Hydrate Views/Likes for Articles only (GET /articles/:id/engagement).
-      if (rows.length > 0) {
-        void getArticlesEngagementMap(
-          rows.map((row) => resolveAdminEngagementId(row)),
-        )
-          .then((engagementById) => {
-            if (engagementGen !== engagementGenRef.current) return;
-            if (engagementById.size === 0) return;
-            setArticleRows((prev) =>
-              prev.map((row) => {
-                const engagementId = resolveAdminEngagementId(row);
-                return applyEngagementToAdminRow(
-                  row,
-                  engagementById.get(engagementId),
-                );
-              }),
-            );
-          })
-          .catch(() => {
-            // Keep placeholder em dashes when engagement is unavailable.
-          });
+      while (
+        collected.length < total &&
+        page <= ARTICLES_MAX_FETCH_PAGES
+      ) {
+        const result = await listArticles({
+          page,
+          offset: ARTICLES_FETCH_PAGE_SIZE,
+          category_name: categoryName,
+          article_status: articleStatus,
+        });
+        total = result.meta.total;
+        const rows = result.data
+          .map(mapArticleToAdminStoryRow)
+          .filter((row): row is NonNullable<typeof row> => row != null);
+        collected.push(...rows);
+        if (rows.length === 0) break;
+        page += 1;
       }
+
+      setArticleRows(collected);
     } catch (error) {
       setArticleRows([]);
-      setArticleTotal(0);
       setListError(
         error instanceof Error
           ? error.message
@@ -690,33 +679,10 @@ export function SuccessStoriesManagement() {
     } finally {
       setListLoading(false);
     }
-  }, [
-    includeArticles,
-    currentPage,
-    pageSize,
-    filters.category,
-    filters.status,
-  ]);
+  }, [includeArticles, filters.category, filters.status]);
 
   const loadBlogs = useCallback(async () => {
     if (!includeWritten) {
-      setBlogRows([]);
-      setBlogTotal(0);
-      return;
-    }
-
-    const rangeStart = (currentPage - 1) * pageSize;
-    const articleCount = includeArticles ? articleTotalRef.current : 0;
-    // Blog virtual index starts after articles.
-    const blogRangeStart = Math.max(0, rangeStart - articleCount);
-
-    // Still need total when this UI page is articles-only.
-    const needBody =
-      articleCount === 0 ||
-      rangeStart + pageSize > articleCount ||
-      blogTotalRef.current === 0;
-
-    if (!needBody && blogRangeStart >= blogTotalRef.current && blogTotalRef.current > 0) {
       setBlogRows([]);
       return;
     }
@@ -725,31 +691,34 @@ export function SuccessStoriesManagement() {
       const categoryName =
         filters.category.length === 1 ? filters.category[0] : undefined;
       const blogStatuses = adminStatusToBlogStatuses(filters.status);
-      const apiPage =
-        articleCount > 0 && rangeStart < articleCount
-          ? 1
-          : Math.floor(blogRangeStart / pageSize) + 1;
+      const collected: AdminStoryRow[] = [];
+      let page = 1;
+      let total = Infinity;
 
-      const result = await fetchBlogModerationList({
-        page: apiPage,
-        offset: pageSize,
-        blog_status: blogStatuses,
-        category_name: categoryName ?? '',
-        blog_title: '',
-        posted_date: '',
-        category_id: '',
-        author_name: '',
-        blog_post_code: '',
-        author_country: '',
-        author_user_mbp_id: '',
-        author_user_id: '',
-      });
+      while (collected.length < total && page <= BLOGS_MAX_FETCH_PAGES) {
+        const result = await fetchBlogModerationList({
+          page,
+          offset: BLOGS_FETCH_PAGE_SIZE,
+          blog_status: blogStatuses,
+          category_name: categoryName ?? '',
+          blog_title: '',
+          posted_date: '',
+          category_id: '',
+          author_name: '',
+          blog_post_code: '',
+          author_country: '',
+          author_user_mbp_id: '',
+          author_user_id: '',
+        });
+        total = result.total;
+        collected.push(...mapBlogsToAdminStoryRows(result.blogs));
+        if (result.blogs.length === 0) break;
+        page += 1;
+      }
 
-      setBlogRows(mapBlogsToAdminStoryRows(result.blogs));
-      setBlogTotal(result.total);
+      setBlogRows(collected);
     } catch (error) {
       setBlogRows([]);
-      setBlogTotal(0);
       if (!includeArticles) {
         setListError(
           error instanceof Error
@@ -758,15 +727,7 @@ export function SuccessStoriesManagement() {
         );
       }
     }
-  }, [
-    includeWritten,
-    includeArticles,
-    currentPage,
-    pageSize,
-    filters.category,
-    filters.status,
-    articleTotal,
-  ]);
+  }, [includeWritten, includeArticles, filters.category, filters.status]);
 
   const loadPodcasts = useCallback(async () => {
     if (!includePodcast) {
@@ -813,90 +774,96 @@ export function SuccessStoriesManagement() {
     void loadPodcasts();
   }, [loadPodcasts]);
 
-  const filteredBlogRows = useMemo(
-    () => blogRows.filter((row) => matchesFilters(row, filters)),
-    [blogRows, filters],
-  );
-
-  const filteredPodcastRows = useMemo(
-    () => podcastRows.filter((row) => matchesFilters(row, filters)),
-    [podcastRows, filters],
-  );
-
-  const articlesTotal = includeArticles ? articleTotal : 0;
-  const writtenTotal = includeWritten ? blogTotal : 0;
-  const podcastTotal = includePodcast ? filteredPodcastRows.length : 0;
-  const totalItems = articlesTotal + writtenTotal + podcastTotal;
-
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
-  const safePage = Math.min(currentPage, totalPages);
-
-  /** Virtual order: Article → Written Story (WP blog) → Podcast. */
-  const pageRows = useMemo(() => {
-    const rangeStart = (safePage - 1) * pageSize;
-    const rangeEnd = rangeStart + pageSize;
+  /** Merge Article + Written Story + Podcast, newest first (not grouped by type). */
+  const mergedRows = useMemo(() => {
     const rows: AdminStoryRow[] = [];
+    if (includeArticles) rows.push(...articleRows);
+    if (includeWritten) rows.push(...blogRows);
+    if (includePodcast) rows.push(...podcastRows);
 
-    if (includeArticles && rangeStart < articlesTotal) {
-      const apiStart = Math.floor(rangeStart / pageSize) * pageSize;
-      const sliceStart = Math.max(0, rangeStart - apiStart);
-      const sliceEnd = Math.max(sliceStart, rangeEnd - apiStart);
-      rows.push(
-        ...articleRows
-          .filter((row) => matchesFilters(row, filters))
-          .slice(sliceStart, sliceEnd),
-      );
-    }
-
-    if (includeWritten) {
-      const blogIndexStart = Math.max(0, rangeStart - articlesTotal);
-      const blogSlots = Math.max(
-        0,
-        rangeEnd - Math.max(rangeStart, articlesTotal),
-      );
-      if (blogSlots > 0) {
-        const apiStart = Math.floor(blogIndexStart / pageSize) * pageSize;
-        const sliceStart = Math.max(0, blogIndexStart - apiStart);
-        rows.push(
-          ...filteredBlogRows.slice(sliceStart, sliceStart + blogSlots),
-        );
-      }
-    }
-
-    if (includePodcast) {
-      const podcastIndexStart = Math.max(
-        0,
-        rangeStart - articlesTotal - writtenTotal,
-      );
-      const podcastSlots = Math.max(
-        0,
-        rangeEnd - Math.max(rangeStart, articlesTotal + writtenTotal),
-      );
-      if (podcastSlots > 0) {
-        rows.push(
-          ...filteredPodcastRows.slice(
-            podcastIndexStart,
-            podcastIndexStart + podcastSlots,
-          ),
-        );
-      }
-    }
-
-    return rows;
+    return rows
+      .filter((row) => matchesFilters(row, filters))
+      .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
   }, [
-    safePage,
-    pageSize,
     includeArticles,
     includeWritten,
     includePodcast,
-    articlesTotal,
-    writtenTotal,
     articleRows,
-    filteredBlogRows,
-    filteredPodcastRows,
+    blogRows,
+    podcastRows,
     filters,
   ]);
+
+  const totalItems = mergedRows.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
+  const safePage = Math.min(currentPage, totalPages);
+
+  const pageRows = useMemo(() => {
+    const rangeStart = (safePage - 1) * pageSize;
+    return mergedRows.slice(rangeStart, rangeStart + pageSize);
+  }, [mergedRows, safePage, pageSize]);
+
+  // Hydrate Views/Likes for Articles on the current page only.
+  useEffect(() => {
+    const articleIds = pageRows
+      .filter((row) => row.type === 'Article' && row.views === '—')
+      .map((row) => resolveAdminEngagementId(row));
+    if (articleIds.length === 0) return;
+
+    const engagementGen = ++engagementGenRef.current;
+    void getArticlesEngagementMap(articleIds)
+      .then((engagementById) => {
+        if (engagementGen !== engagementGenRef.current) return;
+        if (engagementById.size === 0) return;
+        setArticleRows((prev) =>
+          prev.map((row) => {
+            const engagementId = resolveAdminEngagementId(row);
+            return applyEngagementToAdminRow(
+              row,
+              engagementById.get(engagementId),
+            );
+          }),
+        );
+      })
+      .catch(() => {
+        // Keep placeholder em dashes when engagement is unavailable.
+      });
+  }, [pageRows]);
+
   const visiblePages = getVisiblePages(safePage, totalPages);
+
+  async function duplicateArticle(row: AdminStoryRow) {
+    if (row.type !== 'Article') return;
+    const sourceId =
+      row.id?.trim() ||
+      (row.articleId != null ? String(row.articleId) : '');
+    if (!sourceId) {
+      setActionError('Cannot duplicate: article id is missing.');
+      return;
+    }
+
+    setActionMessage(null);
+    setActionError(null);
+    setDuplicatingId(row.id);
+
+    try {
+      const article = await getArticle(sourceId);
+      const payload = mapArticleApiToCreatePayload(article, {
+        articleStatus: 4,
+      });
+      await createArticle(payload);
+      setActionMessage(`Draft copy created for “${row.title}”.`);
+      await loadArticles();
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'Failed to duplicate article.',
+      );
+    } finally {
+      setDuplicatingId(null);
+    }
+  }
 
   useEffect(() => {
     function closeOnOutsideClick(event: PointerEvent) {
@@ -1031,6 +998,23 @@ export function SuccessStoriesManagement() {
           open={createModalOpen}
           onClose={() => setCreateModalOpen(false)}
         />
+
+        {actionMessage ? (
+          <p
+            className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.actionSuccess}`}
+            role="status"
+          >
+            {actionMessage}
+          </p>
+        ) : null}
+        {actionError ? (
+          <p
+            className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.actionError}`}
+            role="alert"
+          >
+            {actionError}
+          </p>
+        ) : null}
 
         <section
           className={`ux4g-card ux4g-bg-neutral-elevated ${styles.tableCard}`}
@@ -1208,20 +1192,54 @@ export function SuccessStoriesManagement() {
                               <ViewIcon />
                             </button>
                           )}
-                          <button
-                            type="button"
-                            className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
-                            aria-label={`Duplicate ${row.title}`}
-                          >
-                            <DuplicateIcon />
-                          </button>
-                          <button
-                            type="button"
-                            className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
-                            aria-label={`Edit ${row.title}`}
-                          >
-                            <EditIcon />
-                          </button>
+                          {row.type === 'Article' ? (
+                            <button
+                              type="button"
+                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                              aria-label={
+                                duplicatingId === row.id
+                                  ? `Duplicating ${row.title}`
+                                  : `Duplicate ${row.title}`
+                              }
+                              disabled={duplicatingId === row.id}
+                              onClick={() => {
+                                void duplicateArticle(row);
+                              }}
+                            >
+                              <DuplicateIcon />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                              aria-label={`Duplicate ${row.title} (articles only)`}
+                              disabled
+                            >
+                              <DuplicateIcon />
+                            </button>
+                          )}
+                          {canEditArticleRow(row) ? (
+                            <Link
+                              href={articleEditHref(row)}
+                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                              aria-label={`Edit ${row.title}`}
+                            >
+                              <EditIcon />
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                              aria-label={
+                                row.type === 'Article'
+                                  ? `Edit ${row.title} (available for Pending or Draft only)`
+                                  : `Edit ${row.title} (articles only)`
+                              }
+                              disabled
+                            >
+                              <EditIcon />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

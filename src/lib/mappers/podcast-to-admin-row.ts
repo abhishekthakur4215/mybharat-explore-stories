@@ -1,4 +1,5 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
+import { parseAdminCreatedAtMs } from '@/data/admin-stories';
 import type { PodcastEpisode } from '@/data/podcasts';
 import {
   formatPodcastDate,
@@ -24,12 +25,18 @@ function stripUnit(value: string): string {
 
 function resolvePodcastAdminStatus(status?: string): AdminStoryStatus {
   const normalized = status?.trim().toLowerCase() ?? '';
+  if (normalized === 'pending' || normalized === '3') return 'Pending';
   if (
-    normalized === 'pending' ||
+    normalized === 'rejected' ||
+    normalized === 'disapproved' ||
+    normalized === '2'
+  ) {
+    return 'Rejected';
+  }
+  if (
     normalized === 'draft' ||
     normalized === 'inactive' ||
-    normalized === '0' ||
-    normalized === '3'
+    normalized === '0'
   ) {
     return 'Draft';
   }
@@ -62,6 +69,7 @@ export function mapPodcastItemToAdminStoryRow(
     category,
     createdBy,
     dateCreated: shortAdminDate(dateRaw),
+    createdAtMs: parseAdminCreatedAtMs(dateRaw),
     status: resolvePodcastAdminStatus(item.status),
     views: item.views != null && String(item.views).trim()
       ? stripUnit(String(item.views))
@@ -83,6 +91,7 @@ export function mapPodcastEpisodeToAdminStoryRow(
     category: episode.tags[0] ?? '—',
     createdBy: 'MY Bharat Podcast',
     dateCreated: shortAdminDate(episode.date),
+    createdAtMs: parseAdminCreatedAtMs(episode.date),
     status: 'Published',
     views: stripUnit(episode.views),
     likes: stripUnit(episode.likes),

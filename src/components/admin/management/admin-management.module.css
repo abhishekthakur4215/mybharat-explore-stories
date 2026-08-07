@@ -624,6 +624,16 @@
   font-weight: 400;
 }
 
+.actionSuccess {
+  margin: 0 0 12px;
+  color: #1b7a3d;
+}
+
+.actionError {
+  margin: 0 0 12px;
+  color: #b42318;
+}
+
 @media (max-width: 1199px) {
   .page {
     padding: 28px 40px 48px;

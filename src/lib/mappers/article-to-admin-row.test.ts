@@ -42,8 +42,8 @@ describe('article-to-admin-row mapper', () => {
     });
 
     expect(row?.id).toBe('42');
-    // Management maps pending (3) as Published — filter is Publish/Draft only.
-    expect(row?.status).toBe('Published');
+    // Status 3 = moderation pending — editable in My Stories.
+    expect(row?.status).toBe('Pending');
   });
 
   it('prefers article_status over conflicting status string', () => {
@@ -117,12 +117,21 @@ describe('article-to-admin-row mapper', () => {
   it('maps numeric article statuses', () => {
     expect(mapArticleStatusToAdmin(4)).toBe('Draft');
     expect(mapArticleStatusToAdmin(0)).toBe('Draft');
-    expect(mapArticleStatusToAdmin(3)).toBe('Published');
+    expect(mapArticleStatusToAdmin(3)).toBe('Pending');
+    expect(mapArticleStatusToAdmin(2)).toBe('Rejected');
     expect(mapArticleStatusToAdmin(1)).toBe('Published');
   });
 
   it('maps draft filter to article_status 4', () => {
     expect(adminStatusToArticleStatus(['Draft'])).toBe(4);
+  });
+
+  it('maps pending filter to article_status 3', () => {
+    expect(adminStatusToArticleStatus(['Pending'])).toBe(3);
+  });
+
+  it('maps rejected filter to article_status 2', () => {
+    expect(adminStatusToArticleStatus(['Rejected'])).toBe(2);
   });
 
   it('maps published filter to article_status 1', () => {

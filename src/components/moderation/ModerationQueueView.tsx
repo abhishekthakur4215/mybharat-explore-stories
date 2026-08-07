@@ -302,6 +302,7 @@ export function ModerationQueueView({
           title: apiFilters.title,
           category: apiFilters.category,
           authorName: apiFilters.userName,
+          mbpId: apiFilters.mbpId,
         }).catch(() => ({
           rows: [] as ModerationSubmissionRow[],
           total: 0,
@@ -325,6 +326,7 @@ export function ModerationQueueView({
             title: apiFilters.title,
             category: apiFilters.category,
             authorName: apiFilters.userName,
+            mbpId: apiFilters.mbpId,
           }).catch(() => ({
             rows: [] as ModerationSubmissionRow[],
             total: articleTotal,

@@ -40,6 +40,39 @@ describe('article-moderation', () => {
     expect(ARTICLE_QUEUE_STATUS.approved).toBe(1);
   });
 
+  it('passes author and MBP ID filters to POST /articles', async () => {
+    let captured: Record<string, unknown> | null = null;
+    server.use(
+      rest.post(`${ARTICLES_API}/articles`, async (req, res, ctx) => {
+        captured = (await req.json()) as Record<string, unknown>;
+        return res(
+          ctx.json({
+            data: [],
+            meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+          }),
+        );
+      }),
+    );
+
+    await fetchArticleModerationRows({
+      queue: 'pending',
+      page: 1,
+      pageSize: 20,
+      authorName: 'Sneha Verma',
+      mbpId: 'MBP67220076',
+    });
+
+    expect(captured).toEqual(
+      expect.objectContaining({
+        page: 1,
+        offset: 20,
+        article_status: ARTICLE_QUEUE_STATUS.pending,
+        author_name: 'Sneha Verma',
+        author_user_mbp_id: 'MBP67220076',
+      }),
+    );
+  });
+
   it('fetches article moderation KPI', async () => {
     const kpi = await fetchArticleModerationKpi();
     expect(kpi.pending).toBeGreaterThanOrEqual(0);

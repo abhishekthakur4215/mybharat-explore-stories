@@ -92,6 +92,21 @@ describe('matchesModerationFilters', () => {
       ),
     ).toBe(false);
   });
+
+  it('filters by username on submittedBy', () => {
+    expect(
+      matchesModerationFilters(samplePendingRow, {
+        ...EMPTY_MODERATION_FILTERS,
+        userName: 'Sneha',
+      }),
+    ).toBe(true);
+    expect(
+      matchesModerationFilters(samplePendingRow, {
+        ...EMPTY_MODERATION_FILTERS,
+        userName: 'Unknown',
+      }),
+    ).toBe(false);
+  });
 });
 
 describe('countModerationFilterSelections', () => {
@@ -102,8 +117,9 @@ describe('countModerationFilterSelections', () => {
         ...EMPTY_MODERATION_FILTERS,
         dateFrom: '2026-07-01',
         states: ['DELHI'],
+        userName: 'Sneha',
       }),
-    ).toBe(2);
+    ).toBe(3);
   });
 });
 
@@ -114,11 +130,15 @@ describe('countModerationFilterSections', () => {
       states: ['A', 'B'],
       districts: ['X'],
       userTypes: [],
+      userName: 'Sneha',
+      mbpId: 'MBP123',
       dateTo: '2026-07-20',
     });
     expect(counts.state).toBe(2);
     expect(counts.district).toBe(1);
     expect(counts.userType).toBe(0);
+    expect(counts.userName).toBe(1);
+    expect(counts.mbpId).toBe(1);
     expect(counts.dateRange).toBe(1);
   });
 });

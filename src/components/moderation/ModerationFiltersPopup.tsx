@@ -19,7 +19,9 @@ import type { ModerationFiltersState } from '@/types/moderation';
 import {
   FilterCalendarIcon,
   FilterChevronIcon,
+  FilterIdIcon,
   FilterMapIcon,
+  FilterUserIcon,
 } from '@/components/landing/journeys/JourneyFilterIcons';
 import { SearchIcon } from '@/components/landing/journeys/JourneyTabIcons';
 import styles from '@/components/landing/journeys/journeys-filter.module.css';
@@ -31,31 +33,49 @@ type ModerationFiltersPopupProps = {
   onApply: (filters: ModerationFiltersState) => void;
 };
 
-const FILTER_SECTIONS: {
-  key: Exclude<ModerationFilterSection, 'userType'>;
-  label: string;
-}[] = [
-  { key: 'state', label: 'State' },
-  { key: 'district', label: 'District' },
-  // User Type / Youth Type hidden in UI for now.
-  { key: 'dateRange', label: 'Date Range' },
-];
+type VisibleModerationFilterSection = Exclude<
+  ModerationFilterSection,
+  'userType'
+>;
+
+const FILTER_SECTIONS: { key: VisibleModerationFilterSection; label: string }[] =
+  [
+    { key: 'state', label: 'State' },
+    { key: 'district', label: 'District' },
+    { key: 'userName', label: 'Submitted by' },
+    { key: 'mbpId', label: 'MBP ID' },
+    // User Type / Youth Type hidden in UI for now.
+    { key: 'dateRange', label: 'Date Range' },
+  ];
 
 const SECTION_ICONS: Record<
-  Exclude<ModerationFilterSection, 'userType'>,
+  VisibleModerationFilterSection,
   (props: { className?: string }) => ReactNode
 > = {
   state: FilterMapIcon,
   district: FilterMapIcon,
+  userName: FilterUserIcon,
+  mbpId: FilterIdIcon,
   dateRange: FilterCalendarIcon,
 };
 
 const PANEL_COPY: Record<
-  Exclude<ModerationFilterSection, 'dateRange' | 'userType'>,
+  Extract<VisibleModerationFilterSection, 'state' | 'district'>,
   { heading: string; placeholder: string }
 > = {
   state: { heading: 'Select state', placeholder: 'Search states...' },
   district: { heading: 'Select district', placeholder: 'Search districts...' },
+};
+
+const TEXT_PANEL_COPY: Record<
+  Extract<VisibleModerationFilterSection, 'userName' | 'mbpId'>,
+  { heading: string; placeholder: string }
+> = {
+  userName: {
+    heading: 'Enter submitted by',
+    placeholder: 'Search by submitter name...',
+  },
+  mbpId: { heading: 'Enter MBP ID', placeholder: 'Search by MBP ID...' },
 };
 
 function toggleValue(list: string[], value: string): string[] {
@@ -65,7 +85,7 @@ function toggleValue(list: string[], value: string): string[] {
 }
 
 /**
- * Moderation filter popup — State, District, Date Range.
+ * Moderation filter popup — State, District, Username, MBP ID, Date Range.
  * User Type is hidden in the UI for now.
  *
  * State / District options load from the same CDN master as create-written-story
@@ -81,8 +101,10 @@ export function ModerationFiltersPopup({
   const titleId = useId();
   const fromId = useId();
   const toId = useId();
+  const userNameId = useId();
+  const mbpIdInputId = useId();
   const [activeSection, setActiveSection] =
-    useState<Exclude<ModerationFilterSection, 'userType'>>('state');
+    useState<VisibleModerationFilterSection>('state');
   const [draft, setDraft] = useState(appliedFilters);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -311,7 +333,14 @@ export function ModerationFiltersPopup({
   }
 
   const panelCopy =
-    activeSection === 'dateRange' ? null : PANEL_COPY[activeSection];
+    activeSection === 'state' || activeSection === 'district'
+      ? PANEL_COPY[activeSection]
+      : null;
+
+  const textPanelCopy =
+    activeSection === 'userName' || activeSection === 'mbpId'
+      ? TEXT_PANEL_COPY[activeSection]
+      : null;
 
   const isGeoLoading =
     (activeSection === 'state' && statesLoading) ||
@@ -437,6 +466,34 @@ export function ModerationFiltersPopup({
                       }
                     />
                   </div>
+                </div>
+              </>
+            ) : textPanelCopy ? (
+              <>
+                <h3 className={styles.panelHeading}>{textPanelCopy.heading}</h3>
+                <div className={styles.searchField}>
+                  <input
+                    id={
+                      activeSection === 'userName' ? userNameId : mbpIdInputId
+                    }
+                    type="search"
+                    className={styles.searchInput}
+                    placeholder={textPanelCopy.placeholder}
+                    value={
+                      activeSection === 'userName'
+                        ? draft.userName
+                        : draft.mbpId
+                    }
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setDraft((prev) =>
+                        activeSection === 'userName'
+                          ? { ...prev, userName: value }
+                          : { ...prev, mbpId: value },
+                      );
+                    }}
+                    aria-label={textPanelCopy.placeholder}
+                  />
                 </div>
               </>
             ) : (

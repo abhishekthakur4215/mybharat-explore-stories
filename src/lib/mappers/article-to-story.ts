@@ -1,23 +1,22 @@
 import {
   BLOG_DESCRIPTION_MAX_LENGTH,
   buildCdnUrl,
-} from '@/lib/api/blog-config';
-import { resolveArticleDetailId } from '@/lib/mappers/article-to-moderation';
+} from "@/lib/api/blog-config";
+import { resolveArticleDetailId } from "@/lib/mappers/article-to-moderation";
 import {
   formatBlogDate,
   stripHtml,
   truncateText,
-} from '@/lib/mappers/blog-to-story';
-import { firstNonEmpty } from '@/lib/strings';
-import type { ArticleApiItem } from '@/types/articles';
-import type { BlogStoryCard } from '@/types/blog';
+} from "@/lib/mappers/blog-to-story";
+import { firstNonEmpty } from "@/lib/strings";
+import type { ArticleApiItem } from "@/types/articles";
+import type { BlogStoryCard } from "@/types/blog";
 
-export const DEFAULT_ARTICLE_TAG = 'Article';
+export const DEFAULT_ARTICLE_TAG = "Article";
 
 export { resolveArticleDetailId };
 
-const IMAGE_PATH_PATTERN =
-  /\.(jpe?g|png|webp|gif|avif|bmp|svg)(\?|#|$)/i;
+const IMAGE_PATH_PATTERN = /\.(jpe?g|png|webp|gif|avif|bmp|svg)(\?|#|$)/i;
 
 function looksLikeImagePath(path: string): boolean {
   if (!path) return false;
@@ -27,7 +26,9 @@ function looksLikeImagePath(path: string): boolean {
   // Absolute or root-relative media URLs without an extension still allowed
   // when they clearly point at an image CDN folder.
   if (IMAGE_PATH_PATTERN.test(normalized)) return true;
-  if (/\/(blog_images|article_images|images|covers?|media)\//i.test(normalized)) {
+  if (
+    /\/(blog_images|article_images|images|covers?|media)\//i.test(normalized)
+  ) {
     return true;
   }
   return false;
@@ -36,8 +37,8 @@ function looksLikeImagePath(path: string): boolean {
 /** Internal detail route for published articles. */
 export function buildArticleDetailHref(articleId: string | number): string {
   const id = String(articleId).trim();
-  if (!id || id === 'undefined' || id === 'null') {
-    return '#';
+  if (!id || id === "undefined" || id === "null") {
+    return "#";
   }
   return `/articles/${encodeURIComponent(id)}`;
 }
@@ -93,8 +94,8 @@ export function mapArticleItemToCard(
     ),
     title,
     description,
-    author: firstNonEmpty(item.authorName, item.author_name, 'MY Bharat'),
-    date: dateRaw ? formatBlogDate(dateRaw) : '—',
+    author: firstNonEmpty(item.authorName, item.author_name, "MY Bharat"),
+    date: dateRaw ? formatBlogDate(dateRaw) : "—",
     imageSrc: resolveArticleCover(item),
     imageAlt: title,
     location: location || undefined,

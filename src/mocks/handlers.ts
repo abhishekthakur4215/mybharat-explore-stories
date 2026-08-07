@@ -443,6 +443,31 @@ export const handlers = [
     ),
   ),
 
+  rest.patch(`${ARTICLES_API}/articles/:id`, async (req, res, ctx) => {
+    const body = (await req.json()) as Record<string, unknown>;
+    return res(
+      ctx.json({
+        data: {
+          ...sampleArticle,
+          id: req.params.id,
+          title: String(body.article_title ?? sampleArticle.title),
+          summary: String(body.article_summary ?? sampleArticle.summary),
+          content: String(
+            body.article_description ?? sampleArticle.content,
+          ),
+          article_status: Number(body.article_status ?? sampleArticle.article_status),
+          status:
+            Number(body.article_status) === 4 ||
+            Number(body.article_status) === 0
+              ? 'draft'
+              : Number(body.article_status) === 3
+                ? 'pending'
+                : 'published',
+        },
+      }),
+    );
+  }),
+
   rest.get(`${ARTICLES_API}/articles/:id/engagement`, (req, res, ctx) => {
     const id = String(req.params.id);
     const articleId =

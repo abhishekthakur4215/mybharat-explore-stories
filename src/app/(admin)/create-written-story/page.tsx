@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 import { CreateWrittenStoryForm } from '@/components/admin/create/CreateWrittenStoryForm';
 
@@ -10,7 +11,13 @@ export const metadata: Metadata = {
 export default function CreateWrittenStoryPage() {
   return (
     <main id="main-content">
-      <CreateWrittenStoryForm />
+      <Suspense
+        fallback={
+          <p className="ux4g-text ux4g-fs-16 ux4g-lh-24">Loading form…</p>
+        }
+      >
+        <CreateWrittenStoryForm />
+      </Suspense>
     </main>
   );
 }
