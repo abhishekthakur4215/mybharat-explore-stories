@@ -1,6 +1,10 @@
 import Image from '@/components/ui/AppImage';
 
-import { CalendarIcon, HeartIcon } from '@/components/icons/StoryMetaIcons';
+import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
+import {
+  LikedIcon,
+  ListenTypeIcon,
+} from '@/components/icons/CommonDetailIcons';
 import type { DetailPageContent } from '@/types/detail';
 
 import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
@@ -87,18 +91,22 @@ export function PodcastDetailView({
 
               <div className={styles.heroContent}>
                 <div className={styles.heroTop}>
-                  {tags.length > 0 ? (
-                    <div className={styles.tags}>
-                      {tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className={`ux4g-tag-outline-neutral ux4g-bg-neutral-elevated ${styles.tag}`}
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
+                  <div className={styles.tags}>
+                    <span
+                      className={`ux4g-tag-outline-neutral ux4g-bg-neutral-elevated ${styles.tag} ${styles.typeTag}`}
+                    >
+                      <ListenTypeIcon size={16} />
+                      Podcast
+                    </span>
+                    {tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className={`ux4g-tag-outline-neutral ux4g-bg-neutral-elevated ${styles.tag}`}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
 
                   <h1
                     className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.title}`}
@@ -142,7 +150,7 @@ export function PodcastDetailView({
                       <>
                         <span className={styles.metaDivider} aria-hidden="true" />
                         <span className={styles.metaItem}>
-                          <HeartIcon />
+                          <LikedIcon size={16} />
                           {likesLabel}
                         </span>
                       </>

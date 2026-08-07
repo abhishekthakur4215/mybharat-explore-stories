@@ -96,6 +96,13 @@
   text-transform: uppercase;
 }
 
+.typeTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ux4g-color-primary-600, #f15b43);
+}
+
 .title {
   margin: 0;
   color: #091b5d;

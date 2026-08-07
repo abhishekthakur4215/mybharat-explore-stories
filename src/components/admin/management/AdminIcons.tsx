@@ -1,3 +1,5 @@
+import { MaskedAssetIcon } from '@/components/icons/MaskedAssetIcon';
+
 type IconProps = {
   className?: string;
 };
@@ -25,93 +27,41 @@ export function ChevronDownIcon({ className }: IconProps) {
 
 export function PlusIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 18 18"
-      width="18"
-      height="18"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M9 3.75v10.5M3.75 9h10.5"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-    </svg>
+      size={18}
+      src="/images/common/add-icon.svg"
+    />
   );
 }
 
 export function ViewIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 20 20"
-      width="20"
-      height="20"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M1.667 10s2.916-5.833 8.333-5.833S18.333 10 18.333 10s-2.916 5.833-8.333 5.833S1.667 10 1.667 10Z"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="10" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
+      size={20}
+      src="/images/common/view-icon.svg"
+    />
   );
 }
 
 export function DuplicateIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 20 20"
-      width="20"
-      height="20"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect
-        x="7"
-        y="7"
-        width="9.5"
-        height="9.5"
-        rx="1.5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-7A1.5 1.5 0 0 0 3 5.5v7A1.5 1.5 0 0 0 4.5 14H6"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
+      size={20}
+      src="/images/common/duplicate-icon.svg"
+    />
   );
 }
 
 export function EditIcon({ className }: IconProps) {
   return (
-    <svg
+    <MaskedAssetIcon
       className={className}
-      viewBox="0 0 20 20"
-      width="20"
-      height="20"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="m11.5 4.5 4 4M4 16l.7-3.6L13.9 3.2a1.5 1.5 0 0 1 2.1 0l.8.8a1.5 1.5 0 0 1 0 2.1L6.6 15.3 4 16Z"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+      size={20}
+      src="/images/common/edit-con.svg"
+    />
   );
 }
 

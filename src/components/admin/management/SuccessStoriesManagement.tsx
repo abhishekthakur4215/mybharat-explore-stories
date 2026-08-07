@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 
+import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
 import {
   ADMIN_CATEGORIES,
   ADMIN_CONTENT_TYPES,
@@ -36,7 +37,7 @@ import {
   mapPodcastItemsToAdminStoryRows,
 } from '@/lib/mappers/podcast-to-admin-row';
 
-import { CreateNewStoryModal } from '@/components/admin/create/CreateNewStoryModal';
+import { CreateNewStoryModal, CREATE_STORY_MODAL_ID } from '@/components/admin/create/CreateNewStoryModal';
 
 import {
   CalendarIcon,
@@ -947,6 +948,17 @@ export function SuccessStoriesManagement() {
   return (
     <div className={`ux4g-container-fluid ${styles.page}`}>
       <div className={`ux4g-container-fluid ${styles.inner}`}>
+        <nav
+          className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
+          aria-label="Breadcrumb"
+        >
+          <Link href={SUCCESS_STORIES_HOME_HREF} className="ux4g-text-primary">
+            Success Stories
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className={styles.breadcrumbCurrent}>My Stories</span>
+        </nav>
+
         <header className={styles.header}>
           <h1
             id={titleId}
@@ -1006,7 +1018,8 @@ export function SuccessStoriesManagement() {
 
           <button
             type="button"
-            className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.createBtn}`}
+            className={`ux4g-btn ux4g-btn-primary ux4g-btn-md open-modal-btn ${styles.createBtn}`}
+            data-modal-target={CREATE_STORY_MODAL_ID}
             onClick={() => setCreateModalOpen(true)}
           >
             <PlusIcon />

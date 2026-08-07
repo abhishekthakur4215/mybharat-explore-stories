@@ -1,7 +1,8 @@
 import Image from '@/components/ui/AppImage';
 
 import { JourneysExplorer } from '@/components/landing/journeys/JourneysExplorer';
-import { CalendarIcon, HeartIcon } from '@/components/icons/StoryMetaIcons';
+import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
+import { LikedIcon } from '@/components/icons/CommonDetailIcons';
 import type { DetailPageContent } from '@/types/detail';
 
 import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
@@ -87,7 +88,7 @@ export function ChangeDetailView({ content }: ChangeDetailViewProps) {
                 ) : null}
                 <span className={styles.metaDivider} aria-hidden="true" />
                 <span className={styles.metaItem}>
-                  <HeartIcon />
+                  <LikedIcon size={16} />
                   {content.likes}
                 </span>
               </div>

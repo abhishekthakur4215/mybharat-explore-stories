@@ -1,4 +1,5 @@
-import { CalendarIcon, HeartIcon } from '@/components/icons/StoryMetaIcons';
+import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
+import { LikedIcon } from '@/components/icons/CommonDetailIcons';
 import { DetailShareBar } from '@/components/detail/shared/DetailShareBar';
 import type { DetailPageContent } from '@/types/detail';
 
@@ -118,7 +119,7 @@ export function MomentDetailView({ content }: MomentDetailViewProps) {
                 ) : null}
                 <span className={styles.metaDivider} aria-hidden="true" />
                 <span className={styles.metaItem}>
-                  <HeartIcon />
+                  <LikedIcon size={16} />
                   {formatCountLabel(content.likes, 'Likes')}
                 </span>
               </div>

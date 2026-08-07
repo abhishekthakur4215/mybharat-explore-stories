@@ -2,7 +2,7 @@
 
 import { type MouseEvent } from 'react';
 
-import { ArrowUpRightIcon } from '@/components/icons/StoryMetaIcons';
+import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { JOURNEYS_REELS_HREF } from '@/data/journeys';
 import { COMMUNITY_MOMENTS, MOMENTS_CONTENT } from '@/data/moments';
 
@@ -28,7 +28,7 @@ export function MomentsSection() {
       className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.viewAllBtn}`}
     >
       {MOMENTS_CONTENT.viewAllLabel}
-      <ArrowUpRightIcon />
+      <CtaArrowIcon size={24} onPrimary />
     </a>
   );
 

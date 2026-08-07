@@ -1,129 +1,22 @@
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  animation: overlayIn 160ms ease-out;
-}
+/* Content cards only — shell/backdrop/header come from UX4G modal classes. */
 
-@keyframes overlayIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.backdrop {
-  position: absolute;
-  inset: 0;
-  border: none;
-  padding: 0;
-  background: rgba(33, 33, 33, 0.5);
-  cursor: pointer;
-}
-
-.dialog {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
+.box {
   width: min(540px, 100%);
   max-height: calc(100dvh - 32px);
   overflow: hidden;
-  padding: 28px 24px 22px;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow:
-    0 4px 6px -2px rgba(33, 33, 33, 0.03),
-    0 12px 16px -4px rgba(33, 33, 33, 0.08);
-  animation: dialogIn 180ms ease-out;
-}
-
-@keyframes dialogIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.header {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 24px;
-  flex-shrink: 0;
-}
-
-.headerText {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
-.title {
-  margin: 0;
-  font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 24px;
-  color: #212121;
+.box :global(.ux4g-modal-header) {
+  border-bottom: none;
 }
 
-.subtitle {
-  margin: 0;
-  font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 20px;
-  letter-spacing: 0.25px;
-  color: #727272;
-}
-
-.closeBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  padding: 0;
-  border: none !important;
-  border-radius: 999px !important;
-  background: transparent !important;
-  color: #868686 !important;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: none;
-  box-shadow: none !important;
-}
-
-.closeBtn:hover {
-  color: #212121 !important;
-  background: #f5f5f5 !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-.closeBtn:active {
-  background: #f5f5f5 !important;
-  box-shadow: none !important;
-}
-
-.closeBtn:focus-visible {
-  outline: 2px solid #f15b43;
-  outline-offset: 2px;
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding-block-end: var(--ux4g-padding-l, 24px);
 }
 
 .cardList {
@@ -133,9 +26,6 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  flex-shrink: 1;
-  min-height: 0;
-  overflow: hidden;
 }
 
 .card {
@@ -182,7 +72,8 @@
   flex-shrink: 0;
 }
 
-.iconWrap svg {
+.iconWrap svg,
+.iconWrap > span {
   width: 24px;
   height: 24px;
 }
@@ -236,29 +127,9 @@
 }
 
 @media (max-width: 480px) {
-  .overlay {
-    padding: 12px;
-    align-items: flex-end;
-  }
-
-  .dialog {
+  .box {
     width: 100%;
-    padding: 16px 14px 12px;
-    border-radius: 12px 12px 8px 8px;
-  }
-
-  .header {
-    margin-bottom: 12px;
-  }
-
-  .title {
-    font-size: 18px;
-    line-height: 22px;
-  }
-
-  .subtitle {
-    font-size: 12px;
-    line-height: 16px;
+    margin-inline: 12px;
   }
 
   .cardList {
@@ -275,7 +146,8 @@
     height: 36px;
   }
 
-  .iconWrap svg {
+  .iconWrap svg,
+  .iconWrap > span {
     width: 20px;
     height: 20px;
   }
@@ -295,62 +167,10 @@
 
   .actionLink {
     font-size: 12px;
-  }
-}
-
-/* Keep everything visible — no scroll — on short viewports */
-@media (max-height: 760px) {
-  .dialog {
-    padding: 20px 20px 16px;
-  }
-
-  .header {
-    margin-bottom: 16px;
-  }
-
-  .cardList {
-    gap: 8px;
-  }
-
-  .card {
-    padding: 12px;
-    gap: 12px;
-  }
-
-  .iconWrap {
-    width: 40px;
-    height: 40px;
-  }
-
-  .cardBody {
-    gap: 8px;
-  }
-
-  .cardDesc {
-    font-size: 12px;
-    line-height: 16px;
   }
 }
 
 @media (max-height: 640px) {
-  .dialog {
-    padding: 14px 16px 12px;
-  }
-
-  .header {
-    margin-bottom: 10px;
-  }
-
-  .title {
-    font-size: 18px;
-    line-height: 22px;
-  }
-
-  .subtitle {
-    font-size: 12px;
-    line-height: 16px;
-  }
-
   .cardList {
     gap: 6px;
   }
@@ -365,7 +185,8 @@
     height: 36px;
   }
 
-  .iconWrap svg {
+  .iconWrap svg,
+  .iconWrap > span {
     width: 20px;
     height: 20px;
   }
@@ -381,10 +202,5 @@
   .cardDesc {
     font-size: 11px;
     line-height: 15px;
-  }
-
-  .actionLink {
-    font-size: 13px;
-    line-height: 18px;
   }
 }

@@ -3,10 +3,13 @@
 import Image from '@/components/ui/AppImage';
 import { useState } from 'react';
 
-import { CalendarIcon, HeartIcon } from '@/components/icons/StoryMetaIcons';
+import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
+import {
+  LikedIcon,
+  StoriesTypeIcon,
+} from '@/components/icons/CommonDetailIcons';
 import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
 import { DetailShareBar } from '@/components/detail/shared/DetailShareBar';
-import { BLOG_FALLBACK_IMAGE } from '@/lib/api/blog-config';
 import type { DetailPageContent } from '@/types/detail';
 
 import { DetailHeroImage } from './DetailHeroImage';
@@ -93,29 +96,23 @@ function BodyBlockImage({
   src: string;
   alt: string;
 }) {
-  const [currentSrc, setCurrentSrc] = useState(src || BLOG_FALLBACK_IMAGE);
+  const trimmed = src.trim();
   const [failed, setFailed] = useState(false);
 
-  if (failed) {
-    return <div className={styles.bodyImagePlaceholder} aria-hidden="true" />;
+  if (!trimmed || failed) {
+    return null;
   }
 
   return (
     <Image
-      src={currentSrc}
+      src={trimmed}
       alt={alt}
       width={1600}
       height={900}
       quality={100}
       sizes="(max-width: 900px) 100vw, 900px"
       className={styles.bodyImage}
-      onError={() => {
-        if (currentSrc !== BLOG_FALLBACK_IMAGE) {
-          setCurrentSrc(BLOG_FALLBACK_IMAGE);
-        } else {
-          setFailed(true);
-        }
-      }}
+      onError={() => setFailed(true)}
     />
   );
 }
@@ -145,15 +142,17 @@ export function StoryDetailView({
 
           <article>
             <header className={styles.header}>
-              {tags.length > 0 ? (
-                <div className={styles.tags}>
-                  {tags.map((tag) => (
-                    <span key={tag} className={styles.tag}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
+              <div className={styles.tags}>
+                <span className={`${styles.tag} ${styles.typeTag}`}>
+                  <StoriesTypeIcon size={16} />
+                  Written Story
+                </span>
+                {tags.map((tag) => (
+                  <span key={tag} className={styles.tag}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
 
               <h1
                 className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.title}`}
@@ -202,7 +201,7 @@ export function StoryDetailView({
                   <>
                     <span className={styles.metaDivider} aria-hidden="true" />
                     <span className={styles.metaItem}>
-                      <HeartIcon />
+                      <LikedIcon size={16} />
                       {likesLabel}
                     </span>
                   </>
@@ -220,11 +219,13 @@ export function StoryDetailView({
               )}
             </header>
 
-            <DetailHeroImage
-              src={content.imageSrc}
-              alt={content.imageAlt}
-              fit={embedded ? 'contain' : 'cover'}
-            />
+            {content.imageSrc.trim() ? (
+              <DetailHeroImage
+                src={content.imageSrc}
+                alt={content.imageAlt}
+                fit={embedded ? 'contain' : 'cover'}
+              />
+            ) : null}
 
             <section
               className={`ux4g-card ${styles.articleBody}`}
@@ -246,17 +247,19 @@ export function StoryDetailView({
                       }))
                   ).map((block, index) =>
                     block.type === 'image' ? (
-                      <figure
-                        key={`image-${index}`}
-                        className={styles.bodyImageFigure}
-                      >
-                        <div className={styles.bodyImageWrap}>
-                          <BodyBlockImage
-                            src={block.src}
-                            alt={block.alt || content.title}
-                          />
-                        </div>
-                      </figure>
+                      block.src.trim() ? (
+                        <figure
+                          key={`image-${index}`}
+                          className={styles.bodyImageFigure}
+                        >
+                          <div className={styles.bodyImageWrap}>
+                            <BodyBlockImage
+                              src={block.src}
+                              alt={block.alt || content.title}
+                            />
+                          </div>
+                        </figure>
+                      ) : null
                     ) : (
                       <p
                         key={`text-${index}`}

@@ -1,4 +1,3 @@
-import { BLOG_FALLBACK_IMAGE } from '@/lib/api/blog-config';
 import { mapArticleItemToDetailContent } from './article-to-detail';
 
 describe('article-to-detail mapper', () => {
@@ -22,9 +21,21 @@ describe('article-to-detail mapper', () => {
       title: 'Defence Minister Rajnath Singh',
       author: 'Aishwarya singh',
       location: 'LUCKNOW',
-      imageSrc: BLOG_FALLBACK_IMAGE,
+      imageSrc: '',
     });
     expect(content?.body[0]).toBe('Full article body.');
+  });
+
+  it('uses API cover image when present and skips local fallback', () => {
+    const content = mapArticleItemToDetailContent({
+      article_id: 51,
+      article_title: 'Test Title',
+      article_description: '<p>Body</p>',
+      article_cover_image: '/blogs/blog_images/cover.webp',
+    });
+
+    expect(content?.imageSrc).toMatch(/\/blogs\/blog_images\/cover\.webp$/);
+    expect(content?.imageSrc).not.toContain('/images/featured/');
   });
 
   it('maps snake_case DB fields and numeric article_id', () => {

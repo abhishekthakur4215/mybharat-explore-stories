@@ -31,6 +31,27 @@
   gap: 28px;
 }
 
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: #727272;
+}
+
+.breadcrumb a {
+  color: var(--ux4g-color-primary-600, #f15b43);
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.breadcrumbCurrent {
+  color: #212121;
+}
+
 /* Figma: toolbar + table share a 12px stack (not 28px). */
 .content {
   display: flex;

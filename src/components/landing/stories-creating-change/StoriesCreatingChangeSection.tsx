@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon } from '@/components/icons/StoryMetaIcons';
+import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { STORIES_CREATING_CHANGE_CONTENT } from '@/data/stories-creating-change';
 import type { BlogStoryCard, ChangeStorySideCard } from '@/types/blog';
 
@@ -45,7 +45,7 @@ export function StoriesCreatingChangeSection({
             className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.viewAllBtn}`}
           >
             {STORIES_CREATING_CHANGE_CONTENT.viewAllLabel}
-            <ArrowUpRightIcon />
+            <CtaArrowIcon size={24} onPrimary />
           </a>
         </header>
 

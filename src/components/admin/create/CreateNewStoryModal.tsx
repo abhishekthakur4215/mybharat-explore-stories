@@ -1,14 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
+import {
+  ListenTypeIcon,
+  StoriesTypeIcon,
+} from '@/components/icons/CommonDetailIcons';
 import {
   ADMIN_CREATE_OPTIONS,
   type AdminCreateType,
 } from '@/data/admin-create';
 
 import styles from './create-story-modal.module.css';
+
+const CREATE_STORY_MODAL_ID = 'create-new-story-modal';
 
 type CreateNewStoryModalProps = {
   open: boolean;
@@ -18,37 +25,9 @@ type CreateNewStoryModalProps = {
 function TypeIcon({ type }: { type: AdminCreateType }) {
   switch (type) {
     case 'written':
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
-          <path
-            d="M8.5 3.5h5.2L17.5 7.3V19a1.5 1.5 0 0 1-1.5 1.5H8.5A1.5 1.5 0 0 1 7 19V5A1.5 1.5 0 0 1 8.5 3.5Z"
-            fill="currentColor"
-            opacity="0.35"
-          />
-          <path
-            d="M6.5 5.5h7.2L17.5 9.3V20.5A1.5 1.5 0 0 1 16 22H6.5A1.5 1.5 0 0 1 5 20.5v-13A2 2 0 0 1 6.5 5.5Z"
-            fill="currentColor"
-          />
-          <path
-            d="M8 12.25h6M8 15h6M8 17.75h4"
-            stroke="#fff"
-            strokeWidth="1.35"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
+      return <StoriesTypeIcon size={24} />;
     case 'podcast':
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.25" stroke="currentColor" strokeWidth="1.75" />
-          <path
-            d="M8.25 14.25v-4.5M12 16.5V7.5M15.75 14.25v-4.5"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
+      return <ListenTypeIcon size={24} />;
     case 'reel':
       return (
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
@@ -75,7 +54,12 @@ function TypeIcon({ type }: { type: AdminCreateType }) {
 
 export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps) {
   const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -87,7 +71,9 @@ export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps)
     };
     window.addEventListener('keydown', onKeyDown);
 
-    dialogRef.current?.querySelector<HTMLElement>('button, a')?.focus();
+    backdropRef.current
+      ?.querySelector<HTMLElement>('button, a')
+      ?.focus();
 
     return () => {
       document.body.style.overflow = previous;
@@ -95,73 +81,85 @@ export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps)
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  // UX4G runtime toggles `is-open` on Escape / backdrop / close — sync React state.
+  useEffect(() => {
+    const el = backdropRef.current;
+    if (!el || !open) return;
 
-  return (
-    <div className={styles.overlay} role="presentation">
-      <button
-        type="button"
-        className={styles.backdrop}
-        aria-label="Close dialog"
-        onClick={onClose}
-      />
-      <div
-        ref={dialogRef}
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-      >
-        <div className={styles.header}>
-          <div className={styles.headerText}>
-            <h2 id={titleId} className={styles.title}>
-              Create New Story
-            </h2>
-            <p className={styles.subtitle}>
-              Select the type of content you want to publish on MY Bharat.
-            </p>
-          </div>
-          <button
-            type="button"
-            className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.closeBtn}`}
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
-              <circle cx="10" cy="10" r="8.25" stroke="currentColor" strokeWidth="1.25" />
-              <path
-                d="m7 7 6 6M13 7l-6 6"
-                stroke="currentColor"
-                strokeWidth="1.25"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        </div>
+    const syncClosed = () => {
+      if (!el.classList.contains('is-open')) onClose();
+    };
 
-        <ul className={styles.cardList}>
-          {ADMIN_CREATE_OPTIONS.map((option) => (
-            <li key={option.id}>
-              <Link
-                href={option.href}
-                className={styles.card}
+    const observer = new MutationObserver(syncClosed);
+    observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, [open, onClose]);
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <div
+      ref={backdropRef}
+      id={CREATE_STORY_MODAL_ID}
+      className={`ux4g-modal-backdrop ux4g-modal-backdrop-50${open ? ' is-open' : ''}`}
+    >
+      <div className="ux4g-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className={`ux4g-modal-box ux4g-modal-m ${styles.box}`}>
+          <header className="ux4g-modal-header">
+            <div
+              className="ux4g-modal-header-title-content ux4g-d-flex ux4g-ai-start ux4g-inline-gap-s"
+              id={`${titleId}-label`}
+            >
+              <div className="ux4g-d-block">
+                <h2 id={titleId} className="ux4g-modal-header-title">
+                  Create New Story
+                </h2>
+                <h3 className="ux4g-modal-header-sub-heading ux4g-d-block ux4g-mt-2xs">
+                  Select the type of content you want to publish on MY Bharat.
+                </h3>
+              </div>
+            </div>
+            <div className="ux4g-d-flex ux4g-inline-gap-xs ux4g-ai-center">
+              <button
+                type="button"
+                className="ux4g-modal-close close-modal-btn"
                 onClick={onClose}
+                aria-label="Close"
               >
-                <div className={styles.iconWrap} aria-hidden="true">
-                  <TypeIcon type={option.id} />
-                </div>
-                <div className={styles.cardBody}>
-                  <div className={styles.cardCopy}>
-                    <h3 className={styles.cardTitle}>{option.title}</h3>
-                    <p className={styles.cardDesc}>{option.description}</p>
-                  </div>
-                  <span className={styles.actionLink}>{option.actionLabel}</span>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                <span className="ux4g-icon-outlined ux4g-modal-close-icon">close</span>
+              </button>
+            </div>
+          </header>
+
+          <div className={`ux4g-modal-body ${styles.body}`}>
+            <ul className={styles.cardList}>
+              {ADMIN_CREATE_OPTIONS.map((option) => (
+                <li key={option.id}>
+                  <Link
+                    href={option.href}
+                    className={`${styles.card} close-modal-btn`}
+                    onClick={onClose}
+                  >
+                    <div className={styles.iconWrap} aria-hidden="true">
+                      <TypeIcon type={option.id} />
+                    </div>
+                    <div className={styles.cardBody}>
+                      <div className={styles.cardCopy}>
+                        <h3 className={styles.cardTitle}>{option.title}</h3>
+                        <p className={styles.cardDesc}>{option.description}</p>
+                      </div>
+                      <span className={styles.actionLink}>{option.actionLabel}</span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
+
+export { CREATE_STORY_MODAL_ID };

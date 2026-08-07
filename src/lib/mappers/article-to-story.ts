@@ -1,6 +1,5 @@
 import {
   BLOG_DESCRIPTION_MAX_LENGTH,
-  BLOG_FALLBACK_IMAGE,
   buildCdnUrl,
 } from '@/lib/api/blog-config';
 import { resolveArticleDetailId } from '@/lib/mappers/article-to-moderation';
@@ -52,9 +51,9 @@ export function resolveArticleCover(item: ArticleApiItem): string {
   for (const candidate of candidates) {
     const path = firstNonEmpty(candidate);
     if (!path || !looksLikeImagePath(path)) continue;
-    return buildCdnUrl(path, BLOG_FALLBACK_IMAGE);
+    return buildCdnUrl(path, '');
   }
-  return BLOG_FALLBACK_IMAGE;
+  return '';
 }
 
 /** Map a published article → Featured Youth Stories card shape. */
