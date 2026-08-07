@@ -10,8 +10,8 @@ export type AdminStoryType =
 export type AdminStoryRow = {
   id: string;
   /**
-   * Numeric articles API id for engagement (`/articles/:id/engagement`).
-   * Prefer this over UUID `id` when calling view/like APIs.
+   * Numeric articles API id (e.g. for view/like actions).
+   * Prefer this over UUID `id` when calling article APIs by numeric id.
    */
   articleId?: number;
   title: string;

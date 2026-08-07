@@ -429,38 +429,6 @@ export async function recordArticleView(
 }
 
 /**
- * Parallel GET engagement for many article ids (management table page).
- * Failed ids are omitted — callers keep `—` placeholders.
- */
-export async function getArticlesEngagementMap(
-  ids: Array<string | number>,
-  options?: { token?: string },
-): Promise<Map<string, ArticleEngagement>> {
-  const unique = Array.from(
-    new Set(
-      ids
-        .map((id) => String(id).trim())
-        .filter((id) => id && id !== 'undefined' && id !== 'null'),
-    ),
-  );
-
-  const settled = await Promise.allSettled(
-    unique.map(async (id) => {
-      const engagement = await getArticleEngagement(id, options);
-      return [id, engagement] as const;
-    }),
-  );
-
-  const map = new Map<string, ArticleEngagement>();
-  for (const result of settled) {
-    if (result.status !== 'fulfilled') continue;
-    const [id, engagement] = result.value;
-    map.set(id, engagement);
-  }
-  return map;
-}
-
-/**
  * Load published article detail for the public `/articles/[id]` page.
  * Accepts UUID or numeric `article_id` from the featured placement.
  */

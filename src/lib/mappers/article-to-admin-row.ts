@@ -104,21 +104,9 @@ export function mapArticleToAdminStoryRow(
     dateCreated: formatAdminDate(dateRaw),
     createdAtMs: parseAdminCreatedAtMs(dateRaw),
     status: mapArticleStatusToAdmin(resolveAdminArticleStatus(item)),
-    views: '—',
-    likes: '—',
+    views: formatEngagementCount(item.engagement?.view_count),
+    likes: formatEngagementCount(item.engagement?.like_count),
   };
-}
-
-/** Id to use for `/articles/:id/engagement` (numeric article_id preferred). */
-export function resolveAdminEngagementId(row: AdminStoryRow): string {
-  if (
-    typeof row.articleId === 'number' &&
-    Number.isFinite(row.articleId) &&
-    row.articleId > 0
-  ) {
-    return String(Math.trunc(row.articleId));
-  }
-  return row.id;
 }
 
 /** Format engagement counts for management Views/Likes columns. */
@@ -135,19 +123,6 @@ export function formatEngagementCount(
   if (n < 1_000_000) return `${Math.round(n / 1000)}K`;
   const compact = (n / 1_000_000).toFixed(1).replace(/\.0$/, '');
   return `${compact}M`;
-}
-
-/** Apply GET /engagement counts onto an admin table row. */
-export function applyEngagementToAdminRow(
-  row: AdminStoryRow,
-  engagement: { view_count?: number; like_count?: number } | null | undefined,
-): AdminStoryRow {
-  if (!engagement) return row;
-  return {
-    ...row,
-    views: formatEngagementCount(engagement.view_count),
-    likes: formatEngagementCount(engagement.like_count),
-  };
 }
 
 /**

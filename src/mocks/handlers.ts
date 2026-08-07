@@ -75,6 +75,11 @@ const sampleArticle = {
   publishedAt: '2026-07-17T10:30:00.000Z',
   createdAt: '2026-07-17T10:00:00.000Z',
   updatedAt: '2026-07-17T10:30:00.000Z',
+  engagement: {
+    view_count: 15,
+    like_count: 5,
+    liked_by_me: false,
+  },
 };
 
 const samplePendingArticle = {
@@ -87,6 +92,11 @@ const samplePendingArticle = {
   publishedAt: null,
   createdAt: '2026-07-24T08:00:00.000Z',
   updatedAt: '2026-07-24T08:00:00.000Z',
+  engagement: {
+    view_count: 3,
+    like_count: 1,
+    liked_by_me: false,
+  },
 };
 
 function sampleFeaturedByType(contentType?: unknown) {
