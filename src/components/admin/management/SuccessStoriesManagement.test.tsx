@@ -5,7 +5,6 @@ import { SuccessStoriesManagement } from '@/components/admin/management/SuccessS
 import {
   createArticle,
   getArticle,
-  getArticlesEngagementMap,
   listArticles,
 } from '@/lib/api/articles';
 import { fetchBlogModerationList } from '@/lib/api/blog-moderation';
@@ -14,7 +13,6 @@ import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 
 jest.mock('@/lib/api/articles', () => ({
   listArticles: jest.fn(),
-  getArticlesEngagementMap: jest.fn(),
   getArticle: jest.fn(),
   createArticle: jest.fn(),
   updateArticle: jest.fn(),
@@ -33,8 +31,6 @@ jest.mock('@/lib/api/podcasts-browser', () => ({
 }));
 
 const mockListArticles = listArticles as jest.MockedFunction<typeof listArticles>;
-const mockGetArticlesEngagementMap =
-  getArticlesEngagementMap as jest.MockedFunction<typeof getArticlesEngagementMap>;
 const mockGetArticle = getArticle as jest.MockedFunction<typeof getArticle>;
 const mockCreateArticle = createArticle as jest.MockedFunction<typeof createArticle>;
 const mockFetchBlogModerationList =
@@ -60,6 +56,11 @@ const sampleArticle = {
   authorName: 'Aishwarya Singh',
   publishedAt: '2026-07-17T10:30:00.000Z',
   createdAt: '2026-07-17T10:00:00.000Z',
+  engagement: {
+    view_count: 15,
+    like_count: 5,
+    liked_by_me: false,
+  },
 };
 
 const samplePendingArticle = {
@@ -109,19 +110,6 @@ describe('SuccessStoriesManagement', () => {
       data: [sampleArticle, samplePendingArticle],
       meta: { page: 1, limit: 10, total: 2, totalPages: 1 },
     });
-    mockGetArticlesEngagementMap.mockResolvedValue(
-      new Map([
-        [
-          '27',
-          {
-            article_id: 27,
-            view_count: 15,
-            like_count: 5,
-            liked_by_me: false,
-          },
-        ],
-      ]),
-    );
     mockFetchBlogModerationList.mockResolvedValue({
       blogs: [sampleBlog],
       total: 1,
@@ -173,7 +161,7 @@ describe('SuccessStoriesManagement', () => {
     ]);
   });
 
-  it('hydrates article view/like counts from engagement API', async () => {
+  it('shows article view/like counts from list response engagement', async () => {
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
@@ -181,7 +169,6 @@ describe('SuccessStoriesManagement', () => {
     });
 
     await waitFor(() => {
-      expect(mockGetArticlesEngagementMap).toHaveBeenCalled();
       expect(screen.getByText('15')).toBeInTheDocument();
       expect(screen.getByText('5')).toBeInTheDocument();
     });

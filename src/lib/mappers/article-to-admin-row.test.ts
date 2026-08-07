@@ -1,11 +1,9 @@
 import {
   adminStatusToArticleStatus,
-  applyEngagementToAdminRow,
   buildAdminStoryViewHref,
   formatEngagementCount,
   mapArticleStatusToAdmin,
   mapArticleToAdminStoryRow,
-  resolveAdminEngagementId,
 } from './article-to-admin-row';
 
 describe('article-to-admin-row mapper', () => {
@@ -146,53 +144,22 @@ describe('article-to-admin-row mapper', () => {
     expect(formatEngagementCount(12_400)).toBe('12K');
   });
 
-  it('applies engagement counts onto admin rows', () => {
+  it('maps engagement counts from article list payload', () => {
     const row = mapArticleToAdminStoryRow({
       article_id: 42,
       article_title: 'Demo',
       article_status: 1,
-    });
-    expect(row?.views).toBe('—');
-    expect(row?.articleId).toBe(42);
-    expect(
-      applyEngagementToAdminRow(row!, {
+      engagement: {
         view_count: 15,
         like_count: 5,
-      }),
-    ).toMatchObject({
+        liked_by_me: false,
+      },
+    });
+    expect(row).toMatchObject({
       views: '15',
       likes: '5',
+      articleId: 42,
     });
-  });
-
-  it('prefers numeric articleId for engagement API path', () => {
-    expect(
-      resolveAdminEngagementId({
-        id: 'article-uuid',
-        articleId: 27,
-        title: 'Demo',
-        type: 'Written Story',
-        category: 'Youth',
-        createdBy: 'A',
-        dateCreated: '30 Jul',
-        status: 'Published',
-        views: '—',
-        likes: '—',
-      }),
-    ).toBe('27');
-    expect(
-      resolveAdminEngagementId({
-        id: 'article-uuid',
-        title: 'Demo',
-        type: 'Written Story',
-        category: 'Youth',
-        createdBy: 'A',
-        dateCreated: '30 Jul',
-        status: 'Published',
-        views: '—',
-        likes: '—',
-      }),
-    ).toBe('article-uuid');
   });
 });
 

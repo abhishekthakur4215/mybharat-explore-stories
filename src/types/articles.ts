@@ -38,6 +38,13 @@ export type ListArticlesParams = {
   author_user_mbp_id?: string;
 };
 
+/** View/like counts on article list and get responses. */
+export type ArticleEngagementSummary = {
+  view_count: number;
+  like_count: number;
+  liked_by_me: boolean;
+};
+
 /** Article row from list/get responses (camelCase and/or snake_case from DB). */
 export type ArticleApiItem = {
   id?: string | number;
@@ -81,6 +88,8 @@ export type ArticleApiItem = {
   state_name?: string;
   district_name?: string;
   author_type?: string;
+  /** View/like counts on list and get responses. */
+  engagement?: ArticleEngagementSummary;
 };
 
 export type ArticlesListMeta = {
@@ -102,11 +111,8 @@ export type ArticlesApiError = Error & {
 };
 
 /** GET /articles/:id/engagement */
-export type ArticleEngagement = {
+export type ArticleEngagement = ArticleEngagementSummary & {
   article_id: number;
-  view_count: number;
-  like_count: number;
-  liked_by_me: boolean;
 };
 
 /** POST /articles/:id/view (201) */

@@ -6,7 +6,6 @@ import {
   createArticle,
   getArticle,
   getArticleEngagement,
-  getArticlesEngagementMap,
   likeArticle,
   listArticles,
   recordArticleView,
@@ -164,12 +163,6 @@ describe('articles API client', () => {
       view_id: 42,
       view_count: 16,
     });
-  });
-
-  it('maps engagement for many article ids in parallel', async () => {
-    const map = await getArticlesEngagementMap(['article-uuid', '27']);
-    expect(map.get('article-uuid')?.view_count).toBe(15);
-    expect(map.get('27')?.like_count).toBe(5);
   });
 
   it('surfaces duplicate-like conflicts as 409', async () => {

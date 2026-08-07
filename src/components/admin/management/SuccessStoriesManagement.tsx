@@ -26,7 +26,6 @@ import {
 import {
   createArticle,
   getArticle,
-  getArticlesEngagementMap,
   listArticles,
 } from '@/lib/api/articles';
 import { fetchBlogModerationList } from '@/lib/api/blog-moderation';
@@ -35,10 +34,8 @@ import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 import { getWrittenStoryCategoryNames } from '@/lib/api/written-story-categories';
 import {
   adminStatusToArticleStatus,
-  applyEngagementToAdminRow,
   buildAdminStoryViewHref,
   mapArticleToAdminStoryRow,
-  resolveAdminEngagementId,
 } from '@/lib/mappers/article-to-admin-row';
 import { mapArticleApiToCreatePayload } from '@/lib/mappers/article-to-create-payload';
 import {
@@ -631,7 +628,6 @@ export function SuccessStoriesManagement() {
   const [categoryOptions, setCategoryOptions] = useState<readonly string[]>(
     WRITTEN_STORY_CATEGORIES,
   );
-  const engagementGenRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -651,7 +647,6 @@ export function SuccessStoriesManagement() {
 
   const loadArticles = useCallback(async () => {
     if (!includeArticles) {
-      engagementGenRef.current += 1;
       setArticleRows([]);
       return;
     }
@@ -820,33 +815,6 @@ export function SuccessStoriesManagement() {
     const rangeStart = (safePage - 1) * pageSize;
     return mergedRows.slice(rangeStart, rangeStart + pageSize);
   }, [mergedRows, safePage, pageSize]);
-
-  // Hydrate Views/Likes for Articles on the current page only.
-  useEffect(() => {
-    const articleIds = pageRows
-      .filter((row) => row.type === 'Article' && row.views === '—')
-      .map((row) => resolveAdminEngagementId(row));
-    if (articleIds.length === 0) return;
-
-    const engagementGen = ++engagementGenRef.current;
-    void getArticlesEngagementMap(articleIds)
-      .then((engagementById) => {
-        if (engagementGen !== engagementGenRef.current) return;
-        if (engagementById.size === 0) return;
-        setArticleRows((prev) =>
-          prev.map((row) => {
-            const engagementId = resolveAdminEngagementId(row);
-            return applyEngagementToAdminRow(
-              row,
-              engagementById.get(engagementId),
-            );
-          }),
-        );
-      })
-      .catch(() => {
-        // Keep placeholder em dashes when engagement is unavailable.
-      });
-  }, [pageRows]);
 
   const visiblePages = getVisiblePages(safePage, totalPages);
 
