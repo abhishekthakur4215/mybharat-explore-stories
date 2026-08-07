@@ -13,11 +13,11 @@ import {
 import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
-  ADMIN_CATEGORIES,
   ADMIN_CONTENT_TYPES,
   ADMIN_STATUSES,
   type AdminStoryRow,
 } from '@/data/admin-stories';
+import { WRITTEN_STORY_CATEGORIES } from '@/data/written-story-form';
 import { ARTICLES_MAX_PAGE_SIZE } from '@/lib/api/articles-config';
 import {
   BLOG_MODERATION_MAX_PAGES,
@@ -32,6 +32,7 @@ import {
 import { fetchBlogModerationList } from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
+import { getWrittenStoryCategoryNames } from '@/lib/api/written-story-categories';
 import {
   adminStatusToArticleStatus,
   applyEngagementToAdminRow,
@@ -149,7 +150,9 @@ function MultiSelectFilter({
               <span className="ux4g-checkbox-control">
                 <span className="ux4g-checkmark" />
               </span>
-              <span className="ux4g-text ux4g-fs-14 ux4g-lh-20">{option}</span>
+              <span className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.filterOptionLabel}`}>
+                {option}
+              </span>
             </label>
           ))}
         </div>
@@ -625,7 +628,22 @@ export function SuccessStoriesManagement() {
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [categoryOptions, setCategoryOptions] = useState<readonly string[]>(
+    WRITTEN_STORY_CATEGORIES,
+  );
   const engagementGenRef = useRef(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getWrittenStoryCategoryNames().then((names) => {
+      if (!cancelled && names.length > 0) {
+        setCategoryOptions(names);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const includeArticles = shouldIncludeArticles(filters);
   const includeWritten = shouldIncludeWrittenStories(filters);
@@ -959,7 +977,7 @@ export function SuccessStoriesManagement() {
             <MultiSelectFilter
               filterKey="category"
               label="Category"
-              options={ADMIN_CATEGORIES}
+              options={categoryOptions}
               selected={filters.category}
               open={openFilter === 'category'}
               onOpen={toggleOpenFilter}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Cookies from 'js-cookie';
 
 import {
   FacebookShareIcon,
@@ -9,6 +10,7 @@ import {
   UnlikeIcon,
   WhatsAppShareIcon,
 } from '@/components/icons/CommonDetailIcons';
+import { redirectToPlatformRegister } from '@/lib/auth/route-guard';
 
 import styles from './detail-share.module.css';
 
@@ -52,6 +54,15 @@ export function DetailShareBar({
       document.title ||
       'Check this out on MY Bharat';
     openShareWindow(getShareUrl(platform, pageUrl, shareTitle));
+  };
+
+  const handleLike = () => {
+    const token = Cookies.get('token')?.trim();
+    if (!token) {
+      redirectToPlatformRegister();
+      return;
+    }
+    setLiked((prev) => !prev);
   };
 
   return (
@@ -101,7 +112,7 @@ export function DetailShareBar({
           className={`${styles.iconBtn} ${liked ? styles.iconBtnLiked : ''}`}
           aria-label={liked ? 'Unlike article' : 'Like article'}
           aria-pressed={liked}
-          onClick={() => setLiked((prev) => !prev)}
+          onClick={handleLike}
         >
           {liked ? <LikedIcon /> : <UnlikeIcon />}
         </button>

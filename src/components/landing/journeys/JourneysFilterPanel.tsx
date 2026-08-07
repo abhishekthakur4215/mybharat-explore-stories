@@ -5,17 +5,25 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import {
   JOURNEY_FILTER_CATEGORIES,
   JOURNEY_FILTER_SECTIONS,
-  JOURNEY_FILTER_TAGS,
   countJourneyFilterSelections,
   type JourneyFilterSection,
   type JourneyFiltersState,
 } from '@/data/journey-filters';
+import {
+  getWrittenStoryCategoryTagsMap,
+  listWrittenStoryTagsForCategories,
+} from '@/lib/api/written-story-categories';
 import {
   fetchMasterDistrictsForStates,
   fetchMasterStates,
   formatMasterName,
   type MasterState,
 } from '@/lib/api/states-districts';
+import {
+  listWrittenStoryCategories,
+  WRITTEN_STORY_CATEGORY_TAGS,
+  type WrittenStoryCategoryTagsMap,
+} from '@/data/written-story-form';
 
 import {
   FilterCalendarIcon,
@@ -81,12 +89,36 @@ export function JourneysFilterPanel({
   const [districtsLoading, setDistrictsLoading] = useState(false);
   const [districtsError, setDistrictsError] = useState<string | null>(null);
 
+  const [categoryOptions, setCategoryOptions] = useState<string[]>([
+    ...JOURNEY_FILTER_CATEGORIES,
+  ]);
+  const [categoryTagsMap, setCategoryTagsMap] =
+    useState<WrittenStoryCategoryTagsMap>(WRITTEN_STORY_CATEGORY_TAGS);
+
   useEffect(() => {
     if (!open) return;
     setDraft(appliedFilters);
     setActiveSection('state');
     setSearchQuery('');
   }, [open, appliedFilters]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+
+    void getWrittenStoryCategoryTagsMap().then((map) => {
+      if (cancelled) return;
+      const categories = listWrittenStoryCategories(map);
+      if (categories.length > 0) {
+        setCategoryOptions(categories);
+        setCategoryTagsMap(map);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -234,6 +266,11 @@ export function JourneysFilterPanel({
 
   const counts = countJourneyFilterSelections(draft);
 
+  const tagOptions = useMemo(
+    () => listWrittenStoryTagsForCategories(categoryTagsMap, draft.categories),
+    [categoryTagsMap, draft.categories],
+  );
+
   const listOptions = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
@@ -246,10 +283,10 @@ export function JourneysFilterPanel({
         options = districtNames;
         break;
       case 'category':
-        options = [...JOURNEY_FILTER_CATEGORIES];
+        options = categoryOptions;
         break;
       case 'tags':
-        options = [...JOURNEY_FILTER_TAGS];
+        options = tagOptions;
         break;
       default:
         options = [];
@@ -257,7 +294,14 @@ export function JourneysFilterPanel({
 
     if (!query) return options;
     return options.filter((option) => option.toLowerCase().includes(query));
-  }, [activeSection, districtNames, searchQuery, stateDisplayNames]);
+  }, [
+    activeSection,
+    categoryOptions,
+    districtNames,
+    searchQuery,
+    stateDisplayNames,
+    tagOptions,
+  ]);
 
   const selectedForSection = useMemo(() => {
     switch (activeSection) {
@@ -294,8 +338,17 @@ export function JourneysFilterPanel({
         }
         case 'district':
           return { ...prev, districts: toggleValue(prev.districts, value) };
-        case 'category':
-          return { ...prev, categories: toggleValue(prev.categories, value) };
+        case 'category': {
+          const nextCategories = toggleValue(prev.categories, value);
+          const allowedTags = new Set(
+            listWrittenStoryTagsForCategories(categoryTagsMap, nextCategories),
+          );
+          return {
+            ...prev,
+            categories: nextCategories,
+            tags: prev.tags.filter((tag) => allowedTags.has(tag)),
+          };
+        }
         case 'tags':
           return { ...prev, tags: toggleValue(prev.tags, value) };
         default:
@@ -314,10 +367,14 @@ export function JourneysFilterPanel({
       districtNames.length > 0
         ? draft.districts.filter((name) => districtNames.includes(name))
         : draft.districts;
+    const allowedTags = new Set(
+      listWrittenStoryTagsForCategories(categoryTagsMap, draft.categories),
+    );
 
     onApply({
       ...draft,
       districts: validDistricts,
+      tags: draft.tags.filter((tag) => allowedTags.has(tag)),
     });
     onClose();
   };
@@ -342,11 +399,13 @@ export function JourneysFilterPanel({
     !districtsError &&
     draft.states.length === 0
       ? 'Select a state to see districts.'
-      : geoError
-        ? geoError
-        : isGeoLoading
-          ? 'Loading…'
-          : 'No matches found.';
+      : activeSection === 'tags' && draft.categories.length === 0
+        ? 'Select a category to see available tags.'
+        : geoError
+          ? geoError
+          : isGeoLoading
+            ? 'Loading…'
+            : 'No matches found.';
 
   return (
     <div className={styles.overlay} role="presentation" onClick={onClose}>

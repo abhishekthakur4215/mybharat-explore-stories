@@ -17,12 +17,15 @@ import { useApp } from '@/contexts/context';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
   getWrittenStoryTagsForCategory,
+  listWrittenStoryCategories,
   WRITTEN_AUTHOR_TYPES,
-  WRITTEN_STORY_CATEGORIES,
+  WRITTEN_STORY_CATEGORY_TAGS,
   WRITTEN_STORY_TYPES,
+  type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
 import type { MediaUploadFile } from '@/data/reel-media-form';
 import { createArticle, getArticle, updateArticle } from '@/lib/api/articles';
+import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import {
   fetchMasterDistricts,
   fetchMasterStates,
@@ -112,6 +115,8 @@ export function CreateWrittenStoryForm() {
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
   const tagsControlRef = useRef<HTMLDivElement>(null);
   const [coverFiles, setCoverFiles] = useState<MediaUploadFile[]>([]);
+  const [categoryTagsMap, setCategoryTagsMap] =
+    useState<WrittenStoryCategoryTagsMap>(WRITTEN_STORY_CATEGORY_TAGS);
 
   // Step 2
   const [body, setBody] = useState('');
@@ -127,6 +132,11 @@ export function CreateWrittenStoryForm() {
   const [statesLoading, setStatesLoading] = useState(true);
   const [masterDistricts, setMasterDistricts] = useState<MasterDistrict[]>([]);
   const [districtsLoading, setDistrictsLoading] = useState(false);
+
+  const storyCategories = useMemo(
+    () => listWrittenStoryCategories(categoryTagsMap),
+    [categoryTagsMap],
+  );
 
   const stateOptions = useMemo(
     () =>
@@ -174,8 +184,8 @@ export function CreateWrittenStoryForm() {
   );
 
   const categoryTagOptions = useMemo(
-    () => getWrittenStoryTagsForCategory(category),
-    [category],
+    () => getWrittenStoryTagsForCategory(category, categoryTagsMap),
+    [category, categoryTagsMap],
   );
 
   const tagsTriggerLabel = useMemo(() => {
@@ -184,6 +194,16 @@ export function CreateWrittenStoryForm() {
     if (tags.length === 1) return tags[0];
     return `${tags.length} tags selected`;
   }, [category, tags]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getWrittenStoryCategoryTagsMap().then((map) => {
+      if (!cancelled) setCategoryTagsMap(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -801,7 +821,7 @@ export function CreateWrittenStoryForm() {
                   aria-invalid={Boolean(errors.category) || undefined}
                   tabIndex={-1}
                 >
-                  {WRITTEN_STORY_CATEGORIES.map((item) => (
+                  {storyCategories.map((item) => (
                     <button
                       key={item}
                       type="button"

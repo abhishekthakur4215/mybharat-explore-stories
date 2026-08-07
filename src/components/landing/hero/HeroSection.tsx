@@ -1,10 +1,8 @@
-import Link from 'next/link';
-
-import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { HERO_CONTENT } from '@/data/hero';
 
 import { HeroCollage } from './HeroCollage';
 import { HeroExploreCta } from './HeroExploreCta';
+import { HeroShareCta } from './HeroShareCta';
 import styles from './hero.module.css';
 
 export function HeroSection() {
@@ -35,13 +33,9 @@ export function HeroSection() {
             <HeroExploreCta
               className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.primaryBtn}`}
             />
-            <Link
-              href={HERO_CONTENT.secondaryCtaHref}
+            <HeroShareCta
               className={`ux4g-btn ux4g-btn-outline-primary ux4g-btn-md ${styles.secondaryBtn}`}
-            >
-              {HERO_CONTENT.secondaryCta}
-              <CtaArrowIcon size={24} className={styles.secondaryIcon} />
-            </Link>
+            />
           </div>
         </div>
 

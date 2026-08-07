@@ -153,20 +153,76 @@
   z-index: 10;
   display: flex;
   flex-direction: column;
-  padding: 8px;
+  gap: 0;
+  padding: 4px;
   border-radius: 8px;
   background: #fff;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  min-width: 191px;
+  box-shadow: 0 4px 16px rgba(33, 33, 33, 0.1);
+  min-width: 200px;
+  max-width: min(280px, 90vw);
+  max-height: min(220px, 42vh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(
+      in srgb,
+      var(--ux4g-color-primary-600, #f15b43) 55%,
+      #fff
+    )
+    transparent;
+}
+
+.filterMenu::-webkit-scrollbar {
+  width: 4px;
+}
+
+.filterMenu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.filterMenu::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--ux4g-color-primary-600, #f15b43) 55%,
+    #fff
+  );
+}
+
+.filterMenu::-webkit-scrollbar-thumb:hover {
+  background: var(--ux4g-color-primary-600, #f15b43);
+}
+
+.filterMenu::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .filterOption {
   align-items: center;
-  min-height: 36px;
-  padding: 8px;
-  border-radius: 6px;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: 4px;
   cursor: pointer;
   width: 100%;
+}
+
+.filterOption :global(.ux4g-checkbox-control) {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.filterOption :global(.ux4g-text),
+.filterOptionLabel {
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .filterOption:hover {
