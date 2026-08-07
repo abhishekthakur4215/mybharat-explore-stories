@@ -33,8 +33,10 @@ export type FetchArticleModerationRowsParams = {
   title?: string;
   /** Optional category filter. */
   category?: string;
-  /** Optional author name filter. */
+  /** Optional author name filter (maps to `author_name`). */
   authorName?: string;
+  /** Optional MBP ID filter (maps to `author_user_mbp_id`). */
+  mbpId?: string;
   page?: number;
   /** Maps to API `offset` (page size). Defaults to 20. */
   pageSize?: number;
@@ -69,6 +71,7 @@ export async function fetchArticleModerationRows(
       article_title: params.title,
       category_name: params.category,
       author_name: params.authorName,
+      author_user_mbp_id: params.mbpId,
     },
     { token: params.token },
   );

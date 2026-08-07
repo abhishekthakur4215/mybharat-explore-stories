@@ -8,6 +8,8 @@ export type ModerationFilterSection =
   | 'state'
   | 'district'
   | 'userType'
+  | 'userName'
+  | 'mbpId'
   | 'dateRange';
 
 export function matchesModerationTab(
@@ -101,6 +103,12 @@ export function matchesModerationFilters(
     }
   }
 
+  const userName = filters.userName.trim();
+  if (userName) {
+    const needle = userName.toLowerCase();
+    if (!row.submittedBy.toLowerCase().includes(needle)) return false;
+  }
+
   return true;
 }
 
@@ -112,6 +120,8 @@ export function countModerationFilterSelections(
   return (
     (sections.state > 0 ? 1 : 0) +
     (sections.district > 0 ? 1 : 0) +
+    (sections.userName > 0 ? 1 : 0) +
+    (sections.mbpId > 0 ? 1 : 0) +
     (sections.dateRange > 0 ? 1 : 0)
   );
 }
@@ -123,6 +133,8 @@ export function countModerationFilterSections(
     state: filters.states.length,
     district: filters.districts.length,
     userType: filters.userTypes.length,
+    userName: filters.userName.trim() ? 1 : 0,
+    mbpId: filters.mbpId.trim() ? 1 : 0,
     dateRange: filters.dateFrom || filters.dateTo ? 1 : 0,
   };
 }
