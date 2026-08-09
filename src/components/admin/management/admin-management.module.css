@@ -483,7 +483,7 @@
 
 .table {
   width: 100%;
-  min-width: 1100px;
+  min-width: 1180px;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
@@ -539,6 +539,24 @@
   letter-spacing: 0.1px;
   vertical-align: middle;
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.table td:not(.emptyState) > :not(.actions):not(.statusChip) {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table td.emptyState {
+  height: auto;
+  max-height: none;
+  white-space: normal;
+  text-overflow: unset;
+  overflow: visible;
 }
 
 .thType {
@@ -554,7 +572,15 @@
 }
 
 .thDate {
-  width: 9%;
+  width: 120px;
+  min-width: 120px;
+}
+
+.table th .thLabel {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: unset;
 }
 
 .visuallyHidden {

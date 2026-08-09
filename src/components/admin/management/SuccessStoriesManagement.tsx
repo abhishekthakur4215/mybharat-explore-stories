@@ -1181,19 +1181,31 @@ export function SuccessStoriesManagement() {
                           {row.title}
                         </span>
                       </td>
-                      <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                      <td
+                        className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20"
+                        title={row.type}
+                      >
                         {row.type}
                       </td>
-                      <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                      <td
+                        className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20"
+                        title={row.category}
+                      >
                         {row.category}
                       </td>
-                      <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                      <td
+                        className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20"
+                        title={row.createdBy}
+                      >
                         {row.createdBy}
                       </td>
-                      <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                      <td
+                        className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20"
+                        title={row.dateCreated}
+                      >
                         {row.dateCreated}
                       </td>
-                      <td>
+                      <td title={row.status}>
                         <span
                           className={`ux4g-tag-tonal-neutral ${styles.statusChip}`}
                         >
