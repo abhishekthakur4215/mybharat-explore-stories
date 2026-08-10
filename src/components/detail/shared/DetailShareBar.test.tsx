@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { DetailShareBar } from '@/components/detail/shared/DetailShareBar';
 import {
+  getArticleEngagementBrowser,
   likeArticleBrowser,
   unlikeArticleBrowser,
 } from '@/lib/api/articles-engagement-browser';
@@ -15,6 +16,7 @@ jest.mock('js-cookie', () => ({
 jest.mock('@/lib/api/articles-engagement-browser', () => ({
   likeArticleBrowser: jest.fn(),
   unlikeArticleBrowser: jest.fn(),
+  getArticleEngagementBrowser: jest.fn(),
 }));
 
 jest.mock('@/lib/auth/route-guard', () => ({
@@ -29,6 +31,9 @@ const mockLikeArticle = likeArticleBrowser as jest.MockedFunction<
 >;
 const mockUnlikeArticle = unlikeArticleBrowser as jest.MockedFunction<
   typeof unlikeArticleBrowser
+>;
+const mockGetEngagement = getArticleEngagementBrowser as jest.MockedFunction<
+  typeof getArticleEngagementBrowser
 >;
 const mockRedirect = redirectToPlatformRegister as jest.MockedFunction<
   typeof redirectToPlatformRegister
@@ -55,7 +60,8 @@ describe('DetailShareBar engagement', () => {
     Cookies.get.mockReturnValue('jwt-token');
     mockLikeArticle.mockResolvedValue({
       article_id: 13,
-      view_count: 4,
+      user_id: 10,
+      created_at: '2026-08-04T07:30:00.000Z',
       like_count: 2,
       liked_by_me: true,
     });
@@ -77,7 +83,6 @@ describe('DetailShareBar engagement', () => {
     expect(onEngagementChange).toHaveBeenCalledWith({
       likedByMe: true,
       likeCount: 2,
-      viewCount: 4,
     });
   });
 
@@ -86,7 +91,6 @@ describe('DetailShareBar engagement', () => {
     Cookies.get.mockReturnValue('jwt-token');
     mockUnlikeArticle.mockResolvedValue({
       article_id: 13,
-      view_count: 4,
       like_count: 1,
       liked_by_me: false,
     });
@@ -98,6 +102,30 @@ describe('DetailShareBar engagement', () => {
     await waitFor(() => {
       expect(mockUnlikeArticle).toHaveBeenCalledWith('13');
     });
+  });
+
+  it('treats missing unlike 404 as already unliked', async () => {
+    const user = userEvent.setup();
+    Cookies.get.mockReturnValue('jwt-token');
+    mockUnlikeArticle.mockRejectedValue(
+      Object.assign(new Error('Not found'), { status: 404 }),
+    );
+    const onEngagementChange = jest.fn();
+
+    render(
+      <DetailShareBar
+        articleId="13"
+        initialLiked
+        onEngagementChange={onEngagementChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Unlike article/i }));
+
+    await waitFor(() => {
+      expect(onEngagementChange).toHaveBeenCalledWith({ likedByMe: false });
+    });
+    expect(screen.getByRole('button', { name: /Like article/i })).toBeTruthy();
   });
 
   it('treats duplicate like 409 as already liked', async () => {
@@ -122,5 +150,40 @@ describe('DetailShareBar engagement', () => {
       expect(onEngagementChange).toHaveBeenCalledWith({ likedByMe: true });
     });
     expect(screen.getByRole('button', { name: /Unlike article/i })).toBeTruthy();
+  });
+
+  it('resyncs from engagement when unlike returns 500 after delete', async () => {
+    const user = userEvent.setup();
+    Cookies.get.mockReturnValue('jwt-token');
+    mockUnlikeArticle.mockRejectedValue(
+      Object.assign(new Error('Internal server error'), { status: 500 }),
+    );
+    mockGetEngagement.mockResolvedValue({
+      article_id: 13,
+      view_count: 3,
+      like_count: 0,
+      liked_by_me: false,
+    });
+    const onEngagementChange = jest.fn();
+
+    render(
+      <DetailShareBar
+        articleId="13"
+        initialLiked
+        onEngagementChange={onEngagementChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Unlike article/i }));
+
+    await waitFor(() => {
+      expect(mockGetEngagement).toHaveBeenCalledWith('13');
+    });
+    expect(onEngagementChange).toHaveBeenCalledWith({
+      likedByMe: false,
+      likeCount: 0,
+      viewCount: 3,
+    });
+    expect(screen.getByRole('button', { name: /Like article/i })).toBeTruthy();
   });
 });

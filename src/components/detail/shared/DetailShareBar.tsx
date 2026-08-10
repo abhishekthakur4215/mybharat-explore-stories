@@ -10,7 +10,11 @@ import {
   UnlikeIcon,
   WhatsAppShareIcon,
 } from '@/components/icons/CommonDetailIcons';
-import { likeArticleBrowser, unlikeArticleBrowser } from '@/lib/api/articles-engagement-browser';
+import {
+  getArticleEngagementBrowser,
+  likeArticleBrowser,
+  unlikeArticleBrowser,
+} from '@/lib/api/articles-engagement-browser';
 import { redirectToPlatformRegister } from '@/lib/auth/route-guard';
 import type { ArticlesApiError } from '@/types/articles';
 
@@ -166,7 +170,18 @@ export function DetailShareBar({
           onEngagementChange?.({ likedByMe: false });
           return;
         }
-        setLiked(!nextLiked);
+        // Upstream unlike sometimes 500s after deleting; resync from engagement.
+        try {
+          const engagement = await getArticleEngagementBrowser(articleId);
+          setLiked(engagement.liked_by_me);
+          onEngagementChange?.({
+            likedByMe: engagement.liked_by_me,
+            likeCount: engagement.like_count,
+            viewCount: engagement.view_count,
+          });
+        } catch {
+          setLiked(!nextLiked);
+        }
       } finally {
         pendingRef.current = false;
         setPending(false);

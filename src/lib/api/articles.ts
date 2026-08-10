@@ -23,6 +23,7 @@ import { mapArticleItemToDetailContent } from "@/lib/mappers/article-to-detail";
 import type {
   ArticleApiItem,
   ArticleEngagement,
+  ArticleLikeMutation,
   ArticlesApiError,
   ArticlesListMeta,
   ArticlesListResponse,
@@ -125,6 +126,12 @@ function extractMessage(payload: unknown, fallback: string): string {
   if (typeof record.message === "string" && record.message.trim()) {
     return record.message.trim();
   }
+  if (Array.isArray(record.message)) {
+    const joined = record.message
+      .filter((part): part is string => typeof part === "string" && part.trim() !== "")
+      .join("; ");
+    if (joined) return joined;
+  }
   if (typeof record.error === "string" && record.error.trim()) {
     return record.error.trim();
   }
@@ -215,6 +222,32 @@ function normalizeEngagement(
   };
 }
 
+function normalizeLikeMutation(
+  raw: unknown,
+  fallbackId: number,
+): ArticleLikeMutation {
+  const data =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const result: ArticleLikeMutation = {
+    article_id:
+      typeof data.article_id === "number" && Number.isFinite(data.article_id)
+        ? Math.trunc(data.article_id)
+        : fallbackId,
+    like_count: Math.max(0, Math.floor(Number(data.like_count) || 0)),
+    liked_by_me: Boolean(data.liked_by_me),
+  };
+  if (typeof data.user_id === "number" && Number.isFinite(data.user_id)) {
+    result.user_id = Math.trunc(data.user_id);
+  }
+  if (typeof data.created_at === "string" && data.created_at.trim()) {
+    result.created_at = data.created_at.trim();
+  }
+  if (typeof data.view_count === "number" && Number.isFinite(data.view_count)) {
+    result.view_count = Math.max(0, Math.trunc(data.view_count));
+  }
+  return result;
+}
+
 type ArticlesFetchInit = {
   method: "POST";
   path: string;
@@ -233,9 +266,8 @@ async function articlesRequest<T>(init: ArticlesFetchInit): Promise<T> {
     );
   }
 
-  // POST/PATCH without an explicit body still need `{}` + JSON content-type
+  // POST without an explicit body still needs `{}` + JSON content-type
   // so Nest body parsing does not 400 on empty payloads.
-  // DELETE (e.g. unlike) must stay body-less — a JSON body makes upstream 500.
   const needsJsonBody =
     init.body !== undefined ||
     init.method === "POST" ||
@@ -263,10 +295,18 @@ async function articlesRequest<T>(init: ArticlesFetchInit): Promise<T> {
       json && typeof json === "object"
         ? (json as Record<string, unknown>)
         : null;
+    console.error(
+      `[articles] ${init.method} ${init.path} failed (${response.status})`,
+      json ?? "(empty body)",
+    );
     throw toArticlesApiError(
       extractMessage(json, `Articles request failed (${response.status})`),
       response.status,
-      typeof record?.error_code === "string" ? record.error_code : undefined,
+      typeof record?.error_code === "string"
+        ? record.error_code
+        : typeof record?.code === "string"
+          ? record.code
+          : undefined,
       record?.errors && typeof record.errors === "object"
         ? (record.errors as Record<string, unknown>)
         : undefined,
@@ -421,7 +461,7 @@ export async function getArticleEngagement(
 export async function likeArticle(
   id: string | number,
   options?: { token?: string },
-): Promise<ArticleEngagement | unknown> {
+): Promise<ArticleLikeMutation> {
   const articleId = cleanArticleId(id);
   const json = await articlesRequest<unknown>({
     method: "POST",
@@ -429,11 +469,7 @@ export async function likeArticle(
     body: { article_id: articleId },
     token: options?.token,
   });
-  const data = unwrapData(json);
-  if (data && typeof data === "object" && "view_count" in (data as object)) {
-    return normalizeEngagement(data, String(articleId));
-  }
-  return data;
+  return normalizeLikeMutation(unwrapData(json), articleId);
 }
 
 /**
@@ -443,7 +479,7 @@ export async function likeArticle(
 export async function unlikeArticle(
   id: string | number,
   options?: { token?: string },
-): Promise<ArticleEngagement | unknown> {
+): Promise<ArticleLikeMutation> {
   const articleId = cleanArticleId(id);
   const json = await articlesRequest<unknown>({
     method: "POST",
@@ -451,11 +487,7 @@ export async function unlikeArticle(
     body: { article_id: articleId },
     token: options?.token,
   });
-  const data = unwrapData(json);
-  if (data && typeof data === "object" && "view_count" in (data as object)) {
-    return normalizeEngagement(data, String(articleId));
-  }
-  return data;
+  return normalizeLikeMutation(unwrapData(json), articleId);
 }
 
 /**
@@ -499,7 +531,7 @@ export async function recordArticleView(
 /**
  * Load published article detail for the public `/articles/[id]` page.
  * Accepts UUID or numeric `article_id` from the featured placement.
- * Merges GET /engagement so liked_by_me is correct on first paint (avoids unlike→liked flash).
+ * Merges fetch-article-engagement so liked_by_me is correct on first paint.
  */
 export async function getArticleDetailContent(
   id: string,

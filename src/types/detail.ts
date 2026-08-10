@@ -50,13 +50,14 @@ export type DetailPageContent = {
   /** Whether the signed-in user has liked this article (article API only). */
   likedByMe?: boolean;
   /**
-   * When true, detail chrome records views and posts likes via `/articles/:id/*`.
+   * When true, detail chrome records views and posts likes via
+   * like-article / unlike-article / record-article-view / fetch-article-engagement.
    * Set only for article-API mapped content (not WP stories / static pages).
    */
   enableArticleEngagement?: boolean;
   /**
-   * Numeric (or API) id for `/articles/:id/like|view|engagement`.
-   * Prefer `article_id` over UUID so engagement routes match list/detail URLs.
+   * Numeric `article_id` for engagement POST bodies.
+   * Prefer `article_id` over UUID so engagement calls match list/detail URLs.
    */
   engagementArticleId?: string;
   /** Author bio from blog API (`author_bio`). */

@@ -6,6 +6,7 @@
 import { withAppBasePath } from '@/constants/constants';
 import type {
   ArticleEngagement,
+  ArticleLikeMutation,
   ArticlesApiError,
   ArticleViewRecord,
 } from '@/types/articles';
@@ -21,17 +22,26 @@ function toClientError(
   });
 }
 
+function toArticleIdPayload(id: string | number): { article_id: number } {
+  const articleId = Number(String(id).split('?')[0]?.split('#')[0]?.trim());
+  if (!Number.isFinite(articleId) || articleId < 1) {
+    throw toClientError('Article id is missing or invalid.', 400);
+  }
+  return { article_id: Math.trunc(articleId) };
+}
+
 async function engagementFetch<T>(
   path: string,
-  init: RequestInit,
+  body: { article_id: number },
 ): Promise<T> {
   const response = await fetch(withAppBasePath(path), {
-    ...init,
+    method: 'POST',
     credentials: 'same-origin',
     headers: {
       Accept: 'application/json',
-      ...(init.headers ?? {}),
+      'Content-Type': 'application/json',
     },
+    body: JSON.stringify(body),
     cache: 'no-store',
   });
 
@@ -61,33 +71,33 @@ async function engagementFetch<T>(
 
 export async function likeArticleBrowser(
   id: string | number,
-): Promise<ArticleEngagement | unknown> {
-  return engagementFetch(`/api/articles/${encodeURIComponent(String(id))}/like`, {
-    method: 'POST',
-  });
+): Promise<ArticleLikeMutation> {
+  return engagementFetch('/api/articles/like-article', toArticleIdPayload(id));
 }
 
 export async function unlikeArticleBrowser(
   id: string | number,
-): Promise<ArticleEngagement | unknown> {
-  return engagementFetch(`/api/articles/${encodeURIComponent(String(id))}/like`, {
-    method: 'DELETE',
-  });
+): Promise<ArticleLikeMutation> {
+  return engagementFetch(
+    '/api/articles/unlike-article',
+    toArticleIdPayload(id),
+  );
 }
 
 export async function recordArticleViewBrowser(
   id: string | number,
 ): Promise<ArticleViewRecord> {
-  return engagementFetch(`/api/articles/${encodeURIComponent(String(id))}/view`, {
-    method: 'POST',
-  });
+  return engagementFetch(
+    '/api/articles/record-article-view',
+    toArticleIdPayload(id),
+  );
 }
 
 export async function getArticleEngagementBrowser(
   id: string | number,
 ): Promise<ArticleEngagement> {
   return engagementFetch(
-    `/api/articles/${encodeURIComponent(String(id))}/engagement`,
-    { method: 'GET' },
+    '/api/articles/fetch-article-engagement',
+    toArticleIdPayload(id),
   );
 }

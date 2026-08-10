@@ -12,6 +12,27 @@ export async function readPortalToken(): Promise<string | undefined> {
   }
 }
 
+export async function readArticleIdFromBody(request: Request): Promise<number> {
+  let json: unknown = null;
+  try {
+    json = await request.json();
+  } catch {
+    json = null;
+  }
+
+  const raw =
+    json && typeof json === 'object'
+      ? (json as Record<string, unknown>).article_id
+      : undefined;
+  const articleId = Number(raw);
+  if (!Number.isFinite(articleId) || articleId < 1) {
+    throw Object.assign(new Error('Article id is missing or invalid.'), {
+      status: 400,
+    });
+  }
+  return Math.trunc(articleId);
+}
+
 export function toArticlesProxyError(error: unknown): NextResponse {
   const err = error as ArticlesApiError;
   const status =
