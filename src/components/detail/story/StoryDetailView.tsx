@@ -141,7 +141,7 @@ export function StoryDetailView({
     .trim();
   const authorBioText =
     resolveAuthorBioForDisplay(content.authorBio, bodyFingerprint) ?? '';
-  const hasAuthorSection = Boolean(content.authorImageSrc || authorBioText);
+  const hasAuthorSection = Boolean(authorBioText);
 
   return (
     <div className={embedded ? `ux4g-container-fluid ${styles.page} ${styles.pageEmbedded}` : `ux4g-container-fluid ${styles.page}`}>
