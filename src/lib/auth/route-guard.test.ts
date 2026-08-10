@@ -1,6 +1,7 @@
 import {
   buildPlatformLogoutUrl,
   buildPlatformRegisterUrl,
+  buildYuvaUnauthorizedErrorUrl,
   isLocalOrUnsetBaseUrl,
   isProtectedAppPath,
   PROTECTED_ROUTE_PREFIXES,
@@ -27,6 +28,12 @@ describe('route-guard', () => {
       buildPlatformRegisterUrl('https://yuva-beta.mybharats.in/'),
     ).toBe('https://yuva-beta.mybharats.in/yuva_register');
     expect(buildPlatformRegisterUrl('')).toBe('/yuva_register');
+  });
+
+  it('builds yuva unauthorized error url', () => {
+    expect(
+      buildYuvaUnauthorizedErrorUrl('https://yuva-beta.mybharats.in/'),
+    ).toBe('https://yuva-beta.mybharats.in/pages/error_msg/8');
   });
 
   it('matches protected admin and moderation paths', () => {
