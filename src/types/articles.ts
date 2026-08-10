@@ -41,11 +41,7 @@ export type ListArticlesParams = {
 };
 
 /**
-<<<<<<< Updated upstream
  * Filters for POST /articles/my-articles (author comes from JWT).
-=======
- * Filters for GET/POST /articles/my-articles (author comes from JWT).
->>>>>>> Stashed changes
  * Empty strings are omitted by the client.
  */
 export type ListMyArticlesParams = {

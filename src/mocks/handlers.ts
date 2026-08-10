@@ -463,43 +463,6 @@ export const handlers = [
     );
   }),
 
-<<<<<<< Updated upstream
-=======
-  rest.get(`${ARTICLES_API}/articles/my-articles`, (req, res, ctx) => {
-    const statusFilter = req.url.searchParams.get('article_status');
-    const categoryFilter = req.url.searchParams.get('category_name');
-    const all = [samplePendingArticle, sampleArticle].map(
-      ({ engagement: _engagement, ...item }) => item,
-    );
-    let filtered = all;
-    if (statusFilter) {
-      const status = Number(statusFilter);
-      if (!Number.isNaN(status)) {
-        filtered = filtered.filter(
-          (item) => Number(item.article_status) === status,
-        );
-      }
-    }
-    if (categoryFilter) {
-      filtered = filtered.filter(
-        (item) => item.category === categoryFilter,
-      );
-    }
-
-    return res(
-      ctx.json({
-        data: filtered,
-        meta: {
-          page: 1,
-          limit: 20,
-          total: filtered.length,
-          totalPages: 1,
-        },
-      }),
-    );
-  }),
-
->>>>>>> Stashed changes
   rest.post(`${ARTICLES_API}/articles/my-articles`, async (req, res, ctx) => {
     const body = (await req.json()) as Record<string, unknown>;
     const statusFilter =
@@ -536,14 +499,9 @@ export const handlers = [
     );
   }),
 
-<<<<<<< Updated upstream
   rest.post(`${ARTICLES_API}/articles/fetch-article`, async (req, res, ctx) => {
     const body = (await req.json()) as { article_id?: number };
     return res(
-=======
-  rest.get(`${ARTICLES_API}/articles/:id`, (req, res, ctx) =>
-    res(
->>>>>>> Stashed changes
       ctx.json({
         ...sampleArticle,
         id: String(body.article_id ?? sampleArticle.id),

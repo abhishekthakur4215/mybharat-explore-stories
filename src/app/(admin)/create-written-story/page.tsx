@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { CreateWrittenStoryForm } from '@/components/admin/create/CreateWrittenStoryForm';
+import { CreateWrittenStoryForm } from '@/components/admin/create/written-story-form/CreateWrittenStoryForm';
 
 export const metadata: Metadata = {
   title: 'Create Written Story',

@@ -88,30 +88,6 @@ function compactListBody(params: ListArticlesParams): Record<string, unknown> {
     ["author_country", params.author_country],
     ["author_user_mbp_id", params.author_user_mbp_id],
   ]);
-<<<<<<< Updated upstream
-
-  return body;
-}
-
-function compactMyArticlesFilters(
-  params: ListMyArticlesParams,
-): Record<string, unknown> {
-  const page = Math.max(1, Math.floor(params.page ?? 1));
-  const offset = clampArticlesPageSize(params.offset);
-  const body: Record<string, unknown> = { page, offset };
-
-  appendOptionalFilterFields(body, [
-    ["article_status", params.article_status],
-    ["article_title", params.article_title],
-    ["category_name", params.category_name],
-    ["tag_name", params.tag_name],
-    ["author_name", params.author_name],
-    ["author_country", params.author_country],
-    ["author_state", params.author_state],
-    ["author_district", params.author_district],
-  ]);
-=======
->>>>>>> Stashed changes
 
   return body;
 }
@@ -135,36 +111,6 @@ function compactMyArticlesFilters(
   ]);
 
   return body;
-}
-
-function hasMyArticlesFilterCriteria(
-  params: ListMyArticlesParams,
-): boolean {
-  return [
-    params.article_status,
-    params.article_title,
-    params.category_name,
-    params.tag_name,
-    params.author_name,
-    params.author_country,
-    params.author_state,
-    params.author_district,
-  ].some(
-    (value) =>
-      value !== undefined &&
-      value !== null &&
-      (typeof value !== "string" || value.trim() !== ""),
-  );
-}
-
-function buildMyArticlesQuery(params: ListMyArticlesParams): string {
-  const filters = compactMyArticlesFilters(params);
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    search.set(key, String(value));
-  }
-  const query = search.toString();
-  return query ? `?${query}` : "";
 }
 
 function extractMessage(payload: unknown, fallback: string): string {
@@ -369,38 +315,17 @@ export async function listArticles(
 }
 
 /**
-<<<<<<< Updated upstream
  * POST /articles/my-articles — paginated list for the signed-in author (JWT).
  * Optional filters in request body.
-=======
- * List or filter the signed-in author's articles.
- * GET /articles/my-articles when only paging; POST when filter fields are set.
->>>>>>> Stashed changes
  */
 export async function fetchMyArticles(
   params: ListMyArticlesParams = {},
   options?: { token?: string },
 ): Promise<ArticlesListResponse> {
-<<<<<<< Updated upstream
   const json = await articlesRequest<unknown>({
     method: "POST",
     path: "/articles/my-articles",
     body: compactMyArticlesFilters(params),
-=======
-  if (hasMyArticlesFilterCriteria(params)) {
-    const json = await articlesRequest<unknown>({
-      method: "POST",
-      path: "/articles/my-articles",
-      body: compactMyArticlesFilters(params),
-      token: options?.token,
-    });
-    return normalizeListResponse(json);
-  }
-
-  const json = await articlesRequest<unknown>({
-    method: "GET",
-    path: `/articles/my-articles${buildMyArticlesQuery(params)}`,
->>>>>>> Stashed changes
     token: options?.token,
   });
   return normalizeListResponse(json);

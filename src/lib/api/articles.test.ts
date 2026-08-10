@@ -45,7 +45,6 @@ const sampleCreatePayload = {
 };
 
 describe("articles API client", () => {
-<<<<<<< Updated upstream
   it("lists my articles via POST", async () => {
     let captured: Record<string, unknown> | null = null;
     server.use(
@@ -76,10 +75,6 @@ describe("articles API client", () => {
 
     const result = await fetchMyArticles({ page: 1, offset: 20 });
     expect(captured).toEqual({ page: 1, offset: 20 });
-=======
-  it("lists my articles via GET when no filter fields are set", async () => {
-    const result = await fetchMyArticles({ page: 1, offset: 20 });
->>>>>>> Stashed changes
     expect(result.data).toHaveLength(2);
     expect(result.data[0]?.engagement).toBeUndefined();
     expect(result.meta.total).toBe(2);
