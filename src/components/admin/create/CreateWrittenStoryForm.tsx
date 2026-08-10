@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
+import { Toast } from '@/components/ui/Toast/Toast';
 import { buildPlatformUrl } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
@@ -1372,12 +1373,11 @@ export function CreateWrittenStoryForm() {
               </p>
             ) : null}
             {draftSaved && !submitError ? (
-              <p
-                className={`ux4g-text ux4g-fs-14 ux4g-lh-20`}
-                role="status"
-              >
-                Draft saved successfully.
-              </p>
+              <Toast
+                message="Draft saved successfully."
+                type="success"
+                onClose={() => setDraftSaved(false)}
+              />
             ) : null}
           </section>
         ) : null}
