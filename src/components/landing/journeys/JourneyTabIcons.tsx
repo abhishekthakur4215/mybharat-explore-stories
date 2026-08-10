@@ -1,4 +1,5 @@
 import { MaskedAssetIcon } from '@/components/icons/MaskedAssetIcon';
+import { getCdnAssetUrl } from '@/utils/cdn';
 
 type IconProps = {
   className?: string;
@@ -9,7 +10,7 @@ export function WrittenTabIcon({ className }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={24}
-      src="/images/journeys/storiesicon.svg"
+      src={getCdnAssetUrl('journeys/storiesicon.svg')}
     />
   );
 }
@@ -35,7 +36,7 @@ export function PodcastTabIcon({ className }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={24}
-      src="/images/journeys/listenicon.svg"
+      src={getCdnAssetUrl('journeys/listenicon.svg')}
     />
   );
 }
