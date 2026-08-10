@@ -3,7 +3,7 @@
  * Ported from mybharat_blog_frontend uploadFileToS3.
  */
 
-import { appBasePath } from '@/constants/constants';
+import { YUVA_API_BASE_URL } from '@/constants/constants';
 import { readAuthToken } from '@/lib/auth-token';
 import { compressImageForUpload } from '@/utils/compressImageForUpload';
 
@@ -13,10 +13,6 @@ type PresignedUploadResponse = {
   presigned_url: string;
   s3_file_name: string;
 };
-
-function yuvaApiBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_YUVA_BASE_URL ?? '').replace(/\/$/, '');
-}
 
 /** Sanitizes the original name for S3 keys without introducing special characters. */
 function buildFileName(file: File): string {
@@ -30,18 +26,11 @@ function buildFileName(file: File): string {
 }
 
 function buildYuvaUrl(path: string): string {
-  const normalized = path.startsWith('/') ? path : `/${path}`;
-
-  // Browser: same-origin proxy (next.config rewrite) avoids CORS to yuva-beta.
-  if (typeof window !== 'undefined') {
-    const prefix = appBasePath ? `${appBasePath}/api/yuva-proxy` : '/api/yuva-proxy';
-    return `${prefix}${normalized}`;
-  }
-
-  const base = yuvaApiBaseUrl();
+  const base = YUVA_API_BASE_URL;
   if (!base) {
     throw new Error('NEXT_PUBLIC_YUVA_BASE_URL is not configured');
   }
+  const normalized = path.startsWith('/') ? path : `/${path}`;
   return `${base}${normalized}`;
 }
 

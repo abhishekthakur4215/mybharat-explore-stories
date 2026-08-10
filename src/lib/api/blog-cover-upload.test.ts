@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-import { appBasePath } from '@/constants/constants';
+import { YUVA_API_BASE_URL } from '@/constants/constants';
 import { uploadBlogImageToS3 } from '@/lib/api/blog-cover-upload';
 import { compressImageForUpload } from '@/utils/compressImageForUpload';
 import { readAuthToken } from '@/lib/auth-token';
@@ -59,7 +59,7 @@ describe('uploadBlogImageToS3', () => {
 
     expect(mockedCompress).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith(
-      `${appBasePath}/api/yuva-proxy/tasks/get_file_presigned_url`,
+      `${YUVA_API_BASE_URL}/tasks/get_file_presigned_url`,
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({
