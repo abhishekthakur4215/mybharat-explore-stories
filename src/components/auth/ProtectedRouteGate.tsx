@@ -5,21 +5,36 @@ import { useEffect, useState } from 'react';
 import Cookies from 'js-cookie';
 
 import { isAdminUser } from '@/lib/auth/admin-access';
-import { redirectToProtectedRouteLogout } from '@/lib/auth/route-guard';
+import {
+  redirectToProtectedRouteLogout,
+  redirectToYuvaUnauthorizedError,
+} from '@/lib/auth/route-guard';
 import { baseUrl, successStoriesHomeUrl } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
 
+type AdminDeniedAction = 'logout' | 'yuva-unauthorized';
+
 type ProtectedRouteGateProps = {
   children: ReactNode;
+  /**
+   * When true, user must be on ADMIN_USER_IDS allowlist.
+   * Used only for pending-submissions (see nested layout).
+   */
+  requireAdmin?: boolean;
+  /** Where to send non-allowlisted users when `requireAdmin` is true. */
+  adminDeniedAction?: AdminDeniedAction;
 };
 
 const PROFILE_WAIT_MS = 8_000;
 
 /**
- * Blocks admin/moderation children until auth + allowlist resolve.
- * Reuses the same logout redirect as existing layouts.
+ * Blocks protected children until auth resolves (and optional admin allowlist).
  */
-export function ProtectedRouteGate({ children }: ProtectedRouteGateProps) {
+export function ProtectedRouteGate({
+  children,
+  requireAdmin = false,
+  adminDeniedAction = 'logout',
+}: ProtectedRouteGateProps) {
   const { user, isLogin, isLoading, logout } = useApp();
   const [timedOut, setTimedOut] = useState(false);
 
@@ -53,14 +68,29 @@ export function ProtectedRouteGate({ children }: ProtectedRouteGateProps) {
       return;
     }
 
-    if (!isAdminUser(user)) {
+    if (requireAdmin && !isAdminUser(user)) {
+      if (adminDeniedAction === 'yuva-unauthorized') {
+        redirectToYuvaUnauthorizedError();
+        return;
+      }
       logout();
     }
-  }, [isLoading, isLogin, user, timedOut, logout]);
+  }, [
+    isLoading,
+    isLogin,
+    user,
+    timedOut,
+    logout,
+    requireAdmin,
+    adminDeniedAction,
+  ]);
 
   const token = Cookies.get('token')?.trim();
   const ready =
-    Boolean(token) && isLogin && Boolean(user) && isAdminUser(user);
+    Boolean(token) &&
+    isLogin &&
+    Boolean(user) &&
+    (!requireAdmin || isAdminUser(user));
 
   if (!ready) {
     return (

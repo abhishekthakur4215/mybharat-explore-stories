@@ -52,7 +52,7 @@ export default function ModerationLayout({ children }: ModerationLayoutProps) {
 
   return (
     <ModerationDecisionsProvider>
-      <ProtectedRouteGate>{children}</ProtectedRouteGate>
+      <ProtectedRouteGate requireAdmin={false}>{children}</ProtectedRouteGate>
     </ModerationDecisionsProvider>
   );
 }
