@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { SuccessStoriesManagement } from '@/components/admin/management/SuccessStoriesManagement';
 import {
   createArticle,
+  fetchMyArticles,
   getArticle,
-  listArticles,
 } from '@/lib/api/articles';
 import {
   fetchBlogModerationList,
@@ -16,7 +16,7 @@ import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 
 jest.mock('@/lib/api/articles', () => ({
-  listArticles: jest.fn(),
+  fetchMyArticles: jest.fn(),
   getArticle: jest.fn(),
   createArticle: jest.fn(),
   updateArticle: jest.fn(),
@@ -36,7 +36,9 @@ jest.mock('@/lib/api/podcasts-browser', () => ({
   fetchPodcastEpisodesInBrowser: jest.fn(),
 }));
 
-const mockListArticles = listArticles as jest.MockedFunction<typeof listArticles>;
+const mockFetchMyArticles = fetchMyArticles as jest.MockedFunction<
+  typeof fetchMyArticles
+>;
 const mockGetArticle = getArticle as jest.MockedFunction<typeof getArticle>;
 const mockCreateArticle = createArticle as jest.MockedFunction<typeof createArticle>;
 const mockFetchBlogModerationList =
@@ -117,7 +119,7 @@ const samplePodcast = {
 
 describe('SuccessStoriesManagement', () => {
   beforeEach(() => {
-    mockListArticles.mockResolvedValue({
+    mockFetchMyArticles.mockResolvedValue({
       data: [sampleArticle, samplePendingArticle],
       meta: { page: 1, limit: 10, total: 2, totalPages: 1 },
     });
@@ -148,7 +150,7 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
-    expect(mockListArticles).toHaveBeenCalled();
+    expect(mockFetchMyArticles).toHaveBeenCalled();
     expect(mockFetchBlogModerationList).toHaveBeenCalled();
     expect(screen.getAllByText('Article').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Written Story').length).toBeGreaterThan(0);
@@ -178,17 +180,26 @@ describe('SuccessStoriesManagement', () => {
     ]);
   });
 
-  it('shows article view/like counts from list response engagement', async () => {
+  it('shows article view/like placeholders when my-articles has no engagement', async () => {
+    mockFetchMyArticles.mockResolvedValueOnce({
+      data: [
+        {
+          ...sampleArticle,
+          engagement: undefined,
+        },
+      ],
+      meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    });
+
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
     });
 
-    await waitFor(() => {
-      expect(screen.getByText('15')).toBeInTheDocument();
-      expect(screen.getByText('5')).toBeInTheDocument();
-    });
+    const row = screen.getByText(sampleArticle.title).closest('tr');
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getAllByText('—').length).toBeGreaterThan(0);
   });
 
   it('enables edit for pending articles and pending/draft blogs', async () => {

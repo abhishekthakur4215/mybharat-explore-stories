@@ -29,6 +29,7 @@ import type {
   ArticleViewRecord,
   CreateArticlePayload,
   ListArticlesParams,
+  ListMyArticlesParams,
 } from "@/types/articles";
 import type { DetailPageContent } from "@/types/detail";
 import type { ModerationKpiCounts } from "@/types/moderation";
@@ -62,28 +63,84 @@ function articlesAuthHeaders(token: string | null): Record<string, string> {
   return headers;
 }
 
+function appendOptionalFilterFields(
+  target: Record<string, unknown>,
+  optional: Array<[string, unknown]>,
+): void {
+  for (const [key, value] of optional) {
+    if (value === undefined || value === null) continue;
+    if (typeof value === "string" && value.trim() === "") continue;
+    target[key] = typeof value === "string" ? value.trim() : value;
+  }
+}
+
 /** Omit empty-string filters; always keep page + offset. */
 function compactListBody(params: ListArticlesParams): Record<string, unknown> {
   const page = Math.max(1, Math.floor(params.page ?? 1));
   const offset = clampArticlesPageSize(params.offset);
   const body: Record<string, unknown> = { page, offset };
 
-  const optional: Array<[string, unknown]> = [
+  appendOptionalFilterFields(body, [
     ["article_status", params.article_status],
     ["article_title", params.article_title],
     ["category_name", params.category_name],
     ["author_name", params.author_name],
     ["author_country", params.author_country],
     ["author_user_mbp_id", params.author_user_mbp_id],
-  ];
-
-  for (const [key, value] of optional) {
-    if (value === undefined || value === null) continue;
-    if (typeof value === "string" && value.trim() === "") continue;
-    body[key] = typeof value === "string" ? value.trim() : value;
-  }
+  ]);
 
   return body;
+}
+
+function compactMyArticlesFilters(
+  params: ListMyArticlesParams,
+): Record<string, unknown> {
+  const page = Math.max(1, Math.floor(params.page ?? 1));
+  const offset = clampArticlesPageSize(params.offset);
+  const body: Record<string, unknown> = { page, offset };
+
+  appendOptionalFilterFields(body, [
+    ["article_status", params.article_status],
+    ["article_title", params.article_title],
+    ["category_name", params.category_name],
+    ["tag_name", params.tag_name],
+    ["author_name", params.author_name],
+    ["author_country", params.author_country],
+    ["author_state", params.author_state],
+    ["author_district", params.author_district],
+  ]);
+
+  return body;
+}
+
+function hasMyArticlesFilterCriteria(
+  params: ListMyArticlesParams,
+): boolean {
+  return [
+    params.article_status,
+    params.article_title,
+    params.category_name,
+    params.tag_name,
+    params.author_name,
+    params.author_country,
+    params.author_state,
+    params.author_district,
+  ].some(
+    (value) =>
+      value !== undefined &&
+      value !== null &&
+      (typeof value !== "string" || value.trim() !== ""),
+  );
+}
+
+function buildMyArticlesQuery(params: ListMyArticlesParams): string {
+  const filters = compactMyArticlesFilters(params);
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    search.set(key, String(value));
+  }
+  const query = search.toString();
+  return query ? `?${query}` : "";
 }
 
 function extractMessage(payload: unknown, fallback: string): string {
@@ -278,6 +335,32 @@ export async function listArticles(
     method: "POST",
     path: "/articles",
     body: compactListBody(params),
+    token: options?.token,
+  });
+  return normalizeListResponse(json);
+}
+
+/**
+ * List or filter the signed-in author's articles.
+ * GET /articles/my-articles when only paging; POST when filter fields are set.
+ */
+export async function fetchMyArticles(
+  params: ListMyArticlesParams = {},
+  options?: { token?: string },
+): Promise<ArticlesListResponse> {
+  if (hasMyArticlesFilterCriteria(params)) {
+    const json = await articlesRequest<unknown>({
+      method: "POST",
+      path: "/articles/my-articles",
+      body: compactMyArticlesFilters(params),
+      token: options?.token,
+    });
+    return normalizeListResponse(json);
+  }
+
+  const json = await articlesRequest<unknown>({
+    method: "GET",
+    path: `/articles/my-articles${buildMyArticlesQuery(params)}`,
     token: options?.token,
   });
   return normalizeListResponse(json);

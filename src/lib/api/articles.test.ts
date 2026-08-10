@@ -4,6 +4,7 @@ import { server } from "@/mocks/server";
 
 import {
   createArticle,
+  fetchMyArticles,
   getArticle,
   getArticleEngagement,
   likeArticle,
@@ -44,6 +45,57 @@ const sampleCreatePayload = {
 };
 
 describe("articles API client", () => {
+  it("lists my articles via GET when no filter fields are set", async () => {
+    const result = await fetchMyArticles({ page: 1, offset: 20 });
+    expect(result.data).toHaveLength(2);
+    expect(result.data[0]?.engagement).toBeUndefined();
+    expect(result.meta.total).toBe(2);
+  });
+
+  it("filters my articles via POST when filter fields are set", async () => {
+    let captured: Record<string, unknown> | null = null;
+    server.use(
+      rest.post(
+        `${ARTICLES_API}/articles/my-articles`,
+        async (req, res, ctx) => {
+          captured = (await req.json()) as Record<string, unknown>;
+          return res(
+            ctx.json({
+              data: [],
+              meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+            }),
+          );
+        },
+      ),
+    );
+
+    await fetchMyArticles({
+      page: 2,
+      offset: 20,
+      category_name: "Youth Stories",
+      article_status: 1,
+    });
+
+    expect(captured).toEqual({
+      page: 2,
+      offset: 20,
+      category_name: "Youth Stories",
+      article_status: 1,
+    });
+  });
+
+  it("requires auth token for my articles", async () => {
+    const cookies = jest.requireMock("js-cookie") as {
+      get: jest.Mock;
+    };
+    cookies.get.mockReturnValueOnce(undefined);
+
+    await expect(fetchMyArticles()).rejects.toMatchObject({
+      status: 401,
+      message: expect.stringMatching(/token is missing/i),
+    });
+  });
+
   it("lists articles from the data/meta envelope", async () => {
     const result = await listArticles({ page: 1, offset: 20 });
     expect(result.data).toHaveLength(2);
