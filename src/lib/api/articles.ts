@@ -1,7 +1,7 @@
 /**
  * Client for Success Stories articles API.
  * All calls require portal JWT (cookie `token`) + `x-tenant-id`
- * (engagement GET / view POST allow missing Bearer — x-tenant-id only).
+ * (engagement / view POST allow missing Bearer — x-tenant-id only).
  */
 import {
   ARTICLES_TENANT_ID,
@@ -177,12 +177,16 @@ function unwrapData<T>(json: unknown): T {
   return json as T;
 }
 
-function cleanArticlePathId(id: string | number): string {
+function cleanArticleId(id: string | number): number {
   const cleanId = String(id).split("?")[0]?.split("#")[0]?.trim() ?? "";
   if (!cleanId || cleanId === "undefined" || cleanId === "null") {
     throw toArticlesApiError("Article id is missing or invalid.", 400);
   }
-  return cleanId;
+  const numericId = Number(cleanId);
+  if (!Number.isFinite(numericId) || numericId < 1) {
+    throw toArticlesApiError("Article id is missing or invalid.", 400);
+  }
+  return Math.trunc(numericId);
 }
 
 function normalizeEngagement(
@@ -206,7 +210,7 @@ function normalizeEngagement(
 }
 
 type ArticlesFetchInit = {
-  method: "GET" | "POST" | "PATCH" | "DELETE";
+  method: "POST";
   path: string;
   body?: unknown;
   token?: string;
@@ -274,7 +278,7 @@ export async function createArticle(
 }
 
 /**
- * PATCH /articles/:id — update an existing article (edit flow).
+ * POST /articles/update-article — update an existing article (edit flow).
  * Auth: Bearer + x-tenant-id.
  */
 export async function updateArticle(
@@ -282,11 +286,11 @@ export async function updateArticle(
   payload: CreateArticlePayload,
   options?: { token?: string },
 ): Promise<ArticleApiItem | CreateArticlePayload | unknown> {
-  const cleanId = cleanArticlePathId(id);
+  const articleId = cleanArticleId(id);
   const json = await articlesRequest<unknown>({
-    method: "PATCH",
-    path: `/articles/${encodeURIComponent(cleanId)}`,
-    body: payload,
+    method: "POST",
+    path: "/articles/update-article",
+    body: { article_id: articleId, ...payload },
     token: options?.token,
   });
 
@@ -312,6 +316,7 @@ export async function listArticles(
 
 /**
  * POST /articles/my-articles — paginated list for the signed-in author (JWT).
+ * Optional filters in request body.
  */
 export async function fetchMyArticles(
   params: ListMyArticlesParams = {},
@@ -348,119 +353,116 @@ export async function fetchArticleModerationKpi(options?: {
 }
 
 /**
- * GET /articles/:id — fetch a single article by UUID or numeric article_id.
+ * POST /articles/fetch-article — fetch a single article by numeric article_id.
  */
 export async function getArticle(
   id: string | number,
   options?: { token?: string },
 ): Promise<ArticleApiItem> {
-  const cleanId = cleanArticlePathId(id);
+  const articleId = cleanArticleId(id);
 
   const json = await articlesRequest<unknown>({
-    method: "GET",
-    path: `/articles/${encodeURIComponent(cleanId)}`,
+    method: "POST",
+    path: "/articles/fetch-article",
+    body: { article_id: articleId },
     token: options?.token,
   });
 
   if (json && typeof json === "object" && "data" in json) {
     const data = (json as { data: ArticleApiItem }).data;
-    const numericId = Number(cleanId);
     return {
       ...data,
-      article_id:
-        data.article_id ??
-        (Number.isFinite(numericId) && numericId > 0
-          ? Math.trunc(numericId)
-          : undefined),
+      article_id: data.article_id ?? articleId,
     };
   }
   return json as ArticleApiItem;
 }
 
 /**
- * GET /articles/:id/engagement — view/like counts.
+ * POST /articles/fetch-article-engagement — view/like counts.
  * Auth: x-tenant-id required; Bearer optional.
  */
 export async function getArticleEngagement(
   id: string | number,
   options?: { token?: string },
 ): Promise<ArticleEngagement> {
-  const cleanId = cleanArticlePathId(id);
+  const articleId = cleanArticleId(id);
   const json = await articlesRequest<unknown>({
-    method: "GET",
-    path: `/articles/${encodeURIComponent(cleanId)}/engagement`,
+    method: "POST",
+    path: "/articles/fetch-article-engagement",
+    body: { article_id: articleId },
     token: options?.token,
     authOptional: true,
   });
-  return normalizeEngagement(unwrapData(json), cleanId);
+  return normalizeEngagement(unwrapData(json), String(articleId));
 }
 
 /**
- * POST /articles/:id/like — like an article.
+ * POST /articles/like-article — like an article.
  * Auth: Bearer + x-tenant-id. Duplicate like → 409.
  */
 export async function likeArticle(
   id: string | number,
   options?: { token?: string },
 ): Promise<ArticleEngagement | unknown> {
-  const cleanId = cleanArticlePathId(id);
+  const articleId = cleanArticleId(id);
   const json = await articlesRequest<unknown>({
     method: "POST",
-    path: `/articles/${encodeURIComponent(cleanId)}/like`,
+    path: "/articles/like-article",
+    body: { article_id: articleId },
     token: options?.token,
   });
   const data = unwrapData(json);
   if (data && typeof data === "object" && "view_count" in (data as object)) {
-    return normalizeEngagement(data, cleanId);
+    return normalizeEngagement(data, String(articleId));
   }
   return data;
 }
 
 /**
- * DELETE /articles/:id/like — remove like.
+ * POST /articles/unlike-article — remove like.
  * Auth: Bearer + x-tenant-id. Missing like → 404.
  */
 export async function unlikeArticle(
   id: string | number,
   options?: { token?: string },
 ): Promise<ArticleEngagement | unknown> {
-  const cleanId = cleanArticlePathId(id);
+  const articleId = cleanArticleId(id);
   const json = await articlesRequest<unknown>({
-    method: "DELETE",
-    path: `/articles/${encodeURIComponent(cleanId)}/like`,
+    method: "POST",
+    path: "/articles/unlike-article",
+    body: { article_id: articleId },
     token: options?.token,
   });
   const data = unwrapData(json);
   if (data && typeof data === "object" && "view_count" in (data as object)) {
-    return normalizeEngagement(data, cleanId);
+    return normalizeEngagement(data, String(articleId));
   }
   return data;
 }
 
 /**
- * POST /articles/:id/view — record a view (201).
+ * POST /articles/record-article-view — record a view (201).
  * Auth: x-tenant-id required; Bearer optional.
  */
 export async function recordArticleView(
   id: string | number,
   options?: { token?: string },
 ): Promise<ArticleViewRecord> {
-  const cleanId = cleanArticlePathId(id);
+  const articleId = cleanArticleId(id);
   const json = await articlesRequest<unknown>({
     method: "POST",
-    path: `/articles/${encodeURIComponent(cleanId)}/view`,
+    path: "/articles/record-article-view",
+    body: { article_id: articleId },
     token: options?.token,
     authOptional: true,
   });
   const data = unwrapData<Record<string, unknown>>(json);
-  const numericFallback = Number(cleanId);
   return {
     article_id:
       typeof data.article_id === "number" && Number.isFinite(data.article_id)
         ? Math.trunc(data.article_id)
-        : Number.isFinite(numericFallback) && numericFallback > 0
-          ? Math.trunc(numericFallback)
-          : 0,
+        : articleId,
     view_id:
       typeof data.view_id === "number" && Number.isFinite(data.view_id)
         ? Math.trunc(data.view_id)
