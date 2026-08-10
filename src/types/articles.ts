@@ -23,6 +23,8 @@ export type CreateArticlePayload = {
    * `4` or `0` = draft · `3` = pending · `1` = published · `2` = rejected.
    */
   article_status: number;
+  /** Portal tenant — also sent as `x-tenant-id` header. */
+  tenantId?: string;
 };
 
 /** List filters for POST /articles. Empty strings are omitted by the client. */

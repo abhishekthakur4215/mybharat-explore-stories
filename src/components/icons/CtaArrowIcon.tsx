@@ -1,4 +1,4 @@
-import { withAppBasePath } from '@/constants/constants';
+import { getCdnAssetUrl } from '@/utils/cdn';
 
 type CtaArrowIconProps = {
   className?: string;
@@ -14,8 +14,7 @@ type CtaArrowIconProps = {
 const PRIMARY_INVERT_FILTER = 'brightness(0) invert(1)';
 
 /**
- * Shared landing CTA arrow — always the hero SVG asset
- * (`/images/hero/arrow-up-right.svg`), not an inline path duplicate.
+ * Shared landing CTA arrow — hero SVG asset loaded from CDN.
  */
 export function CtaArrowIcon({
   className,
@@ -23,9 +22,8 @@ export function CtaArrowIcon({
   onPrimary = false,
 }: CtaArrowIconProps) {
   return (
-    // SVG: skip next/image — optimizer often 400s on .svg under basePath
     <img
-      src={withAppBasePath('/images/hero/arrow-up-right.svg')}
+      src={getCdnAssetUrl('hero/arrow-up-right.svg')}
       alt=""
       width={size}
       height={size}

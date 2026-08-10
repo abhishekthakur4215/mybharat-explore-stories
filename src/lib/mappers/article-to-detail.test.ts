@@ -104,4 +104,19 @@ describe('article-to-detail mapper', () => {
       engagementArticleId: '13',
     });
   });
+
+  it('shows author_bio when it appears inside a longer article body', () => {
+    const bio = 'Basic information required to create the story.';
+    const content = mapArticleItemToDetailContent({
+      article_id: 85,
+      article_title: 'Test article',
+      article_description: `<p>${bio} ${bio} ${bio}</p>`,
+      article_summary: `${bio}${bio}`,
+      author_bio: bio,
+      author_name: 'Aishwarya singh',
+      author_district: 'LUCKNOW',
+    });
+
+    expect(content?.authorBio).toBe(bio);
+  });
 });

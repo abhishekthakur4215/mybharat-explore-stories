@@ -1,6 +1,7 @@
 import { buildCdnUrl } from '@/lib/api/blog-config';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { htmlToBodyBlocks, htmlToParagraphs } from '@/lib/mappers/blog-to-detail';
+import { resolveAuthorBioForDisplay } from '@/lib/mappers/author-bio-display';
 import {
   DEFAULT_ARTICLE_TAG,
   resolveArticleCover,
@@ -64,13 +65,7 @@ export function mapArticleItemToDetailContent(
     ? stripHtml(item.author_bio).trim()
     : '';
   const bodyPlain = paragraphs.join(' ').replace(/\s+/g, ' ').trim();
-  /** Ignore author_bio when it is empty, huge, or a copy of the article body. */
-  const authorBio =
-    rawAuthorBio &&
-    rawAuthorBio.length <= 480 &&
-    !bodyPlain.toLowerCase().includes(rawAuthorBio.toLowerCase().slice(0, 80))
-      ? rawAuthorBio
-      : undefined;
+  const authorBio = resolveAuthorBioForDisplay(rawAuthorBio, bodyPlain, summaryText);
   const authorImageSrc = item.author_img?.trim()
     ? buildCdnUrl(item.author_img.trim())
     : undefined;

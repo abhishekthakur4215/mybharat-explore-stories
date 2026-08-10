@@ -18,6 +18,7 @@ import {
   recordArticleViewBrowser,
 } from '@/lib/api/articles-engagement-browser';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
+import { resolveAuthorBioForDisplay } from '@/lib/mappers/author-bio-display';
 import type { DetailPageContent } from '@/types/detail';
 
 import { DetailHeroImage } from './DetailHeroImage';
@@ -281,18 +282,10 @@ export function StoryDetailView({
   const bodyFingerprint = (content.body ?? [])
     .join(' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-  const rawBio = content.authorBio?.replace(/\s+/g, ' ').trim() || '';
-  /** Drop bios that are empty, huge, or clearly the article body pasted into author_bio. */
+    .trim();
   const authorBioText =
-    rawBio &&
-    rawBio.length <= 480 &&
-    (!bodyFingerprint ||
-      !bodyFingerprint.includes(rawBio.toLowerCase().slice(0, 80)))
-      ? rawBio
-      : '';
-  const hasAuthorSection = Boolean(content.authorImageSrc || authorBioText);
+    resolveAuthorBioForDisplay(content.authorBio, bodyFingerprint) ?? '';
+  const hasAuthorSection = Boolean(authorBioText);
 
   return (
     <div className={embedded ? `ux4g-container-fluid ${styles.page} ${styles.pageEmbedded}` : `ux4g-container-fluid ${styles.page}`}>
@@ -455,25 +448,15 @@ export function StoryDetailView({
                     src={content.authorImageSrc}
                     author={authorName}
                   />
-                  <div className={styles.authorBioCopy}>
-                    <p
-                      className={`ux4g-text ux4g-fs-16 ux4g-fw-semibold ux4g-lh-24 ${styles.authorBioName}`}
-                    >
-                      {authorName}
-                      {authorLocation ? (
-                        <span className={styles.authorBioLocation}>
-                          {`, ${authorLocation}`}
-                        </span>
-                      ) : null}
-                    </p>
-                    {authorBioText ? (
+                  {authorBioText ? (
+                    <div className={styles.authorBioCopy}>
                       <p
                         className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary ${styles.authorBioText}`}
                       >
                         {authorBioText}
                       </p>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
               </aside>
             ) : null}
