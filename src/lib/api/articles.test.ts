@@ -45,7 +45,7 @@ const sampleCreatePayload = {
 };
 
 describe("articles API client", () => {
-  it("lists my articles via GET when no filter fields are set", async () => {
+  it("lists my articles via POST", async () => {
     const result = await fetchMyArticles({ page: 1, offset: 20 });
     expect(result.data).toHaveLength(2);
     expect(result.data[0]?.engagement).toBeUndefined();
@@ -116,13 +116,13 @@ describe("articles API client", () => {
   });
 
   it("gets an article by id", async () => {
-    const article = await getArticle("article-uuid");
-    expect(article.id).toBe("article-uuid");
+    const article = await getArticle(27);
+    expect(article.article_id).toBe(27);
     expect(article.title).toBeTruthy();
   });
 
-  it("updates an article via PATCH", async () => {
-    const updated = await updateArticle("article-uuid", {
+  it("updates an article via POST", async () => {
+    const updated = await updateArticle(27, {
       ...sampleCreatePayload,
       article_title: "Updated Title",
       article_status: 4,
@@ -195,7 +195,7 @@ describe("articles API client", () => {
   });
 
   it("gets article engagement counts", async () => {
-    const engagement = await getArticleEngagement("article-uuid");
+    const engagement = await getArticleEngagement(27);
     expect(engagement).toMatchObject({
       article_id: 27,
       view_count: 15,
@@ -221,7 +221,7 @@ describe("articles API client", () => {
 
   it("surfaces duplicate-like conflicts as 409", async () => {
     server.use(
-      rest.post(`${ARTICLES_API}/articles/:id/like`, (_req, res, ctx) =>
+      rest.post(`${ARTICLES_API}/articles/like-article`, (_req, res, ctx) =>
         res(ctx.status(409), ctx.json({ message: "Already liked" })),
       ),
     );
