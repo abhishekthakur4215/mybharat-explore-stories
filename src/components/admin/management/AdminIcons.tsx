@@ -1,4 +1,5 @@
 import { MaskedAssetIcon } from '@/components/icons/MaskedAssetIcon';
+import { getCdnAssetUrl } from '@/utils/cdn';
 
 type IconProps = {
   className?: string;
@@ -40,7 +41,7 @@ export function ViewIcon({ className }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={20}
-      src="/images/common/view-icon.svg"
+      src={getCdnAssetUrl('common/view-icon.svg')}
     />
   );
 }

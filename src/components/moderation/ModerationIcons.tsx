@@ -1,4 +1,5 @@
 import { MaskedAssetIcon } from '@/components/icons/MaskedAssetIcon';
+import { getCdnAssetUrl } from '@/utils/cdn';
 
 type IconProps = {
   className?: string;
@@ -50,7 +51,7 @@ export function ModerationViewIcon({ className }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={18}
-      src="/images/common/view-icon.svg"
+      src={getCdnAssetUrl('common/view-icon.svg')}
     />
   );
 }
@@ -60,7 +61,7 @@ export function ModerationApproveIcon({ className }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={18}
-      src="/images/common/approvedicon.svg"
+      src={getCdnAssetUrl('common/approvedicon.svg')}
     />
   );
 }
@@ -91,7 +92,7 @@ export function ModerationDisapproveIcon({ className }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={18}
-      src="/images/common/closeicon.svg"
+      src={getCdnAssetUrl('common/closeicon.svg')}
     />
   );
 }
@@ -101,7 +102,7 @@ export function ModerationStarIcon({ className }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={18}
-      src="/images/common/featuredicon.svg"
+      src={getCdnAssetUrl('common/featuredicon.svg')}
     />
   );
 }
@@ -126,7 +127,7 @@ export function ModerationClockIcon({ className }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={24}
-      src="/images/common/pendingicon.svg"
+      src={getCdnAssetUrl('common/pendingicon.svg')}
     />
   );
 }
@@ -136,7 +137,7 @@ export function ModerationCheckIcon({ className }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={24}
-      src="/images/common/approvedicon.svg"
+      src={getCdnAssetUrl('common/approvedicon.svg')}
     />
   );
 }
@@ -146,7 +147,7 @@ export function ModerationRejectIcon({ className }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={24}
-      src="/images/common/closeicon.svg"
+      src={getCdnAssetUrl('common/closeicon.svg')}
     />
   );
 }

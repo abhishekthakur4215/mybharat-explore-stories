@@ -127,6 +127,10 @@ export function buildCdnAssetUrl(path: string): string {
   if (!path) return '';
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
   const normalized = path.startsWith('/') ? path : `/${path}`;
+  if (normalized.startsWith('/mybharat/')) {
+    const rootOrigin = CDN_BASE_URL.replace(/(\/mybharat\/.*)$/, '');
+    return `${rootOrigin}${normalized}`;
+  }
   return `${CDN_BASE_URL}${normalized}`;
 }
 

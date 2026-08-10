@@ -1,3 +1,5 @@
+import { getCdnAssetUrl } from '@/utils/cdn';
+
 export const HERO_CONTENT = {
   titlePrefix: 'Inspiring Stories of',
   titleHighlight: 'Young India',
@@ -12,35 +14,35 @@ export const HERO_CONTENT = {
 
 export const HERO_COLLAGE_IMAGES = [
   {
-    src: '/images/hero/collage-1.jpg',
+    src: getCdnAssetUrl('hero/collage-1.jpg'),
     alt: 'Young volunteers sitting together outdoors',
     height: 395,
     width: 330,
     radius: 12,
   },
   {
-    src: '/images/hero/collage-2.jpg',
+    src: getCdnAssetUrl('hero/collage-2.jpg'),
     alt: 'Group of young women smiling together',
     height: 287,
     width: 330,
     radius: 10,
   },
   {
-    src: '/images/hero/collage-3.jpg',
+    src: getCdnAssetUrl('hero/collage-3.jpg'),
     alt: 'Young women in traditional attire',
     height: 200,
     width: 330,
     radius: 10,
   },
   {
-    src: '/images/hero/collage-4.jpg',
+    src: getCdnAssetUrl('hero/collage-4.jpg'),
     alt: 'Youth collaborating at a community event',
     height: 287,
     width: 330,
     radius: 10,
   },
   {
-    src: '/images/hero/collage-5.jpg',
+    src: getCdnAssetUrl('hero/collage-5.jpg'),
     alt: 'Young people sharing ideas and laughing',
     height: 401,
     width: 330,
