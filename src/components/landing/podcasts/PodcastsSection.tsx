@@ -7,6 +7,7 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { YouTubePlayIcon } from '@/components/icons/YouTubePlayIcon';
 import { withAppBasePath } from '@/constants/constants';
+import { getCdnAssetUrl } from '@/utils/cdn';
 import { JOURNEYS_PODCASTS_HREF } from '@/data/journeys';
 import { PODCASTS_CONTENT, type PodcastEpisode } from '@/data/podcasts';
 import {
@@ -144,7 +145,7 @@ export function PodcastsSection({
               </span>
               <span className={styles.micIcon} aria-hidden="true">
                 <img
-                  src={withAppBasePath('/images/podcasts/micicon.svg')}
+                  src={getCdnAssetUrl('podcasts/micicon.svg')}
                   alt=""
                   width={21}
                   height={36}

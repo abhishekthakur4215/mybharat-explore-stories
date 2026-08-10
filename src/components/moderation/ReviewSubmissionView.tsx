@@ -26,7 +26,6 @@ import { applyWrittenModerationAction } from '@/lib/moderation/apply-written-act
 import type { DetailPageContent } from '@/types/detail';
 import type {
   ModerationContentType,
-  ModerationQueue,
   ModerationSubmissionRow,
 } from '@/types/moderation';
 
@@ -55,12 +54,28 @@ function toContentType(value: string): ModerationContentType {
   return 'written';
 }
 
-function statusLabel(queue: ModerationQueue | undefined, published?: boolean) {
-  if (queue === 'approved') {
-    return published === false ? 'Approved (unpublished)' : 'Approved';
+function statusLabel(meta: ModerationSubmissionRow | null | undefined): string {
+  if (meta?.statusDisplay?.trim()) return meta.statusDisplay.trim();
+  if (meta?.queue === 'approved') {
+    return meta.published === false ? 'Approved (unpublished)' : 'Approved';
   }
-  if (queue === 'featured') return 'Featured';
-  return 'Pending review';
+  if (meta?.queue === 'featured') return 'Featured';
+  return 'Pending';
+}
+
+function isPendingModerationStatus(
+  meta: ModerationSubmissionRow | null | undefined,
+  fromQueue: string | null,
+): boolean {
+  const display = meta?.statusDisplay?.trim().toLowerCase();
+  if (display) return display === 'pending';
+  // Fallback when statusDisplay is absent (blogs / podcasts).
+  return (
+    (meta?.queue ??
+      (fromQueue === 'approved' || fromQueue === 'featured'
+        ? 'approved'
+        : 'pending')) === 'pending'
+  );
 }
 
 function ReviewSubmissionViewInner({
@@ -93,7 +108,7 @@ function ReviewSubmissionViewInner({
             throw new Error('WordPress blog API is not configured.');
           }
           const preferredQueue =
-            fromQueue === 'approved' || fromQueue === 'featured'
+            fromQueue === 'approved'
               ? 'approved'
               : fromQueue === 'pending'
                 ? 'pending'
@@ -131,8 +146,9 @@ function ReviewSubmissionViewInner({
             throw new Error('Article details not found for this submission.');
           }
 
+          // Always use live article_status — never fake "Approved" from ?from=featured.
           const queueOverride =
-            fromQueue === 'approved' || fromQueue === 'featured'
+            fromQueue === 'approved'
               ? 'approved'
               : fromQueue === 'pending'
                 ? 'pending'
@@ -216,12 +232,18 @@ function ReviewSubmissionViewInner({
           ? 'Podcast'
           : contentType);
 
-  /** Approve/Reject only for pending — never for already approved stories. */
-  const isPendingReview =
-    (meta?.queue ??
-      (fromQueue === 'approved' || fromQueue === 'featured'
-        ? 'approved'
-        : 'pending')) === 'pending';
+  /** Approve/Reject only for truly pending submissions. */
+  const isPendingReview = isPendingModerationStatus(meta, fromQueue);
+  const moderationStatusText = statusLabel(meta);
+  const statusChipClass =
+    moderationStatusText === 'Approved' ||
+    moderationStatusText === 'Approved (unpublished)'
+      ? styles.statusChipApproved
+      : moderationStatusText === 'Pending'
+        ? styles.statusChipPending
+        : moderationStatusText === 'Rejected'
+          ? styles.statusChipRejected
+          : styles.statusChipNeutral;
 
   const parentPath =
     fromQueue === 'featured'
@@ -378,15 +400,7 @@ function ReviewSubmissionViewInner({
 
         <div className={styles.contentTypeBlock}>
           <p className={styles.metaLabel}>Moderation Status</p>
-          <span
-            className={
-              isPendingReview
-                ? styles.statusChipPending
-                : styles.statusChipApproved
-            }
-          >
-            {statusLabel(meta?.queue, meta?.published)}
-          </span>
+          <span className={statusChipClass}>{moderationStatusText}</span>
         </div>
 
         {errorMessage ? (

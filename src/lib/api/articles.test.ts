@@ -234,10 +234,13 @@ describe("articles API client", () => {
 
   it("likes, unlikes, and records a view", async () => {
     await expect(likeArticle(27)).resolves.toMatchObject({
+      article_id: 27,
+      user_id: 10,
       like_count: 6,
       liked_by_me: true,
     });
     await expect(unlikeArticle(27)).resolves.toMatchObject({
+      article_id: 27,
       like_count: 5,
       liked_by_me: false,
     });
@@ -245,6 +248,98 @@ describe("articles API client", () => {
       view_id: 42,
       view_count: 16,
     });
+  });
+
+  it("does not invent view_count when like/unlike omit it", async () => {
+    const liked = await likeArticle(27);
+    const unliked = await unlikeArticle(27);
+    expect(liked).not.toHaveProperty("view_count");
+    expect(unliked).not.toHaveProperty("view_count");
+  });
+
+  it("posts article_id JSON body on like, unlike, view, and engagement", async () => {
+    const captured: Record<string, { contentType: string; body: unknown }> = {};
+
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/like-article`, async (req, res, ctx) => {
+        captured.like = {
+          contentType: req.headers.get("content-type") ?? "",
+          body: await req.json(),
+        };
+        return res(
+          ctx.status(201),
+          ctx.json({
+            article_id: 27,
+            user_id: 10,
+            created_at: "2026-08-04T07:30:00.000Z",
+            like_count: 6,
+            liked_by_me: true,
+          }),
+        );
+      }),
+      rest.post(
+        `${ARTICLES_API}/articles/unlike-article`,
+        async (req, res, ctx) => {
+          captured.unlike = {
+            contentType: req.headers.get("content-type") ?? "",
+            body: await req.json(),
+          };
+          return res(
+            ctx.json({
+              article_id: 27,
+              like_count: 5,
+              liked_by_me: false,
+            }),
+          );
+        },
+      ),
+      rest.post(
+        `${ARTICLES_API}/articles/record-article-view`,
+        async (req, res, ctx) => {
+          captured.view = {
+            contentType: req.headers.get("content-type") ?? "",
+            body: await req.json(),
+          };
+          return res(
+            ctx.status(201),
+            ctx.json({
+              article_id: 27,
+              view_id: 42,
+              user_id: 0,
+              viewed_at: "2026-08-04T07:30:00.000Z",
+              view_count: 16,
+            }),
+          );
+        },
+      ),
+      rest.post(
+        `${ARTICLES_API}/articles/fetch-article-engagement`,
+        async (req, res, ctx) => {
+          captured.engagement = {
+            contentType: req.headers.get("content-type") ?? "",
+            body: await req.json(),
+          };
+          return res(
+            ctx.json({
+              article_id: 27,
+              view_count: 15,
+              like_count: 5,
+              liked_by_me: false,
+            }),
+          );
+        },
+      ),
+    );
+
+    await likeArticle(27);
+    await unlikeArticle(27);
+    await recordArticleView(27);
+    await getArticleEngagement(27);
+
+    for (const key of ["like", "unlike", "view", "engagement"] as const) {
+      expect(captured[key]?.contentType).toMatch(/application\/json/i);
+      expect(captured[key]?.body).toEqual({ article_id: 27 });
+    }
   });
 
   it("surfaces duplicate-like conflicts as 409", async () => {
@@ -256,6 +351,18 @@ describe("articles API client", () => {
     await expect(likeArticle(27)).rejects.toMatchObject({
       status: 409,
       message: "Already liked",
+    });
+  });
+
+  it("surfaces missing unlike as 404", async () => {
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/unlike-article`, (_req, res, ctx) =>
+        res(ctx.status(404), ctx.json({ message: "Like not found" })),
+      ),
+    );
+    await expect(unlikeArticle(27)).rejects.toMatchObject({
+      status: 404,
+      message: "Like not found",
     });
   });
 });

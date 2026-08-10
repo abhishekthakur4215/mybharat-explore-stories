@@ -82,6 +82,19 @@ describe('article-to-moderation mapper', () => {
 
     expect(row?.queue).toBe('approved');
     expect(row?.published).toBe(true);
+    expect(row?.statusDisplay).toBe('Approved');
+  });
+
+  it('keeps draft statusDisplay even without queue override', () => {
+    const row = mapArticleToModerationRow({
+      article_id: 13,
+      article_title: 'Defence Minister Rajnath Singh',
+      article_status: 4,
+      author_name: 'Aishwarya singh',
+    });
+
+    expect(row?.statusDisplay).toBe('Draft');
+    expect(row?.published).toBe(false);
   });
 
   it('skips items without a title', () => {

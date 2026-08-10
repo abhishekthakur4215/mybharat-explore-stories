@@ -31,6 +31,11 @@ export type ModerationSubmissionRow = {
   dateIso?: string;
   queue: ModerationQueue;
   published?: boolean;
+  /**
+   * Human status from source API (Draft / Pending / Rejected / Published).
+   * Prefer this over inferring from `queue` alone (featured view must not fake Approved).
+   */
+  statusDisplay?: string;
   /** Pre-built href to Review Submission (never hardcode in JSX). */
   reviewHref: string;
   sourceId: string;

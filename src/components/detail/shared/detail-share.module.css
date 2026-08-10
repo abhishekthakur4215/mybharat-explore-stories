@@ -66,6 +66,14 @@
   background: #fce8d8;
 }
 
+.likeIconPlaceholder {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: #e5e9f0;
+}
+
 @media (max-width: 768px) {
   .shareBar {
     flex-direction: column;

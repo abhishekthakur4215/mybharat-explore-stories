@@ -1,10 +1,13 @@
 import { buildCdnUrl } from '@/lib/api/blog-config';
+import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { htmlToBodyBlocks, htmlToParagraphs } from '@/lib/mappers/blog-to-detail';
+import { resolveAuthorBioForDisplay } from '@/lib/mappers/author-bio-display';
 import {
   DEFAULT_ARTICLE_TAG,
   resolveArticleCover,
   resolveArticleDetailId,
 } from '@/lib/mappers/article-to-story';
+import { resolveArticleFeaturedId } from '@/lib/mappers/article-to-moderation';
 import {
   formatBlogDate,
   stripHtml,
@@ -62,16 +65,16 @@ export function mapArticleItemToDetailContent(
     ? stripHtml(item.author_bio).trim()
     : '';
   const bodyPlain = paragraphs.join(' ').replace(/\s+/g, ' ').trim();
-  /** Ignore author_bio when it is empty, huge, or a copy of the article body. */
-  const authorBio =
-    rawAuthorBio &&
-    rawAuthorBio.length <= 480 &&
-    !bodyPlain.toLowerCase().includes(rawAuthorBio.toLowerCase().slice(0, 80))
-      ? rawAuthorBio
-      : undefined;
+  const authorBio = resolveAuthorBioForDisplay(rawAuthorBio, bodyPlain, summaryText);
   const authorImageSrc = item.author_img?.trim()
     ? buildCdnUrl(item.author_img.trim())
     : undefined;
+
+  const likeCount = item.engagement?.like_count ?? 0;
+  const viewCount = item.engagement?.view_count ?? 0;
+  const featuredId = resolveArticleFeaturedId(item);
+  const engagementArticleId =
+    featuredId != null ? String(featuredId) : detailId;
 
   return {
     id: detailId,
@@ -92,7 +95,11 @@ export function mapArticleItemToDetailContent(
       'India',
     ),
     date: dateRaw ? formatBlogDate(dateRaw) : '—',
-    likes: '',
+    likes: formatEngagementCount(likeCount),
+    views: formatEngagementCount(viewCount),
+    likedByMe: Boolean(item.engagement?.liked_by_me),
+    enableArticleEngagement: true,
+    engagementArticleId,
     authorBio,
     authorImageSrc,
     imageSrc: resolveArticleCover(item),

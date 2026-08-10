@@ -3,7 +3,10 @@
  */
 
 import { YUVA_API_BASE_URL } from '@/constants/constants';
-import { uploadBlogImageToS3 } from '@/lib/api/blog-cover-upload';
+import {
+  uploadArticleImageToS3,
+  uploadBlogImageToS3,
+} from '@/lib/api/blog-cover-upload';
 import { compressImageForUpload } from '@/utils/compressImageForUpload';
 import { readAuthToken } from '@/lib/auth-token';
 
@@ -68,6 +71,33 @@ describe('uploadBlogImageToS3', () => {
       }),
     );
     expect(result).toBe('/blogs/blog_images/cover-123.png');
+  });
+
+  it('uploads article cover via presigned URL to /articles path', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          presigned_url: 'https://s3.test/presigned',
+          s3_file_name: 'cover-456.png',
+        }),
+      })
+      .mockResolvedValueOnce({ ok: true });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await uploadArticleImageToS3(makeFile());
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${YUVA_API_BASE_URL}/tasks/get_file_presigned_url`,
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.any(URLSearchParams),
+      }),
+    );
+    const body = fetchMock.mock.calls[0]?.[1]?.body as URLSearchParams;
+    expect(body.get('folder_name')).toBe('articles');
+    expect(result).toBe('/articles/cover-456.png');
   });
 
   it('retries the PUT once on failure then succeeds', async () => {

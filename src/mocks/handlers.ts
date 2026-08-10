@@ -552,9 +552,11 @@ export const handlers = [
     const body = (await req.json()) as { article_id?: number };
     const articleId = body.article_id ?? sampleArticle.article_id;
     return res(
+      ctx.status(201),
       ctx.json({
         article_id: articleId,
-        view_count: 15,
+        user_id: 10,
+        created_at: '2026-08-04T07:30:00.000Z',
         like_count: 6,
         liked_by_me: true,
       }),
@@ -567,7 +569,6 @@ export const handlers = [
     return res(
       ctx.json({
         article_id: articleId,
-        view_count: 15,
         like_count: 5,
         liked_by_me: false,
       }),

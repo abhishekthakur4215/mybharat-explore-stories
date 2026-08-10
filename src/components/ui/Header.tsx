@@ -88,6 +88,10 @@ export default function Header() {
           ],
         },
         {
+          name: "MY Bharat Icon",
+          href: buildPlatformUrl("/my-bharat-icons"),
+        },
+        {
           name: "Other Resources",
           href: buildPlatformUrl("/resources-list"),
         },
@@ -108,11 +112,13 @@ export default function Header() {
       ],
     },
     {
-      name: "MY Bharat Icon",
-      href: buildPlatformUrl("/my-bharat-icons"),
+      name: "Nasha Mukt Yuva",
+      href: buildPlatformUrl("/events/nasha_mukt_yuva"),
     },
-    { name: "Nation First", href: buildPlatformUrl("/pages/nation_first") },
-    { name: "VVVP 2026", href: buildPlatformUrl("/pages/vvvp_2026") },
+    {
+      name: "Dice Roll Game",
+      href: buildPlatformUrl("/game/yuva"),
+    },
   ];
 
   /** Props shape for `UserDropdown`: profile link plus logout as an `onClick` action. */

@@ -23,6 +23,8 @@ export type CreateArticlePayload = {
    * `4` or `0` = draft · `3` = pending · `1` = published · `2` = rejected.
    */
   article_status: number;
+  /** Portal tenant — also sent as `x-tenant-id` header. */
+  tenantId?: string;
 };
 
 /** List filters for POST /articles. Empty strings are omitted by the client. */
@@ -128,12 +130,23 @@ export type ArticlesApiError = Error & {
   errors?: Record<string, unknown>;
 };
 
-/** GET /articles/:id/engagement */
+/** POST /articles/fetch-article-engagement */
 export type ArticleEngagement = ArticleEngagementSummary & {
   article_id: number;
 };
 
-/** POST /articles/:id/view (201) */
+/** POST /articles/like-article (201) or POST /articles/unlike-article (200). */
+export type ArticleLikeMutation = {
+  article_id: number;
+  like_count: number;
+  liked_by_me: boolean;
+  user_id?: number;
+  created_at?: string;
+  /** Present only if upstream still sends it; like/unlike usually omit this. */
+  view_count?: number;
+};
+
+/** POST /articles/record-article-view (201) */
 export type ArticleViewRecord = {
   article_id: number;
   view_id: number;

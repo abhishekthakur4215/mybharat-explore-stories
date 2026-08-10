@@ -92,6 +92,32 @@ function queueFromArticleStatus(
   return 'pending';
 }
 
+/** Human-readable article status for review / moderation chrome. */
+export function articleStatusDisplayLabel(
+  status: number | string,
+): string {
+  if (typeof status === 'number') {
+    if (status === 4 || status === 0) return 'Draft';
+    if (status === ARTICLE_MODERATION_STATUS.pending) return 'Pending';
+    if (status === 2) return 'Rejected';
+    if (status === ARTICLE_MODERATION_STATUS.published) return 'Approved';
+    return 'Draft';
+  }
+
+  const normalized = String(status ?? '')
+    .trim()
+    .toLowerCase();
+  if (normalized === 'draft' || normalized === 'unpublished') return 'Draft';
+  if (normalized === 'submitted' || normalized === 'pending') return 'Pending';
+  if (normalized === 'rejected' || normalized === 'disapproved') {
+    return 'Rejected';
+  }
+  if (normalized === 'published' || normalized === 'approved' || normalized === '1') {
+    return 'Approved';
+  }
+  return 'Draft';
+}
+
 export function mapArticleToModerationRow(
   item: ArticleApiItem,
   queueOverride?: ModerationQueue,
@@ -116,8 +142,9 @@ export function mapArticleToModerationRow(
   );
   const status = resolveArticleStatus(item);
   const queue = queueOverride ?? queueFromArticleStatus(status);
+  const statusDisplay = articleStatusDisplayLabel(status);
   const isPublished =
-    queue === 'approved' ||
+    statusDisplay === 'Approved' ||
     status === ARTICLE_MODERATION_STATUS.published ||
     String(status).toLowerCase() === 'published';
 
@@ -141,6 +168,7 @@ export function mapArticleToModerationRow(
     dateIso: dateRaw || undefined,
     queue,
     published: isPublished,
+    statusDisplay,
     reviewHref: buildModerationReviewHref('article', reviewId),
   };
 }

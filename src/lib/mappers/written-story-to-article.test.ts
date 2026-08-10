@@ -39,11 +39,13 @@ describe('written-story-to-article mapper', () => {
       article_status: 3,
       author_user_id: 42,
       author_name: 'Aishwarya',
-      author_img: '/uploads/authors/42.jpg',
+      author_bio: 'Short description that is long enough.',
       author_type: WRITTEN_AUTHOR_TYPE_API['Youth Leader'],
       author_state_id: 21,
       author_district_id: 301,
+      tenantId: expect.any(String),
     });
+    expect(payload.author_img).toMatch(/^https?:\/\//);
     expect(payload.posted_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 

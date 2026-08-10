@@ -23,6 +23,7 @@ import { mapArticleItemToDetailContent } from "@/lib/mappers/article-to-detail";
 import type {
   ArticleApiItem,
   ArticleEngagement,
+  ArticleLikeMutation,
   ArticlesApiError,
   ArticlesListMeta,
   ArticlesListResponse,
@@ -51,12 +52,18 @@ function readArticlesToken(explicit?: string): string {
   return readAuthToken(explicit, readDevOnlyEnvToken("FEATURED_API_TOKEN"));
 }
 
-function articlesAuthHeaders(token: string | null): Record<string, string> {
+function articlesAuthHeaders(
+  token: string | null,
+  options?: { jsonBody?: boolean },
+): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: "application/json",
-    "Content-Type": "application/json",
     "x-tenant-id": ARTICLES_TENANT_ID,
   };
+  // Nest rejects Content-Type: application/json with an empty body (400).
+  if (options?.jsonBody) {
+    headers["Content-Type"] = "application/json";
+  }
   if (token) {
     Object.assign(headers, authHeadersFromToken(token));
   }
@@ -118,6 +125,12 @@ function extractMessage(payload: unknown, fallback: string): string {
   const record = payload as Record<string, unknown>;
   if (typeof record.message === "string" && record.message.trim()) {
     return record.message.trim();
+  }
+  if (Array.isArray(record.message)) {
+    const joined = record.message
+      .filter((part): part is string => typeof part === "string" && part.trim() !== "")
+      .join("; ");
+    if (joined) return joined;
   }
   if (typeof record.error === "string" && record.error.trim()) {
     return record.error.trim();
@@ -209,6 +222,32 @@ function normalizeEngagement(
   };
 }
 
+function normalizeLikeMutation(
+  raw: unknown,
+  fallbackId: number,
+): ArticleLikeMutation {
+  const data =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const result: ArticleLikeMutation = {
+    article_id:
+      typeof data.article_id === "number" && Number.isFinite(data.article_id)
+        ? Math.trunc(data.article_id)
+        : fallbackId,
+    like_count: Math.max(0, Math.floor(Number(data.like_count) || 0)),
+    liked_by_me: Boolean(data.liked_by_me),
+  };
+  if (typeof data.user_id === "number" && Number.isFinite(data.user_id)) {
+    result.user_id = Math.trunc(data.user_id);
+  }
+  if (typeof data.created_at === "string" && data.created_at.trim()) {
+    result.created_at = data.created_at.trim();
+  }
+  if (typeof data.view_count === "number" && Number.isFinite(data.view_count)) {
+    result.view_count = Math.max(0, Math.trunc(data.view_count));
+  }
+  return result;
+}
+
 type ArticlesFetchInit = {
   method: "POST";
   path: string;
@@ -227,11 +266,21 @@ async function articlesRequest<T>(init: ArticlesFetchInit): Promise<T> {
     );
   }
 
+  // POST without an explicit body still needs `{}` + JSON content-type
+  // so Nest body parsing does not 400 on empty payloads.
+  const needsJsonBody =
+    init.body !== undefined ||
+    init.method === "POST" ||
+    init.method === "PATCH";
+  const payload = init.body !== undefined ? init.body : needsJsonBody ? {} : undefined;
+
   const response = await fetchWithTimeout(buildArticlesUrl(init.path), {
     method: init.method,
-    headers: articlesAuthHeaders(token || null),
+    headers: articlesAuthHeaders(token || null, {
+      jsonBody: payload !== undefined,
+    }),
     cache: "no-store",
-    ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+    ...(payload !== undefined ? { body: JSON.stringify(payload) } : {}),
   });
 
   let json: unknown = null;
@@ -246,10 +295,18 @@ async function articlesRequest<T>(init: ArticlesFetchInit): Promise<T> {
       json && typeof json === "object"
         ? (json as Record<string, unknown>)
         : null;
+    console.error(
+      `[articles] ${init.method} ${init.path} failed (${response.status})`,
+      json ?? "(empty body)",
+    );
     throw toArticlesApiError(
       extractMessage(json, `Articles request failed (${response.status})`),
       response.status,
-      typeof record?.error_code === "string" ? record.error_code : undefined,
+      typeof record?.error_code === "string"
+        ? record.error_code
+        : typeof record?.code === "string"
+          ? record.code
+          : undefined,
       record?.errors && typeof record.errors === "object"
         ? (record.errors as Record<string, unknown>)
         : undefined,
@@ -404,7 +461,7 @@ export async function getArticleEngagement(
 export async function likeArticle(
   id: string | number,
   options?: { token?: string },
-): Promise<ArticleEngagement | unknown> {
+): Promise<ArticleLikeMutation> {
   const articleId = cleanArticleId(id);
   const json = await articlesRequest<unknown>({
     method: "POST",
@@ -412,11 +469,7 @@ export async function likeArticle(
     body: { article_id: articleId },
     token: options?.token,
   });
-  const data = unwrapData(json);
-  if (data && typeof data === "object" && "view_count" in (data as object)) {
-    return normalizeEngagement(data, String(articleId));
-  }
-  return data;
+  return normalizeLikeMutation(unwrapData(json), articleId);
 }
 
 /**
@@ -426,7 +479,7 @@ export async function likeArticle(
 export async function unlikeArticle(
   id: string | number,
   options?: { token?: string },
-): Promise<ArticleEngagement | unknown> {
+): Promise<ArticleLikeMutation> {
   const articleId = cleanArticleId(id);
   const json = await articlesRequest<unknown>({
     method: "POST",
@@ -434,11 +487,7 @@ export async function unlikeArticle(
     body: { article_id: articleId },
     token: options?.token,
   });
-  const data = unwrapData(json);
-  if (data && typeof data === "object" && "view_count" in (data as object)) {
-    return normalizeEngagement(data, String(articleId));
-  }
-  return data;
+  return normalizeLikeMutation(unwrapData(json), articleId);
 }
 
 /**
@@ -482,6 +531,7 @@ export async function recordArticleView(
 /**
  * Load published article detail for the public `/articles/[id]` page.
  * Accepts UUID or numeric `article_id` from the featured placement.
+ * Merges fetch-article-engagement so liked_by_me is correct on first paint.
  */
 export async function getArticleDetailContent(
   id: string,
@@ -494,13 +544,30 @@ export async function getArticleDetailContent(
 
   try {
     const article = await getArticle(trimmed, options);
+    const articleId =
+      article.article_id ??
+      (Number.isFinite(Number(trimmed)) && Number(trimmed) > 0
+        ? Math.trunc(Number(trimmed))
+        : undefined);
+
+    const engagementId =
+      articleId != null
+        ? String(articleId)
+        : String(article.id ?? trimmed).trim() || trimmed;
+
+    let engagement = article.engagement;
+    try {
+      engagement = await getArticleEngagement(engagementId, {
+        token: options?.token,
+      });
+    } catch {
+      // Keep getArticle engagement when the dedicated endpoint fails.
+    }
+
     return mapArticleItemToDetailContent({
       ...article,
-      article_id:
-        article.article_id ??
-        (Number.isFinite(Number(trimmed)) && Number(trimmed) > 0
-          ? Math.trunc(Number(trimmed))
-          : undefined),
+      article_id: articleId,
+      engagement,
     });
   } catch (error) {
     console.error(`[articles] Failed to load detail for id=${trimmed}:`, error);

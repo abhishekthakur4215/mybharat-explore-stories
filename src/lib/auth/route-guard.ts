@@ -40,6 +40,27 @@ export function redirectToPlatformRegister(
   window.location.assign(buildPlatformRegisterUrl(platformBaseUrl));
 }
 
+/** Yuva unauthorized / access-denied page for non-moderator users. */
+export const YUVA_UNAUTHORIZED_ERROR_PATH = '/pages/error_msg/8';
+
+/** Full URL on the Yuva host (`NEXT_PUBLIC_YUVA_BASE_URL`). */
+export function buildYuvaUnauthorizedErrorUrl(
+  yuvaBaseUrl = process.env.NEXT_PUBLIC_YUVA_BASE_URL ?? '',
+): string {
+  const base = trimTrailingSlash(yuvaBaseUrl);
+  return base
+    ? `${base}${YUVA_UNAUTHORIZED_ERROR_PATH}`
+    : YUVA_UNAUTHORIZED_ERROR_PATH;
+}
+
+/** Client redirect when pending-submissions rejects a non-allowlisted user. */
+export function redirectToYuvaUnauthorizedError(
+  yuvaBaseUrl = process.env.NEXT_PUBLIC_YUVA_BASE_URL ?? '',
+): void {
+  if (typeof window === 'undefined') return;
+  window.location.assign(buildYuvaUnauthorizedErrorUrl(yuvaBaseUrl));
+}
+
 export function buildPlatformLogoutUrl(platformBaseUrl: string): string {
   const base = trimTrailingSlash(platformBaseUrl);
   if (!base || isLocalOrUnsetBaseUrl(base)) {
@@ -48,7 +69,7 @@ export function buildPlatformLogoutUrl(platformBaseUrl: string): string {
   return `${base}/users/check_user_logout`;
 }
 
-/** Protected app routes (route groups do not appear in the URL). */
+/** Routes that require login (middleware). Author + moderation subsets below. */
 export const PROTECTED_ROUTE_PREFIXES = [
   '/create-written-story',
   '/my-stories',
@@ -59,6 +80,28 @@ export const PROTECTED_ROUTE_PREFIXES = [
   '/approved-submissions',
   '/featured-content',
   '/review-submission',
+] as const;
+
+/** Author self-service routes — login only (no ADMIN_USER_IDS allowlist). */
+export const AUTHOR_ROUTE_PREFIXES = [
+  '/create-written-story',
+  '/my-stories',
+  '/upload-podcast',
+  '/upload-media',
+  '/upload-reel',
+] as const;
+
+/** Moderation routes — login required; admin allowlist only on pending-submissions. */
+export const MODERATION_ROUTE_PREFIXES = [
+  '/pending-submissions',
+  '/approved-submissions',
+  '/featured-content',
+  '/review-submission',
+] as const;
+
+/** Pending queue — login + ADMIN_USER_IDS (non-admins → Yuva error page). */
+export const MODERATION_ADMIN_ROUTE_PREFIXES = [
+  '/pending-submissions',
 ] as const;
 
 export function isProtectedAppPath(pathname: string): boolean {

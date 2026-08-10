@@ -8,10 +8,17 @@ import { readAuthToken } from '@/lib/auth-token';
 import { compressImageForUpload } from '@/utils/compressImageForUpload';
 
 const BLOG_IMAGES_FOLDER = 'blogs/blog_images';
+const ARTICLE_IMAGES_FOLDER = 'articles';
 
 type PresignedUploadResponse = {
   presigned_url: string;
   s3_file_name: string;
+};
+
+type YuvaUploadTarget = {
+  folderName: string;
+  /** CDN-relative path prefix, e.g. `/articles` or `/blogs/blog_images`. */
+  pathPrefix: string;
 };
 
 /** Sanitizes the original name for S3 keys without introducing special characters. */
@@ -36,7 +43,7 @@ function buildYuvaUrl(path: string): string {
 
 async function getPresignedUploadUrl(
   file: File,
-  folderName: typeof BLOG_IMAGES_FOLDER,
+  folderName: string,
 ): Promise<PresignedUploadResponse> {
   const token = readAuthToken();
   if (!token) {
@@ -71,15 +78,14 @@ async function getPresignedUploadUrl(
   return data;
 }
 
-/**
- * Uploads a blog cover image to S3 via Yuva presigned URL.
- * Returns the object path under CDN (`/blogs/blog_images/…`), not a full URL.
- */
-export async function uploadBlogImageToS3(file: File): Promise<string> {
+async function uploadImageToS3(
+  file: File,
+  target: YuvaUploadTarget,
+): Promise<string> {
   const toUpload = await compressImageForUpload(file);
   const presignedRes = await getPresignedUploadUrl(
     toUpload,
-    BLOG_IMAGES_FOLDER,
+    target.folderName,
   );
 
   const putHeaders = {
@@ -104,5 +110,28 @@ export async function uploadBlogImageToS3(file: File): Promise<string> {
     throw new Error(`S3 upload failed: ${putRes.status}`);
   }
 
-  return `/blogs/blog_images/${presignedRes.s3_file_name}`;
+  const prefix = target.pathPrefix.replace(/\/$/, '');
+  return `${prefix}/${presignedRes.s3_file_name}`;
+}
+
+/**
+ * Uploads a blog cover image to S3 via Yuva presigned URL.
+ * Returns the object path under CDN (`/blogs/blog_images/…`), not a full URL.
+ */
+export async function uploadBlogImageToS3(file: File): Promise<string> {
+  return uploadImageToS3(file, {
+    folderName: BLOG_IMAGES_FOLDER,
+    pathPrefix: '/blogs/blog_images',
+  });
+}
+
+/**
+ * Uploads an article cover image to S3 via Yuva presigned URL.
+ * Returns the object path under CDN (`/articles/…`), not a full URL.
+ */
+export async function uploadArticleImageToS3(file: File): Promise<string> {
+  return uploadImageToS3(file, {
+    folderName: ARTICLE_IMAGES_FOLDER,
+    pathPrefix: '/articles',
+  });
 }

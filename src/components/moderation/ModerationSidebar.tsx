@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
 import { MaskedAssetIcon } from '@/components/icons/MaskedAssetIcon';
+import { getCdnAssetUrl } from '@/utils/cdn';
 import { MODERATION_NAV } from '@/data/moderation';
 import { MODERATION_PATHS } from '@/lib/api/moderation-config';
 import type { ModerationNavIcon } from '@/types/moderation';
@@ -65,10 +66,10 @@ function CollapseIcon() {
 function NavIcon({ name }: { name: ModerationNavIcon }) {
   const src =
     name === 'clock'
-      ? '/images/common/pendingicon.svg'
+      ? getCdnAssetUrl('common/pendingicon.svg')
       : name === 'tick'
-        ? '/images/common/approvedicon.svg'
-        : '/images/common/featuredicon.svg';
+        ? getCdnAssetUrl('common/approvedicon.svg')
+        : getCdnAssetUrl('common/featuredicon.svg');
 
   return <MaskedAssetIcon src={src} size={20} />;
 }
