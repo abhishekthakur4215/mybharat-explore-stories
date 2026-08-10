@@ -45,8 +45,36 @@ const sampleCreatePayload = {
 };
 
 describe("articles API client", () => {
-  it("lists my articles via GET when no filter fields are set", async () => {
+  it("lists my articles via POST", async () => {
+    let captured: Record<string, unknown> | null = null;
+    server.use(
+      rest.post(
+        `${ARTICLES_API}/articles/my-articles`,
+        async (req, res, ctx) => {
+          captured = (await req.json()) as Record<string, unknown>;
+          return res(
+            ctx.json({
+              data: [
+                {
+                  id: "article-uuid",
+                  title: "A Journey of Community Leadership",
+                  article_status: 1,
+                },
+                {
+                  id: "article-uuid-2",
+                  title: "Another Story",
+                  article_status: 3,
+                },
+              ],
+              meta: { page: 1, limit: 20, total: 2, totalPages: 1 },
+            }),
+          );
+        },
+      ),
+    );
+
     const result = await fetchMyArticles({ page: 1, offset: 20 });
+    expect(captured).toEqual({ page: 1, offset: 20 });
     expect(result.data).toHaveLength(2);
     expect(result.data[0]?.engagement).toBeUndefined();
     expect(result.meta.total).toBe(2);

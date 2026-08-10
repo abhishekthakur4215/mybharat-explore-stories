@@ -113,36 +113,6 @@ function compactMyArticlesFilters(
   return body;
 }
 
-function hasMyArticlesFilterCriteria(
-  params: ListMyArticlesParams,
-): boolean {
-  return [
-    params.article_status,
-    params.article_title,
-    params.category_name,
-    params.tag_name,
-    params.author_name,
-    params.author_country,
-    params.author_state,
-    params.author_district,
-  ].some(
-    (value) =>
-      value !== undefined &&
-      value !== null &&
-      (typeof value !== "string" || value.trim() !== ""),
-  );
-}
-
-function buildMyArticlesQuery(params: ListMyArticlesParams): string {
-  const filters = compactMyArticlesFilters(params);
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    search.set(key, String(value));
-  }
-  const query = search.toString();
-  return query ? `?${query}` : "";
-}
-
 function extractMessage(payload: unknown, fallback: string): string {
   if (!payload || typeof payload !== "object") return fallback;
   const record = payload as Record<string, unknown>;
@@ -341,26 +311,16 @@ export async function listArticles(
 }
 
 /**
- * List or filter the signed-in author's articles.
- * GET /articles/my-articles when only paging; POST when filter fields are set.
+ * POST /articles/my-articles — paginated list for the signed-in author (JWT).
  */
 export async function fetchMyArticles(
   params: ListMyArticlesParams = {},
   options?: { token?: string },
 ): Promise<ArticlesListResponse> {
-  if (hasMyArticlesFilterCriteria(params)) {
-    const json = await articlesRequest<unknown>({
-      method: "POST",
-      path: "/articles/my-articles",
-      body: compactMyArticlesFilters(params),
-      token: options?.token,
-    });
-    return normalizeListResponse(json);
-  }
-
   const json = await articlesRequest<unknown>({
-    method: "GET",
-    path: `/articles/my-articles${buildMyArticlesQuery(params)}`,
+    method: "POST",
+    path: "/articles/my-articles",
+    body: compactMyArticlesFilters(params),
     token: options?.token,
   });
   return normalizeListResponse(json);
