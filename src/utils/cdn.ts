@@ -1,7 +1,15 @@
+const DEFAULT_CDN_BASE_URL = 'https://cdn-beta.mybharats.in';
+const SUCCESS_STORIES_CDN_MIDDLE_PART =
+  'mybharat/assets/img/success-stories_images';
+
 /**
- * Helper to construct CDN asset URLs dynamically from `process.env.NEXT_PUBLIC_CDN_BASE_URL`.
- * Base URL is fetched strictly from the environment variable (`.env`).
- * Appends `mybharat/assets/img/success-stories_images` separately for success-stories assets.
+ * Helper to construct CDN asset URLs dynamically.
+ * Reads `process.env.NEXT_PUBLIC_CDN_BASE_URL` from environment (defaults to `https://cdn-beta.mybharats.in`).
+ * Always ensures the middle part `mybharat/assets/img/success-stories_images` is included.
+ *
+ * Example:
+ * `getCdnAssetUrl('common/view-icon.svg')` or `getCdnAssetUrl('/images/common/view-icon.svg')`
+ * -> `https://cdn-beta.mybharats.in/mybharat/assets/img/success-stories_images/common/view-icon.svg`
  */
 export function getCdnAssetUrl(relativePath: string): string {
   if (!relativePath) return '';
@@ -12,24 +20,23 @@ export function getCdnAssetUrl(relativePath: string): string {
     return relativePath;
   }
 
-  const baseUrl = (process.env.NEXT_PUBLIC_CDN_BASE_URL || '').replace(
-    /\/+$/,
-    '',
-  );
+  const rawBase =
+    process.env.NEXT_PUBLIC_CDN_BASE_URL || DEFAULT_CDN_BASE_URL;
+  const baseUrl = rawBase.replace(/\/+$/, '');
   let cleanPath = relativePath.replace(/^\/+/, '');
 
-  const middlePart = 'mybharat/assets/img/success-stories_images';
+  if (cleanPath.startsWith('images/')) {
+    cleanPath = cleanPath.replace(/^images\//, '');
+  }
 
-  if (cleanPath.startsWith(middlePart)) {
-    return baseUrl ? `${baseUrl}/${cleanPath}` : `/${cleanPath}`;
+  if (cleanPath.startsWith(SUCCESS_STORIES_CDN_MIDDLE_PART)) {
+    return `${baseUrl}/${cleanPath}`;
   }
 
   if (cleanPath.startsWith('assets/img/success-stories_images')) {
     cleanPath = `mybharat/${cleanPath}`;
-    return baseUrl ? `${baseUrl}/${cleanPath}` : `/${cleanPath}`;
+    return `${baseUrl}/${cleanPath}`;
   }
 
-  return baseUrl
-    ? `${baseUrl}/${middlePart}/${cleanPath}`
-    : `/${middlePart}/${cleanPath}`;
+  return `${baseUrl}/${SUCCESS_STORIES_CDN_MIDDLE_PART}/${cleanPath}`;
 }

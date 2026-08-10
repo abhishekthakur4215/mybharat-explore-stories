@@ -1,22 +1,28 @@
-import { withAppBasePath } from '@/constants/constants';
+import { getCdnAssetUrl } from '@/utils/cdn';
 
 type MaskedAssetIconProps = {
-  /** Path under `public/`, e.g. `/images/common/facebook.svg`. */
+  /** Path or full CDN URL, e.g. `common/view-icon.svg` or `https://cdn-beta...` */
   src: string;
   className?: string;
   size?: number;
 };
 
 /**
- * Renders a local SVG via CSS mask so `currentColor` (active/hover/liked)
- * still controls tint — plain `<img>` cannot inherit color.
+ * Renders an SVG via CSS mask so `currentColor` (active/hover/liked)
+ * controls tint while loading the asset from CDN.
  */
 export function MaskedAssetIcon({
   src,
   className,
   size = 20,
 }: MaskedAssetIconProps) {
-  const mask = `url(${withAppBasePath(src)})`;
+  const resolvedSrc =
+    src.startsWith('http://') || src.startsWith('https://')
+      ? src
+      : getCdnAssetUrl(src);
+
+  const mask = `url("${resolvedSrc}")`;
+
   return (
     <span
       className={className}
