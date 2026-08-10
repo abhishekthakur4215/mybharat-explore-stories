@@ -35,6 +35,22 @@ describe('CreateWrittenStoryForm', () => {
     expect(screen.getByLabelText(/Story Title/i)).toBeInTheDocument();
   });
 
+  it('switches to Blog fields in-app without leaving the page', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    expect(screen.getByLabelText(/Short Description/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Tags$/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: /^Blog$/i }));
+
+    expect(screen.queryByLabelText(/Short Description/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Tags$/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Author Bio/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cover Image Upload/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Blog$/i })).not.toBeInTheDocument();
+  });
+
   it('applies additive UX4G classes on step footer actions', () => {
     renderForm();
 

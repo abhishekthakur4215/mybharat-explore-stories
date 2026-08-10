@@ -20,6 +20,8 @@ export type MediaUploadFile = {
   sizeLabel: string;
   /** Remote CDN/absolute URL for an already-uploaded cover (edit prefill). */
   previewUrl?: string;
+  /** Local File retained for Yuva/S3 upload (Blog cover). */
+  file?: File;
 };
 
 export function formatFileSize(bytes: number): string {

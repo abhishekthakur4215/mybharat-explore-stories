@@ -1,0 +1,168 @@
+import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
+
+import { sanitizeBlogHtml, sanitizeInput } from '@/utils/sanitizeBlogHtml';
+
+import type { CreateBlogPayload } from '@/types/blog';
+
+import type { User } from '@/types/ui/user';
+
+import { defaultAuthorAvatarPath } from '@/utils/authorAvatar';
+
+import { extractUsersPathForApi } from '@/utils/authorImage';
+
+
+
+function asText(value: unknown, fallback = ''): string {
+
+  if (value == null) return fallback;
+
+  const text = String(value).trim();
+
+  return text || fallback;
+
+}
+
+
+
+/** Same reduce logic as mybharat_blog_frontend PostBlog. */
+
+function buildAuthorAddress(user: User | null): string {
+
+  return [user?.address, user?.address2, user?.city, user?.state].reduce<
+
+    string
+
+  >((acc, value) => {
+
+    const trimmed = asText(value);
+
+    if (trimmed && acc) return `${acc}, ${trimmed}`;
+
+    return acc || trimmed;
+
+  }, '');
+
+}
+
+
+
+function resolveAuthorImg(user: User | null): string {
+
+  if (!user) return defaultAuthorAvatarPath(undefined);
+
+  const profilePic = asText(user.profile_pic);
+
+  if (profilePic) return extractUsersPathForApi(profilePic);
+
+  return defaultAuthorAvatarPath(user.gender);
+
+}
+
+
+
+export type WrittenStoryBlogInput = {
+
+  title: string;
+
+  bodyHtml: string;
+
+  category: string;
+
+  authorBioHtml: string;
+
+  /** Cover path after Yuva upload — `/blogs/blog_images/...`. */
+
+  blogCoverImage: string;
+
+  /** 4 = draft, 3 = pending (publish for review). */
+
+  blogStatus: 3 | 4;
+
+  /** Step-3 form values — unused for blog payload (profile fields match blogs frontend). */
+
+  authorName?: string;
+
+  authorStateId?: number;
+
+  authorState?: string;
+
+  authorCityId?: number;
+
+  authorCity?: string;
+
+  user: User | null;
+
+};
+
+
+
+export function mapWrittenStoryToCreateBlog(
+
+  input: WrittenStoryBlogInput,
+
+): CreateBlogPayload {
+
+  const categoryName = input.category.trim();
+
+  const categoryId =
+
+    WRITTEN_CATEGORY_IDS[
+
+      categoryName as keyof typeof WRITTEN_CATEGORY_IDS
+
+    ] ?? '';
+
+
+
+  const user = input.user;
+
+  const countryId = user?.country_id ?? '';
+
+
+
+  return {
+
+    blog_title: sanitizeInput(input.title).trim(),
+
+    blog_status: input.blogStatus,
+
+    blog_description: sanitizeBlogHtml(input.bodyHtml),
+
+    category_id: categoryId === 0 ? '' : categoryId,
+
+    category_name: categoryName,
+
+    blog_cover_image: asText(input.blogCoverImage),
+
+    author_address: buildAuthorAddress(user),
+
+    author_bio: sanitizeBlogHtml(input.authorBioHtml),
+
+    author_city: user?.city ? String(user.city) : '',
+
+    author_city_id: user?.city_id ? String(user.city_id) : '',
+
+    author_country: countryId ? String(countryId) : '',
+
+    author_country_id: countryId ? String(countryId) : '',
+
+    author_gender: String(user?.gender ?? ''),
+
+    author_img: resolveAuthorImg(user),
+
+    author_name: user?.screen_name ?? '',
+
+    author_state: user?.state ? String(user.state) : '',
+
+    author_state_id: user?.state_id ? String(user.state_id) : '',
+
+    author_user_id: user ? String(user.userId ?? '') : '',
+
+    author_user_mbp_id: user?.my_bharat_id ? String(user.my_bharat_id) : '',
+
+    is_admin: 0,
+
+  };
+
+}
+

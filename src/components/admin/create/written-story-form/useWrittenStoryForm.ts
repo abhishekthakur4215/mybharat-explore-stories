@@ -1,0 +1,662 @@
+'use client';
+
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type RefObject,
+  type SetStateAction,
+} from 'react';
+
+import { useApp } from '@/contexts/context';
+import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
+import type { MediaUploadFile } from '@/data/reel-media-form';
+import {
+  getWrittenStoryTagsForCategory,
+  listWrittenStoryCategories,
+  WRITTEN_STORY_CATEGORY_TAGS,
+  type WrittenStoryCategoryTagsMap,
+} from '@/data/written-story-form';
+import { createArticle, getArticle, updateArticle } from '@/lib/api/articles';
+import { uploadBlogImageToS3 } from '@/lib/api/blog-cover-upload';
+import { postBlog } from '@/lib/api/blog-moderation';
+import {
+  fetchMasterDistricts,
+  fetchMasterStates,
+  formatMasterName,
+  type MasterDistrict,
+  type MasterState,
+} from '@/lib/api/states-districts';
+import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
+import { buildCdnUrl } from '@/lib/api/blog-config';
+import {
+  existingCoverFileFromArticle,
+  mapArticleApiToFormPrefill,
+} from '@/lib/mappers/article-to-create-payload';
+import { mapWrittenStoryToCreateArticle } from '@/lib/mappers/written-story-to-article';
+import { mapWrittenStoryToCreateBlog } from '@/lib/mappers/written-story-to-blog';
+import {
+  firstErrorField,
+  validateWrittenStoryStep,
+  type WrittenStoryErrors,
+  type WrittenStoryField,
+} from '@/lib/validation/written-story';
+
+import type { WrittenStoryFormActions, WrittenStoryFormMeta } from './types';
+import {
+  allFieldOrder,
+  buildWrittenStoryFormIds,
+  focusWrittenStoryField,
+  step1Fields,
+  step3Fields,
+  stepForField,
+  todayIsoDate,
+} from './utils';
+
+export type WrittenStoryFormFields = {
+  storyType: string;
+  setStoryType: (value: string) => void;
+  title: string;
+  setTitle: (value: string) => void;
+  shortDescription: string;
+  setShortDescription: (value: string) => void;
+  category: string;
+  tags: string[];
+  tagsMenuOpen: boolean;
+  tagsControlRef: RefObject<HTMLDivElement | null>;
+  coverFiles: MediaUploadFile[];
+  setCoverFiles: Dispatch<SetStateAction<MediaUploadFile[]>>;
+  setArticleUploadPath: Dispatch<SetStateAction<string>>;
+  blogCoverImagePath: string;
+  coverUploading: boolean;
+  handleCoverFilesChange: (files: MediaUploadFile[]) => void;
+  authorBio: string;
+  setAuthorBio: (value: string) => void;
+  body: string;
+  setBody: (value: string) => void;
+  authorName: string;
+  authorType: string;
+  state: string;
+  district: string;
+  publishDate: string;
+};
+
+export type UseWrittenStoryFormResult = WrittenStoryFormMeta &
+  WrittenStoryFormFields &
+  WrittenStoryFormActions & {
+    setErrors: Dispatch<SetStateAction<WrittenStoryErrors>>;
+  };
+
+export function useWrittenStoryForm(): UseWrittenStoryFormResult {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const editArticleId = (searchParams.get('id') ?? '').trim();
+  const isEditMode = Boolean(editArticleId);
+  const { user } = useApp();
+  const formId = useId();
+  const ids = useMemo(() => buildWrittenStoryFormIds(formId), [formId]);
+
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [errors, setErrors] = useState<WrittenStoryErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadingArticle, setLoadingArticle] = useState(isEditMode);
+  const [articleUploadPath, setArticleUploadPath] = useState('');
+
+  const [storyType, setStoryTypeState] = useState('Article');
+  const [title, setTitle] = useState('');
+  const [shortDescription, setShortDescription] = useState('');
+  const [category, setCategory] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
+  const tagsControlRef = useRef<HTMLDivElement>(null);
+  const [coverFiles, setCoverFiles] = useState<MediaUploadFile[]>([]);
+  const [blogCoverImagePath, setBlogCoverImagePath] = useState('');
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [authorBio, setAuthorBio] = useState('');
+  const [categoryTagsMap, setCategoryTagsMap] =
+    useState<WrittenStoryCategoryTagsMap>(WRITTEN_STORY_CATEGORY_TAGS);
+
+  const [body, setBody] = useState('');
+  const [authorName, setAuthorName] = useState('');
+  const [authorType, setAuthorType] = useState('');
+  const [state, setState] = useState('');
+  const [district, setDistrict] = useState('');
+  const [publishDate, setPublishDate] = useState(() => todayIsoDate());
+
+  const isBlog = storyType === 'Blog';
+  const [masterStates, setMasterStates] = useState<MasterState[]>([]);
+  const [statesLoading, setStatesLoading] = useState(true);
+  const [masterDistricts, setMasterDistricts] = useState<MasterDistrict[]>([]);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+
+  const storyCategories = useMemo(
+    () => listWrittenStoryCategories(categoryTagsMap),
+    [categoryTagsMap],
+  );
+
+  const stateOptions = useMemo(
+    () =>
+      masterStates
+        .map((item) => ({
+          id: item.id,
+          label: formatMasterName(item.name),
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [masterStates],
+  );
+
+  const districtOptions = useMemo(
+    () =>
+      masterDistricts
+        .map((item) => ({
+          id: item.id,
+          label: formatMasterName(item.name),
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [masterDistricts],
+  );
+
+  const selectedStateId = useMemo(() => {
+    const id = Number(state);
+    return Number.isFinite(id) && id > 0 ? id : undefined;
+  }, [state]);
+
+  const selectedDistrictId = useMemo(() => {
+    const id = Number(district);
+    return Number.isFinite(id) && id > 0 ? id : 0;
+  }, [district]);
+
+  const selectedStateLabel = useMemo(
+    () => stateOptions.find((item) => item.id === selectedStateId)?.label ?? '',
+    [selectedStateId, stateOptions],
+  );
+
+  const selectedDistrictLabel = useMemo(
+    () =>
+      districtOptions.find((item) => item.id === selectedDistrictId)?.label ??
+      '',
+    [selectedDistrictId, districtOptions],
+  );
+
+  const categoryTagOptions = useMemo(
+    () => getWrittenStoryTagsForCategory(category, categoryTagsMap),
+    [category, categoryTagsMap],
+  );
+
+  const tagsTriggerLabel = useMemo(() => {
+    if (!category) return 'Select a category first';
+    if (tags.length === 0) return 'Select tags';
+    if (tags.length === 1) return tags[0];
+    return `${tags.length} tags selected`;
+  }, [category, tags]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getWrittenStoryCategoryTagsMap().then((map) => {
+      if (!cancelled) setCategoryTagsMap(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatesLoading(true);
+
+    fetchMasterStates()
+      .then((data) => {
+        if (!cancelled) setMasterStates(data);
+      })
+      .catch(() => {
+        if (!cancelled) setMasterStates([]);
+      })
+      .finally(() => {
+        if (!cancelled) setStatesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedStateId) {
+      setMasterDistricts([]);
+      setDistrictsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setDistrictsLoading(true);
+
+    fetchMasterDistricts(selectedStateId)
+      .then((data) => {
+        if (!cancelled) setMasterDistricts(data);
+      })
+      .catch(() => {
+        if (!cancelled) setMasterDistricts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setDistrictsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedStateId]);
+
+  useEffect(() => {
+    if (!user || isEditMode) return;
+    if (user.name) setAuthorName(user.name);
+    setAuthorType((prev) => prev || 'MY Bharat Volunteer');
+    setPublishDate(todayIsoDate());
+  }, [user, isEditMode]);
+
+  useEffect(() => {
+    if (isEditMode) return;
+    setPublishDate(todayIsoDate());
+  }, [isEditMode, step]);
+
+  useEffect(() => {
+    if (!user?.state_id || state || isEditMode) return;
+    const nextState = String(user.state_id);
+    if (stateOptions.some((item) => String(item.id) === nextState)) {
+      setState(nextState);
+    }
+  }, [user?.state_id, stateOptions, state, isEditMode]);
+
+  useEffect(() => {
+    if (!user?.city_id || district || !state || isEditMode) return;
+    const nextDistrict = String(user.city_id);
+    if (districtOptions.some((item) => String(item.id) === nextDistrict)) {
+      setDistrict(nextDistrict);
+    }
+  }, [user?.city_id, districtOptions, district, state, isEditMode]);
+
+  useEffect(() => {
+    if (!isEditMode || !editArticleId) {
+      setLoadingArticle(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingArticle(true);
+    setLoadError(null);
+
+    getArticle(editArticleId)
+      .then((article) => {
+        if (cancelled) return;
+        const prefill = mapArticleApiToFormPrefill(article);
+        setStoryTypeState('Article');
+        setTitle(prefill.title);
+        setShortDescription(prefill.shortDescription);
+        setBody(prefill.bodyHtml);
+        setCategory(prefill.category);
+        setTags(prefill.tags);
+        setAuthorName(prefill.authorName);
+        setAuthorType(prefill.authorType || 'MY Bharat Volunteer');
+        setPublishDate(prefill.publishDate);
+        setArticleUploadPath(prefill.articleUploadPath);
+        const existingCover = existingCoverFileFromArticle(article);
+        setCoverFiles(existingCover ? [existingCover] : []);
+        if (prefill.authorStateId > 0) {
+          setState(String(prefill.authorStateId));
+        }
+        if (prefill.authorDistrictId > 0) {
+          setDistrict(String(prefill.authorDistrictId));
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : 'Failed to load article for editing.',
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingArticle(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditMode, editArticleId]);
+
+  useEffect(() => {
+    if (!tagsMenuOpen) return;
+
+    function onPointerDown(event: MouseEvent) {
+      if (
+        tagsControlRef.current &&
+        !tagsControlRef.current.contains(event.target as Node)
+      ) {
+        setTagsMenuOpen(false);
+      }
+    }
+
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') setTagsMenuOpen(false);
+    }
+
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [tagsMenuOpen]);
+
+  function handleCoverFilesChange(files: MediaUploadFile[]) {
+    if (!isBlog) {
+      setCoverFiles(files);
+      const remote = files.find((file) => file.previewUrl);
+      if (!files.length) {
+        setArticleUploadPath('');
+      } else if (!remote?.previewUrl) {
+        setArticleUploadPath('');
+      }
+      clearFieldError('cover');
+      return;
+    }
+
+    clearFieldError('cover');
+
+    if (!files.length) {
+      setCoverFiles([]);
+      setBlogCoverImagePath('');
+      return;
+    }
+
+    const picked = files[0];
+    if (!picked?.file) {
+      setCoverFiles(files);
+      return;
+    }
+
+    setCoverFiles(files);
+    setCoverUploading(true);
+
+    void uploadBlogImageToS3(picked.file)
+      .then((path) => {
+        setBlogCoverImagePath(path);
+        setCoverFiles([
+          {
+            id: picked.id,
+            name: picked.name,
+            sizeLabel: picked.sizeLabel,
+            previewUrl: buildCdnUrl(path),
+          },
+        ]);
+      })
+      .catch((error) => {
+        setCoverFiles([]);
+        setBlogCoverImagePath('');
+        setErrors((prev) => ({
+          ...prev,
+          cover:
+            error instanceof Error
+              ? error.message
+              : 'Image upload failed. Please try again.',
+        }));
+      })
+      .finally(() => {
+        setCoverUploading(false);
+      });
+  }
+
+  function getValues() {
+    return {
+      storyType,
+      title,
+      shortDescription,
+      category,
+      tagCount: tags.length,
+      coverCount: coverFiles.length || (blogCoverImagePath ? 1 : 0),
+      authorBioHtml: authorBio,
+      bodyHtml: body,
+      authorName,
+      authorType,
+      state,
+      district,
+      publishDate: isEditMode ? publishDate : todayIsoDate(),
+    };
+  }
+
+  function clearFieldError(field: WrittenStoryField) {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function applyErrors(
+    nextErrors: WrittenStoryErrors,
+    focusOrder: WrittenStoryField[],
+    targetStep?: 1 | 2 | 3,
+  ): boolean {
+    setErrors(nextErrors);
+    const hasErrors = Object.keys(nextErrors).length > 0;
+    if (!hasErrors) return true;
+
+    if (targetStep && targetStep !== step) {
+      setStep(targetStep);
+      window.requestAnimationFrame(() => {
+        const field = firstErrorField(nextErrors, focusOrder);
+        if (field) focusWrittenStoryField(ids, field);
+      });
+    } else {
+      const field = firstErrorField(nextErrors, focusOrder);
+      if (field) focusWrittenStoryField(ids, field);
+    }
+    return false;
+  }
+
+  function setStoryType(value: string) {
+    setStoryTypeState(value);
+    setErrors({});
+    clearFieldError('storyType');
+  }
+
+  function toggleTag(value: string) {
+    setTags((prev) =>
+      prev.includes(value)
+        ? prev.filter((item) => item !== value)
+        : [...prev, value],
+    );
+    clearFieldError('tags');
+  }
+
+  function selectCategory(nextCategory: string) {
+    setCategory(nextCategory);
+    setTags([]);
+    setTagsMenuOpen(false);
+    clearFieldError('category');
+    clearFieldError('tags');
+  }
+
+  function goBack() {
+    if (step === 1) return;
+    setErrors({});
+    setStep((prev) => (prev - 1) as 1 | 2 | 3);
+  }
+
+  function goNext() {
+    if (isBlog && coverUploading) return;
+
+    const nextErrors = validateWrittenStoryStep(step, getValues(), 'next');
+    const focusOrder =
+      step === 1
+        ? step1Fields(storyType)
+        : step === 2
+          ? (['body'] as WrittenStoryField[])
+          : step3Fields(storyType);
+    if (!applyErrors(nextErrors, focusOrder)) return;
+    setErrors({});
+    if (step < 3) setStep((prev) => (prev + 1) as 1 | 2 | 3);
+  }
+
+  function onPublish() {
+    void submitWrittenStory(3);
+  }
+
+  function onSaveDraft(event?: FormEvent) {
+    event?.preventDefault();
+    void submitWrittenStory(4);
+  }
+
+  async function submitWrittenStory(status: 3 | 4) {
+    if (isBlog && coverUploading) return;
+
+    const values = getValues();
+    const fieldOrder = allFieldOrder(storyType);
+    const nextErrors =
+      status === 4
+        ? validateWrittenStoryStep(1, values, 'draft')
+        : {
+            ...validateWrittenStoryStep(1, values, 'publish'),
+            ...validateWrittenStoryStep(2, values, 'publish'),
+            ...validateWrittenStoryStep(3, values, 'publish'),
+          };
+
+    if (Object.keys(nextErrors).length > 0) {
+      const field = firstErrorField(nextErrors, fieldOrder);
+      const target = field ? stepForField(storyType, field) : step;
+      applyErrors(
+        nextErrors,
+        status === 4 ? ['title'] : fieldOrder,
+        target,
+      );
+      return;
+    }
+
+    setErrors({});
+    setSubmitError(null);
+    setDraftSaved(false);
+    setSubmitting(true);
+
+    try {
+      if (isBlog) {
+        const payload = mapWrittenStoryToCreateBlog({
+          title,
+          bodyHtml: body,
+          category,
+          authorBioHtml: authorBio,
+          blogCoverImage: blogCoverImagePath,
+          blogStatus: status,
+          authorName,
+          authorStateId: selectedStateId ?? 0,
+          authorState: selectedStateLabel,
+          authorCityId: selectedDistrictId,
+          authorCity: selectedDistrictLabel,
+          user,
+        });
+        await postBlog(payload);
+      } else {
+        const payload = mapWrittenStoryToCreateArticle({
+          title,
+          shortDescription,
+          bodyHtml: body,
+          category,
+          tags,
+          authorName,
+          authorType,
+          authorStateId: selectedStateId ?? 0,
+          authorState: selectedStateLabel,
+          authorDistrictId: selectedDistrictId,
+          authorDistrict: selectedDistrictLabel,
+          articleUploadPath,
+          articleStatus: status,
+          user,
+        });
+
+        if (isEditMode && editArticleId) {
+          await updateArticle(editArticleId, payload);
+        } else {
+          await createArticle(payload);
+        }
+      }
+
+      if (status === 3) {
+        router.push(ADMIN_CREATE_ROUTES.management);
+        return;
+      }
+
+      setDraftSaved(true);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : `Failed to save ${isBlog ? 'blog' : 'article'}. Please try again.`;
+      setSubmitError(message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return {
+    step,
+    isEditMode,
+    isBlog,
+    loadingArticle,
+    loadError,
+    submitting,
+    submitError,
+    draftSaved,
+    ids,
+    errors,
+    setErrors,
+    statesLoading,
+    districtsLoading,
+    storyCategories,
+    stateOptions,
+    districtOptions,
+    categoryTagOptions,
+    tagsTriggerLabel,
+    storyType,
+    setStoryType,
+    title,
+    setTitle,
+    shortDescription,
+    setShortDescription,
+    category,
+    tags,
+    tagsMenuOpen,
+    tagsControlRef,
+    coverFiles,
+    setCoverFiles,
+    setArticleUploadPath,
+    blogCoverImagePath,
+    coverUploading,
+    handleCoverFilesChange,
+    authorBio,
+    setAuthorBio,
+    body,
+    setBody,
+    authorName,
+    authorType,
+    state,
+    district,
+    publishDate,
+    clearFieldError,
+    toggleTag,
+    selectCategory,
+    setTags,
+    setTagsMenuOpen,
+    goBack,
+    goNext,
+    onPublish,
+    onSaveDraft,
+  };
+}

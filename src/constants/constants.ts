@@ -111,6 +111,15 @@ export const CDN_BASE_URL = COMMON_CDN_BASE_URL;
 /** @deprecated Prefer `COMMON_CDN_BASE_URL` or `CDN_BASE_URL`. */
 export const cdnUrl = CDN_BASE_URL;
 
+/**
+ * Yuva platform API host for tasks such as file presigned URLs.
+ * Do not confuse with `PLATFORM_BASE_URL` (auth redirects / local Next origin).
+ */
+export const YUVA_API_BASE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_YUVA_BASE_URL ?? '',
+);
+
+/** @deprecated Misnamed — historically pointed at podcast API. Prefer `YUVA_API_BASE_URL`. */
 export const yuvaBaseUrl = PODCAST_API_BASE_URL;
 
 /** Join CDN host + asset path (path may already be percent-encoded). */
