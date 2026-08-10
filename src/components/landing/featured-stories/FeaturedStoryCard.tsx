@@ -100,6 +100,7 @@ export function FeaturedStoryCard({
 
           <Link
             href={story.href}
+            prefetch={false}
             className={`ux4g-btn ux4g-btn-outline-primary ux4g-btn-md ${styles.readStoryBtn}`}
           >
             Read Story

@@ -19,6 +19,7 @@ export function ChangeStorySmallCard({ story }: ChangeStorySmallCardProps) {
   return (
     <Link
       href={story.href}
+      prefetch={false}
       className={styles.cardDetailLink}
       aria-labelledby={`change-story-${story.id}-title`}
     >

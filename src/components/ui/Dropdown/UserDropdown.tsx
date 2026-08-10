@@ -90,6 +90,7 @@ export function UserDropdown({
               {sub.href ? (
                 <Link
                   href={sub.href}
+                  prefetch={false}
                   className="header-user-link"
                   role="menuitem"
                   onClick={() => {

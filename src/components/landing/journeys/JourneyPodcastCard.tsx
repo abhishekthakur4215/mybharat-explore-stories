@@ -100,7 +100,7 @@ export function JourneyPodcastCard({ story, href }: JourneyPodcastCardProps) {
 
   if (detailHref) {
     return (
-      <Link href={detailHref} className={styles.podcastCardLink}>
+      <Link href={detailHref} prefetch={false} className={styles.podcastCardLink}>
         {card}
       </Link>
     );

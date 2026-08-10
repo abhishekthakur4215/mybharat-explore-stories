@@ -14,6 +14,7 @@ export function JourneyWrittenCard({ story }: JourneyWrittenCardProps) {
   return (
     <Link
       href={story.href}
+      prefetch={false}
       className={styles.writtenCardLink}
       aria-labelledby={`journey-${story.id}-title`}
     >
