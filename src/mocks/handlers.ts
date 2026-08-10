@@ -463,22 +463,60 @@ export const handlers = [
     );
   }),
 
-  rest.get(`${ARTICLES_API}/articles/:id`, (req, res, ctx) =>
-    res(
+  rest.post(`${ARTICLES_API}/articles/my-articles`, async (req, res, ctx) => {
+    const body = (await req.json()) as Record<string, unknown>;
+    const statusFilter =
+      body.article_status !== undefined && body.article_status !== null
+        ? Number(body.article_status)
+        : undefined;
+    const categoryFilter =
+      typeof body.category_name === 'string' ? body.category_name : undefined;
+    const all = [samplePendingArticle, sampleArticle].map(
+      ({ engagement: _engagement, ...item }) => item,
+    );
+    let filtered = all;
+    if (statusFilter !== undefined && !Number.isNaN(statusFilter)) {
+      filtered = filtered.filter(
+        (item) => Number(item.article_status) === statusFilter,
+      );
+    }
+    if (categoryFilter) {
+      filtered = filtered.filter(
+        (item) => item.category === categoryFilter,
+      );
+    }
+
+    return res(
+      ctx.json({
+        data: filtered,
+        meta: {
+          page: 1,
+          limit: 20,
+          total: filtered.length,
+          totalPages: 1,
+        },
+      }),
+    );
+  }),
+
+  rest.post(`${ARTICLES_API}/articles/fetch-article`, async (req, res, ctx) => {
+    const body = (await req.json()) as { article_id?: number };
+    return res(
       ctx.json({
         ...sampleArticle,
-        id: req.params.id,
+        id: String(body.article_id ?? sampleArticle.id),
+        article_id: body.article_id ?? sampleArticle.article_id,
       }),
-    ),
-  ),
+    );
+  }),
 
-  rest.patch(`${ARTICLES_API}/articles/:id`, async (req, res, ctx) => {
+  rest.post(`${ARTICLES_API}/articles/update-article`, async (req, res, ctx) => {
     const body = (await req.json()) as Record<string, unknown>;
     return res(
       ctx.json({
         data: {
           ...sampleArticle,
-          id: req.params.id,
+          id: String(body.article_id ?? sampleArticle.id),
           title: String(body.article_title ?? sampleArticle.title),
           summary: String(body.article_summary ?? sampleArticle.summary),
           content: String(
@@ -497,12 +535,9 @@ export const handlers = [
     );
   }),
 
-  rest.get(`${ARTICLES_API}/articles/:id/engagement`, (req, res, ctx) => {
-    const id = String(req.params.id);
-    const articleId =
-      id === samplePendingArticle.id || id === String(samplePendingArticle.article_id)
-        ? samplePendingArticle.article_id
-        : sampleArticle.article_id;
+  rest.post(`${ARTICLES_API}/articles/fetch-article-engagement`, async (req, res, ctx) => {
+    const body = (await req.json()) as { article_id?: number };
+    const articleId = body.article_id ?? sampleArticle.article_id;
     return res(
       ctx.json({
         article_id: articleId,
@@ -513,9 +548,9 @@ export const handlers = [
     );
   }),
 
-  rest.post(`${ARTICLES_API}/articles/:id/like`, (req, res, ctx) => {
-    const id = String(req.params.id);
-    const articleId = Number(id) || sampleArticle.article_id;
+  rest.post(`${ARTICLES_API}/articles/like-article`, async (req, res, ctx) => {
+    const body = (await req.json()) as { article_id?: number };
+    const articleId = body.article_id ?? sampleArticle.article_id;
     return res(
       ctx.json({
         article_id: articleId,
@@ -526,9 +561,9 @@ export const handlers = [
     );
   }),
 
-  rest.delete(`${ARTICLES_API}/articles/:id/like`, (req, res, ctx) => {
-    const id = String(req.params.id);
-    const articleId = Number(id) || sampleArticle.article_id;
+  rest.post(`${ARTICLES_API}/articles/unlike-article`, async (req, res, ctx) => {
+    const body = (await req.json()) as { article_id?: number };
+    const articleId = body.article_id ?? sampleArticle.article_id;
     return res(
       ctx.json({
         article_id: articleId,
@@ -539,9 +574,9 @@ export const handlers = [
     );
   }),
 
-  rest.post(`${ARTICLES_API}/articles/:id/view`, (req, res, ctx) => {
-    const id = String(req.params.id);
-    const articleId = Number(id) || sampleArticle.article_id;
+  rest.post(`${ARTICLES_API}/articles/record-article-view`, async (req, res, ctx) => {
+    const body = (await req.json()) as { article_id?: number };
+    const articleId = body.article_id ?? sampleArticle.article_id;
     return res(
       ctx.status(201),
       ctx.json({

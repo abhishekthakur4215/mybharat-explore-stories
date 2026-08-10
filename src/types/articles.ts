@@ -38,6 +38,24 @@ export type ListArticlesParams = {
   author_user_mbp_id?: string;
 };
 
+/**
+ * Filters for POST /articles/my-articles (author comes from JWT).
+ * Empty strings are omitted by the client.
+ */
+export type ListMyArticlesParams = {
+  page?: number;
+  /** Page size (API field name is `offset`; default 20, max 100). */
+  offset?: number;
+  article_status?: number | string;
+  article_title?: string;
+  category_name?: string;
+  tag_name?: string;
+  author_name?: string;
+  author_country?: string;
+  author_state?: string;
+  author_district?: string;
+};
+
 /** View/like counts on article list and get responses. */
 export type ArticleEngagementSummary = {
   view_count: number;

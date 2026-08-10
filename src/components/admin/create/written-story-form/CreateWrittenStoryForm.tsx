@@ -1,0 +1,87 @@
+'use client';
+
+import Link from 'next/link';
+
+import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
+
+import styles from '../written-story.module.css';
+
+import { useWrittenStoryForm } from './useWrittenStoryForm';
+import { WrittenStoryStepAuthor } from './WrittenStoryStepAuthor';
+import { WrittenStoryStepContent } from './WrittenStoryStepContent';
+import { WrittenStoryStepDetails } from './WrittenStoryStepDetails';
+
+export function CreateWrittenStoryForm() {
+  const form = useWrittenStoryForm();
+  const { step, isEditMode, loadingArticle, loadError } = form;
+
+  if (loadingArticle) {
+    return (
+      <div className={`ux4g-container-fluid ${styles.page}`}>
+        <p className={`ux4g-text ux4g-fs-16 ux4g-lh-24 ${styles.subtitle}`}>
+          Loading article…
+        </p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className={`ux4g-container-fluid ${styles.page}`}>
+        <p
+          className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.fieldError}`}
+          role="alert"
+        >
+          {loadError}
+        </p>
+        <Link
+          href={ADMIN_CREATE_ROUTES.management}
+          className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
+        >
+          ← Back to My Stories
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`ux4g-container-fluid ${styles.page}`}>
+      <div className={`ux4g-container-fluid ${styles.inner}`}>
+        <nav
+          className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
+          aria-label="Breadcrumb"
+        >
+          <Link
+            href={ADMIN_CREATE_ROUTES.management}
+            className="ux4g-text-primary"
+          >
+            My Stories
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className={styles.breadcrumbCurrent}>
+            {isEditMode ? 'Edit Written Story' : 'Create Written Story'}
+          </span>
+        </nav>
+
+        <header className={styles.header}>
+          <h1
+            className={`ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.title}`}
+          >
+            {isEditMode ? 'Edit Written Story' : 'Create Written Story'}
+          </h1>
+          <p
+            className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
+          >
+            {isEditMode
+              ? 'Update the story details and save as draft or submit for review.'
+              : 'Share inspiring journeys, achievements, and impact stories through articles.'}
+          </p>
+        </header>
+
+        {step === 1 ? <WrittenStoryStepDetails form={form} /> : null}
+        {step === 2 ? <WrittenStoryStepContent form={form} /> : null}
+        {step === 3 ? <WrittenStoryStepAuthor form={form} /> : null}
+      </div>
+    </div>
+  );
+}

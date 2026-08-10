@@ -20,6 +20,7 @@ export type WrittenStoryField =
   | 'category'
   | 'tags'
   | 'cover'
+  | 'authorBio'
   | 'body'
   | 'authorName'
   | 'authorType'
@@ -36,6 +37,7 @@ export type WrittenStoryFormValues = {
   category: string;
   tagCount: number;
   coverCount: number;
+  authorBioHtml: string;
   bodyHtml: string;
   authorName: string;
   authorType: string;
@@ -50,6 +52,7 @@ const SHORT_DESC_MIN = 20;
 const SHORT_DESC_MAX = 2000;
 const BODY_MIN = 40;
 const AUTHOR_MAX = 120;
+const AUTHOR_BIO_MAX = 500;
 
 export function stripHtmlText(html: string): string {
   return html
@@ -64,12 +67,17 @@ function requiredMessage(label: string): string {
   return `${label} is required.`;
 }
 
+function isBlogStoryType(storyType: string): boolean {
+  return storyType.trim().toLowerCase() === 'blog';
+}
+
 export function validateWrittenStoryStep(
   step: 1 | 2 | 3,
   values: WrittenStoryFormValues,
   mode: 'next' | 'publish' | 'draft' = 'next',
 ): WrittenStoryErrors {
   const errors: WrittenStoryErrors = {};
+  const isBlog = isBlogStoryType(values.storyType);
 
   if (step === 1 || mode === 'publish') {
     if (!values.storyType.trim()) {
@@ -87,36 +95,49 @@ export function validateWrittenStoryStep(
       errors.title = `Story title must be at most ${TITLE_MAX} characters.`;
     }
 
-    const shortDescription = values.shortDescription.trim();
-    if (!shortDescription) {
-      errors.shortDescription = requiredMessage('Short description');
-    } else if (plainTextContentError(shortDescription)) {
-      errors.shortDescription = plainTextContentError(shortDescription)!;
-    } else if (shortDescription.length < SHORT_DESC_MIN) {
-      errors.shortDescription = `Short description must be at least ${SHORT_DESC_MIN} characters.`;
-    } else if (shortDescription.length > SHORT_DESC_MAX) {
-      errors.shortDescription = `Short description must be at most ${SHORT_DESC_MAX} characters.`;
+    if (!isBlog) {
+      const shortDescription = values.shortDescription.trim();
+      if (!shortDescription) {
+        errors.shortDescription = requiredMessage('Short description');
+      } else if (plainTextContentError(shortDescription)) {
+        errors.shortDescription = plainTextContentError(shortDescription)!;
+      } else if (shortDescription.length < SHORT_DESC_MIN) {
+        errors.shortDescription = `Short description must be at least ${SHORT_DESC_MIN} characters.`;
+      } else if (shortDescription.length > SHORT_DESC_MAX) {
+        errors.shortDescription = `Short description must be at most ${SHORT_DESC_MAX} characters.`;
+      }
+
+      if (values.tagCount < 1) {
+        errors.tags = 'Add at least one tag related to the story.';
+      }
     }
 
     if (!values.category.trim()) {
       errors.category = requiredMessage('Category');
     }
 
-    if (values.tagCount < 1) {
-      errors.tags = 'Add at least one tag related to the story.';
+    if (isBlog) {
+      const bioText = stripHtmlText(values.authorBioHtml);
+      if (bioText) {
+        if (containsBlockedHtmlPayload(values.authorBioHtml)) {
+          errors.authorBio = BLOCKED_CONTENT_MSG;
+        } else if (bioText.length > AUTHOR_BIO_MAX) {
+          errors.authorBio = `Author bio must be at most ${AUTHOR_BIO_MAX} characters.`;
+        }
+      }
     }
-
-    // Cover/media is temporarily optional until upload API is ready.
+    // Cover is optional for Article and Blog.
   }
 
   if (step === 2 || mode === 'publish') {
+    const bodyLabel = isBlog ? 'Blog description' : 'Story description';
     const bodyText = stripHtmlText(values.bodyHtml);
     if (!bodyText) {
-      errors.body = requiredMessage('Story description');
+      errors.body = requiredMessage(bodyLabel);
     } else if (containsBlockedHtmlPayload(values.bodyHtml)) {
       errors.body = BLOCKED_CONTENT_MSG;
     } else if (bodyText.length < BODY_MIN) {
-      errors.body = `Story description must be at least ${BODY_MIN} characters.`;
+      errors.body = `${bodyLabel} must be at least ${BODY_MIN} characters.`;
     }
   }
 
@@ -142,7 +163,7 @@ export function validateWrittenStoryStep(
       errors.authorName = `Author name must be at most ${AUTHOR_MAX} characters.`;
     }
 
-    if (!values.authorType.trim()) {
+    if (!isBlog && !values.authorType.trim()) {
       errors.authorType = requiredMessage('Author type');
     }
 

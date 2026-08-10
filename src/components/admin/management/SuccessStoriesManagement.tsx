@@ -28,8 +28,8 @@ import {
 } from '@/lib/api/blog-moderation-config';
 import {
   createArticle,
+  fetchMyArticles,
   getArticle,
-  listArticles,
 } from '@/lib/api/articles';
 import {
   fetchBlogModerationList,
@@ -687,7 +687,7 @@ export function SuccessStoriesManagement() {
         collected.length < total &&
         page <= ARTICLES_MAX_FETCH_PAGES
       ) {
-        const result = await listArticles({
+        const result = await fetchMyArticles({
           page,
           offset: ARTICLES_FETCH_PAGE_SIZE,
           category_name: categoryName,

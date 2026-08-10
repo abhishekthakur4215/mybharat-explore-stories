@@ -16,6 +16,7 @@ function Probe() {
     <div>
       <span data-testid="login">{isLogin ? 'yes' : 'no'}</span>
       <span data-testid="name">{user?.name ?? ''}</span>
+      <span data-testid="mbp">{user?.my_bharat_id ?? ''}</span>
     </div>
   );
 }
@@ -44,6 +45,7 @@ describe('AppProvider', () => {
       last_name: 'K',
       user_type: 2,
       id: 9,
+      my_bharat_id: 'MBP67220076',
     });
 
     render(
@@ -56,6 +58,7 @@ describe('AppProvider', () => {
       expect(screen.getByTestId('login')).toHaveTextContent('yes');
     });
     expect(screen.getByTestId('name')).toHaveTextContent('Riya');
+    expect(screen.getByTestId('mbp')).toHaveTextContent('MBP67220076');
   });
 
   it('handles profile 401 on public route without crashing', async () => {

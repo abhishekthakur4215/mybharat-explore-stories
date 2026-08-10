@@ -14,7 +14,7 @@ type AdminLayoutProps = {
 };
 
 /**
- * Admin route group — profile refresh + protected gate before rendering children.
+ * Author route group — any signed-in youth user (beta/prod included).
  */
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const { login, user } = useApp();
@@ -49,5 +49,5 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <ProtectedRouteGate>{children}</ProtectedRouteGate>;
+  return <ProtectedRouteGate requireAdmin={false}>{children}</ProtectedRouteGate>;
 }

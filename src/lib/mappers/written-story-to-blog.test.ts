@@ -1,0 +1,234 @@
+import {
+
+  DEFAULT_AUTHOR_AVATAR_FEMALE_PATH,
+
+  DEFAULT_AUTHOR_AVATAR_MALE_PATH,
+
+} from '@/constants/constants';
+
+import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
+
+import { mapWrittenStoryToCreateBlog } from '@/lib/mappers/written-story-to-blog';
+
+
+
+describe('written-story-to-blog mapper', () => {
+
+  it('maps form + user into CreateBlogPayload (blogs frontend parity)', () => {
+
+    const payload = mapWrittenStoryToCreateBlog({
+
+      title: 'Leadership Prospects',
+
+      bodyHtml: '<p><strong>Body</strong></p>',
+
+      category: 'Youth Leadership',
+
+      authorBioHtml: '<p>Short bio</p>',
+
+      blogCoverImage: '/blogs/blog_images/blog9_1786344136.webp',
+
+      blogStatus: 3,
+
+      authorName: 'Form name ignored',
+
+      authorStateId: 99,
+
+      authorState: 'FORM STATE',
+
+      authorCityId: 999,
+
+      authorCity: 'FORM CITY',
+
+      user: {
+
+        name: 'Aishwarya singh',
+
+        screen_name: 'Aishwarya singh',
+
+        type: 1,
+
+        userId: 67220076,
+
+        my_bharat_id: 'MBP67220076',
+
+        profile_pic: 'https://cdn.example.com/users/42/avatar.jpg?v=1',
+
+        gender: 'Female',
+
+        address: 'sxvhhxvkhsvxsmbxkjsxjvsx',
+
+        address2: 'Near park',
+
+        city: 'LUCKNOW',
+
+        city_id: '745',
+
+        state: 'UTTAR PRADESH',
+
+        state_id: '35',
+
+        country_id: '99',
+
+      },
+
+    });
+
+
+
+    expect(payload).toMatchObject({
+
+      blog_title: 'Leadership Prospects',
+
+      blog_status: 3,
+
+      category_id: WRITTEN_CATEGORY_IDS['Youth Leadership'],
+
+      category_name: 'Youth Leadership',
+
+      blog_cover_image: '/blogs/blog_images/blog9_1786344136.webp',
+
+      author_name: 'Aishwarya singh',
+
+      author_user_id: '67220076',
+
+      author_user_mbp_id: 'MBP67220076',
+
+      author_gender: 'Female',
+
+      author_state: 'UTTAR PRADESH',
+
+      author_state_id: '35',
+
+      author_city: 'LUCKNOW',
+
+      author_city_id: '745',
+
+      author_country: '99',
+
+      author_country_id: '99',
+
+      author_img: '/users/42/avatar.jpg',
+
+      is_admin: 0,
+
+    });
+
+    expect(payload).not.toHaveProperty('posted_date');
+
+    expect(payload.author_address).toContain('sxvhhxvkhsvxsmbxkjsxjvsx');
+
+    expect(payload.author_address).toContain('Near park');
+
+    expect(payload.author_address).toContain('LUCKNOW');
+
+    expect(payload.author_address).toContain('UTTAR PRADESH');
+
+    expect(payload.blog_description).toContain('Body');
+
+    expect(payload.author_bio).toContain('Short bio');
+
+  });
+
+
+
+  it('uses gender default avatar when profile pic is empty', () => {
+
+    const payload = mapWrittenStoryToCreateBlog({
+
+      title: 'Draft',
+
+      bodyHtml: '',
+
+      category: 'Volunteering',
+
+      authorBioHtml: '',
+
+      blogCoverImage: '',
+
+      blogStatus: 4,
+
+      user: {
+
+        name: 'Sneha',
+
+        screen_name: 'Sneha',
+
+        type: 1,
+
+        userId: 7,
+
+        gender: 'Male',
+
+      },
+
+    });
+
+
+
+    expect(payload.blog_status).toBe(4);
+
+    expect(payload.author_name).toBe('Sneha');
+
+    expect(payload.author_img).toBe(DEFAULT_AUTHOR_AVATAR_MALE_PATH);
+
+    expect(payload.author_user_mbp_id).toBe('');
+
+    expect(payload.category_id).toBe(WRITTEN_CATEGORY_IDS.Volunteering);
+
+  });
+
+
+
+  it('uses female default avatar for unknown gender', () => {
+
+    const payload = mapWrittenStoryToCreateBlog({
+
+      title: 'T',
+
+      bodyHtml: '',
+
+      category: 'Volunteering',
+
+      authorBioHtml: '',
+
+      blogCoverImage: '',
+
+      blogStatus: 3,
+
+      user: { name: 'X', screen_name: 'X', type: 1, userId: 1 },
+
+    });
+
+
+
+    expect(payload.author_img).toBe(DEFAULT_AUTHOR_AVATAR_FEMALE_PATH);
+
+  });
+
+  it('extracts /users path from CDN profile_pic for author_img', () => {
+    const cdnUrl =
+      'https://cdn-beta.mybharats.in/users/1778169629833_1221158546-clip-60kb.jpg';
+    const payload = mapWrittenStoryToCreateBlog({
+      title: 'T',
+      bodyHtml: '',
+      category: 'Volunteering',
+      authorBioHtml: '',
+      blogCoverImage: '',
+      blogStatus: 3,
+      user: {
+        name: 'Nitin',
+        screen_name: 'Nitin',
+        type: 1,
+        userId: 1,
+        profile_pic: cdnUrl,
+      },
+    });
+
+    expect(payload.author_img).toBe(
+      '/users/1778169629833_1221158546-clip-60kb.jpg',
+    );
+  });
+
+});
+
