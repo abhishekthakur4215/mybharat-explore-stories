@@ -2,10 +2,12 @@ import {
   WRITTEN_AUTHOR_TYPES,
   WRITTEN_STORY_CATEGORIES,
 } from '@/data/written-story-form';
+import { ARTICLES_TENANT_ID } from '@/lib/api/articles-config';
 import {
   sanitizeBlogHtml,
   sanitizeInput,
 } from '@/utils/sanitizeBlogHtml';
+import { authorImageDisplaySrc } from '@/utils/authorImage';
 import type { CreateArticlePayload } from '@/types/articles';
 import type { User } from '@/types/ui/user';
 
@@ -57,6 +59,20 @@ function todayIsoDate(now = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+function resolveAuthorImg(user: User | null): string {
+  const profilePic = (user?.profile_pic || user?.logoImage || '').trim();
+  if (!profilePic) return '';
+  if (/^https?:\/\//i.test(profilePic)) return profilePic;
+  return authorImageDisplaySrc(profilePic);
+}
+
+function normalizeArticleUploadPath(path: string): string {
+  const trimmed = path.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+}
+
 export type WrittenStoryArticleInput = {
   title: string;
   shortDescription: string;
@@ -100,8 +116,7 @@ export function mapWrittenStoryToCreateArticle(
     'youth';
 
   const authorUserId = Number(input.user?.userId) || 0;
-  const authorImg =
-    (input.user?.profile_pic || input.user?.logoImage || '').trim();
+  const articleSummary = sanitizeInput(input.shortDescription).trim();
 
   return {
     article_title: sanitizeInput(input.title).trim(),
@@ -109,21 +124,24 @@ export function mapWrittenStoryToCreateArticle(
     category_name: categoryName,
     tag_id: stableTagId(firstTag),
     tag_name: firstTag,
-    article_upload_path: (input.articleUploadPath ?? '').trim(),
+    article_upload_path: normalizeArticleUploadPath(
+      input.articleUploadPath ?? '',
+    ),
     article_description: sanitizeBlogHtml(input.bodyHtml),
-    article_summary: sanitizeInput(input.shortDescription).trim(),
+    article_summary: articleSummary,
     posted_date: todayIsoDate(input.now),
     author_user_id: authorUserId,
     author_name:
       sanitizeInput(input.authorName).trim() ||
       sanitizeInput(input.user?.name ?? '').trim(),
-    author_img: authorImg,
-    author_bio: '',
+    author_img: resolveAuthorImg(input.user),
+    author_bio: articleSummary,
     author_type: authorType,
     author_state_id: input.authorStateId,
     author_state: input.authorState.trim(),
     author_district_id: input.authorDistrictId,
     author_district: input.authorDistrict.trim(),
     article_status: input.articleStatus,
+    tenantId: ARTICLES_TENANT_ID,
   };
 }

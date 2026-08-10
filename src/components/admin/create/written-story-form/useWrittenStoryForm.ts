@@ -23,7 +23,7 @@ import {
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
 import { createArticle, getArticle, updateArticle } from '@/lib/api/articles';
-import { uploadBlogImageToS3 } from '@/lib/api/blog-cover-upload';
+import { uploadArticleImageToS3, uploadBlogImageToS3 } from '@/lib/api/blog-cover-upload';
 import { postBlog } from '@/lib/api/blog-moderation';
 import {
   fetchMasterDistricts,
@@ -357,23 +357,15 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   }, [tagsMenuOpen]);
 
   function handleCoverFilesChange(files: MediaUploadFile[]) {
-    if (!isBlog) {
-      setCoverFiles(files);
-      const remote = files.find((file) => file.previewUrl);
-      if (!files.length) {
-        setArticleUploadPath('');
-      } else if (!remote?.previewUrl) {
-        setArticleUploadPath('');
-      }
-      clearFieldError('cover');
-      return;
-    }
-
     clearFieldError('cover');
 
     if (!files.length) {
       setCoverFiles([]);
-      setBlogCoverImagePath('');
+      if (isBlog) {
+        setBlogCoverImagePath('');
+      } else {
+        setArticleUploadPath('');
+      }
       return;
     }
 
@@ -386,9 +378,15 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     setCoverFiles(files);
     setCoverUploading(true);
 
-    void uploadBlogImageToS3(picked.file)
+    const upload = isBlog ? uploadBlogImageToS3 : uploadArticleImageToS3;
+
+    void upload(picked.file)
       .then((path) => {
-        setBlogCoverImagePath(path);
+        if (isBlog) {
+          setBlogCoverImagePath(path);
+        } else {
+          setArticleUploadPath(path);
+        }
         setCoverFiles([
           {
             id: picked.id,
@@ -400,7 +398,11 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       })
       .catch((error) => {
         setCoverFiles([]);
-        setBlogCoverImagePath('');
+        if (isBlog) {
+          setBlogCoverImagePath('');
+        } else {
+          setArticleUploadPath('');
+        }
         setErrors((prev) => ({
           ...prev,
           cover:
@@ -421,7 +423,9 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       shortDescription,
       category,
       tagCount: tags.length,
-      coverCount: coverFiles.length || (blogCoverImagePath ? 1 : 0),
+      coverCount:
+        coverFiles.length ||
+        (isBlog ? (blogCoverImagePath ? 1 : 0) : articleUploadPath ? 1 : 0),
       authorBioHtml: authorBio,
       bodyHtml: body,
       authorName,
@@ -493,7 +497,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   }
 
   function goNext() {
-    if (isBlog && coverUploading) return;
+    if (coverUploading) return;
 
     const nextErrors = validateWrittenStoryStep(step, getValues(), 'next');
     const focusOrder =
@@ -517,7 +521,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   }
 
   async function submitWrittenStory(status: 3 | 4) {
-    if (isBlog && coverUploading) return;
+    if (coverUploading) return;
 
     const values = getValues();
     const fieldOrder = allFieldOrder(storyType);

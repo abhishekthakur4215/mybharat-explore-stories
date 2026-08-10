@@ -402,8 +402,8 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             acceptError="Cover image must be JPG or PNG only."
             invalid={Boolean(errors.cover)}
             externalError={errors.cover}
-            uploading={isBlog && coverUploading}
-            disabled={isBlog && coverUploading}
+            uploading={coverUploading}
+            disabled={coverUploading}
           />
         </div>
 
