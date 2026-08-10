@@ -326,7 +326,7 @@ function ReviewSubmissionViewInner({
   return (
     <ModerationShell withPageBg>
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-        <Link href={parentPath}>{parentLabel}</Link>
+        <Link href={parentPath} prefetch={false}>{parentLabel}</Link>
         <span aria-hidden="true">/</span>
         <span>{isPendingReview ? 'Review Submission' : 'View Submission'}</span>
       </nav>
@@ -416,7 +416,7 @@ function ReviewSubmissionViewInner({
           </div>
         ) : (
           <div className={styles.storyDetailsActions}>
-            <Link href={parentPath} className={styles.reviewBackLink}>
+            <Link href={parentPath} prefetch={false} className={styles.reviewBackLink}>
               Back to {parentLabel}
             </Link>
           </div>

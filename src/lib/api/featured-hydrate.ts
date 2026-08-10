@@ -106,13 +106,22 @@ export function findArticleByContentId(
   );
 }
 
-async function getPublishedArticles(token?: string): Promise<ArticleApiItem[]> {
+async function getPublishedArticles(
+  token?: string,
+  neededIds?: Set<number>,
+): Promise<ArticleApiItem[]> {
   const all: ArticleApiItem[] = [];
+  const foundIds = new Set<number>();
   let page = 1;
   let totalPages = 1;
 
+  const stillNeedListScan = () =>
+    !neededIds ||
+    neededIds.size === 0 ||
+    foundIds.size < neededIds.size;
+
   try {
-    while (page <= totalPages && page <= 50) {
+    while (page <= totalPages && page <= 50 && stillNeedListScan()) {
       const result = await listArticles(
         {
           article_status: ARTICLE_MODERATION_STATUS.published,
@@ -122,6 +131,10 @@ async function getPublishedArticles(token?: string): Promise<ArticleApiItem[]> {
         { token },
       );
       all.push(...result.data);
+      for (const article of result.data) {
+        const featuredId = resolveArticleFeaturedId(article);
+        if (featuredId != null) foundIds.add(featuredId);
+      }
       totalPages = Math.max(1, result.meta.totalPages);
       if (result.data.length === 0) break;
       page += 1;
@@ -131,6 +144,27 @@ async function getPublishedArticles(token?: string): Promise<ArticleApiItem[]> {
     console.error('[featured] Failed to load articles for hydration:', error);
     return [];
   }
+}
+
+/** Fetch only the article rows needed for featured placements (parallel, capped). */
+async function fetchArticlesByContentIds(
+  contentIds: number[],
+  token?: string,
+): Promise<ArticleApiItem[]> {
+  const unique = [...new Set(contentIds.filter((id) => Number.isFinite(id) && id > 0))];
+  if (unique.length === 0) return [];
+
+  const results = await Promise.all(
+    unique.map(async (id) => {
+      try {
+        return await getArticle(id, { token });
+      } catch {
+        return null;
+      }
+    }),
+  );
+
+  return results.filter((item): item is ArticleApiItem => item != null);
 }
 
 async function resolveArticlesForPlacements(
@@ -149,15 +183,19 @@ async function resolveArticlesForPlacements(
     if (featuredId != null) byContentId.set(featuredId, article);
   }
 
+  const missingIds = articlePlacements
+    .map((placement) => placement.content_id)
+    .filter((id) => !byContentId.has(id));
+
+  if (missingIds.length === 0) return articles;
+
+  const fetched = await fetchArticlesByContentIds(missingIds, token);
   const resolved = [...articles];
-  for (const placement of articlePlacements) {
-    if (byContentId.has(placement.content_id)) continue;
-    try {
-      const article = await getArticle(placement.content_id, { token });
+  for (const article of fetched) {
+    const featuredId = resolveArticleFeaturedId(article);
+    if (featuredId != null && !byContentId.has(featuredId)) {
       resolved.push(article);
-      byContentId.set(placement.content_id, article);
-    } catch {
-      // Leave placement unmatched — caller skips missing source rows.
+      byContentId.set(featuredId, article);
     }
   }
 
@@ -217,6 +255,13 @@ export async function hydrateFeaturedStoryCards(
   const needsArticles = storyPlacements.some(
     (item) => item.content_type === 'article',
   );
+  const neededArticleIds = needsArticles
+    ? new Set(
+        storyPlacements
+          .filter((item) => item.content_type === 'article')
+          .map((item) => item.content_id),
+      )
+    : undefined;
 
   const [blogs, publishedArticles] = await Promise.all([
     needsBlogs
@@ -226,7 +271,7 @@ export async function hydrateFeaturedStoryCards(
         })
       : Promise.resolve([] as BlogApiItem[]),
     needsArticles
-      ? getPublishedArticles(options?.token)
+      ? getPublishedArticles(options?.token, neededArticleIds)
       : Promise.resolve([] as ArticleApiItem[]),
   ]);
 
@@ -307,17 +352,17 @@ export async function hydrateModerationFeaturedItems(
 
   if (usable.length === 0) return [];
 
-  const [blogs, podcasts, publishedArticles] = await Promise.all([
+  const articleContentIds = usable
+    .filter((item) => item.content_type === 'article')
+    .map((item) => item.content_id);
+
+  const [blogs, podcasts, articles] = await Promise.all([
     getPublishedBlogs().catch(() => [] as BlogApiItem[]),
     getPodcastApiItems().catch(() => [] as PodcastApiItem[]),
-    getPublishedArticles(options?.token),
+    articleContentIds.length > 0
+      ? fetchArticlesByContentIds(articleContentIds, options?.token)
+      : Promise.resolve([] as ArticleApiItem[]),
   ]);
-
-  const articles = await resolveArticlesForPlacements(
-    usable,
-    publishedArticles,
-    options?.token,
-  );
 
   const articleLookups = articles.map((item) => ({
     stateName: firstNonEmpty(item.state_name, item.author_state),
