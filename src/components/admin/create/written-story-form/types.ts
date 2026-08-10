@@ -55,6 +55,6 @@ export type WrittenStoryFormMeta = {
   storyCategories: string[];
   stateOptions: WrittenStoryLocationOption[];
   districtOptions: WrittenStoryLocationOption[];
-  categoryTagOptions: string[];
+  categoryTagOptions: readonly string[];
   tagsTriggerLabel: string;
 };
