@@ -50,13 +50,21 @@ export function stableTagId(tagName: string): number {
   return (hash % 900_000) + 1;
 }
 
+function todayIsoDate(now = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export type WrittenStoryArticleInput = {
   title: string;
   shortDescription: string;
   bodyHtml: string;
   category: string;
   tags: string[];
-  publishDate: string;
+  /** Ignored on create — posted_date is always today. Kept for call-site compatibility. */
+  publishDate?: string;
   authorName: string;
   authorType: string;
   authorStateId: number;
@@ -68,6 +76,8 @@ export type WrittenStoryArticleInput = {
   /** 4 = draft, 3 = pending (publish for review). */
   articleStatus: 3 | 4;
   user: User | null;
+  /** Optional clock for tests; defaults to now. */
+  now?: Date;
 };
 
 export function mapWrittenStoryToCreateArticle(
@@ -102,7 +112,7 @@ export function mapWrittenStoryToCreateArticle(
     article_upload_path: (input.articleUploadPath ?? '').trim(),
     article_description: sanitizeBlogHtml(input.bodyHtml),
     article_summary: sanitizeInput(input.shortDescription).trim(),
-    posted_date: input.publishDate.trim(),
+    posted_date: todayIsoDate(input.now),
     author_user_id: authorUserId,
     author_name:
       sanitizeInput(input.authorName).trim() ||

@@ -24,4 +24,9 @@ describe('mapYouthProfileToUser', () => {
     expect(user.name).toBe('guest');
     expect(user.type).toBe(0);
   });
+
+  it('defaults my_bharat_id to empty string when absent', () => {
+    const user = mapYouthProfileToUser({ id: 1, screen_name: 'u' });
+    expect(user.my_bharat_id).toBe('');
+  });
 });

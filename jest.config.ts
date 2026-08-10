@@ -10,6 +10,7 @@ process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL ??= 'https://podcast-api.test';
 process.env.PODCAST_API_TOKEN ??= 'test-podcast-token';
 process.env.NEXT_PUBLIC_API_BASE_URL ??= 'https://api.test';
 process.env.NEXT_PUBLIC_CDN_BASE_URL ??= 'https://cdn.test';
+process.env.NEXT_PUBLIC_YUVA_BASE_URL ??= 'https://yuva.test';
 
 const createJestConfig = nextJest({
   dir: './',

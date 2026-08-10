@@ -24,6 +24,8 @@ process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL =
   'https://api-beta.mybharats.in/api';
 process.env.NEXT_PUBLIC_TENANT_ID =
   process.env.NEXT_PUBLIC_TENANT_ID || 'MYB00001';
+process.env.NEXT_PUBLIC_YUVA_BASE_URL =
+  process.env.NEXT_PUBLIC_YUVA_BASE_URL || 'https://yuva.test';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({

@@ -63,6 +63,19 @@ const appBasePath =
 const nextConfig: NextConfig = {
   basePath: appBasePath,
   assetPrefix: appBasePath,
+  async rewrites() {
+    const yuvaBase = trimTrailingSlash(
+      process.env.NEXT_PUBLIC_YUVA_BASE_URL ?? 'https://yuva-beta.mybharats.in',
+    );
+    return {
+      beforeFiles: [
+        {
+          source: '/api/yuva-proxy/:path*',
+          destination: `${yuvaBase}/:path*`,
+        },
+      ],
+    };
+  },
   async headers() {
     return [
       {

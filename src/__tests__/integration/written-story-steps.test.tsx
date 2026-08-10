@@ -10,6 +10,7 @@ const emptyValues: WrittenStoryFormValues = {
   category: '',
   tagCount: 0,
   coverCount: 0,
+  authorBioHtml: '',
   bodyHtml: '',
   authorName: '',
   authorType: '',

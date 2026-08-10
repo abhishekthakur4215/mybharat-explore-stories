@@ -44,6 +44,30 @@ describe('written-story-to-article mapper', () => {
       author_state_id: 21,
       author_district_id: 301,
     });
+    expect(payload.posted_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('forces posted_date to today', () => {
+    const now = new Date(2026, 7, 10);
+    const payload = mapWrittenStoryToCreateArticle({
+      title: 'Dated',
+      shortDescription: 'Short description that is long enough.',
+      bodyHtml: '<p>Body</p>',
+      category: 'Volunteering',
+      tags: ['Community'],
+      publishDate: '2020-01-01',
+      authorName: 'Aishwarya',
+      authorType: 'Youth Leader',
+      authorStateId: 1,
+      authorState: 'Delhi',
+      authorDistrictId: 2,
+      authorDistrict: 'New Delhi',
+      articleStatus: 3,
+      now,
+      user: { name: 'Aishwarya', type: 1, userId: 1 },
+    });
+
+    expect(payload.posted_date).toBe('2026-08-10');
   });
 
   it('uses draft status 4 and falls back to user name', () => {

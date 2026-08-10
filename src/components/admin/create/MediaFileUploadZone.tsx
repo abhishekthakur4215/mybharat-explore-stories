@@ -49,6 +49,8 @@ type MediaFileUploadZoneProps = {
   invalid?: boolean;
   /** Parent/required-field error (shown with upload size errors). */
   externalError?: string | null;
+  disabled?: boolean;
+  uploading?: boolean;
 };
 
 function CloudUploadIcon() {
@@ -117,6 +119,7 @@ export function filesFromFileList(fileList: FileList | null): MediaUploadFile[] 
       .slice(2, 7)}`,
     name: file.name,
     sizeLabel: formatFileSize(file.size),
+    file,
   }));
 }
 
@@ -139,6 +142,8 @@ export function MediaFileUploadZone({
   acceptError,
   invalid,
   externalError,
+  disabled = false,
+  uploading = false,
 }: MediaFileUploadZoneProps) {
   const autoId = useId();
   const id = inputId ?? autoId;
@@ -148,7 +153,7 @@ export function MediaFileUploadZone({
   const displayError = error ?? externalError ?? null;
 
   function addFiles(fileList: FileList | null) {
-    if (!fileList?.length) return;
+    if (!fileList?.length || disabled || uploading) return;
 
     const selected = Array.from(fileList);
     const wrongType = selected.filter((file) => !isAcceptedFile(file, accept));
@@ -232,16 +237,22 @@ export function MediaFileUploadZone({
       >
         <CloudUploadIcon />
         <p className={styles.uploadTitle}>
-          {isDragging ? 'Release to upload' : dropTitle}
+          {uploading
+            ? 'Uploading…'
+            : isDragging
+              ? 'Release to upload'
+              : dropTitle}
         </p>
         <p className={styles.uploadHint}>{hint}</p>
         <div className={styles.uploadDivider}>Or</div>
         <label
           className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.uploadBtn}`}
-          htmlFor={id}
+          htmlFor={disabled || uploading ? undefined : id}
+          aria-disabled={disabled || uploading || undefined}
+          style={disabled || uploading ? { pointerEvents: 'none', opacity: 0.6 } : undefined}
         >
           <CloudUploadIcon />
-          Upload
+          {uploading ? 'Uploading…' : 'Upload'}
         </label>
         <input
           id={id}
@@ -249,6 +260,7 @@ export function MediaFileUploadZone({
           type="file"
           accept={accept}
           multiple={multiple}
+          disabled={disabled || uploading}
           onChange={(event) => {
             addFiles(event.target.files);
             event.target.value = '';
