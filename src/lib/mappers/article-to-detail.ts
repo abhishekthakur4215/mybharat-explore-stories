@@ -1,10 +1,12 @@
 import { buildCdnUrl } from '@/lib/api/blog-config';
+import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { htmlToBodyBlocks, htmlToParagraphs } from '@/lib/mappers/blog-to-detail';
 import {
   DEFAULT_ARTICLE_TAG,
   resolveArticleCover,
   resolveArticleDetailId,
 } from '@/lib/mappers/article-to-story';
+import { resolveArticleFeaturedId } from '@/lib/mappers/article-to-moderation';
 import {
   formatBlogDate,
   stripHtml,
@@ -73,6 +75,12 @@ export function mapArticleItemToDetailContent(
     ? buildCdnUrl(item.author_img.trim())
     : undefined;
 
+  const likeCount = item.engagement?.like_count ?? 0;
+  const viewCount = item.engagement?.view_count ?? 0;
+  const featuredId = resolveArticleFeaturedId(item);
+  const engagementArticleId =
+    featuredId != null ? String(featuredId) : detailId;
+
   return {
     id: detailId,
     type: 'story',
@@ -92,7 +100,11 @@ export function mapArticleItemToDetailContent(
       'India',
     ),
     date: dateRaw ? formatBlogDate(dateRaw) : '—',
-    likes: '',
+    likes: formatEngagementCount(likeCount),
+    views: formatEngagementCount(viewCount),
+    likedByMe: Boolean(item.engagement?.liked_by_me),
+    enableArticleEngagement: true,
+    engagementArticleId,
     authorBio,
     authorImageSrc,
     imageSrc: resolveArticleCover(item),

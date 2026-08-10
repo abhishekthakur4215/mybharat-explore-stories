@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Cookies from 'js-cookie';
 
 import {
@@ -10,14 +10,31 @@ import {
   UnlikeIcon,
   WhatsAppShareIcon,
 } from '@/components/icons/CommonDetailIcons';
+import { likeArticleBrowser, unlikeArticleBrowser } from '@/lib/api/articles-engagement-browser';
 import { redirectToPlatformRegister } from '@/lib/auth/route-guard';
+import type { ArticlesApiError } from '@/types/articles';
 
 import styles from './detail-share.module.css';
+
+export type DetailShareEngagementChange = {
+  likedByMe: boolean;
+  likeCount?: number;
+  viewCount?: number;
+};
 
 type DetailShareBarProps = {
   shareLabel?: string;
   likeLabel?: string;
   title?: string;
+  /** When set, like/unlike hit the articles engagement API. */
+  articleId?: string;
+  initialLiked?: boolean;
+  /**
+   * When false, hide the like/unlike glyph until engagement is known
+   * (avoids a brief Unlike flash before liked_by_me resolves).
+   */
+  likeReady?: boolean;
+  onEngagementChange?: (next: DetailShareEngagementChange) => void;
 };
 
 type SharePlatform = 'whatsapp' | 'linkedin' | 'facebook';
@@ -40,12 +57,58 @@ function openShareWindow(url: string) {
   window.open(url, '_blank', 'noopener,noreferrer,width=640,height=640');
 }
 
+function getApiStatus(error: unknown): number | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  const status = (error as ArticlesApiError).status;
+  return typeof status === 'number' ? status : undefined;
+}
+
+function readEngagementCounts(result: unknown): {
+  likeCount?: number;
+  viewCount?: number;
+} {
+  if (!result || typeof result !== 'object') return {};
+  const record = result as Record<string, unknown>;
+  const likeCount =
+    typeof record.like_count === 'number' && Number.isFinite(record.like_count)
+      ? Math.max(0, Math.trunc(record.like_count))
+      : undefined;
+  const viewCount =
+    typeof record.view_count === 'number' && Number.isFinite(record.view_count)
+      ? Math.max(0, Math.trunc(record.view_count))
+      : undefined;
+  return { likeCount, viewCount };
+}
+
 export function DetailShareBar({
   shareLabel = 'Share this Story',
   likeLabel = 'Like this Story',
   title,
+  articleId,
+  initialLiked = false,
+  likeReady = true,
+  onEngagementChange,
 }: DetailShareBarProps) {
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(Boolean(initialLiked));
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
+  const userToggledRef = useRef(false);
+  const articleIdRef = useRef(articleId);
+
+  useEffect(() => {
+    if (articleIdRef.current !== articleId) {
+      articleIdRef.current = articleId;
+      userToggledRef.current = false;
+      pendingRef.current = false;
+      setPending(false);
+      setLiked(Boolean(initialLiked));
+      return;
+    }
+    // Hydrate from server only until the user toggles (avoids clobbering optimistic UI).
+    if (!userToggledRef.current && !pendingRef.current) {
+      setLiked(Boolean(initialLiked));
+    }
+  }, [articleId, initialLiked]);
 
   const handleShare = (platform: SharePlatform) => {
     const pageUrl = window.location.href;
@@ -62,7 +125,53 @@ export function DetailShareBar({
       redirectToPlatformRegister();
       return;
     }
-    setLiked((prev) => !prev);
+
+    if (!likeReady) return;
+
+    if (!articleId) {
+      userToggledRef.current = true;
+      setLiked((prev) => !prev);
+      return;
+    }
+
+    if (pendingRef.current) return;
+
+    const nextLiked = !liked;
+    userToggledRef.current = true;
+    pendingRef.current = true;
+    setLiked(nextLiked);
+    setPending(true);
+
+    void (async () => {
+      try {
+        const result = nextLiked
+          ? await likeArticleBrowser(articleId)
+          : await unlikeArticleBrowser(articleId);
+        const counts = readEngagementCounts(result);
+        setLiked(nextLiked);
+        onEngagementChange?.({
+          likedByMe: nextLiked,
+          likeCount: counts.likeCount,
+          viewCount: counts.viewCount,
+        });
+      } catch (error) {
+        const status = getApiStatus(error);
+        if (nextLiked && status === 409) {
+          setLiked(true);
+          onEngagementChange?.({ likedByMe: true });
+          return;
+        }
+        if (!nextLiked && status === 404) {
+          setLiked(false);
+          onEngagementChange?.({ likedByMe: false });
+          return;
+        }
+        setLiked(!nextLiked);
+      } finally {
+        pendingRef.current = false;
+        setPending(false);
+      }
+    })();
   };
 
   return (
@@ -109,12 +218,28 @@ export function DetailShareBar({
         </span>
         <button
           type="button"
-          className={`${styles.iconBtn} ${liked ? styles.iconBtnLiked : ''}`}
-          aria-label={liked ? 'Unlike article' : 'Like article'}
-          aria-pressed={liked}
+          className={`${styles.iconBtn} ${liked && likeReady ? styles.iconBtnLiked : ''}`}
+          aria-label={
+            !likeReady
+              ? 'Loading like status'
+              : liked
+                ? 'Unlike article'
+                : 'Like article'
+          }
+          aria-pressed={likeReady ? liked : undefined}
+          aria-busy={!likeReady || pending || undefined}
+          disabled={(!likeReady || pending) && Boolean(articleId)}
           onClick={handleLike}
         >
-          {liked ? <LikedIcon /> : <UnlikeIcon />}
+          {likeReady ? (
+            liked ? (
+              <LikedIcon />
+            ) : (
+              <UnlikeIcon />
+            )
+          ) : (
+            <span className={styles.likeIconPlaceholder} aria-hidden="true" />
+          )}
         </button>
       </div>
     </div>

@@ -1180,6 +1180,36 @@
   line-height: 20px;
 }
 
+.statusChipNeutral {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 58px;
+  background: rgba(33, 33, 33, 0.08);
+  color: #424242;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.statusChipRejected {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 58px;
+  background: rgba(183, 19, 26, 0.1);
+  color: #b7131a;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
 .reviewBackLink {
   display: inline-flex;
   align-items: center;

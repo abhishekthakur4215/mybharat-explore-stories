@@ -167,6 +167,52 @@ describe("articles API client", () => {
     });
   });
 
+  it("sends empty JSON body on like so Nest does not 400", async () => {
+    let sawContentType = "";
+    let sawBody = "";
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/:id/like`, async (req, res, ctx) => {
+        sawContentType = req.headers.get("content-type") ?? "";
+        sawBody = await req.text();
+        return res(
+          ctx.json({
+            article_id: 27,
+            view_count: 1,
+            like_count: 1,
+            liked_by_me: true,
+          }),
+        );
+      }),
+    );
+
+    await likeArticle(27);
+    expect(sawContentType).toMatch(/application\/json/i);
+    expect(sawBody).toBe("{}");
+  });
+
+  it("sends no body on unlike DELETE", async () => {
+    let sawContentType = "";
+    let sawBody = "";
+    server.use(
+      rest.delete(`${ARTICLES_API}/articles/:id/like`, async (req, res, ctx) => {
+        sawContentType = req.headers.get("content-type") ?? "";
+        sawBody = await req.text();
+        return res(
+          ctx.json({
+            article_id: 27,
+            view_count: 1,
+            like_count: 0,
+            liked_by_me: false,
+          }),
+        );
+      }),
+    );
+
+    await unlikeArticle(27);
+    expect(sawContentType).not.toMatch(/application\/json/i);
+    expect(sawBody).toBe("");
+  });
+
   it("surfaces duplicate-like conflicts as 409", async () => {
     server.use(
       rest.post(`${ARTICLES_API}/articles/:id/like`, (_req, res, ctx) =>

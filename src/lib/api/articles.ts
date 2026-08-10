@@ -50,12 +50,18 @@ function readArticlesToken(explicit?: string): string {
   return readAuthToken(explicit, readDevOnlyEnvToken("FEATURED_API_TOKEN"));
 }
 
-function articlesAuthHeaders(token: string | null): Record<string, string> {
+function articlesAuthHeaders(
+  token: string | null,
+  options?: { jsonBody?: boolean },
+): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: "application/json",
-    "Content-Type": "application/json",
     "x-tenant-id": ARTICLES_TENANT_ID,
   };
+  // Nest rejects Content-Type: application/json with an empty body (400).
+  if (options?.jsonBody) {
+    headers["Content-Type"] = "application/json";
+  }
   if (token) {
     Object.assign(headers, authHeadersFromToken(token));
   }
@@ -196,11 +202,22 @@ async function articlesRequest<T>(init: ArticlesFetchInit): Promise<T> {
     );
   }
 
+  // POST/PATCH without an explicit body still need `{}` + JSON content-type
+  // so Nest body parsing does not 400 on empty payloads.
+  // DELETE (e.g. unlike) must stay body-less — a JSON body makes upstream 500.
+  const needsJsonBody =
+    init.body !== undefined ||
+    init.method === "POST" ||
+    init.method === "PATCH";
+  const payload = init.body !== undefined ? init.body : needsJsonBody ? {} : undefined;
+
   const response = await fetchWithTimeout(buildArticlesUrl(init.path), {
     method: init.method,
-    headers: articlesAuthHeaders(token || null),
+    headers: articlesAuthHeaders(token || null, {
+      jsonBody: payload !== undefined,
+    }),
     cache: "no-store",
-    ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+    ...(payload !== undefined ? { body: JSON.stringify(payload) } : {}),
   });
 
   let json: unknown = null;
@@ -437,6 +454,7 @@ export async function recordArticleView(
 /**
  * Load published article detail for the public `/articles/[id]` page.
  * Accepts UUID or numeric `article_id` from the featured placement.
+ * Merges GET /engagement so liked_by_me is correct on first paint (avoids unlike→liked flash).
  */
 export async function getArticleDetailContent(
   id: string,
@@ -449,13 +467,30 @@ export async function getArticleDetailContent(
 
   try {
     const article = await getArticle(trimmed, options);
+    const articleId =
+      article.article_id ??
+      (Number.isFinite(Number(trimmed)) && Number(trimmed) > 0
+        ? Math.trunc(Number(trimmed))
+        : undefined);
+
+    const engagementId =
+      articleId != null
+        ? String(articleId)
+        : String(article.id ?? trimmed).trim() || trimmed;
+
+    let engagement = article.engagement;
+    try {
+      engagement = await getArticleEngagement(engagementId, {
+        token: options?.token,
+      });
+    } catch {
+      // Keep getArticle engagement when the dedicated endpoint fails.
+    }
+
     return mapArticleItemToDetailContent({
       ...article,
-      article_id:
-        article.article_id ??
-        (Number.isFinite(Number(trimmed)) && Number(trimmed) > 0
-          ? Math.trunc(Number(trimmed))
-          : undefined),
+      article_id: articleId,
+      engagement,
     });
   } catch (error) {
     console.error(`[articles] Failed to load detail for id=${trimmed}:`, error);

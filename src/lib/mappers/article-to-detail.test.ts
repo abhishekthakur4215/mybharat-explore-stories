@@ -82,4 +82,26 @@ describe('article-to-detail mapper', () => {
   it('returns null when title is missing', () => {
     expect(mapArticleItemToDetailContent({ id: 'x', title: '  ' })).toBeNull();
   });
+
+  it('maps engagement counts and enables article engagement APIs', () => {
+    const content = mapArticleItemToDetailContent({
+      article_id: 13,
+      article_title: 'Defence Minister Rajnath Singh',
+      article_description: '<p>Body</p>',
+      engagement: {
+        view_count: 15,
+        like_count: 5,
+        liked_by_me: true,
+      },
+    });
+
+    expect(content).toMatchObject({
+      id: '13',
+      likes: '5',
+      views: '15',
+      likedByMe: true,
+      enableArticleEngagement: true,
+      engagementArticleId: '13',
+    });
+  });
 });

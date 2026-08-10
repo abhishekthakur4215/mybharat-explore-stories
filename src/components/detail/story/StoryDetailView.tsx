@@ -1,7 +1,7 @@
 'use client';
 
 import Image from '@/components/ui/AppImage';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
 import {
@@ -9,7 +9,15 @@ import {
   StoriesTypeIcon,
 } from '@/components/icons/CommonDetailIcons';
 import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
-import { DetailShareBar } from '@/components/detail/shared/DetailShareBar';
+import {
+  DetailShareBar,
+  type DetailShareEngagementChange,
+} from '@/components/detail/shared/DetailShareBar';
+import {
+  getArticleEngagementBrowser,
+  recordArticleViewBrowser,
+} from '@/lib/api/articles-engagement-browser';
+import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import type { DetailPageContent } from '@/types/detail';
 
 import { DetailHeroImage } from './DetailHeroImage';
@@ -23,9 +31,28 @@ type StoryDetailViewProps = {
 
 function formatCountLabel(value: string, unit: string): string {
   const trimmed = value.trim();
-  if (!trimmed) return '';
+  if (!trimmed || trimmed === '—') return '';
   if (new RegExp(unit, 'i').test(trimmed)) return trimmed;
   return `${trimmed} ${unit}`;
+}
+
+function articleViewStorageKey(articleId: string): string {
+  return `article-viewed:${articleId}`;
+}
+
+/** Best-effort parse of formatted engagement strings ("15", "1.5K") back to a number. */
+function parseEngagementDisplay(value: string | undefined): number {
+  if (!value) return 0;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === '—') return 0;
+  const lower = trimmed.toLowerCase().replace(/,/g, '');
+  const match = lower.match(/^([\d.]+)\s*([km])?/);
+  if (!match) return 0;
+  const base = Number(match[1]);
+  if (!Number.isFinite(base)) return 0;
+  if (match[2] === 'k') return Math.round(base * 1000);
+  if (match[2] === 'm') return Math.round(base * 1_000_000);
+  return Math.max(0, Math.trunc(base));
 }
 
 function ClockIcon() {
@@ -126,12 +153,129 @@ export function StoryDetailView({
     : content.tag
       ? [content.tag]
       : [];
-  const likesLabel = content.likes
-    ? formatCountLabel(content.likes, 'Likes')
-    : '';
-  const viewsLabel = content.views
-    ? formatCountLabel(content.views, 'Views')
-    : '';
+
+  const [likeCount, setLikeCount] = useState(() =>
+    parseEngagementDisplay(content.likes),
+  );
+  const [viewCount, setViewCount] = useState(() =>
+    parseEngagementDisplay(content.views),
+  );
+  const [likedByMe, setLikedByMe] = useState(Boolean(content.likedByMe));
+  /** Avoid flashing Unlike before engagement confirms liked_by_me. */
+  const [likeIconReady, setLikeIconReady] = useState(
+    () =>
+      Boolean(embedded) ||
+      !content.enableArticleEngagement ||
+      Boolean(content.likedByMe),
+  );
+  const viewRecordedRef = useRef(false);
+  const userEngagedRef = useRef(false);
+  const engagementId =
+    content.engagementArticleId?.trim() ||
+    (content.enableArticleEngagement ? content.id : '');
+
+  useEffect(() => {
+    setLikeCount(parseEngagementDisplay(content.likes));
+    setViewCount(parseEngagementDisplay(content.views));
+    setLikedByMe(Boolean(content.likedByMe));
+    setLikeIconReady(
+      Boolean(embedded) ||
+        !content.enableArticleEngagement ||
+        Boolean(content.likedByMe),
+    );
+    viewRecordedRef.current = false;
+    userEngagedRef.current = false;
+  }, [content.id]);
+
+  useEffect(() => {
+    if (!content.enableArticleEngagement || !engagementId || embedded) {
+      setLikeIconReady(true);
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const engagement = await getArticleEngagementBrowser(engagementId);
+        if (cancelled || userEngagedRef.current) return;
+        setLikeCount(engagement.like_count);
+        setViewCount(engagement.view_count);
+        setLikedByMe(engagement.liked_by_me);
+        setLikeIconReady(true);
+      } catch {
+        // Keep mapper defaults when engagement endpoint is unavailable.
+        if (!cancelled) setLikeIconReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [content.enableArticleEngagement, engagementId, embedded]);
+
+  useEffect(() => {
+    if (!content.enableArticleEngagement || !engagementId || embedded) return;
+    if (typeof window === 'undefined') return;
+
+    const storageKey = articleViewStorageKey(engagementId);
+    if (viewRecordedRef.current) return;
+    try {
+      if (window.sessionStorage.getItem(storageKey)) return;
+    } catch {
+      // sessionStorage may be blocked; fall through with in-memory guard only.
+    }
+
+    viewRecordedRef.current = true;
+    try {
+      window.sessionStorage.setItem(storageKey, '1');
+    } catch {
+      // ignore quota / privacy mode
+    }
+
+    void (async () => {
+      try {
+        const record = await recordArticleViewBrowser(engagementId);
+        if (typeof record.view_count === 'number') {
+          setViewCount(Math.max(0, Math.trunc(record.view_count)));
+        }
+      } catch {
+        viewRecordedRef.current = false;
+        try {
+          window.sessionStorage.removeItem(storageKey);
+        } catch {
+          // ignore
+        }
+      }
+    })();
+  }, [content.enableArticleEngagement, engagementId, embedded]);
+
+  const handleEngagementChange = (next: DetailShareEngagementChange) => {
+    userEngagedRef.current = true;
+    setLikeIconReady(true);
+    setLikedByMe(next.likedByMe);
+    if (typeof next.likeCount === 'number') {
+      setLikeCount(Math.max(0, Math.trunc(next.likeCount)));
+    } else {
+      setLikeCount((prev) =>
+        next.likedByMe ? prev + 1 : Math.max(0, prev - 1),
+      );
+    }
+    if (typeof next.viewCount === 'number') {
+      setViewCount(Math.max(0, Math.trunc(next.viewCount)));
+    }
+  };
+
+  const likesLabel =
+    content.enableArticleEngagement || likeCount > 0
+      ? formatCountLabel(formatEngagementCount(likeCount), 'Likes')
+      : content.likes
+        ? formatCountLabel(content.likes, 'Likes')
+        : '';
+  const viewsLabel =
+    content.enableArticleEngagement || viewCount > 0
+      ? formatCountLabel(formatEngagementCount(viewCount), 'Views')
+      : content.views
+        ? formatCountLabel(content.views, 'Views')
+        : '';
   const authorName = content.author?.trim() || 'MY Bharat';
   const authorLocation = content.location?.trim() || '';
   const bodyFingerprint = (content.body ?? [])
@@ -230,6 +374,18 @@ export function StoryDetailView({
                     shareLabel="Share this Story"
                     likeLabel="Like this Story"
                     title={content.title}
+                    articleId={
+                      content.enableArticleEngagement && engagementId
+                        ? engagementId
+                        : undefined
+                    }
+                    initialLiked={likedByMe}
+                    likeReady={likeIconReady}
+                    onEngagementChange={
+                      content.enableArticleEngagement
+                        ? handleEngagementChange
+                        : undefined
+                    }
                   />
                 </div>
               )}
