@@ -336,6 +336,30 @@ export async function createArticle(
 }
 
 /**
+ * POST /articles/update-article — status-only moderation update.
+ * Approve: `{ article_id, article_status: 1 }`
+ * Reject: `{ article_id, article_status: 2, rejection_reason?, rejection_description? }`.
+ */
+export type UpdateArticleModerationStatusPayload = {
+  article_id: number;
+  article_status: 1 | 2;
+  rejection_reason?: string;
+  rejection_description?: string;
+};
+
+export async function updateArticleModerationStatus(
+  payload: UpdateArticleModerationStatusPayload,
+  options?: { token?: string },
+): Promise<void> {
+  await articlesRequest<unknown>({
+    method: "POST",
+    path: "/articles/update-article",
+    body: payload,
+    token: options?.token,
+  });
+}
+
+/**
  * POST /articles/update-article — update an existing article (edit flow).
  * Auth: Bearer + x-tenant-id.
  */

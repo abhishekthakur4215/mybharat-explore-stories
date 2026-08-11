@@ -24,6 +24,7 @@ import {
 } from '@/lib/moderation/kpi-normalize';
 import { readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+import { resolveBlogIdParam } from '@/lib/id-crypto';
 import { mapBlogsToModerationRows, mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import { loadLocationContext } from '@/lib/mappers/location-context';
@@ -464,12 +465,15 @@ export async function fetchWrittenStoryDetails(
 } | null> {
   if (!isBlogWpApiConfigured()) return null;
 
+  const resolvedBlogId = resolveBlogIdParam(String(blogId));
+  if (resolvedBlogId <= 0) return null;
+
   let detailsError: Error | null = null;
 
   try {
     const envelope = await postWpJson<WpEnvelope>(
       BLOG_MODERATION_REST.fetchBlogDetails,
-      { blog_id: Number(blogId) },
+      { blog_id: resolvedBlogId },
       { token: options?.token },
     );
 
@@ -488,7 +492,7 @@ export async function fetchWrittenStoryDetails(
         : new Error('Failed to fetch blog details');
   }
 
-  const listed = await findBlogInModerationLists(blogId, options);
+  const listed = await findBlogInModerationLists(resolvedBlogId, options);
   if (listed) return toDetailResult(listed);
 
   if (detailsError) throw detailsError;

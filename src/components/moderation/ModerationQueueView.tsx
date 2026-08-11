@@ -716,9 +716,8 @@ export function ModerationQueueView({
         await applyWrittenModerationAction({
           row: rejectRow,
           action: 'reject',
-          reason: `${payload.reason}${
-            payload.description ? `: ${payload.description}` : ''
-          }`,
+          reason: payload.reason,
+          description: payload.description,
           statusChangedBy:
             user?.userId != null ? String(user.userId) : undefined,
         });
