@@ -14,7 +14,7 @@ import {
 } from 'react';
 
 import { useApp } from '@/contexts/context';
-import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
+import { buildMyStoriesManagementHref } from '@/lib/admin/my-stories-type';
 import type { MediaUploadFile } from '@/data/reel-media-form';
 import {
   getWrittenStoryTagsForCategory,
@@ -726,7 +726,10 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       }
 
       if (status === BLOG_MODERATION_STATUS.pending) {
-        router.push(ADMIN_CREATE_ROUTES.management);
+        // Land on My Stories with the matching content type so Pending rows are visible.
+        router.push(
+          buildMyStoriesManagementHref(isBlog ? 'written' : 'article'),
+        );
         return;
       }
 
