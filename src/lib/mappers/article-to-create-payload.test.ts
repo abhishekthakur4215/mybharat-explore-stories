@@ -38,7 +38,7 @@ describe('article-to-create-payload mapper', () => {
       category_id: 4,
       category_name: 'Youth Leadership',
       tag_name: 'Leadership,Mentorship',
-      tag_id: expect.stringMatching(/^\d+,\d+$/),
+      tag_id: expect.any(Number),
       article_upload_path: '/uploads/articles/cover.jpg',
       article_description: '<p>Story content...</p>',
       article_summary: 'Short description',

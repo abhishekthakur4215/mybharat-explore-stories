@@ -28,7 +28,7 @@ const sampleCreatePayload = {
   article_title: "A Journey of Community Leadership",
   category_id: 10,
   category_name: "Youth Stories",
-  tag_id: "5",
+  tag_id: 5,
   tag_name: "leadership",
   article_upload_path: "",
   article_description: "<p>Full article content...</p>",

@@ -3,8 +3,8 @@ export type CreateArticlePayload = {
   article_title: string;
   category_id: number;
   category_name: string;
-  /** Comma-separated tag ids when multiple tags are selected. */
-  tag_id: string;
+  /** Single tag id — articles API schema requires integer (not CSV). */
+  tag_id: number;
   /** Comma-separated tag names when multiple tags are selected. */
   tag_name: string;
   article_upload_path: string;

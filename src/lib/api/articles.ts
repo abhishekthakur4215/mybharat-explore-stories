@@ -133,7 +133,9 @@ function extractMessage(payload: unknown, fallback: string): string {
     formatValidationErrors(record.errors) ||
     formatValidationErrors(nestedData?.errors) ||
     formatValidationErrors(record.error_details) ||
-    formatValidationErrors(nestedData?.error_details);
+    formatValidationErrors(nestedData?.error_details) ||
+    formatAjvDetails(record.details) ||
+    formatAjvDetails(nestedData?.details);
 
   let base = "";
   if (typeof record.message === "string" && record.message.trim()) {
@@ -195,6 +197,26 @@ function formatValidationErrors(errors: unknown): string {
     }
   }
   return parts.join("; ");
+}
+
+/** AJV-style `details: [{ instancePath, message }]` from articles API. */
+function formatAjvDetails(details: unknown): string {
+  if (!Array.isArray(details) || details.length === 0) return "";
+  return details
+    .map((item) => {
+      if (!item || typeof item !== "object") return "";
+      const row = item as {
+        instancePath?: unknown;
+        message?: unknown;
+      };
+      const path =
+        typeof row.instancePath === "string" ? row.instancePath.replace(/^\//, "") : "";
+      const msg = typeof row.message === "string" ? row.message.trim() : "";
+      if (!msg) return "";
+      return path ? `${path}: ${msg}` : msg;
+    })
+    .filter(Boolean)
+    .join("; ");
 }
 
 const ARTICLES_DEFAULT_META_LIMIT = 20;

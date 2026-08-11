@@ -5,7 +5,7 @@ import {
   type WrittenAuthorTypeValue,
 } from '@/data/written-story-form';
 import {
-  formatTagFieldsForApi,
+  formatArticleTagFieldsForApi,
 } from '@/lib/mappers/tag-fields';
 import {
   sanitizeBlogHtml,
@@ -108,7 +108,7 @@ export function mapWrittenStoryToCreateArticle(
       categoryName as (typeof WRITTEN_STORY_CATEGORIES)[number]
     ] ?? 0;
 
-  const tagFields = formatTagFieldsForApi(input.tags);
+  const tagFields = formatArticleTagFieldsForApi(input.tags);
   const authorTypeKey = resolveWrittenAuthorTypeValue(input.authorType);
   const authorType = WRITTEN_AUTHOR_TYPE_API[authorTypeKey];
 

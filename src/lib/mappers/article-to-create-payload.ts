@@ -9,7 +9,7 @@ import {
   WRITTEN_CATEGORY_IDS,
 } from '@/lib/mappers/written-story-to-article';
 import {
-  formatTagFieldsForApi,
+  formatArticleTagFieldsForApi,
   parseTagNamesFromApi,
 } from '@/lib/mappers/tag-fields';
 import type { ArticleApiItem, CreateArticlePayload } from '@/types/articles';
@@ -97,7 +97,7 @@ export function mapArticleApiToCreatePayload(
 ): CreateArticlePayload {
   const categoryName = resolveCategoryName(item);
   const tags = resolveTags(item);
-  const tagFields = formatTagFieldsForApi(tags);
+  const tagFields = formatArticleTagFieldsForApi(tags);
   const title = firstNonEmpty(item.article_title, item.title) || 'Untitled';
   const summary = firstNonEmpty(item.article_summary, item.summary);
   const description = firstNonEmpty(
