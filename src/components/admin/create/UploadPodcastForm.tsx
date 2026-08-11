@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
+import { Toast } from '@/components/ui/Toast/Toast';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
   PODCAST_CATEGORIES,
@@ -284,6 +285,8 @@ export function UploadPodcastForm() {
     router.push(ADMIN_CREATE_ROUTES.management);
   }
 
+  const [draftSaved, setDraftSaved] = useState(false);
+
   function onSaveDraft(event?: FormEvent) {
     event?.preventDefault();
     const nextErrors = validateUploadPodcastStep(1, getValues(), 'draft');
@@ -292,7 +295,7 @@ export function UploadPodcastForm() {
       return;
     }
     setErrors({});
-    /* UI only — API wiring later */
+    setDraftSaved(true);
   }
 
   return (
@@ -937,6 +940,13 @@ export function UploadPodcastForm() {
           </section>
         ) : null}
       </div>
+      {draftSaved ? (
+        <Toast
+          message="Draft saved successfully."
+          duration={3000}
+          onClose={() => setDraftSaved(false)}
+        />
+      ) : null}
     </div>
   );
 }

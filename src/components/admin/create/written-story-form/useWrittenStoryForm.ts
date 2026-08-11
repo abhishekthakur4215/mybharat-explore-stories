@@ -111,8 +111,20 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [articleUploadPath, setArticleUploadPath] = useState('');
 
   const [storyType, setStoryTypeState] = useState('Article');
-  const [title, setTitle] = useState('');
-  const [shortDescription, setShortDescription] = useState('');
+  const [title, setTitleState] = useState('');
+  const [shortDescription, setShortDescriptionState] = useState('');
+
+  const isArticle = storyType === 'Article';
+
+  const setTitle = (val: string) => {
+    setTitleState(isArticle && val.length > 100 ? val.slice(0, 100) : val);
+  };
+
+  const setShortDescription = (val: string) => {
+    setShortDescriptionState(
+      isArticle && val.length > 250 ? val.slice(0, 250) : val,
+    );
+  };
   const [category, setCategory] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
@@ -297,8 +309,10 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         if (cancelled) return;
         const prefill = mapArticleApiToFormPrefill(article);
         setStoryTypeState('Article');
-        setTitle(prefill.title);
-        setShortDescription(prefill.shortDescription);
+        setTitle(prefill.title ? prefill.title.slice(0, 100) : '');
+        setShortDescription(
+          prefill.shortDescription ? prefill.shortDescription.slice(0, 250) : '',
+        );
         setBody(prefill.bodyHtml);
         setCategory(prefill.category);
         setTags(prefill.tags);
@@ -499,7 +513,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   function goNext() {
     if (coverUploading) return;
 
-    const nextErrors = validateWrittenStoryStep(step, getValues(), 'next');
+    const nextErrors = validateWrittenStoryStep(step, getValues(), 'next', isEditMode);
     const focusOrder =
       step === 1
         ? step1Fields(storyType)
@@ -527,11 +541,11 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     const fieldOrder = allFieldOrder(storyType);
     const nextErrors =
       status === 4
-        ? validateWrittenStoryStep(1, values, 'draft')
+        ? validateWrittenStoryStep(1, values, 'draft', isEditMode)
         : {
-            ...validateWrittenStoryStep(1, values, 'publish'),
-            ...validateWrittenStoryStep(2, values, 'publish'),
-            ...validateWrittenStoryStep(3, values, 'publish'),
+            ...validateWrittenStoryStep(1, values, 'publish', isEditMode),
+            ...validateWrittenStoryStep(2, values, 'publish', isEditMode),
+            ...validateWrittenStoryStep(3, values, 'publish', isEditMode),
           };
 
     if (Object.keys(nextErrors).length > 0) {

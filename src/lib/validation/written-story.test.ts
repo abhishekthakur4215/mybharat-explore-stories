@@ -109,18 +109,40 @@ describe('validateWrittenStoryStep', () => {
     expect(errors.authorBio).toMatch(/at most 500/);
   });
 
-  it('rejects oversized title and short description for article', () => {
-    const errors = validateWrittenStoryStep(
+  it('enforces title 100, short description 250, long description 1000, and image 5 limits for articles', () => {
+    const articleErrors1 = validateWrittenStoryStep(
       1,
       {
         ...validArticle,
-        title: 'T'.repeat(201),
-        shortDescription: 'D'.repeat(2001),
+        title: 'T'.repeat(101),
+        shortDescription: 'S'.repeat(251),
       },
       'next',
     );
-    expect(errors.title).toMatch(/at most 200/);
-    expect(errors.shortDescription).toMatch(/at most 2000/);
+    expect(articleErrors1.title).toMatch(/at most 100/);
+    expect(articleErrors1.shortDescription).toMatch(/at most 250/);
+
+    const articleErrors2 = validateWrittenStoryStep(
+      2,
+      {
+        ...validArticle,
+        bodyHtml: `<p>${'B'.repeat(1001)}</p>`,
+      },
+      'next',
+    );
+    expect(articleErrors2.body).toMatch(/at most 1000/);
+
+    const articleErrorsImage = validateWrittenStoryStep(
+      2,
+      {
+        ...validArticle,
+        coverCount: 1,
+        bodyHtml:
+          `<p>${'B'.repeat(50)}</p><img src="1.jpg"/><img src="2.jpg"/><img src="3.jpg"/><img src="4.jpg"/><img src="5.jpg"/>`,
+      },
+      'next',
+    );
+    expect(articleErrorsImage.body).toMatch(/Maximum 5 images/);
   });
 
   it('validates body length on step 2', () => {

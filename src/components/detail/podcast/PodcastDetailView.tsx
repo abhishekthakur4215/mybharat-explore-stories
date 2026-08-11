@@ -137,7 +137,7 @@ export function PodcastDetailView({
                         </span>
                       </>
                     ) : null}
-                    {viewsLabel ? (
+                    {!embedded && viewsLabel ? (
                       <>
                         <span className={styles.metaDivider} aria-hidden="true" />
                         <span className={styles.metaItem}>
@@ -146,7 +146,7 @@ export function PodcastDetailView({
                         </span>
                       </>
                     ) : null}
-                    {likesLabel ? (
+                    {!embedded && likesLabel ? (
                       <>
                         <span className={styles.metaDivider} aria-hidden="true" />
                         <span className={styles.metaItem}>

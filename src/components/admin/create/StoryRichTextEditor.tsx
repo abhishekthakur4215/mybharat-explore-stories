@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react';
 
@@ -33,6 +34,8 @@ type StoryRichTextEditorProps = {
    */
   placeholderVariant?: 'story' | 'plain';
   placeholder?: string;
+  maxLength?: number;
+  maxImages?: number;
 };
 
 function BoldIcon() {
@@ -111,21 +114,23 @@ function LinkIcon() {
 type ToolBtnProps = {
   label: string;
   active?: boolean;
+  disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 };
 
-function ToolBtn({ label, active, onClick, children }: ToolBtnProps) {
+function ToolBtn({ label, active, disabled, onClick, children }: ToolBtnProps) {
   return (
     <button
       type="button"
       className={`${styles.toolBtn} ${active ? styles.toolBtnActive : ''}`}
       aria-label={label}
       aria-pressed={active}
+      disabled={disabled}
       onMouseDown={(event) => {
         // Keep selection inside contenteditable.
         event.preventDefault();
-        onClick();
+        if (!disabled) onClick();
       }}
     >
       {children}
@@ -142,10 +147,22 @@ function isEmptyHtml(html: string): boolean {
   return text.length === 0;
 }
 
+function getPlainTextLength(html: string): number {
+  return html
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim().length;
+}
+
+function getImageCount(html: string): number {
+  return (html.match(/<img\b[^>]*>/gi) || []).length;
+}
+
 /**
  * Lightweight rich-text editor matching Figma Story Content toolbar.
- * Not CKEditor — custom contentEditable + document.execCommand for H1 / bold /
- * list / quote / link / image. Swap to TipTap/CKEditor later if needed.
+ * Custom contentEditable + document.execCommand for H1 / bold / list / quote / link / image.
  */
 export function StoryRichTextEditor({
   id,
@@ -157,6 +174,8 @@ export function StoryRichTextEditor({
   ariaLabel = 'Story description',
   placeholderVariant = 'story',
   placeholder = 'Write your story…',
+  maxLength,
+  maxImages,
 }: StoryRichTextEditorProps) {
   const autoId = useId();
   const editorId = id ?? autoId;
@@ -189,8 +208,33 @@ export function StoryRichTextEditor({
 
   function syncFromEditor() {
     const html = editorRef.current?.innerHTML ?? '';
-    onChange(sanitizeBlogHtml(html));
+    const sanitized = sanitizeBlogHtml(html);
+    onChange(sanitized);
     refreshActive();
+  }
+
+  function onEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!maxLength) return;
+    const isControlKey =
+      event.ctrlKey ||
+      event.metaKey ||
+      [
+        'Backspace',
+        'Delete',
+        'ArrowLeft',
+        'ArrowRight',
+        'ArrowUp',
+        'ArrowDown',
+        'Tab',
+        'Escape',
+        'Enter',
+      ].includes(event.key);
+    if (isControlKey) return;
+
+    const currentLength = getPlainTextLength(editorRef.current?.innerHTML ?? '');
+    if (currentLength >= maxLength) {
+      event.preventDefault();
+    }
   }
 
   function onEditorPaste(event: ClipboardEvent<HTMLDivElement>) {
@@ -204,10 +248,22 @@ export function StoryRichTextEditor({
       return;
     }
 
-    const sanitized = sanitizeInput(raw);
+    let sanitized = sanitizeInput(raw);
     if (!sanitized) {
       event.preventDefault();
       return;
+    }
+
+    if (maxLength) {
+      const currentLength = getPlainTextLength(editorRef.current?.innerHTML ?? '');
+      const available = maxLength - currentLength;
+      if (available <= 0) {
+        event.preventDefault();
+        return;
+      }
+      if (sanitized.length > available) {
+        sanitized = sanitized.slice(0, available);
+      }
     }
 
     event.preventDefault();
@@ -257,12 +313,18 @@ export function StoryRichTextEditor({
 
   function onImageSelected(file: File | null) {
     if (!file || !file.type.startsWith('image/')) return;
+    if (maxImages && getImageCount(value) >= maxImages) {
+      window.alert(`Maximum ${maxImages} images are allowed.`);
+      return;
+    }
     const objectUrl = URL.createObjectURL(file);
     objectUrlsRef.current.add(objectUrl);
     run('insertImage', objectUrl);
   }
 
   const showPlaceholder = isEmptyHtml(value) && !focused;
+  const currentTextLength = getPlainTextLength(value);
+  const currentImageCount = getImageCount(value);
 
   return (
     <div className={`${styles.wrapper} ${invalid ? styles.wrapperInvalid : ''}`}>
@@ -277,7 +339,11 @@ export function StoryRichTextEditor({
         >
           <BoldIcon />
         </ToolBtn>
-        <ToolBtn label="Insert image" onClick={() => fileInputRef.current?.click()}>
+        <ToolBtn
+          label="Insert image"
+          disabled={Boolean(maxImages && currentImageCount >= maxImages)}
+          onClick={() => fileInputRef.current?.click()}
+        >
           <ImageIcon />
         </ToolBtn>
         <ToolBtn label="Quote" onClick={applyQuote}>
@@ -338,6 +404,7 @@ export function StoryRichTextEditor({
           data-placeholder={placeholder}
           suppressContentEditableWarning
           onInput={syncFromEditor}
+          onKeyDown={onEditorKeyDown}
           onPaste={onEditorPaste}
           onFocus={() => {
             setFocused(true);
@@ -350,6 +417,32 @@ export function StoryRichTextEditor({
           onKeyUp={refreshActive}
           onMouseUp={refreshActive}
         />
+        {maxLength || maxImages ? (
+          <div className={styles.insideEditorCounter}>
+            {maxLength ? (
+              <span
+                className={
+                  currentTextLength >= maxLength
+                    ? styles.counterReached
+                    : undefined
+                }
+              >
+                {currentTextLength}/{maxLength}
+              </span>
+            ) : null}
+            {maxImages ? (
+              <span
+                className={
+                  currentImageCount >= maxImages
+                    ? styles.counterReached
+                    : undefined
+                }
+              >
+                Images: {currentImageCount}/{maxImages}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );

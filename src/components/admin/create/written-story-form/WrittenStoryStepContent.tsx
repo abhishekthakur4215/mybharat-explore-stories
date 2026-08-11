@@ -14,6 +14,7 @@ export function WrittenStoryStepContent({ form }: WrittenStoryStepContentProps) 
     ids,
     errors,
     isBlog,
+    isEditMode,
     body,
     setBody,
     clearFieldError,
@@ -40,7 +41,9 @@ export function WrittenStoryStepContent({ form }: WrittenStoryStepContentProps) 
           <p
             className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
           >
-            Share the complete journey, experience and impact created.
+            {!isBlog
+              ? 'Share the complete journey. Limit: 1000 characters and 5 images.'
+              : 'Share the complete journey, experience and impact created.'}
           </p>
         </div>
       </div>
@@ -64,6 +67,8 @@ export function WrittenStoryStepContent({ form }: WrittenStoryStepContentProps) 
               clearFieldError('body');
             }}
             required
+            maxLength={!isBlog ? 1000 : undefined}
+            maxImages={!isBlog ? 5 : undefined}
             invalid={Boolean(errors.body)}
             describedBy={errors.body ? ids.bodyError : undefined}
           />

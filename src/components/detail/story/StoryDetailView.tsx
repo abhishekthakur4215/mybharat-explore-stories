@@ -341,7 +341,7 @@ export function StoryDetailView({
                     </span>
                   </>
                 ) : null}
-                {viewsLabel ? (
+                {!embedded && viewsLabel ? (
                   <>
                     <span className={styles.metaDivider} aria-hidden="true" />
                     <span className={styles.metaItem}>
@@ -350,7 +350,7 @@ export function StoryDetailView({
                     </span>
                   </>
                 ) : null}
-                {likesLabel ? (
+                {!embedded && likesLabel ? (
                   <>
                     <span className={styles.metaDivider} aria-hidden="true" />
                     <span className={styles.metaItem}>

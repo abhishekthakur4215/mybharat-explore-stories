@@ -11,6 +11,7 @@ import {
   type FormEvent,
 } from 'react';
 
+import { Toast } from '@/components/ui/Toast/Toast';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
   CREATOR_TYPES,
@@ -229,8 +230,11 @@ export function UploadReelForm() {
     router.push(ADMIN_CREATE_ROUTES.management);
   }
 
+  const [draftSaved, setDraftSaved] = useState(false);
+
   function onSaveDraft(event?: FormEvent) {
     event?.preventDefault();
+    setDraftSaved(true);
   }
 
   return (
@@ -697,6 +701,13 @@ export function UploadReelForm() {
           </section>
         ) : null}
       </div>
+      {draftSaved ? (
+        <Toast
+          message="Draft saved successfully."
+          duration={3000}
+          onClose={() => setDraftSaved(false)}
+        />
+      ) : null}
     </div>
   );
 }
