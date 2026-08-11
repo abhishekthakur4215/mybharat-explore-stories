@@ -15,6 +15,7 @@ export const ARTICLE_MODERATION_STATUS = {
   draft: 4,
   pending: 3,
   published: 1,
+  rejected: 2,
 } as const;
 
 function guessUserType(authorName: string, authorType?: string): ModerationUserType {

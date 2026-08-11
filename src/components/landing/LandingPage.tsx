@@ -6,6 +6,7 @@ import { CelebratingStoriesSection } from '@/components/landing/celebrating-stor
 import { FeaturedStoriesSection } from '@/components/landing/featured-stories/FeaturedStoriesSection';
 import { HeroSection } from '@/components/landing/hero/HeroSection';
 import { JourneysSection } from '@/components/landing/journeys/JourneysSection';
+import { LandingStoryListFocus } from '@/components/landing/LandingStoryListFocus';
 import { MomentsSection } from '@/components/landing/moments/MomentsSection';
 import { PodcastsSection } from '@/components/landing/podcasts/PodcastsSection';
 import { StoriesCreatingChangeSection } from '@/components/landing/stories-creating-change/StoriesCreatingChangeSection';
@@ -33,6 +34,7 @@ export function LandingPage({
 
   return (
     <>
+      <LandingStoryListFocus />
       <HeroSection />
       <FeaturedStoriesSection stories={featuredStories} />
       <CelebratingStoriesSection />

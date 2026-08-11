@@ -1,7 +1,9 @@
 'use client';
 
 import Image from '@/components/ui/AppImage';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
 import {
@@ -13,6 +15,7 @@ import {
   DetailShareBar,
   type DetailShareEngagementChange,
 } from '@/components/detail/shared/DetailShareBar';
+import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
 import {
   getArticleEngagementBrowser,
   recordArticleViewBrowser,
@@ -21,6 +24,7 @@ import {
   getBlogEngagementBrowser,
   recordBlogViewBrowser,
 } from '@/lib/api/blog-engagement-browser';
+import { listFocusHashFromHref } from '@/lib/id-crypto/storyListFocus';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { resolveAuthorBioForDisplay } from '@/lib/mappers/author-bio-display';
 import type { DetailPageContent } from '@/types/detail';
@@ -33,6 +37,25 @@ type StoryDetailViewProps = {
   /** Hide landing chrome when embedded in moderation review. */
   embedded?: boolean;
 };
+
+function StoryDetailBackLink() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const from = searchParams.get('from');
+
+  if (from === 'management') return null;
+
+  const hash = listFocusHashFromHref(pathname ?? '');
+  return (
+    <Link
+      href={`${SUCCESS_STORIES_HOME_HREF}${hash ?? ''}`}
+      replace
+      className={styles.backLink}
+    >
+      ← Go Back
+    </Link>
+  );
+}
 
 function formatCountLabel(value: string, unit: string): string {
   const trimmed = value.trim();
@@ -348,7 +371,14 @@ export function StoryDetailView({
     <div className={embedded ? `ux4g-container-fluid ${styles.page} ${styles.pageEmbedded}` : `ux4g-container-fluid ${styles.page}`}>
       <div className={embedded ? styles.mainEmbedded : styles.main}>
         <div className={embedded ? styles.containerEmbedded : `ux4g-container-fluid ${styles.container}`}>
-          {embedded ? null : <DetailBreadcrumb content={content} />}
+          {embedded ? null : (
+            <>
+              <Suspense fallback={null}>
+                <StoryDetailBackLink />
+              </Suspense>
+              <DetailBreadcrumb content={content} />
+            </>
+          )}
 
           <article>
             <header className={styles.header}>
@@ -398,7 +428,7 @@ export function StoryDetailView({
                     </span>
                   </>
                 ) : null}
-                {viewsLabel ? (
+                {!embedded && viewsLabel ? (
                   <>
                     <span className={styles.metaDivider} aria-hidden="true" />
                     <span className={styles.metaItem}>
@@ -407,7 +437,7 @@ export function StoryDetailView({
                     </span>
                   </>
                 ) : null}
-                {likesLabel ? (
+                {!embedded && likesLabel ? (
                   <>
                     <span className={styles.metaDivider} aria-hidden="true" />
                     <span className={styles.metaItem}>

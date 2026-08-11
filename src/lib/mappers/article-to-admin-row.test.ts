@@ -1,3 +1,4 @@
+import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
 import {
   adminStatusToArticleStatus,
   buildAdminStoryViewHref,
@@ -77,7 +78,7 @@ describe('article-to-admin-row mapper', () => {
         views: '—',
         likes: '—',
       }),
-    ).toBe('/articles/42?from=management');
+    ).toBe(`/articles/${encodeArticleIdParam(42)}?from=management&type=article`);
   });
 
   it('builds blog detail href for written story view action', () => {
@@ -93,7 +94,7 @@ describe('article-to-admin-row mapper', () => {
         views: '—',
         likes: '—',
       }),
-    ).toBe('/stories/101?from=management');
+    ).toBe(`/stories/${encodeBlogIdParam(101)}?from=management&type=written`);
   });
 
   it('builds podcast detail href from episode slug', () => {
@@ -109,7 +110,7 @@ describe('article-to-admin-row mapper', () => {
         views: '12.4K',
         likes: '3.2K',
       }),
-    ).toBe('/podcasts/my-journey?from=management');
+    ).toBe('/podcasts/my-journey?from=management&type=podcast');
   });
 
   it('maps numeric article statuses', () => {

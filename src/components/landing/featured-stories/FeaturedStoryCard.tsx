@@ -9,6 +9,10 @@ import {
 } from '@/components/icons/StoryMetaIcons';
 import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { BLOG_FALLBACK_IMAGE } from '@/lib/api/blog-config';
+import {
+  listFocusElementIdFromHref,
+  rememberStoryListFocus,
+} from '@/lib/id-crypto/storyListFocus';
 import type { BlogStoryCard } from '@/types/blog';
 
 import styles from './featured-stories.module.css';
@@ -68,8 +72,11 @@ export function FeaturedStoryCard({
   priority = false,
   isMobile = false,
 }: FeaturedStoryCardProps) {
+  const focusElementId = listFocusElementIdFromHref(story.href);
+
   return (
     <article
+      id={focusElementId ?? undefined}
       className={`${styles.storyCard} ${STATE_CLASS[state]}`}
       style={style}
       aria-labelledby={`featured-story-${story.id}-title`}
@@ -102,6 +109,7 @@ export function FeaturedStoryCard({
             href={story.href}
             prefetch={false}
             className={`ux4g-btn ux4g-btn-outline-primary ux4g-btn-md ${styles.readStoryBtn}`}
+            onClick={() => rememberStoryListFocus(story.href, story.id)}
           >
             Read Story
             <CtaArrowIcon size={24} />

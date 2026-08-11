@@ -29,6 +29,19 @@
   padding: 0;
 }
 
+.backLink {
+  display: inline-block;
+  margin-bottom: 16px;
+  color: #091b5d;
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
 .container {
   width: 100%;
   max-width: 1440px;

@@ -716,9 +716,8 @@ export function ModerationQueueView({
         await applyWrittenModerationAction({
           row: rejectRow,
           action: 'reject',
-          reason: `${payload.reason}${
-            payload.description ? `: ${payload.description}` : ''
-          }`,
+          reason: payload.reason,
+          description: payload.description,
           statusChangedBy:
             user?.userId != null ? String(user.userId) : undefined,
         });
@@ -851,12 +850,6 @@ export function ModerationQueueView({
                   <tr>
                     <th scope="col">
                       <div className={styles.titleCell}>
-                        <Ux4gCheckbox
-                          checked={allVisibleSelected}
-                          onChange={toggleAllVisible}
-                          disabled={pageRows.length === 0}
-                          aria-label="Select all on this page"
-                        />
                         <span
                           className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
                         >
@@ -968,11 +961,6 @@ export function ModerationQueueView({
                       <tr key={row.id}>
                         <td>
                           <div className={styles.titleCell}>
-                            <Ux4gCheckbox
-                              checked={selectedIds.has(row.id)}
-                              onChange={() => toggleRow(row.id)}
-                              aria-label={`Select ${row.title}`}
-                            />
                             <span
                               className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}
                               title={row.title}

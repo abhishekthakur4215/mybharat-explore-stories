@@ -10,7 +10,11 @@ import {
   ARTICLES_MAX_PAGE_SIZE,
   isArticlesApiConfigured,
 } from '@/lib/api/articles-config';
-import { listArticles, fetchArticleModerationKpi } from '@/lib/api/articles';
+import {
+  fetchArticleModerationKpi,
+  listArticles,
+  updateArticleModerationStatus as updateArticleModerationStatusRequest,
+} from '@/lib/api/articles';
 import { loadLocationContext } from '@/lib/mappers/location-context';
 import { firstNonEmpty } from '@/lib/strings';
 import {
@@ -95,3 +99,67 @@ export async function fetchArticleModerationRows(
 }
 
 export { fetchArticleModerationKpi };
+
+function resolveModerationArticleId(id: string | number): number {
+  const cleanId = String(id).split('?')[0]?.split('#')[0]?.trim() ?? '';
+  if (!cleanId || cleanId === 'undefined' || cleanId === 'null') {
+    throw new Error('Article id is missing or invalid.');
+  }
+  const numericId = Number(cleanId);
+  if (!Number.isFinite(numericId) || numericId < 1) {
+    throw new Error('Article id is missing or invalid.');
+  }
+  return Math.trunc(numericId);
+}
+
+/** POST /articles/update-article — approve or reject by status code only. */
+export async function updateArticleModerationStatus(
+  payload: {
+    article_id: number;
+    article_status: 1 | 2;
+    rejection_reason?: string;
+    rejection_description?: string;
+  },
+  options?: { token?: string },
+): Promise<void> {
+  if (!isArticlesApiConfigured()) {
+    throw new Error('Articles API is not configured');
+  }
+
+  await updateArticleModerationStatusRequest(payload, options);
+}
+
+export async function approveArticle(params: {
+  articleId: number | string;
+  token?: string;
+}): Promise<void> {
+  await updateArticleModerationStatus(
+    {
+      article_id: resolveModerationArticleId(params.articleId),
+      article_status: ARTICLE_MODERATION_STATUS.published,
+    },
+    { token: params.token },
+  );
+}
+
+export async function rejectArticle(params: {
+  articleId: number | string;
+  reason?: string;
+  description?: string;
+  token?: string;
+}): Promise<void> {
+  const rejectionReason = params.reason?.trim() || 'Rejected';
+  const rejectionDescription = params.description?.trim();
+
+  await updateArticleModerationStatus(
+    {
+      article_id: resolveModerationArticleId(params.articleId),
+      article_status: ARTICLE_MODERATION_STATUS.rejected,
+      rejection_reason: rejectionReason,
+      ...(rejectionDescription
+        ? { rejection_description: rejectionDescription }
+        : {}),
+    },
+    { token: params.token },
+  );
+}

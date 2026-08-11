@@ -27,6 +27,10 @@ export type BlogApiItem = {
   is_admin?: number;
   state?: string;
   district?: string;
+  /** Comma-separated or array tags from WP. */
+  tag_name?: string;
+  tag_id?: string | number;
+  tags?: string[];
 };
 
 /**
@@ -54,6 +58,10 @@ export type CreateBlogPayload = {
   author_user_id?: number | string;
   author_user_mbp_id?: string;
   is_admin?: number;
+  /** Comma-separated tag ids when multiple tags are selected. */
+  tag_id?: string;
+  /** Comma-separated tag names when multiple tags are selected. */
+  tag_name?: string;
   /** YYYY-MM-DD; set to today for duplicate drafts. */
   posted_date?: string;
 };
@@ -87,6 +95,29 @@ export type BlogViewRecord = {
   blog_id: number;
   /** Omit when WP does not return a count — UI keeps the fetched total. */
   view_count?: number;
+};
+
+/**
+ * Payload for POST /update-blog content edit (blogs frontend parity).
+ * Only the form-editable fields — author profile fields stay as stored on WP.
+ * `posted_date` is always today and not user-editable.
+ */
+export type UpdateBlogContentPayload = {
+  blog_id: number;
+  blog_status: number;
+  blog_title: string;
+  blog_description: string;
+  author_bio: string;
+  blog_cover_image: string;
+  category_id: number | string;
+  category_name: string;
+  /** Comma-separated tag ids when multiple tags are selected. */
+  tag_id?: string;
+  /** Comma-separated tag names when multiple tags are selected. */
+  tag_name?: string;
+  /** YYYY-MM-DD — always today on edit save. */
+  posted_date: string;
+  status_changed_by?: string;
 };
 
 export type BlogListingResponse = {

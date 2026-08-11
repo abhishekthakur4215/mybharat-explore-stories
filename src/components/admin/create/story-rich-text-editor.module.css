@@ -159,3 +159,24 @@
   margin: 12px 0;
   border-radius: 8px;
 }
+
+.insideEditorCounter {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #757575;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.counterReached {
+  color: #db372d !important;
+  font-weight: 700;
+}

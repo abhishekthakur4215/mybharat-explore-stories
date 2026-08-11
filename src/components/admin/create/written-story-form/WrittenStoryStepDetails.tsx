@@ -91,7 +91,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             aria-invalid={Boolean(errors.storyType) || undefined}
           >
             {WRITTEN_STORY_TYPES.map((type) => {
-              if (type === 'Blog' && isEditMode) return null;
+              if (isEditMode && type !== storyType) return null;
 
               return (
                 <label
@@ -136,7 +136,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             <span className={styles.required}>*</span>
           </label>
           <div
-            className={`ux4g-input ${
+            className={`ux4g-input ${styles.insideBoxInputWrapper} ${
               errors.title ? styles.inputInvalid : ''
             }`}
           >
@@ -152,13 +152,22 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
                 onClearError: () => clearFieldError('title'),
               })}
               placeholder="Enter success story title"
-              maxLength={200}
+              maxLength={!isBlog ? 100 : 200}
               required
               aria-invalid={Boolean(errors.title) || undefined}
               aria-describedby={
                 errors.title ? `${ids.title}-error` : undefined
               }
             />
+            <span
+              className={`${styles.insideBoxCounterInput} ${
+                title.length >= (!isBlog ? 100 : 200)
+                  ? styles.counterReached
+                  : ''
+              }`}
+            >
+              {title.length}/{!isBlog ? 100 : 200}
+            </span>
           </div>
           {errors.title ? (
             <p
@@ -201,7 +210,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
                   },
                 )}
                 placeholder="Write a short summary about this story"
-                maxLength={2000}
+                maxLength={250}
                 required
                 aria-invalid={Boolean(errors.shortDescription) || undefined}
                 aria-describedby={
@@ -210,6 +219,15 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
                     : undefined
                 }
               />
+              <span
+                className={`${styles.insideBoxCounterTextarea} ${
+                  shortDescription.length >= 250
+                    ? styles.counterReached
+                    : ''
+                }`}
+              >
+                {shortDescription.length}/250
+              </span>
             </div>
             {errors.shortDescription ? (
               <p

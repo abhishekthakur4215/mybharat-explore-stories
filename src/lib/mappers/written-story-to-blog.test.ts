@@ -6,9 +6,18 @@ import {
 
 } from '@/constants/constants';
 
-import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
+import {
+  WRITTEN_CATEGORY_IDS,
+  stableTagId,
+} from '@/lib/mappers/written-story-to-article';
 
-import { mapWrittenStoryToCreateBlog } from '@/lib/mappers/written-story-to-blog';
+import {
+
+  mapWrittenStoryToCreateBlog,
+
+  mapWrittenStoryToUpdateBlog,
+
+} from '@/lib/mappers/written-story-to-blog';
 
 
 
@@ -23,6 +32,8 @@ describe('written-story-to-blog mapper', () => {
       bodyHtml: '<p><strong>Body</strong></p>',
 
       category: 'Youth Leadership',
+
+      tags: ['Leadership', 'Mentorship'],
 
       authorBioHtml: '<p>Short bio</p>',
 
@@ -85,6 +96,10 @@ describe('written-story-to-blog mapper', () => {
       category_id: WRITTEN_CATEGORY_IDS['Youth Leadership'],
 
       category_name: 'Youth Leadership',
+
+      tag_name: 'Leadership,Mentorship',
+
+      tag_id: `${stableTagId('Leadership')},${stableTagId('Mentorship')}`,
 
       blog_cover_image: '/blogs/blog_images/blog9_1786344136.webp',
 
@@ -230,5 +245,63 @@ describe('written-story-to-blog mapper', () => {
     );
   });
 
+});
+
+describe('mapWrittenStoryToUpdateBlog', () => {
+  it('sends only editable fields plus identifiers', () => {
+    const payload = mapWrittenStoryToUpdateBlog({
+      blogId: '505',
+      title: 'demo update from SS blog',
+      bodyHtml: '<p>Updated body</p>',
+      category: 'Youth Leadership',
+      authorBioHtml: '<p>Updated bio</p>',
+      blogCoverImage: '/blogs/blog_images/cover_1786099721.webp',
+      blogStatus: 3,
+      user: {
+        name: 'Aishwarya singh',
+        screen_name: 'Aishwarya singh',
+        type: 1,
+        userId: 67220076,
+        my_bharat_id: 'MBP67220076',
+        city: 'LUCKNOW',
+        state: 'UTTAR PRADESH',
+      },
+    });
+
+    expect(payload).toEqual({
+      blog_id: 505,
+      blog_status: 3,
+      blog_title: 'demo update from SS blog',
+      blog_description: '<p>Updated body</p>',
+      author_bio: '<p>Updated bio</p>',
+      blog_cover_image: '/blogs/blog_images/cover_1786099721.webp',
+      category_id: WRITTEN_CATEGORY_IDS['Youth Leadership'],
+      category_name: 'Youth Leadership',
+      tag_id: '',
+      tag_name: '',
+      posted_date: (() => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      })(),
+      status_changed_by: '67220076',
+    });
+  });
+
+  it('omits status_changed_by when the user id is unknown', () => {
+    const payload = mapWrittenStoryToUpdateBlog({
+      blogId: 505,
+      title: 'T',
+      bodyHtml: '',
+      category: 'Volunteering',
+      authorBioHtml: '',
+      blogCoverImage: '',
+      blogStatus: 4,
+      user: null,
+    });
+
+    expect(payload).not.toHaveProperty('status_changed_by');
+    expect(payload.blog_status).toBe(4);
+    expect(payload.posted_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
 });
 

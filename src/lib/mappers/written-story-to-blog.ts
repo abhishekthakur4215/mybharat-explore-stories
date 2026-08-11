@@ -1,8 +1,10 @@
 import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
+import { formatTagFieldsForApi } from '@/lib/mappers/tag-fields';
+import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
 
 import { sanitizeBlogHtml, sanitizeInput } from '@/utils/sanitizeBlogHtml';
 
-import type { CreateBlogPayload } from '@/types/blog';
+import type { CreateBlogPayload, UpdateBlogContentPayload } from '@/types/blog';
 
 import type { User } from '@/types/ui/user';
 
@@ -20,6 +22,13 @@ function asText(value: unknown, fallback = ''): string {
 
   return text || fallback;
 
+}
+
+function todayIsoDate(now = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 
@@ -68,6 +77,9 @@ export type WrittenStoryBlogInput = {
 
   category: string;
 
+  /** Selected tags — sent as comma-separated `tag_name` / `tag_id`. */
+  tags?: string[];
+
   authorBioHtml: string;
 
   /** Cover path after Yuva upload — `/blogs/blog_images/...`. */
@@ -76,7 +88,9 @@ export type WrittenStoryBlogInput = {
 
   /** 4 = draft, 3 = pending (publish for review). */
 
-  blogStatus: 3 | 4;
+  blogStatus:
+    | typeof BLOG_MODERATION_STATUS.pending
+    | typeof BLOG_MODERATION_STATUS.draft;
 
   /** Step-3 form values — unused for blog payload (profile fields match blogs frontend). */
 
@@ -118,6 +132,8 @@ export function mapWrittenStoryToCreateBlog(
 
   const countryId = user?.country_id ?? '';
 
+  const tagFields = formatTagFieldsForApi(input.tags ?? []);
+
 
 
   return {
@@ -131,6 +147,10 @@ export function mapWrittenStoryToCreateBlog(
     category_id: categoryId === 0 ? '' : categoryId,
 
     category_name: categoryName,
+
+    tag_id: tagFields.tag_id,
+
+    tag_name: tagFields.tag_name,
 
     blog_cover_image: asText(input.blogCoverImage),
 
@@ -164,5 +184,43 @@ export function mapWrittenStoryToCreateBlog(
 
   };
 
+}
+
+
+
+export type WrittenStoryBlogUpdateInput = Pick<
+  WrittenStoryBlogInput,
+  'title' | 'bodyHtml' | 'category' | 'tags' | 'authorBioHtml' | 'blogCoverImage' | 'blogStatus' | 'user'
+> & {
+  blogId: number | string;
+};
+
+/**
+ * Map the edit form → POST /update-blog body. Sends only fields the form owns;
+ * author profile details are left untouched on WP.
+ */
+export function mapWrittenStoryToUpdateBlog(
+  input: WrittenStoryBlogUpdateInput,
+): UpdateBlogContentPayload {
+  const categoryName = input.category.trim();
+  const categoryId =
+    WRITTEN_CATEGORY_IDS[categoryName as keyof typeof WRITTEN_CATEGORY_IDS] ?? '';
+  const statusChangedBy = input.user?.userId ? String(input.user.userId) : '';
+  const tagFields = formatTagFieldsForApi(input.tags ?? []);
+
+  return {
+    blog_id: Number(input.blogId),
+    blog_status: input.blogStatus,
+    blog_title: sanitizeInput(input.title).trim(),
+    blog_description: sanitizeBlogHtml(input.bodyHtml),
+    author_bio: sanitizeBlogHtml(input.authorBioHtml),
+    blog_cover_image: asText(input.blogCoverImage),
+    category_id: categoryId === 0 ? '' : categoryId,
+    category_name: categoryName,
+    tag_id: tagFields.tag_id,
+    tag_name: tagFields.tag_name,
+    posted_date: todayIsoDate(),
+    ...(statusChangedBy ? { status_changed_by: statusChangedBy } : {}),
+  };
 }
 

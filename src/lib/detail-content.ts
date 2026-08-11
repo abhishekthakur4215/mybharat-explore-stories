@@ -1,4 +1,6 @@
 import { getChangeArticleExtras, getDetailBody } from '@/data/detail-pages';
+import { publicBlogRouteSegment } from '@/lib/api/blog-config';
+import { isStaticStorySlug } from '@/lib/id-crypto';
 import { FEATURED_STORIES } from '@/data/featured-stories';
 import type { JourneyItem } from '@/data/journeys';
 import { COMMUNITY_MOMENTS } from '@/data/moments';
@@ -217,8 +219,16 @@ export function getDetailRoute(type: DetailContentType, id: string): string {
     change: 'change',
     moment: 'moments',
   };
+
+  if (type === 'story') {
+    if (isStaticStorySlug(id)) {
+      return `/stories/${encodeURIComponent(id)}`;
+    }
+    return `/stories/${publicBlogRouteSegment(id)}`;
+  }
+
   // App-router path only — Next `basePath` (/success-stories) is added automatically.
-  return `/${routes[type]}/${id}`;
+  return `/${routes[type]}/${encodeURIComponent(id)}`;
 }
 
 export function podcastDetailToJourneyItem(content: DetailPageContent): JourneyItem {

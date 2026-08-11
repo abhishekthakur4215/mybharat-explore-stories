@@ -24,7 +24,12 @@ import {
 } from '@/data/written-story-form';
 import { createArticle, getArticle, updateArticle } from '@/lib/api/articles';
 import { uploadArticleImageToS3, uploadBlogImageToS3 } from '@/lib/api/blog-cover-upload';
-import { postBlog } from '@/lib/api/blog-moderation';
+import {
+  fetchWrittenStoryDetails,
+  postBlog,
+  updateBlogContent,
+} from '@/lib/api/blog-moderation';
+import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
 import {
   fetchMasterDistricts,
   fetchMasterStates,
@@ -33,13 +38,21 @@ import {
   type MasterState,
 } from '@/lib/api/states-districts';
 import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
+import { decodeUrlId } from '@/lib/id-crypto';
 import { buildCdnUrl } from '@/lib/api/blog-config';
 import {
   existingCoverFileFromArticle,
   mapArticleApiToFormPrefill,
 } from '@/lib/mappers/article-to-create-payload';
+import {
+  existingCoverFileFromBlog,
+  mapBlogApiToFormPrefill,
+} from '@/lib/mappers/blog-to-create-payload';
 import { mapWrittenStoryToCreateArticle } from '@/lib/mappers/written-story-to-article';
-import { mapWrittenStoryToCreateBlog } from '@/lib/mappers/written-story-to-blog';
+import {
+  mapWrittenStoryToCreateBlog,
+  mapWrittenStoryToUpdateBlog,
+} from '@/lib/mappers/written-story-to-blog';
 import {
   firstErrorField,
   validateWrittenStoryStep,
@@ -92,11 +105,35 @@ export type UseWrittenStoryFormResult = WrittenStoryFormMeta &
     setErrors: Dispatch<SetStateAction<WrittenStoryErrors>>;
   };
 
+type EditTarget = { kind: 'blog' | 'article'; id: number };
+
+function useStrictEditTarget(): {
+  editTarget: EditTarget | null;
+  invalidToken: boolean;
+} {
+  const searchParams = useSearchParams();
+  const idParam = (searchParams.get('id') ?? '').trim();
+
+  if (!idParam) {
+    return { editTarget: null, invalidToken: false };
+  }
+
+  const decoded = decodeUrlId(idParam);
+  if (decoded) {
+    return { editTarget: decoded, invalidToken: false };
+  }
+
+  return { editTarget: null, invalidToken: true };
+}
+
 export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const editArticleId = (searchParams.get('id') ?? '').trim();
-  const isEditMode = Boolean(editArticleId);
+  const { editTarget, invalidToken } = useStrictEditTarget();
+  const editBlogId =
+    editTarget?.kind === 'blog' ? String(editTarget.id) : '';
+  const editArticleId =
+    editTarget?.kind === 'article' ? String(editTarget.id) : '';
+  const isEditMode = editTarget != null;
   const { user } = useApp();
   const formId = useId();
   const ids = useMemo(() => buildWrittenStoryFormIds(formId), [formId]);
@@ -110,9 +147,23 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [loadingArticle, setLoadingArticle] = useState(isEditMode);
   const [articleUploadPath, setArticleUploadPath] = useState('');
 
-  const [storyType, setStoryTypeState] = useState('Article');
-  const [title, setTitle] = useState('');
-  const [shortDescription, setShortDescription] = useState('');
+  const [storyType, setStoryTypeState] = useState(
+    editTarget?.kind === 'blog' ? 'Blog' : 'Article',
+  );
+  const [title, setTitleState] = useState('');
+  const [shortDescription, setShortDescriptionState] = useState('');
+
+  const isArticle = storyType === 'Article';
+
+  const setTitle = (val: string) => {
+    setTitleState(isArticle && val.length > 100 ? val.slice(0, 100) : val);
+  };
+
+  const setShortDescription = (val: string) => {
+    setShortDescriptionState(
+      isArticle && val.length > 250 ? val.slice(0, 250) : val,
+    );
+  };
   const [category, setCategory] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
@@ -283,7 +334,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   }, [user?.city_id, districtOptions, district, state, isEditMode]);
 
   useEffect(() => {
-    if (!isEditMode || !editArticleId) {
+    if (!isEditMode || invalidToken) {
       setLoadingArticle(false);
       return;
     }
@@ -292,13 +343,64 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     setLoadingArticle(true);
     setLoadError(null);
 
+    if (editBlogId) {
+      fetchWrittenStoryDetails(editBlogId)
+        .then((details) => {
+          if (cancelled) return;
+          if (!details?.blog) {
+            setLoadError('Failed to load blog for editing.');
+            return;
+          }
+          const prefill = mapBlogApiToFormPrefill(details.blog);
+          setStoryTypeState('Blog');
+          setTitle(prefill.title);
+          setBody(prefill.bodyHtml);
+          setCategory(prefill.category);
+          setTags(prefill.tags);
+          setAuthorBio(prefill.authorBio);
+          setAuthorName(prefill.authorName);
+          setPublishDate(todayIsoDate());
+          setBlogCoverImagePath(prefill.blogCoverImagePath);
+          const existingCover = existingCoverFileFromBlog(details.blog);
+          setCoverFiles(existingCover ? [existingCover] : []);
+          if (prefill.authorStateId > 0) {
+            setState(String(prefill.authorStateId));
+          }
+          if (prefill.authorCityId > 0) {
+            setDistrict(String(prefill.authorCityId));
+          }
+        })
+        .catch((error) => {
+          if (cancelled) return;
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : 'Failed to load blog for editing.',
+          );
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingArticle(false);
+        });
+
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (!editArticleId) {
+      setLoadingArticle(false);
+      return;
+    }
+
     getArticle(editArticleId)
       .then((article) => {
         if (cancelled) return;
         const prefill = mapArticleApiToFormPrefill(article);
         setStoryTypeState('Article');
-        setTitle(prefill.title);
-        setShortDescription(prefill.shortDescription);
+        setTitle(prefill.title ? prefill.title.slice(0, 100) : '');
+        setShortDescription(
+          prefill.shortDescription ? prefill.shortDescription.slice(0, 250) : '',
+        );
         setBody(prefill.bodyHtml);
         setCategory(prefill.category);
         setTags(prefill.tags);
@@ -330,7 +432,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     return () => {
       cancelled = true;
     };
-  }, [isEditMode, editArticleId]);
+  }, [isEditMode, invalidToken, editArticleId, editBlogId]);
 
   useEffect(() => {
     if (!tagsMenuOpen) return;
@@ -432,7 +534,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       authorType,
       state,
       district,
-      publishDate: isEditMode ? publishDate : todayIsoDate(),
+      publishDate: isBlog || !isEditMode ? todayIsoDate() : publishDate,
     };
   }
 
@@ -499,7 +601,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   function goNext() {
     if (coverUploading) return;
 
-    const nextErrors = validateWrittenStoryStep(step, getValues(), 'next');
+    const nextErrors = validateWrittenStoryStep(step, getValues(), 'next', isEditMode);
     const focusOrder =
       step === 1
         ? step1Fields(storyType)
@@ -512,26 +614,30 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   }
 
   function onPublish() {
-    void submitWrittenStory(3);
+    void submitWrittenStory(BLOG_MODERATION_STATUS.pending);
   }
 
   function onSaveDraft(event?: FormEvent) {
     event?.preventDefault();
-    void submitWrittenStory(4);
+    void submitWrittenStory(BLOG_MODERATION_STATUS.draft);
   }
 
-  async function submitWrittenStory(status: 3 | 4) {
+  async function submitWrittenStory(
+    status:
+      | typeof BLOG_MODERATION_STATUS.pending
+      | typeof BLOG_MODERATION_STATUS.draft,
+  ) {
     if (coverUploading) return;
 
     const values = getValues();
     const fieldOrder = allFieldOrder(storyType);
     const nextErrors =
-      status === 4
-        ? validateWrittenStoryStep(1, values, 'draft')
+      status === BLOG_MODERATION_STATUS.draft
+        ? validateWrittenStoryStep(1, values, 'draft', isEditMode)
         : {
-            ...validateWrittenStoryStep(1, values, 'publish'),
-            ...validateWrittenStoryStep(2, values, 'publish'),
-            ...validateWrittenStoryStep(3, values, 'publish'),
+            ...validateWrittenStoryStep(1, values, 'publish', isEditMode),
+            ...validateWrittenStoryStep(2, values, 'publish', isEditMode),
+            ...validateWrittenStoryStep(3, values, 'publish', isEditMode),
           };
 
     if (Object.keys(nextErrors).length > 0) {
@@ -539,7 +645,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       const target = field ? stepForField(storyType, field) : step;
       applyErrors(
         nextErrors,
-        status === 4 ? ['title'] : fieldOrder,
+        status === BLOG_MODERATION_STATUS.draft ? ['title'] : fieldOrder,
         target,
       );
       return;
@@ -552,21 +658,42 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
 
     try {
       if (isBlog) {
-        const payload = mapWrittenStoryToCreateBlog({
-          title,
-          bodyHtml: body,
-          category,
-          authorBioHtml: authorBio,
-          blogCoverImage: blogCoverImagePath,
-          blogStatus: status,
-          authorName,
-          authorStateId: selectedStateId ?? 0,
-          authorState: selectedStateLabel,
-          authorCityId: selectedDistrictId,
-          authorCity: selectedDistrictLabel,
-          user,
-        });
-        await postBlog(payload);
+        if (isEditMode && editBlogId) {
+          await updateBlogContent(
+            mapWrittenStoryToUpdateBlog({
+              blogId: editBlogId,
+              title,
+              bodyHtml: body,
+              category,
+              tags,
+              authorBioHtml: authorBio,
+              blogCoverImage: blogCoverImagePath,
+              blogStatus: status,
+              user,
+            }),
+          );
+        } else {
+          const payload = mapWrittenStoryToCreateBlog({
+            title,
+            bodyHtml: body,
+            category,
+            tags,
+            authorBioHtml: authorBio,
+            blogCoverImage: blogCoverImagePath,
+            blogStatus: status,
+            authorName,
+            authorStateId: selectedStateId ?? 0,
+            authorState: selectedStateLabel,
+            authorCityId: selectedDistrictId,
+            authorCity: selectedDistrictLabel,
+            user,
+          });
+          await postBlog({
+            ...payload,
+            blog_status: status,
+            posted_date: todayIsoDate(),
+          });
+        }
       } else {
         const payload = mapWrittenStoryToCreateArticle({
           title,
@@ -592,7 +719,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         }
       }
 
-      if (status === 3) {
+      if (status === BLOG_MODERATION_STATUS.pending) {
         router.push(ADMIN_CREATE_ROUTES.management);
         return;
       }
@@ -612,6 +739,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   return {
     step,
     isEditMode,
+    invalidToken,
     isBlog,
     loadingArticle,
     loadError,

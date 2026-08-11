@@ -1,6 +1,12 @@
+'use client';
+
 import Image from '@/components/ui/AppImage';
 import Link from 'next/link';
 
+import {
+  listFocusElementIdFromHref,
+  rememberStoryListFocus,
+} from '@/lib/id-crypto/storyListFocus';
 import type { BlogStoryCard } from '@/types/blog';
 
 import { ChangeStoryMeta } from './ChangeStoryMeta';
@@ -11,14 +17,20 @@ type ChangeStoryLargeCardProps = {
 };
 
 export function ChangeStoryLargeCard({ story }: ChangeStoryLargeCardProps) {
+  const focusElementId = listFocusElementIdFromHref(story.href);
+
   return (
     <Link
       href={story.href}
       prefetch={false}
       className={styles.cardDetailLink}
       aria-labelledby={`change-story-${story.id}-title`}
+      onClick={() => rememberStoryListFocus(story.href, story.id)}
     >
-      <article className={`ux4g-card ${styles.largeCard}`}>
+      <article
+        id={focusElementId ?? undefined}
+        className={`ux4g-card ${styles.largeCard}`}
+      >
         <div className={styles.largeImageWrapper}>
           <Image
             src={story.imageSrc}

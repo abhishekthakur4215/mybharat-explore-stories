@@ -1,6 +1,12 @@
+'use client';
+
 import Image from '@/components/ui/AppImage';
 import Link from 'next/link';
 
+import {
+  listFocusElementIdFromHref,
+  rememberStoryListFocus,
+} from '@/lib/id-crypto/storyListFocus';
 import type { ChangeStorySideCard } from '@/types/blog';
 
 import { ChangeStoryMeta } from './ChangeStoryMeta';
@@ -16,14 +22,18 @@ const VARIANT_CLASS = {
 } as const;
 
 export function ChangeStorySmallCard({ story }: ChangeStorySmallCardProps) {
+  const focusElementId = listFocusElementIdFromHref(story.href);
+
   return (
     <Link
       href={story.href}
       prefetch={false}
       className={styles.cardDetailLink}
       aria-labelledby={`change-story-${story.id}-title`}
+      onClick={() => rememberStoryListFocus(story.href, story.id)}
     >
       <article
+        id={focusElementId ?? undefined}
         className={`ux4g-card ${styles.sideCard} ${VARIANT_CLASS[story.variant]}`}
       >
         <div className={styles.sideImageWrapper}>

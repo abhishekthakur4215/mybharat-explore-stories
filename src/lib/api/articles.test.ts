@@ -1,11 +1,13 @@
 import { rest } from "msw";
 
+import { encodeArticleIdParam } from "@/lib/id-crypto";
 import { server } from "@/mocks/server";
 
 import {
   createArticle,
   fetchMyArticles,
   getArticle,
+  getArticleDetailContent,
   getArticleEngagement,
   likeArticle,
   listArticles,
@@ -26,7 +28,7 @@ const sampleCreatePayload = {
   article_title: "A Journey of Community Leadership",
   category_id: 10,
   category_name: "Youth Stories",
-  tag_id: 5,
+  tag_id: "5",
   tag_name: "leadership",
   article_upload_path: "",
   article_description: "<p>Full article content...</p>",
@@ -364,5 +366,47 @@ describe("articles API client", () => {
       status: 404,
       message: "Like not found",
     });
+  });
+
+  it("loads article detail from encoded and legacy numeric route ids", async () => {
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/fetch-article`, async (req, res, ctx) => {
+        const body = (await req.json()) as { article_id?: number };
+        if (body.article_id !== 27) {
+          return res(ctx.status(404), ctx.json({ message: "Not found" }));
+        }
+        return res(
+          ctx.json({
+            data: {
+              article_id: 27,
+              article_title: "Encoded route article",
+              article_description: "<p>Body</p>",
+              article_summary: "Summary",
+              category_name: "Youth",
+            },
+          }),
+        );
+      }),
+      rest.post(
+        `${ARTICLES_API}/articles/fetch-article-engagement`,
+        (_req, res, ctx) =>
+          res(
+            ctx.json({
+              data: {
+                article_id: 27,
+                view_count: 1,
+                like_count: 0,
+                liked_by_me: false,
+              },
+            }),
+          ),
+      ),
+    );
+
+    const numeric = await getArticleDetailContent("27");
+    expect(numeric?.title).toBe("Encoded route article");
+
+    const encoded = await getArticleDetailContent(encodeArticleIdParam(27));
+    expect(encoded?.title).toBe("Encoded route article");
   });
 });

@@ -1,7 +1,13 @@
+'use client';
+
 import Image from '@/components/ui/AppImage';
 import Link from 'next/link';
 
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
+import {
+  listFocusElementIdFromHref,
+  rememberStoryListFocus,
+} from '@/lib/id-crypto/storyListFocus';
 import type { BlogStoryCard } from '@/types/blog';
 
 import styles from './journeys.module.css';
@@ -11,14 +17,20 @@ type JourneyWrittenCardProps = {
 };
 
 export function JourneyWrittenCard({ story }: JourneyWrittenCardProps) {
+  const focusElementId = listFocusElementIdFromHref(story.href);
+
   return (
     <Link
       href={story.href}
       prefetch={false}
       className={styles.writtenCardLink}
       aria-labelledby={`journey-${story.id}-title`}
+      onClick={() => rememberStoryListFocus(story.href, story.id)}
     >
-      <article className={`ux4g-card ${styles.writtenCard}`}>
+      <article
+        id={focusElementId ?? undefined}
+        className={`ux4g-card ${styles.writtenCard}`}
+      >
         <div className={styles.writtenImageWrapper}>
           <Image
             src={story.imageSrc}

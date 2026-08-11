@@ -13,7 +13,28 @@ import { WrittenStoryStepDetails } from './WrittenStoryStepDetails';
 
 export function CreateWrittenStoryForm() {
   const form = useWrittenStoryForm();
-  const { step, isEditMode, loadingArticle, loadError } = form;
+  const { step, isEditMode, invalidToken, loadingArticle, loadError } = form;
+
+  if (invalidToken) {
+    return (
+      <div className={`ux4g-container-fluid ${styles.page}`}>
+        <p
+          className={`ux4g-text ux4g-fs-16 ux4g-fw-semibold ux4g-lh-24 ${styles.title}`}
+        >
+          Invalid or expired link
+        </p>
+        <p className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.subtitle}`}>
+          Open the story again from My Stories to get a valid edit link.
+        </p>
+        <Link
+          href={ADMIN_CREATE_ROUTES.management}
+          className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
+        >
+          ← Back to My Stories
+        </Link>
+      </div>
+    );
+  }
 
   if (loadingArticle) {
     return (

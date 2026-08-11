@@ -4,8 +4,12 @@ import { notFound } from 'next/navigation';
 
 import { DetailPageView } from '@/components/detail/DetailPageView';
 import { getArticleDetailContent } from '@/lib/api/articles';
+import { buildArticleDetailMetadata } from '@/lib/metadata/detail-page-metadata';
 
 type PageProps = { params: Promise<{ id: string }> };
+
+/** Allow encoded slugs and articles added after build time. */
+export const dynamicParams = true;
 
 async function readPortalToken(): Promise<string | undefined> {
   try {
@@ -22,10 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const token = await readPortalToken();
   const content = await getArticleDetailContent(id, { token });
   if (!content) return { title: 'Article not found' };
-  return {
-    title: content.title,
-    description: content.description,
-  };
+  return buildArticleDetailMetadata(id, content);
 }
 
 export default async function ArticleDetailPage({ params }: PageProps) {

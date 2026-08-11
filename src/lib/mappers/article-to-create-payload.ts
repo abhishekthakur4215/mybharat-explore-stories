@@ -4,7 +4,11 @@ import {
 } from '@/data/written-story-form';
 import type { MediaUploadFile } from '@/data/reel-media-form';
 import { BLOG_FALLBACK_IMAGE, buildCdnUrl } from '@/lib/api/blog-config';
-import { WRITTEN_AUTHOR_TYPE_API, WRITTEN_CATEGORY_IDS, stableTagId } from '@/lib/mappers/written-story-to-article';
+import { WRITTEN_AUTHOR_TYPE_API, WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
+import {
+  formatTagFieldsForApi,
+  parseTagNamesFromApi,
+} from '@/lib/mappers/tag-fields';
 import type { ArticleApiItem, CreateArticlePayload } from '@/types/articles';
 
 export type ArticleFormPrefill = {
@@ -74,11 +78,7 @@ function resolveAuthorTypeLabel(apiType?: string): string {
 }
 
 function resolveTags(item: ArticleApiItem): string[] {
-  if (Array.isArray(item.tags) && item.tags.length > 0) {
-    return item.tags.map((tag) => String(tag).trim()).filter(Boolean);
-  }
-  const single = firstNonEmpty(item.tag_name);
-  return single ? [single] : [];
+  return parseTagNamesFromApi(item);
 }
 
 function resolveCategoryId(item: ArticleApiItem, categoryName: string): number {
@@ -103,7 +103,7 @@ export function mapArticleApiToCreatePayload(
 ): CreateArticlePayload {
   const categoryName = resolveCategoryName(item);
   const tags = resolveTags(item);
-  const firstTag = tags[0] ?? '';
+  const tagFields = formatTagFieldsForApi(tags);
   const title = firstNonEmpty(item.article_title, item.title) || 'Untitled';
   const summary = firstNonEmpty(item.article_summary, item.summary);
   const description = firstNonEmpty(
@@ -114,10 +114,6 @@ export function mapArticleApiToCreatePayload(
     ? todayIsoDate()
     : toPostedDate(item.posted_date || item.publishedAt || item.createdAt);
   const authorType = firstNonEmpty(item.author_type) || 'youth';
-  const tagId =
-    typeof item.tag_id === 'number' && Number.isFinite(item.tag_id)
-      ? Math.trunc(item.tag_id)
-      : stableTagId(firstTag);
 
   const statusFromItem =
     typeof item.article_status === 'number'
@@ -130,8 +126,8 @@ export function mapArticleApiToCreatePayload(
     article_title: title,
     category_id: resolveCategoryId(item, categoryName),
     category_name: categoryName,
-    tag_id: tagId,
-    tag_name: firstTag || firstNonEmpty(item.tag_name),
+    tag_id: tagFields.tag_id,
+    tag_name: tagFields.tag_name,
     article_upload_path: firstNonEmpty(item.article_upload_path),
     article_description: description,
     article_summary: summary,

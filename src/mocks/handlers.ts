@@ -9,6 +9,7 @@ const API = 'https://api.test';
 const PODCAST_API = 'https://podcast-api.test';
 const FEATURED_API = 'https://api-beta.mybharats.in/api';
 const ARTICLES_API = 'https://api-beta.mybharats.in/api/v1';
+const SEARCH_API = 'https://search-api.test';
 
 const blogListingBody = {
   blogs: [sampleBlogItem, samplePendingBlogItem],
@@ -132,6 +133,29 @@ export const handlers = [
     (_req, res, ctx) => res(ctx.json(blogListingBody)),
   ),
 
+  rest.post(`${SEARCH_API}/blogs`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as {
+      filters?: { id?: number };
+    };
+    const id = body.filters?.id;
+    const blog =
+      id === sampleBlogItem.blog_id
+        ? sampleBlogItem
+        : id === samplePendingBlogItem.blog_id
+          ? samplePendingBlogItem
+          : null;
+    if (!blog || blog.blog_status !== 1) {
+      return res(ctx.json({ total: 0, records: [] }));
+    }
+    return res(
+      ctx.json({
+        statusCode: 201,
+        total: 1,
+        records: [{ _source: blog }],
+      }),
+    );
+  }),
+
   rest.get(
     `${CDN}/podcast/wp-content/uploads/podcast_listing.json`,
     (_req, res, ctx) =>
@@ -177,12 +201,24 @@ export const handlers = [
   }),
 
   rest.post(`${WP}/update-blog`, async (req, res, ctx) => {
-    const body = (await req.json()) as { blog_status?: number };
+    const body = (await req.json().catch(() => ({}))) as {
+      blog_id?: number;
+      blog_status?: number;
+      blog_title?: string;
+      blog_description?: string;
+    };
     return res(
       ctx.json({
         status_code: 200,
         message: 'Updated',
-        data: { blog_status: body.blog_status },
+        data: {
+          ...sampleBlogItem,
+          blog_id: body.blog_id ?? sampleBlogItem.blog_id,
+          blog_status: body.blog_status ?? sampleBlogItem.blog_status,
+          blog_title: body.blog_title ?? sampleBlogItem.blog_title,
+          blog_description:
+            body.blog_description ?? sampleBlogItem.blog_description,
+        },
       }),
     );
   }),

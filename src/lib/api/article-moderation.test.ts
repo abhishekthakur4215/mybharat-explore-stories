@@ -4,8 +4,10 @@ import { server } from '@/mocks/server';
 
 import {
   ARTICLE_QUEUE_STATUS,
+  approveArticle,
   fetchArticleModerationKpi,
   fetchArticleModerationRows,
+  rejectArticle,
 } from './article-moderation';
 
 jest.mock('js-cookie', () => ({
@@ -95,5 +97,33 @@ describe('article-moderation', () => {
     await expect(
       fetchArticleModerationRows({ queue: 'pending' }),
     ).rejects.toBeTruthy();
+  });
+
+  it('approve posts article_status 1 and reject posts article_status 2', async () => {
+    const payloads: Array<Record<string, unknown>> = [];
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/update-article`, async (req, res, ctx) => {
+        payloads.push((await req.json()) as Record<string, unknown>);
+        return res(ctx.json({ data: { article_id: payloads.at(-1)?.article_id } }));
+      }),
+    );
+
+    await approveArticle({ articleId: 104 });
+    await rejectArticle({
+      articleId: 101,
+      reason: 'Duplicate submission',
+      description: 'Already published elsewhere.',
+    });
+
+    expect(payloads[0]).toEqual({
+      article_id: 104,
+      article_status: 1,
+    });
+    expect(payloads[1]).toEqual({
+      article_id: 101,
+      article_status: 2,
+      rejection_reason: 'Duplicate submission',
+      rejection_description: 'Already published elsewhere.',
+    });
   });
 });

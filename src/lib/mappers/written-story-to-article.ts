@@ -4,6 +4,9 @@ import {
 } from '@/data/written-story-form';
 import { ARTICLES_TENANT_ID } from '@/lib/api/articles-config';
 import {
+  formatTagFieldsForApi,
+} from '@/lib/mappers/tag-fields';
+import {
   sanitizeBlogHtml,
   sanitizeInput,
 } from '@/utils/sanitizeBlogHtml';
@@ -105,8 +108,7 @@ export function mapWrittenStoryToCreateArticle(
       categoryName as (typeof WRITTEN_STORY_CATEGORIES)[number]
     ] ?? 0;
 
-  const firstTag =
-    input.tags.map((t) => sanitizeInput(t).trim()).find(Boolean) ?? '';
+  const tagFields = formatTagFieldsForApi(input.tags);
   const authorTypeKey = input.authorType.trim() as
     | (typeof WRITTEN_AUTHOR_TYPES)[number]
     | '';
@@ -122,8 +124,8 @@ export function mapWrittenStoryToCreateArticle(
     article_title: sanitizeInput(input.title).trim(),
     category_id: categoryId,
     category_name: categoryName,
-    tag_id: stableTagId(firstTag),
-    tag_name: firstTag,
+    tag_id: tagFields.tag_id,
+    tag_name: tagFields.tag_name,
     article_upload_path: normalizeArticleUploadPath(
       input.articleUploadPath ?? '',
     ),
