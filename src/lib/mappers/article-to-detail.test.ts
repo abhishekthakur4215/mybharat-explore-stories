@@ -17,7 +17,7 @@ describe('article-to-detail mapper', () => {
     expect(content).toMatchObject({
       id: 'article-uuid',
       type: 'story',
-      typeLabel: 'Article',
+      typeLabel: 'Written Story',
       tag: 'Youth Stories',
       title: 'Defence Minister Rajnath Singh',
       author: 'Aishwarya singh',
@@ -98,7 +98,7 @@ describe('article-to-detail mapper', () => {
 
     expect(content).toMatchObject({
       id: '13',
-      typeLabel: 'Article',
+      typeLabel: 'Written Story',
       likes: '5',
       views: '15',
       likedByMe: true,

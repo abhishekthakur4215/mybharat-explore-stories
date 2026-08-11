@@ -1,6 +1,8 @@
+import { sampleBlogItem } from '@/fixtures/blog';
 import {
   htmlToBodyBlocks,
   htmlToParagraphs,
+  mapBlogItemToDetailContent,
 } from '@/lib/mappers/blog-to-detail';
 
 describe('blog-to-detail html helpers', () => {
@@ -21,5 +23,35 @@ describe('blog-to-detail html helpers', () => {
 
   it('returns empty for blank html', () => {
     expect(htmlToBodyBlocks('   ')).toEqual([]);
+  });
+});
+
+describe('blog-to-detail location', () => {
+  it('keeps the full description without ellipsis truncation', () => {
+    const longIntro = 'How India '.repeat(40).trim();
+    const content = mapBlogItemToDetailContent(
+      {
+        ...sampleBlogItem,
+        blog_description: `<p>${longIntro}</p>`,
+      },
+      [],
+    );
+    expect(content.description).toBe(longIntro);
+    expect(content.description).not.toMatch(/…|\.\.\.$/);
+  });
+
+  it('maps CDN state and district onto detail location', () => {
+    const content = mapBlogItemToDetailContent(
+      {
+        ...sampleBlogItem,
+        author_address: '',
+        author_state: '',
+        author_city: '',
+        state: 'UTTAR PRADESH',
+        district: 'LUCKNOW',
+      },
+      [],
+    );
+    expect(content.location).toBe('Lucknow, Uttar Pradesh');
   });
 });

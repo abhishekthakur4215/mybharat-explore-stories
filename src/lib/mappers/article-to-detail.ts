@@ -11,7 +11,6 @@ import { resolveArticleFeaturedId } from '@/lib/mappers/article-to-moderation';
 import {
   formatBlogDate,
   stripHtml,
-  truncateText,
 } from '@/lib/mappers/blog-to-story';
 import { firstNonEmpty } from '@/lib/strings';
 import type { ArticleApiItem } from '@/types/articles';
@@ -79,11 +78,11 @@ export function mapArticleItemToDetailContent(
   return {
     id: detailId,
     type: 'story',
-    typeLabel: 'Article',
+    typeLabel: 'Written Story',
     tag,
     tags: item.tags?.length ? item.tags : [tag],
     title,
-    description: truncateText(intro, 200),
+    description: intro,
     body: paragraphs.length > 0 ? paragraphs : [intro],
     bodyBlocks:
       bodyBlocks.length > 0

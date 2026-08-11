@@ -33,7 +33,7 @@ export type DetailBodyBlock =
 export type DetailPageContent = {
   id: string;
   type: DetailContentType;
-  /** Type chip on detail header, e.g. "Article" vs "Written Story". */
+  /** Type chip on detail header (article + blog both use "Written Story"). */
   typeLabel?: string;
   tag: string;
   tags?: string[];

@@ -58,13 +58,20 @@
   color: #cbd5e1 !important;
 }
 
+.breadcrumb :global(.ux4g-breadcrumb-item.active),
+.breadcrumb :global(.ux4g-breadcrumb-item.active span) {
+  max-width: none;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+}
+
 .breadcrumbCurrent {
   color: #f15b43;
   font-weight: 500;
-  max-width: min(42ch, 70vw);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: none;
+  overflow: visible;
+  white-space: normal;
 }
 
 .contentBlock {

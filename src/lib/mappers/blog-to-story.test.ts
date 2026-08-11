@@ -1,5 +1,6 @@
 import {
   formatBlogDate,
+  formatBlogLocation,
   mapBlogItemToCard,
   mapBlogItemsToCards,
   stripHtml,
@@ -27,6 +28,30 @@ describe('blog-to-story mappers', () => {
     expect(card?.title).toBe(sampleBlogItem.blog_title);
     expect(card?.href).toContain('/stories/');
     expect(card?.author).toBe('Sneha Verma');
+    expect(card?.location).toBe('New Delhi, Delhi');
+  });
+
+  it('formats CDN state and district for cards', () => {
+    expect(
+      formatBlogLocation({
+        ...sampleBlogItem,
+        author_address: '',
+        author_state: '',
+        author_city: '',
+        state: 'UTTAR PRADESH',
+        district: 'LUCKNOW',
+      }),
+    ).toBe('Lucknow, Uttar Pradesh');
+    expect(
+      formatBlogLocation({
+        ...sampleBlogItem,
+        author_address: '',
+        author_state: '',
+        author_city: '',
+        state: 'DELHI',
+        district: '',
+      }),
+    ).toBe('Delhi');
   });
 
   it('returns null without title', () => {

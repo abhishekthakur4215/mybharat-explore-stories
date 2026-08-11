@@ -1,4 +1,5 @@
 import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
+import { ScrollToJourneysCta } from '@/components/landing/shared/ScrollToJourneysCta';
 import { STORIES_CREATING_CHANGE_CONTENT } from '@/data/stories-creating-change';
 import type { BlogStoryCard, ChangeStorySideCard } from '@/types/blog';
 
@@ -40,13 +41,12 @@ export function StoriesCreatingChangeSection({
             </p>
           </div>
 
-          <a
-            href="#"
+          <ScrollToJourneysCta
             className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.viewAllBtn}`}
           >
             {STORIES_CREATING_CHANGE_CONTENT.viewAllLabel}
             <CtaArrowIcon size={24} onPrimary />
-          </a>
+          </ScrollToJourneysCta>
         </header>
 
         {featured ? (

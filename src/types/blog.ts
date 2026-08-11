@@ -79,7 +79,7 @@ export type BlogStoryCard = {
   date: string;
   imageSrc: string;
   imageAlt: string;
-  /** Optional location for journey filters (from author_address). */
+  /** Optional location for journey cards (CDN `district` + `state`). */
   location?: string;
   blogPostCode?: number;
   href: string;

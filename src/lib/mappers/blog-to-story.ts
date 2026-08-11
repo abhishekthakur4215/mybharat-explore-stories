@@ -6,7 +6,38 @@ import {
   buildBlogDetailHref,
   buildCdnUrl,
 } from '@/lib/api/blog-config';
+import { formatMasterName } from '@/lib/api/states-districts';
 import type { BlogApiItem, BlogStoryCard } from '@/types/blog';
+
+function cleanLocationPart(value?: string): string {
+  const trimmed = value?.trim() ?? '';
+  return trimmed ? formatMasterName(trimmed) : '';
+}
+
+/**
+ * CDN listing now ships `state` / `district` (most rows have state only).
+ * Display: "District, State" when both exist, otherwise whichever is present.
+ */
+export function formatBlogLocation(item: BlogApiItem): string {
+  const district = cleanLocationPart(
+    item.district || item.author_district || item.author_city,
+  );
+  const state = cleanLocationPart(item.state || item.author_state);
+  if (district && state) {
+    if (district.toLowerCase() === state.toLowerCase()) return state;
+    return `${district}, ${state}`;
+  }
+  if (state) return state;
+  if (district) return district;
+
+  const address = item.author_address?.trim();
+  if (!address) return '';
+  return address
+    .split(',')
+    .map((part) => cleanLocationPart(part))
+    .filter(Boolean)
+    .join(', ');
+}
 
 export function stripHtml(html: string): string {
   return html
@@ -48,7 +79,7 @@ export function mapBlogItemToCard(item: BlogApiItem): BlogStoryCard | null {
   const plainDescription = truncateText(stripHtml(item.blog_description ?? ''));
   const blogPostCode = item.blog_post_code;
 
-  const location = item.author_address?.trim() || undefined;
+  const location = formatBlogLocation(item) || undefined;
 
   return {
     id,
