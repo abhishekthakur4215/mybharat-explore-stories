@@ -298,7 +298,7 @@ export function StoryDetailView({
               <div className={styles.tags}>
                 <span className={`${styles.tag} ${styles.typeTag}`}>
                   <StoriesTypeIcon size={16} />
-                  Written Story
+                  {content.typeLabel?.trim() || 'Written Story'}
                 </span>
                 {tags.map((tag) => (
                   <span key={tag} className={styles.tag}>

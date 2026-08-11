@@ -79,6 +79,7 @@ export function mapArticleItemToDetailContent(
   return {
     id: detailId,
     type: 'story',
+    typeLabel: 'Article',
     tag,
     tags: item.tags?.length ? item.tags : [tag],
     title,

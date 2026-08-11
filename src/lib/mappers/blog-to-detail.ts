@@ -124,6 +124,7 @@ function mapBlogItemToDetailCore(
   return {
     id,
     type: 'story',
+    typeLabel: 'Written Story',
     tag: item.category_name?.trim() || DEFAULT_BLOG_TAG,
     tags: item.category_name?.trim() ? [item.category_name.trim()] : [DEFAULT_BLOG_TAG],
     title,
