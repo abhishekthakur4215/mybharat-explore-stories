@@ -27,6 +27,10 @@ export type BlogApiItem = {
   is_admin?: number;
   state?: string;
   district?: string;
+  /** Comma-separated or array tags from WP. */
+  tag_name?: string;
+  tag_id?: string | number;
+  tags?: string[];
 };
 
 /**
@@ -54,6 +58,10 @@ export type CreateBlogPayload = {
   author_user_id?: number | string;
   author_user_mbp_id?: string;
   is_admin?: number;
+  /** Comma-separated tag ids when multiple tags are selected. */
+  tag_id?: string;
+  /** Comma-separated tag names when multiple tags are selected. */
+  tag_name?: string;
   /** YYYY-MM-DD; set to today for duplicate drafts. */
   posted_date?: string;
 };
@@ -72,6 +80,10 @@ export type UpdateBlogContentPayload = {
   blog_cover_image: string;
   category_id: number | string;
   category_name: string;
+  /** Comma-separated tag ids when multiple tags are selected. */
+  tag_id?: string;
+  /** Comma-separated tag names when multiple tags are selected. */
+  tag_name?: string;
   /** YYYY-MM-DD — always today on edit save. */
   posted_date: string;
   status_changed_by?: string;

@@ -1,5 +1,9 @@
 import type { MediaUploadFile } from "@/data/reel-media-form";
 import { BLOG_FALLBACK_IMAGE, buildCdnUrl } from "@/lib/api/blog-config";
+import {
+  formatTagFieldsForApi,
+  parseTagNamesFromApi,
+} from "@/lib/mappers/tag-fields";
 import type { BlogApiItem, CreateBlogPayload } from "@/types/blog";
 
 function todayIsoDate(now = new Date()): string {
@@ -39,6 +43,7 @@ export type BlogFormPrefill = {
   title: string;
   bodyHtml: string;
   category: string;
+  tags: string[];
   authorBio: string;
   authorName: string;
   publishDate: string;
@@ -56,6 +61,7 @@ export function mapBlogApiToFormPrefill(item: BlogApiItem): BlogFormPrefill {
     title: asText(item.blog_title),
     bodyHtml: item.blog_description ?? "",
     category: asText(item.category_name),
+    tags: parseTagNamesFromApi(item),
     authorBio: item.author_bio ?? "",
     authorName: asText(item.author_name),
     publishDate: toPostedDate(item.posted_date),
@@ -100,6 +106,7 @@ export function mapBlogApiToCreatePayload(
   options?: { blogStatus?: number; useTodayPostedDate?: boolean },
 ): CreateBlogPayload {
   const title = asText(item.blog_title, "Untitled");
+  const tagFields = formatTagFieldsForApi(parseTagNamesFromApi(item));
 
   const payload: CreateBlogPayload = {
     blog_title: title,
@@ -110,6 +117,8 @@ export function mapBlogApiToCreatePayload(
     blog_description: item.blog_description ?? "",
     category_id: mapCategoryId(item.category_id),
     category_name: asText(item.category_name),
+    tag_id: tagFields.tag_id,
+    tag_name: tagFields.tag_name,
     blog_cover_image: asText(item.blog_cover_image),
     author_address: asText(item.author_address),
     author_bio: item.author_bio ?? "",

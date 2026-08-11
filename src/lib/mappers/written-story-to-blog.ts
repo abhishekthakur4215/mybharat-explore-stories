@@ -1,4 +1,6 @@
 import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
+import { formatTagFieldsForApi } from '@/lib/mappers/tag-fields';
+import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
 
 import { sanitizeBlogHtml, sanitizeInput } from '@/utils/sanitizeBlogHtml';
 
@@ -75,6 +77,9 @@ export type WrittenStoryBlogInput = {
 
   category: string;
 
+  /** Selected tags — sent as comma-separated `tag_name` / `tag_id`. */
+  tags?: string[];
+
   authorBioHtml: string;
 
   /** Cover path after Yuva upload — `/blogs/blog_images/...`. */
@@ -83,7 +88,9 @@ export type WrittenStoryBlogInput = {
 
   /** 4 = draft, 3 = pending (publish for review). */
 
-  blogStatus: 3 | 4;
+  blogStatus:
+    | typeof BLOG_MODERATION_STATUS.pending
+    | typeof BLOG_MODERATION_STATUS.draft;
 
   /** Step-3 form values — unused for blog payload (profile fields match blogs frontend). */
 
@@ -125,6 +132,8 @@ export function mapWrittenStoryToCreateBlog(
 
   const countryId = user?.country_id ?? '';
 
+  const tagFields = formatTagFieldsForApi(input.tags ?? []);
+
 
 
   return {
@@ -138,6 +147,10 @@ export function mapWrittenStoryToCreateBlog(
     category_id: categoryId === 0 ? '' : categoryId,
 
     category_name: categoryName,
+
+    tag_id: tagFields.tag_id,
+
+    tag_name: tagFields.tag_name,
 
     blog_cover_image: asText(input.blogCoverImage),
 
@@ -177,7 +190,7 @@ export function mapWrittenStoryToCreateBlog(
 
 export type WrittenStoryBlogUpdateInput = Pick<
   WrittenStoryBlogInput,
-  'title' | 'bodyHtml' | 'category' | 'authorBioHtml' | 'blogCoverImage' | 'blogStatus' | 'user'
+  'title' | 'bodyHtml' | 'category' | 'tags' | 'authorBioHtml' | 'blogCoverImage' | 'blogStatus' | 'user'
 > & {
   blogId: number | string;
 };
@@ -193,6 +206,7 @@ export function mapWrittenStoryToUpdateBlog(
   const categoryId =
     WRITTEN_CATEGORY_IDS[categoryName as keyof typeof WRITTEN_CATEGORY_IDS] ?? '';
   const statusChangedBy = input.user?.userId ? String(input.user.userId) : '';
+  const tagFields = formatTagFieldsForApi(input.tags ?? []);
 
   return {
     blog_id: Number(input.blogId),
@@ -203,6 +217,8 @@ export function mapWrittenStoryToUpdateBlog(
     blog_cover_image: asText(input.blogCoverImage),
     category_id: categoryId === 0 ? '' : categoryId,
     category_name: categoryName,
+    tag_id: tagFields.tag_id,
+    tag_name: tagFields.tag_name,
     posted_date: todayIsoDate(),
     ...(statusChangedBy ? { status_changed_by: statusChangedBy } : {}),
   };

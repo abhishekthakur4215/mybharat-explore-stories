@@ -29,6 +29,7 @@ import {
   postBlog,
   updateBlogContent,
 } from '@/lib/api/blog-moderation';
+import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
 import {
   fetchMasterDistricts,
   fetchMasterStates,
@@ -355,6 +356,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
           setTitle(prefill.title);
           setBody(prefill.bodyHtml);
           setCategory(prefill.category);
+          setTags(prefill.tags);
           setAuthorBio(prefill.authorBio);
           setAuthorName(prefill.authorName);
           setPublishDate(todayIsoDate());
@@ -612,21 +614,25 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   }
 
   function onPublish() {
-    void submitWrittenStory(3);
+    void submitWrittenStory(BLOG_MODERATION_STATUS.pending);
   }
 
   function onSaveDraft(event?: FormEvent) {
     event?.preventDefault();
-    void submitWrittenStory(4);
+    void submitWrittenStory(BLOG_MODERATION_STATUS.draft);
   }
 
-  async function submitWrittenStory(status: 3 | 4) {
+  async function submitWrittenStory(
+    status:
+      | typeof BLOG_MODERATION_STATUS.pending
+      | typeof BLOG_MODERATION_STATUS.draft,
+  ) {
     if (coverUploading) return;
 
     const values = getValues();
     const fieldOrder = allFieldOrder(storyType);
     const nextErrors =
-      status === 4
+      status === BLOG_MODERATION_STATUS.draft
         ? validateWrittenStoryStep(1, values, 'draft', isEditMode)
         : {
             ...validateWrittenStoryStep(1, values, 'publish', isEditMode),
@@ -639,7 +645,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       const target = field ? stepForField(storyType, field) : step;
       applyErrors(
         nextErrors,
-        status === 4 ? ['title'] : fieldOrder,
+        status === BLOG_MODERATION_STATUS.draft ? ['title'] : fieldOrder,
         target,
       );
       return;
@@ -659,6 +665,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
               title,
               bodyHtml: body,
               category,
+              tags,
               authorBioHtml: authorBio,
               blogCoverImage: blogCoverImagePath,
               blogStatus: status,
@@ -670,6 +677,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
             title,
             bodyHtml: body,
             category,
+            tags,
             authorBioHtml: authorBio,
             blogCoverImage: blogCoverImagePath,
             blogStatus: status,
@@ -680,7 +688,11 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
             authorCity: selectedDistrictLabel,
             user,
           });
-          await postBlog({ ...payload, posted_date: todayIsoDate() });
+          await postBlog({
+            ...payload,
+            blog_status: status,
+            posted_date: todayIsoDate(),
+          });
         }
       } else {
         const payload = mapWrittenStoryToCreateArticle({
@@ -707,7 +719,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         }
       }
 
-      if (status === 3) {
+      if (status === BLOG_MODERATION_STATUS.pending) {
         router.push(ADMIN_CREATE_ROUTES.management);
         return;
       }
