@@ -40,10 +40,8 @@ describe('FeaturedContentView', () => {
       </AppProvider>,
     );
 
-    const filterBtn = screen.getByRole('button', { name: /Filters/i });
-    expect(filterBtn.className).toMatch(/ux4g-btn/);
-    expect(filterBtn.className).toMatch(/ux4g-btn-secondary/);
-    expect(filterBtn.className).toMatch(/ux4g-btn-md/);
+    const filterBtn = screen.queryByRole('button', { name: /Filters/i });
+    expect(filterBtn).toBeNull();
 
     const heading = screen.getByRole('heading', {
       name: /Homepage featured content/i,

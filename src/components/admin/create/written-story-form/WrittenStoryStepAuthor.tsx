@@ -1,5 +1,6 @@
 'use client';
 
+import { Toast } from '@/components/ui/Toast/Toast';
 import { WRITTEN_AUTHOR_TYPES } from '@/data/written-story-form';
 
 import { ValidatedDateInput } from '../ValidatedDateInput';
@@ -311,9 +312,11 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
         </p>
       ) : null}
       {draftSaved && !submitError ? (
-        <p className={`ux4g-text ux4g-fs-14 ux4g-lh-20`} role="status">
-          Draft saved successfully.
-        </p>
+        <Toast
+          message="Draft saved successfully."
+          duration={3000}
+          onClose={() => {}}
+        />
       ) : null}
     </section>
   );

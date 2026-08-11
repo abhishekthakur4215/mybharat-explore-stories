@@ -8,21 +8,25 @@ export interface ToastProps {
   type?: 'success' | 'warning' | 'error' | 'info';
   onClose: () => void;
   autoHideDuration?: number;
+  duration?: number;
 }
 
 export function Toast({
   message,
   type = 'success',
   onClose,
-  autoHideDuration = 3000,
+  autoHideDuration,
+  duration = 3000,
 }: ToastProps) {
+  const timeoutMs = autoHideDuration ?? duration;
+
   useEffect(() => {
-    if (autoHideDuration <= 0) return;
+    if (timeoutMs <= 0) return;
     const timer = setTimeout(() => {
       onClose();
-    }, autoHideDuration);
+    }, timeoutMs);
     return () => clearTimeout(timer);
-  }, [onClose, autoHideDuration]);
+  }, [onClose, timeoutMs]);
 
   return (
     <div
@@ -77,11 +81,11 @@ export function Toast({
           ✕
         </button>
       </div>
-      {autoHideDuration > 0 && (
+      {timeoutMs > 0 && (
         <div className={styles.progressBarTrack}>
           <div
             className={styles.progressBar}
-            style={{ animationDuration: `${autoHideDuration}ms` }}
+            style={{ animationDuration: `${timeoutMs}ms` }}
           />
         </div>
       )}

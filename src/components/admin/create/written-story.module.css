@@ -110,6 +110,51 @@
   gap: 16px;
 }
 
+.insideBoxInputWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.insideBoxInputWrapper input {
+  padding-right: 70px !important;
+}
+
+.textareaShell {
+  position: relative;
+}
+
+.textareaShell textarea {
+  padding-bottom: 28px !important;
+  padding-right: 64px !important;
+}
+
+.insideBoxCounterInput {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 500;
+  color: #757575;
+  pointer-events: none;
+}
+
+.insideBoxCounterTextarea {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #757575;
+  pointer-events: none;
+}
+
+.counterReached {
+  color: #db372d !important;
+  font-weight: 700;
+}
+
 .label {
   letter-spacing: 0.1px;
   color: #212121;

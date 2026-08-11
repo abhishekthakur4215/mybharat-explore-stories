@@ -48,9 +48,13 @@ export type WrittenStoryFormValues = {
 
 const TITLE_MIN = 3;
 const TITLE_MAX = 200;
+const ARTICLE_TITLE_MAX = 100;
 const SHORT_DESC_MIN = 20;
 const SHORT_DESC_MAX = 2000;
+const ARTICLE_SHORT_DESC_MAX = 250;
 const BODY_MIN = 40;
+const ARTICLE_BODY_MAX = 1000;
+const ARTICLE_MAX_IMAGES = 5;
 const AUTHOR_MAX = 120;
 const AUTHOR_BIO_MAX = 500;
 
@@ -71,13 +75,22 @@ function isBlogStoryType(storyType: string): boolean {
   return storyType.trim().toLowerCase() === 'blog';
 }
 
+function isArticleStoryType(storyType: string): boolean {
+  return storyType.trim().toLowerCase() === 'article' || !isBlogStoryType(storyType);
+}
+
 export function validateWrittenStoryStep(
   step: 1 | 2 | 3,
   values: WrittenStoryFormValues,
   mode: 'next' | 'publish' | 'draft' = 'next',
+  _isEditMode?: boolean,
 ): WrittenStoryErrors {
   const errors: WrittenStoryErrors = {};
   const isBlog = isBlogStoryType(values.storyType);
+  const isArticle = isArticleStoryType(values.storyType);
+
+  const maxTitle = isArticle ? ARTICLE_TITLE_MAX : TITLE_MAX;
+  const maxShortDesc = isArticle ? ARTICLE_SHORT_DESC_MAX : SHORT_DESC_MAX;
 
   if (step === 1 || mode === 'publish') {
     if (!values.storyType.trim()) {
@@ -91,8 +104,8 @@ export function validateWrittenStoryStep(
       errors.title = plainTextContentError(title)!;
     } else if (title.length < TITLE_MIN) {
       errors.title = `Story title must be at least ${TITLE_MIN} characters.`;
-    } else if (title.length > TITLE_MAX) {
-      errors.title = `Story title must be at most ${TITLE_MAX} characters.`;
+    } else if (title.length > maxTitle) {
+      errors.title = `Story title must be at most ${maxTitle} characters.`;
     }
 
     if (!isBlog) {
@@ -103,8 +116,8 @@ export function validateWrittenStoryStep(
         errors.shortDescription = plainTextContentError(shortDescription)!;
       } else if (shortDescription.length < SHORT_DESC_MIN) {
         errors.shortDescription = `Short description must be at least ${SHORT_DESC_MIN} characters.`;
-      } else if (shortDescription.length > SHORT_DESC_MAX) {
-        errors.shortDescription = `Short description must be at most ${SHORT_DESC_MAX} characters.`;
+      } else if (shortDescription.length > maxShortDesc) {
+        errors.shortDescription = `Short description must be at most ${maxShortDesc} characters.`;
       }
 
       if (values.tagCount < 1) {
@@ -126,18 +139,24 @@ export function validateWrittenStoryStep(
         }
       }
     }
-    // Cover is optional for Article and Blog.
   }
 
   if (step === 2 || mode === 'publish') {
     const bodyLabel = isBlog ? 'Blog description' : 'Story description';
     const bodyText = stripHtmlText(values.bodyHtml);
+    const bodyImageCount = (values.bodyHtml.match(/<img\b[^>]*>/gi) || []).length;
+    const totalImages = bodyImageCount + (values.coverCount || 0);
+
     if (!bodyText) {
       errors.body = requiredMessage(bodyLabel);
     } else if (containsBlockedHtmlPayload(values.bodyHtml)) {
       errors.body = BLOCKED_CONTENT_MSG;
     } else if (bodyText.length < BODY_MIN) {
       errors.body = `${bodyLabel} must be at least ${BODY_MIN} characters.`;
+    } else if (isArticle && bodyText.length > ARTICLE_BODY_MAX) {
+      errors.body = `${bodyLabel} must be at most ${ARTICLE_BODY_MAX} characters.`;
+    } else if (isArticle && totalImages > ARTICLE_MAX_IMAGES) {
+      errors.body = `Maximum ${ARTICLE_MAX_IMAGES} images are allowed in the story.`;
     }
   }
 
@@ -149,6 +168,8 @@ export function validateWrittenStoryStep(
       errors.title = plainTextContentError(title)!;
     } else if (title.length < TITLE_MIN) {
       errors.title = `Story title must be at least ${TITLE_MIN} characters.`;
+    } else if (title.length > maxTitle) {
+      errors.title = `Story title must be at most ${maxTitle} characters.`;
     }
     return errors;
   }
