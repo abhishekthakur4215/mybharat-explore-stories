@@ -35,7 +35,6 @@ describe('FeaturedContentView', () => {
             title="Homepage featured content"
             subtitle="Manage featured content"
             items={[sampleItem]}
-            podcastRows={[]}
           />
         </ModerationDecisionsProvider>
       </AppProvider>,
@@ -104,7 +103,6 @@ describe('FeaturedContentView', () => {
                 reviewHref: '/review-submission/article/13',
               },
             ]}
-            podcastRows={[]}
           />
         </ModerationDecisionsProvider>
       </AppProvider>,

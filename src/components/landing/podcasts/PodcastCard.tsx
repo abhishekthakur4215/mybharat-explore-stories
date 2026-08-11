@@ -170,6 +170,7 @@ export function PodcastCard({
       {isActive ? (
         <Link
           href={detailHref}
+          prefetch={false}
           className={styles.cardDetailLink}
           aria-label={`Open ${podcast.title} episode`}
         >

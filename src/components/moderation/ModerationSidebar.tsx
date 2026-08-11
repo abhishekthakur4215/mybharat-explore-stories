@@ -200,6 +200,7 @@ function ModerationSidebarInner() {
                 <Link
                   key={item.id}
                   href={item.href}
+                  prefetch={false}
                   className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
                   title={item.label}
                   onClick={() => setMobileOpen(false)}

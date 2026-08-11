@@ -110,6 +110,7 @@ export function Dropdown({ item }: DropdownProps) {
                           {nested.href ? (
                             <Link
                               href={nested.href}
+                              prefetch={false}
                               className="header-dropdown-link"
                               role="menuitem"
                               onClick={nested.onClick}
@@ -134,6 +135,7 @@ export function Dropdown({ item }: DropdownProps) {
               ) : sub.href ? (
                 <Link
                   href={sub.href}
+                  prefetch={false}
                   className="header-dropdown-link"
                   role="menuitem"
                   onClick={sub.onClick}

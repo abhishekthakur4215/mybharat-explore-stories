@@ -231,6 +231,7 @@ export function PodcastsSection({
                 <li key={podcast.id} className={styles.mobileItem}>
                   <Link
                     href={href}
+                    prefetch={false}
                     className={styles.mobileCard}
                     aria-label={`Open ${podcast.title} episode`}
                   >

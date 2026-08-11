@@ -1020,6 +1020,7 @@ export function ModerationQueueView({
                           <div className={styles.actions}>
                             <Link
                               href={`${row.reviewHref}?from=${mode}`}
+                              prefetch={false}
                               className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
                               aria-label={`Review ${row.title}`}
                             >

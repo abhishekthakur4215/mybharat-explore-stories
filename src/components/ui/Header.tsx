@@ -315,6 +315,7 @@ export default function Header() {
                       ) : (
                         <Link
                           href={item.href}
+                          prefetch={false}
                           className="ux4g-text-link-sm header-nav-link"
                         >
                           {item.name}
@@ -335,6 +336,7 @@ export default function Header() {
                         <Link
                           key={item.name}
                           href={item.href}
+                          prefetch={false}
                           className="ux4g-btn-primary ux4g-btn-md header-auth-btn"
                         >
                           {item.name}
@@ -383,6 +385,7 @@ export default function Header() {
                     <Link
                       key={item.name}
                       href={item.href}
+                      prefetch={false}
                       onClick={() => setMenuOpen(false)}
                     >
                       <li>{item.name}</li>
@@ -393,6 +396,7 @@ export default function Header() {
                     <>
                       <Link
                         href={buildPlatformUrl("/youth-profile")}
+                        prefetch={false}
                         onClick={() => setMenuOpen(false)}
                       >
                         <li>MY Bharat Profile</li>
@@ -413,6 +417,7 @@ export default function Header() {
                       <Link
                         key={item.name}
                         href={item.href}
+                        prefetch={false}
                         onClick={() => setMenuOpen(false)}
                       >
                         <li>{item.name}</li>

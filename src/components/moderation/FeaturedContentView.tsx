@@ -67,7 +67,6 @@ type FeaturedContentViewProps = {
   title: string;
   subtitle: string;
   items: ModerationFeaturedItem[];
-  podcastRows: ModerationSubmissionRow[];
 };
 
 function toFilterRow(item: ModerationFeaturedItem): ModerationSubmissionRow {
@@ -493,6 +492,7 @@ export function FeaturedContentView({
                 <div className={styles.actions}>
                   <Link
                     href={featuredItemViewHref(item)}
+                    prefetch={false}
                     className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
                     aria-label={`View ${item.title}`}
                   >

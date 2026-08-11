@@ -55,7 +55,12 @@ function DurationIcon() {
 export function MomentReelCard({ moment, href, variant = 'default' }: MomentReelCardProps) {
   return (
     <div className={styles.cardBorderWrap}>
-      <Link href={href} className={styles.cardDetailLink} aria-label={`${moment.title} by ${moment.author}`}>
+      <Link
+        href={href}
+        prefetch={false}
+        className={styles.cardDetailLink}
+        aria-label={`${moment.title} by ${moment.author}`}
+      >
         <article
           className={`${styles.reelCard} ${variant === 'compact' ? styles.reelCardCompact : ''}`}
         >
