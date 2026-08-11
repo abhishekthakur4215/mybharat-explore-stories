@@ -13,7 +13,6 @@ import {
 import { getPodcastEpisodes } from '@/lib/api/podcasts';
 import type { BlogStoryCard } from '@/types/blog';
 import type { PodcastEpisode } from '@/data/podcasts';
-import type { FeaturedContent } from '@/types/featured';
 
 import { LandingPage } from '@/components/landing/LandingPage';
 
@@ -26,65 +25,63 @@ async function readPortalToken(): Promise<string | undefined> {
   }
 }
 
-function sortByPosition(a: FeaturedContent, b: FeaturedContent): number {
-  return a.position - b.position;
-}
-
-/** One featured API round-trip for both landing strips. */
-async function loadFeaturedStrips(token?: string): Promise<{
-  stories: BlogStoryCard[];
-  podcasts: PodcastEpisode[];
-}> {
+/** Featured Youth Stories: blogs + articles from featured placements (position order). */
+async function loadFeaturedStoriesStrip(
+  token?: string,
+): Promise<BlogStoryCard[]> {
   try {
     const placements = await listFeatured(
       {
+        category: FEATURED_DEFAULT_CATEGORY,
         featured: true,
         include_expired: false,
+        limit: FEATURED_ACTIVE_LIMIT_PER_TYPE,
       },
       { token },
     );
-
-    const storyPlacements = placements
-      .filter(
-        (item) =>
-          (item.content_type === 'blog' || item.content_type === 'article') &&
-          item.category === FEATURED_DEFAULT_CATEGORY,
-      )
-      .sort(sortByPosition)
-      .slice(0, FEATURED_ACTIVE_LIMIT_PER_TYPE);
-
-    const podcastPlacements = placements
-      .filter((item) => item.content_type === 'podcast')
-      .sort(sortByPosition)
-      .slice(0, FEATURED_ACTIVE_LIMIT_PER_TYPE);
-
-    const [stories, podcasts] = await Promise.all([
-      hydrateFeaturedStoryCards(storyPlacements, { token }),
-      hydrateFeaturedPodcastEpisodes(podcastPlacements),
-    ]);
-
-    return { stories, podcasts };
+    return hydrateFeaturedStoryCards(placements, { token });
   } catch (error) {
-    console.error('[home] Featured strips failed:', error);
-    return { stories: [], podcasts: [] };
+    console.error('[home] Featured stories strip failed:', error);
+    return [];
+  }
+}
+
+async function loadFeaturedPodcastStrip(
+  token?: string,
+): Promise<PodcastEpisode[]> {
+  try {
+    const placements = await listFeatured(
+      {
+        content_type: 'podcast',
+        featured: true,
+        limit: 3,
+      },
+      { token },
+    );
+    return hydrateFeaturedPodcastEpisodes(placements);
+  } catch (error) {
+    console.error('[home] Featured podcast strip failed:', error);
+    return [];
   }
 }
 
 export default async function Home() {
   const token = await readPortalToken();
-  const [blogStories, podcastEpisodes, featuredStrips] = await Promise.all([
-    getBlogStoryCards(),
-    getPodcastEpisodes(),
-    loadFeaturedStrips(token),
-  ]);
+  const [blogStories, podcastEpisodes, featuredStories, featuredPodcasts] =
+    await Promise.all([
+      getBlogStoryCards(),
+      getPodcastEpisodes(),
+      loadFeaturedStoriesStrip(token),
+      loadFeaturedPodcastStrip(token),
+    ]);
 
   return (
     <main id="main-content">
       <LandingPage
         blogStories={blogStories}
         podcastEpisodes={podcastEpisodes}
-        featuredStories={featuredStrips.stories}
-        featuredPodcasts={featuredStrips.podcasts}
+        featuredStories={featuredStories}
+        featuredPodcasts={featuredPodcasts}
       />
     </main>
   );
