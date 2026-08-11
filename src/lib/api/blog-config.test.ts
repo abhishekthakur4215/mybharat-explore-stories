@@ -3,6 +3,7 @@ import {
   buildCdnUrl,
   getBlogCdnHostname,
 } from '@/lib/api/blog-config';
+import { encodeBlogIdParam } from '@/lib/id-crypto';
 
 describe('blog-config helpers', () => {
   it('builds absolute CDN urls and keeps absolute paths', () => {
@@ -13,12 +14,12 @@ describe('blog-config helpers', () => {
     expect(buildCdnUrl('')).toMatch(/story-1\.jpg$/);
   });
 
-  it('builds detail href from id', () => {
+  it('builds obfuscated detail href from numeric id', () => {
     expect(buildBlogDetailHref({ id: '101' })).toBe(
-      '/stories/101',
+      `/stories/${encodeBlogIdParam(101)}`,
     );
     expect(buildBlogDetailHref({ id: '101', blogPostCode: 9 })).toContain(
-      '101',
+      encodeBlogIdParam(101),
     );
   });
 

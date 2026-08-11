@@ -154,7 +154,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
               htmlFor={ids.state}
             >
               State
-              <span className={styles.required}>*</span>
+              {!isBlog ? <span className={styles.required}>*</span> : null}
             </label>
             <div
               className={`ux4g-input ${
@@ -166,7 +166,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
                 className={`ux4g-input-input ${styles.selectNative}`}
                 value={state}
                 disabled
-                required
+                required={!isBlog}
                 aria-invalid={Boolean(errors.state) || undefined}
                 aria-describedby={
                   errors.state ? `${ids.state}-error` : undefined
@@ -198,7 +198,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
               htmlFor={ids.district}
             >
               District
-              <span className={styles.required}>*</span>
+              {!isBlog ? <span className={styles.required}>*</span> : null}
             </label>
             <div
               className={`ux4g-input ${
@@ -210,7 +210,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
                 className={`ux4g-input-input ${styles.selectNative}`}
                 value={district}
                 disabled
-                required
+                required={!isBlog}
                 aria-invalid={Boolean(errors.district) || undefined}
                 aria-describedby={
                   errors.district ? `${ids.district}-error` : undefined
@@ -254,7 +254,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
             id={ids.publishDate}
             value={publishDate}
             onChange={() => {
-              // Post date is fixed to today for Article and Blog creates.
+              // Post date is fixed to today for Article and Blog.
             }}
             required
             disabled

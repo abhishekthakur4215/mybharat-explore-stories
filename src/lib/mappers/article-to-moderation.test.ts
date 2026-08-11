@@ -1,3 +1,4 @@
+import { encodeArticleIdParam } from '@/lib/id-crypto';
 import {
   mapArticleToModerationRow,
   mapArticlesToModerationRows,
@@ -68,7 +69,7 @@ describe('article-to-moderation mapper', () => {
     expect(row).toMatchObject({
       id: 'article-42',
       sourceId: '42',
-      reviewHref: '/review-submission/article/42',
+      reviewHref: `/review-submission/article/${encodeArticleIdParam(42)}`,
     });
   });
 

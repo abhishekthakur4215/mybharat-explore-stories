@@ -13,6 +13,10 @@ import { fetchWrittenStoryDetails } from '@/lib/api/blog-moderation';
 import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation-config';
 import { MODERATION_PATHS } from '@/lib/api/moderation-config';
 import {
+  resolveArticleRouteId,
+  resolveBlogRouteId,
+} from '@/lib/id-crypto/route-id';
+import {
   changePodcastModerationStatus,
   fetchPodcastModerationDetail,
 } from '@/lib/api/podcast-moderation';
@@ -107,13 +111,17 @@ function ReviewSubmissionViewInner({
           if (!isBlogWpApiConfigured()) {
             throw new Error('WordPress blog API is not configured.');
           }
+          const resolvedBlogId = resolveBlogRouteId(id);
+          if (resolvedBlogId <= 0) {
+            throw new Error('Blog details not found for this submission.');
+          }
           const preferredQueue =
             fromQueue === 'approved'
               ? 'approved'
               : fromQueue === 'pending'
                 ? 'pending'
                 : undefined;
-          const detail = await fetchWrittenStoryDetails(id, {
+          const detail = await fetchWrittenStoryDetails(resolvedBlogId, {
             preferredQueue,
           });
           if (cancelled) return;
@@ -127,11 +135,18 @@ function ReviewSubmissionViewInner({
 
         if (contentType === 'article') {
           const cleanId = id.split('?')[0]?.split('#')[0]?.trim() ?? '';
-          const article = await getArticle(cleanId);
+          const resolvedArticleId = resolveArticleRouteId(cleanId);
+          const fetchKey =
+            resolvedArticleId > 0 ? String(resolvedArticleId) : cleanId;
+          if (!fetchKey) {
+            throw new Error('Article details not found for this submission.');
+          }
+          const article = await getArticle(fetchKey);
           if (cancelled) return;
 
           // Route param may be numeric article_id when UUID `id` is absent from list API.
-          const numericParam = Number(cleanId);
+          const numericParam =
+            resolvedArticleId > 0 ? resolvedArticleId : Number(cleanId);
           const normalized = {
             ...article,
             article_id:

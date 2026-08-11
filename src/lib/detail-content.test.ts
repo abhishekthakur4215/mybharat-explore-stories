@@ -1,3 +1,5 @@
+import { FEATURED_STORIES } from '@/data/featured-stories';
+import { encodeBlogIdParam } from '@/lib/id-crypto';
 import {
   getAllDetailIds,
   getBreadcrumbLabels,
@@ -21,10 +23,13 @@ describe('detail-content', () => {
   });
 
   it('builds detail routes', () => {
-    expect(getDetailRoute('story', '1')).toBe('/stories/1');
-    expect(getDetailRoute('podcast', 'p')).toBe(
-      '/podcasts/p',
+    expect(getDetailRoute('story', '1')).toBe(
+      `/stories/${encodeBlogIdParam(1)}`,
     );
+    expect(getDetailRoute('story', FEATURED_STORIES[0]!.id)).toBe(
+      `/stories/${encodeURIComponent(FEATURED_STORIES[0]!.id)}`,
+    );
+    expect(getDetailRoute('podcast', 'p')).toBe('/podcasts/p');
   });
 
   it('resolves related content and podcast journey item', () => {

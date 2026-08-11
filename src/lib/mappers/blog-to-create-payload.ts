@@ -1,3 +1,5 @@
+import type { MediaUploadFile } from "@/data/reel-media-form";
+import { BLOG_FALLBACK_IMAGE, buildCdnUrl } from "@/lib/api/blog-config";
 import type { BlogApiItem, CreateBlogPayload } from "@/types/blog";
 
 function todayIsoDate(now = new Date()): string {
@@ -13,12 +15,79 @@ function asText(value: unknown, fallback = ""): string {
   return text || fallback;
 }
 
+function toPostedDate(raw?: string | null): string {
+  if (!raw?.trim()) return "";
+  const value = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 /**
  * Preserve WP category_id as-is (number, numeric string, or empty string).
  */
 function mapCategoryId(value: BlogApiItem["category_id"]): number | string {
   if (value === "" || value == null) return "";
   return value;
+}
+
+export type BlogFormPrefill = {
+  title: string;
+  bodyHtml: string;
+  category: string;
+  authorBio: string;
+  authorName: string;
+  publishDate: string;
+  blogCoverImagePath: string;
+  authorStateId: number;
+  authorCityId: number;
+  blogStatus: number;
+};
+
+/** Map fetch-blog-details item → create-form field defaults for edit prefill. */
+export function mapBlogApiToFormPrefill(item: BlogApiItem): BlogFormPrefill {
+  const stateId = Number(item.author_state_id);
+  const cityId = Number(item.author_city_id);
+  return {
+    title: asText(item.blog_title),
+    bodyHtml: item.blog_description ?? "",
+    category: asText(item.category_name),
+    authorBio: item.author_bio ?? "",
+    authorName: asText(item.author_name),
+    publishDate: toPostedDate(item.posted_date),
+    blogCoverImagePath: asText(item.blog_cover_image),
+    authorStateId: Number.isFinite(stateId) && stateId > 0 ? Math.trunc(stateId) : 0,
+    authorCityId: Number.isFinite(cityId) && cityId > 0 ? Math.trunc(cityId) : 0,
+    blogStatus: Number(item.blog_status) || 3,
+  };
+}
+
+/**
+ * Build a cover chip with thumbnail for the edit form when the blog
+ * already has a cover image on CDN.
+ */
+export function existingCoverFileFromBlog(
+  item: BlogApiItem,
+): MediaUploadFile | null {
+  const rawPath = asText(item.blog_cover_image);
+  if (!rawPath) return null;
+
+  const previewUrl = buildCdnUrl(rawPath, BLOG_FALLBACK_IMAGE);
+  if (!previewUrl || previewUrl === BLOG_FALLBACK_IMAGE) return null;
+
+  const fileName =
+    rawPath.split("/").pop()?.split("?")[0]?.trim() || "cover.jpg";
+
+  return {
+    id: `existing-cover-${fileName}`,
+    name: fileName,
+    sizeLabel: "Uploaded",
+    previewUrl,
+  };
 }
 
 /**

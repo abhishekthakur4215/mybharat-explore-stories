@@ -3,7 +3,13 @@ import {
   BLOG_REVALIDATE_SECONDS,
   BLOG_PUBLISHED_STATUS,
 } from '@/lib/api/blog-config';
+import { fetchBlogByIdFromSearchApi } from '@/lib/api/search-content';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+import {
+  encodeBlogIdParam,
+  isStaticStorySlug,
+  resolveBlogRouteId,
+} from '@/lib/id-crypto';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import { mapBlogItemsToCards } from '@/lib/mappers/blog-to-story';
 import { getDetailByTypeAndId, getAllDetailIds } from '@/lib/detail-content';
@@ -30,8 +36,14 @@ export async function getPublishedBlogs(): Promise<BlogApiItem[]> {
 }
 
 export async function getBlogById(id: string): Promise<BlogApiItem | null> {
+  const blogId = resolveBlogRouteId(id);
+  if (!blogId) return null;
+
   const blogs = await getPublishedBlogs();
-  return blogs.find((item) => String(item.blog_id) === id) ?? null;
+  const fromListing = blogs.find((item) => item.blog_id === blogId);
+  if (fromListing) return fromListing;
+
+  return fetchBlogByIdFromSearchApi(blogId);
 }
 
 export async function getBlogStoryCards(): Promise<BlogStoryCard[]> {
@@ -50,9 +62,30 @@ export async function getStoryDetailContent(
   const staticContent = getDetailByTypeAndId('story', id);
   if (staticContent) return staticContent;
 
+  if (isStaticStorySlug(id)) {
+    return getDetailByTypeAndId('story', id);
+  }
+
+  const blogId = resolveBlogRouteId(id);
+  if (!blogId) return null;
+
   try {
-    const blogs = await getPublishedBlogs();
-    const blog = blogs.find((item) => String(item.blog_id) === id);
+    let blogs: BlogApiItem[] = [];
+    try {
+      blogs = await getPublishedBlogs();
+    } catch (listingError) {
+      console.error('[blogs] Listing unavailable for detail lookup:', listingError);
+    }
+
+    let blog = blogs.find((item) => item.blog_id === blogId) ?? null;
+
+    if (!blog) {
+      blog = await fetchBlogByIdFromSearchApi(blogId);
+      if (blog) {
+        blogs = [...blogs, blog];
+      }
+    }
+
     if (!blog) return null;
 
     return mapBlogItemToDetailContent(blog, blogs);
@@ -67,7 +100,7 @@ export async function getAllStoryDetailIds(): Promise<string[]> {
 
   try {
     const blogs = await getPublishedBlogs();
-    const blogIds = blogs.map((item) => String(item.blog_id));
+    const blogIds = blogs.map((item) => encodeBlogIdParam(item.blog_id));
     return [...new Set([...staticIds, ...blogIds])];
   } catch {
     return staticIds;

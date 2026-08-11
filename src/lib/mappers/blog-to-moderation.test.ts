@@ -1,3 +1,4 @@
+import { encodeBlogIdParam } from '@/lib/id-crypto';
 import {
   mapBlogToModerationRow,
   mapBlogsToModerationRows,
@@ -10,7 +11,9 @@ describe('blog-to-moderation', () => {
     expect(row?.queue).toBe('approved');
     expect(row?.published).toBe(true);
     expect(row?.contentType).toBe('written');
-    expect(row?.reviewHref).toContain('/review-submission/written/');
+    expect(row?.reviewHref).toBe(
+      `/review-submission/written/${encodeBlogIdParam(sampleBlogItem.blog_id)}`,
+    );
   });
 
   it('maps pending status to pending queue', () => {

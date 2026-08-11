@@ -42,6 +42,7 @@ export type WrittenStoryFormActions = {
 export type WrittenStoryFormMeta = {
   step: WrittenStoryStep;
   isEditMode: boolean;
+  invalidToken: boolean;
   isBlog: boolean;
   loadingArticle: boolean;
   loadError: string | null;

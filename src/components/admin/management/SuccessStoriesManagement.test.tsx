@@ -14,6 +14,7 @@ import {
 } from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
+import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
 
 jest.mock('@/lib/api/articles', () => ({
   fetchMyArticles: jest.fn(),
@@ -221,7 +222,7 @@ describe('SuccessStoriesManagement', () => {
     });
     expect(pendingEdit).toHaveAttribute(
       'href',
-      `/create-written-story?id=${encodeURIComponent(samplePendingArticle.id)}`,
+      `/create-written-story?id=${encodeArticleIdParam(samplePendingArticle.article_id)}`,
     );
 
     const blogEdit = screen.getByRole('link', {
@@ -229,7 +230,7 @@ describe('SuccessStoriesManagement', () => {
     });
     expect(blogEdit).toHaveAttribute(
       'href',
-      expect.stringContaining(`blog_id=${sampleBlog.blog_id}`),
+      `/create-written-story?id=${encodeBlogIdParam(sampleBlog.blog_id)}`,
     );
 
     const articleDuplicate = screen.getByRole('button', {

@@ -1,7 +1,11 @@
 import { sampleBlogItem } from '@/fixtures/blog';
 import type { BlogApiItem } from '@/types/blog';
 
-import { mapBlogApiToCreatePayload } from './blog-to-create-payload';
+import {
+  existingCoverFileFromBlog,
+  mapBlogApiToCreatePayload,
+  mapBlogApiToFormPrefill,
+} from './blog-to-create-payload';
 
 const fullSourceBlog: BlogApiItem = {
   blog_id: 501,
@@ -91,5 +95,40 @@ describe('mapBlogApiToCreatePayload', () => {
     const now = new Date();
     const expected = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     expect(payload.posted_date).toBe(expected);
+  });
+});
+
+describe('mapBlogApiToFormPrefill', () => {
+  it('maps fetch-blog-details fields into form defaults', () => {
+    const prefill = mapBlogApiToFormPrefill(fullSourceBlog);
+    expect(prefill).toEqual({
+      title: 'Testing Preview',
+      bodyHtml: '<p>Share your thoughts...</p>',
+      category: 'Testing',
+      authorBio: '<p><strong>Share your thoughts...</strong></p>',
+      authorName: 'Nitin',
+      publishDate: '2026-06-01',
+      blogCoverImagePath: '/blogs/blog_images/blog6_1786097999.webp',
+      authorStateId: 8,
+      authorCityId: 200,
+      blogStatus: 3,
+    });
+  });
+
+  it('builds an existing cover chip with preview for edit', () => {
+    const cover = existingCoverFileFromBlog(fullSourceBlog);
+    expect(cover).toEqual(
+      expect.objectContaining({
+        name: 'blog6_1786097999.webp',
+        sizeLabel: 'Uploaded',
+      }),
+    );
+    expect(cover?.previewUrl).toContain('blog6_1786097999.webp');
+  });
+
+  it('returns null cover when blog has no cover image', () => {
+    expect(
+      existingCoverFileFromBlog({ ...fullSourceBlog, blog_cover_image: '' }),
+    ).toBeNull();
   });
 });
