@@ -43,8 +43,8 @@ describe('written-story-to-article mapper', () => {
       author_type: WRITTEN_AUTHOR_TYPE_API.youth,
       author_state_id: 21,
       author_district_id: 301,
-      tenantId: expect.any(String),
     });
+    expect(payload).not.toHaveProperty('tenantId');
     expect(payload.author_img).toMatch(/^https?:\/\//);
     expect(payload.posted_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });

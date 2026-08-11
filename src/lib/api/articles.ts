@@ -124,8 +124,17 @@ function compactMyArticlesFilters(
 function extractMessage(payload: unknown, fallback: string): string {
   if (!payload || typeof payload !== "object") return fallback;
   const record = payload as Record<string, unknown>;
+  const nestedData =
+    record.data && typeof record.data === "object" && !Array.isArray(record.data)
+      ? (record.data as Record<string, unknown>)
+      : null;
 
-  const fromErrors = formatValidationErrors(record.errors);
+  const fromErrors =
+    formatValidationErrors(record.errors) ||
+    formatValidationErrors(nestedData?.errors) ||
+    formatValidationErrors(record.error_details) ||
+    formatValidationErrors(nestedData?.error_details);
+
   if (typeof record.message === "string" && record.message.trim()) {
     const base = record.message.trim();
     return fromErrors ? `${base}: ${fromErrors}` : base;
@@ -358,10 +367,12 @@ export async function createArticle(
   payload: CreateArticlePayload,
   options?: { token?: string },
 ): Promise<ArticleApiItem | CreateArticlePayload | unknown> {
+  // Tenant goes only via `x-tenant-id` header — body `tenantId` breaks Nest whitelist validation.
+  const { tenantId: _omitTenant, ...body } = payload;
   const json = await articlesRequest<unknown>({
     method: "POST",
     path: "/articles/post-article",
-    body: payload,
+    body,
     token: options?.token,
   });
 
@@ -405,10 +416,11 @@ export async function updateArticle(
   options?: { token?: string },
 ): Promise<ArticleApiItem | CreateArticlePayload | unknown> {
   const articleId = cleanArticleId(id);
+  const { tenantId: _omitTenant, ...rest } = payload;
   const json = await articlesRequest<unknown>({
     method: "POST",
     path: "/articles/update-article",
-    body: { article_id: articleId, ...payload },
+    body: { article_id: articleId, ...rest },
     token: options?.token,
   });
 

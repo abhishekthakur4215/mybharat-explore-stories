@@ -4,7 +4,6 @@ import {
   resolveWrittenAuthorTypeValue,
   type WrittenAuthorTypeValue,
 } from '@/data/written-story-form';
-import { ARTICLES_TENANT_ID } from '@/lib/api/articles-config';
 import {
   formatTagFieldsForApi,
 } from '@/lib/mappers/tag-fields';
@@ -139,6 +138,5 @@ export function mapWrittenStoryToCreateArticle(
     author_district_id: input.authorDistrictId,
     author_district: input.authorDistrict.trim(),
     article_status: input.articleStatus,
-    tenantId: ARTICLES_TENANT_ID,
   };
 }
