@@ -135,19 +135,32 @@ function extractMessage(payload: unknown, fallback: string): string {
     formatValidationErrors(record.error_details) ||
     formatValidationErrors(nestedData?.error_details);
 
+  let base = "";
   if (typeof record.message === "string" && record.message.trim()) {
-    const base = record.message.trim();
-    return fromErrors ? `${base}: ${fromErrors}` : base;
-  }
-  if (Array.isArray(record.message)) {
-    const joined = record.message
+    base = record.message.trim();
+  } else if (Array.isArray(record.message)) {
+    base = record.message
       .filter((part): part is string => typeof part === "string" && part.trim() !== "")
       .join("; ");
-    if (joined) return fromErrors ? `${joined}: ${fromErrors}` : joined;
+  } else if (typeof record.error === "string" && record.error.trim()) {
+    base = record.error.trim();
   }
+
+  if (base && fromErrors) return `${base}: ${fromErrors}`;
   if (fromErrors) return fromErrors;
-  if (typeof record.error === "string" && record.error.trim()) {
-    return record.error.trim();
+  if (base) {
+    // Generic Nest message — include raw body so UI shows the real field errors.
+    if (/validation failed/i.test(base)) {
+      try {
+        const raw = JSON.stringify(record);
+        if (raw && raw.length > 2) {
+          return `${base} — ${raw.slice(0, 800)}`;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return base;
   }
   return fallback;
 }

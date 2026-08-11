@@ -35,12 +35,13 @@ export const WRITTEN_CATEGORY_IDS: Record<
 };
 
 /**
- * Form slug → API `author_type`.
- * UI keeps stable slugs (`youth`); API master ids are 6 / 18 / 51.
+ * Form slug → API `author_type` code.
+ * UI/form use `youth|nodal|partner`; API samples use the same string codes
+ * (master ids 6/18/51 are only for resolving profile `user_type`).
  */
 export const WRITTEN_AUTHOR_TYPE_API: Record<WrittenAuthorTypeValue, string> =
   Object.fromEntries(
-    WRITTEN_AUTHOR_TYPE_OPTIONS.map((item) => [item.value, String(item.id)]),
+    WRITTEN_AUTHOR_TYPE_OPTIONS.map((item) => [item.value, item.value]),
   ) as Record<WrittenAuthorTypeValue, string>;
 
 /** Deterministic positive tag id from a tag name (stable across sessions). */
