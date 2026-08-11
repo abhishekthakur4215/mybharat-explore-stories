@@ -386,12 +386,12 @@ export function FeaturedContentView({
               Approved on
             </span>
             <span
-              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel} ${styles.featuredStickyPosition}`}
             >
               Position
             </span>
             <span
-              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel} ${styles.featuredStickyActions}`}
             >
               Actions
             </span>
@@ -464,12 +464,13 @@ export function FeaturedContentView({
                   {item.district ?? '—'}
                 </span>
                 <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
-                  title={item.dateLabel}
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredDateCell}`}
                 >
                   {item.dateLabel ?? '—'}
                 </span>
-                <div className={styles.positionControls}>
+                <div
+                  className={`${styles.positionControls} ${styles.featuredStickyPosition}`}
+                >
                   <button
                     type="button"
                     className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
@@ -489,7 +490,9 @@ export function FeaturedContentView({
                     <ArrowDownIcon />
                   </button>
                 </div>
-                <div className={styles.actions}>
+                <div
+                  className={`${styles.actions} ${styles.featuredStickyActions}`}
+                >
                   <Link
                     href={featuredItemViewHref(item)}
                     prefetch={false}

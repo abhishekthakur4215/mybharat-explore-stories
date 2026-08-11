@@ -268,6 +268,7 @@
   min-width: 0;
   width: 100%;
   height: 100%;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: 48px 40px 64px;
   transition: padding 0.2s ease;
@@ -443,6 +444,8 @@
   gap: 20px;
   padding: 20px;
   min-height: 320px;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
 }
 
@@ -562,15 +565,30 @@
 .tableScroll {
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d9d9d9 transparent;
 }
 
 .tableScroll::-webkit-scrollbar {
-  display: none;
+  height: 6px;
+}
+
+.tableScroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tableScroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #d9d9d9;
+}
+
+.tableScroll::-webkit-scrollbar-thumb:hover {
+  background: #bdbdbd;
 }
 
 .table {
@@ -579,6 +597,10 @@
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
+}
+
+.tableApproved {
+  min-width: 1240px;
 }
 
 .table col.colTitle {
@@ -610,7 +632,7 @@
 }
 
 .table col.colPublished {
-  width: 10%;
+  width: 100px;
 }
 
 .table col.colActions {
@@ -618,31 +640,39 @@
 }
 
 .tableApproved col.colTitle {
-  width: 22%;
+  width: 20%;
 }
 
 .tableApproved col.colType {
-  width: 12%;
-}
-
-.tableApproved col.colSubmittedBy {
-  width: 17%;
-}
-
-.tableApproved col.colUserType {
-  width: 11%;
-}
-
-.tableApproved col.colState {
-  width: 15%;
-}
-
-.tableApproved col.colPublished {
   width: 10%;
 }
 
+.tableApproved col.colSubmittedBy {
+  width: 12%;
+}
+
+.tableApproved col.colUserType {
+  width: 9%;
+}
+
+.tableApproved col.colState {
+  width: 11%;
+}
+
+.tableApproved col.colDistrict {
+  width: 10%;
+}
+
+.tableApproved col.colDate {
+  width: 150px;
+}
+
+.tableApproved col.colPublished {
+  width: 100px;
+}
+
 .tableApproved col.colActions {
-  width: 120px;
+  width: 100px;
 }
 
 .table th {
@@ -674,6 +704,28 @@
   overflow: hidden;
 }
 
+.table td.dateCell {
+  overflow: visible;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+/* Sticky Published + Actions (approved) — no shadow */
+.table th.colPublished,
+.table td.colPublished {
+  position: sticky;
+  right: 100px;
+  z-index: 2;
+  background: #fff;
+  padding-left: 16px;
+  overflow: visible;
+  box-shadow: none;
+}
+
+.table th.colPublished {
+  z-index: 3;
+}
+
 .table th.colActions,
 .table td.colActions {
   position: sticky;
@@ -682,10 +734,16 @@
   background: #fff;
   padding-left: 12px;
   overflow: visible;
+  box-shadow: none;
 }
 
 .table th.colActions {
   z-index: 4;
+}
+
+.tableApproved th.colPublished,
+.tableApproved td.colPublished {
+  right: 100px;
 }
 
 .table tbody tr:last-child td {
@@ -917,7 +975,7 @@
   border: 0;
 }
 
-/* Featured — compact full-width list + sticky Actions */
+/* Featured — horizontal scroll; Position + Actions sticky (like approved table) */
 .featuredList {
   display: flex;
   flex-direction: column;
@@ -927,23 +985,37 @@
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d9d9d9 transparent;
 }
 
 .featuredList::-webkit-scrollbar {
-  display: none;
+  height: 6px;
+}
+
+.featuredList::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.featuredList::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #d9d9d9;
+}
+
+.featuredList::-webkit-scrollbar-thumb:hover {
+  background: #bdbdbd;
 }
 
 .featuredRow {
   display: grid;
   grid-template-columns:
-    minmax(0, 1.7fr) minmax(0, 1.05fr) minmax(0, 0.9fr) minmax(0, 0.85fr)
-    minmax(0, 0.85fr) minmax(0, 0.85fr) 80px 76px;
+    minmax(200px, 1.7fr) minmax(120px, 1.05fr) minmax(100px, 0.9fr)
+    minmax(110px, 0.85fr) minmax(110px, 0.85fr) minmax(140px, 0.85fr) 80px 76px;
   gap: 16px;
   align-items: center;
   width: 100%;
-  min-width: 900px;
+  min-width: 1040px;
   padding: 18px 0;
   border-bottom: 1px solid #f3f3f3;
   font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
@@ -992,12 +1064,28 @@
   white-space: nowrap;
 }
 
-.featuredRow > :last-child {
+.featuredDateCell {
+  min-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+.featuredStickyPosition {
   position: sticky;
-  right: 0;
+  right: 92px; /* actions 76px + gap 16px */
   z-index: 2;
   background: #fff;
-  justify-self: end;
+  box-shadow: none;
+}
+
+.featuredStickyActions {
+  position: sticky;
+  right: 0;
+  z-index: 3;
+  background: #fff;
+  justify-self: start;
+  box-shadow: none;
 }
 
 .dragHandle {
@@ -1457,19 +1545,24 @@
 
   .featuredList {
     overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: #d9d9d9 transparent;
   }
 
   .featuredList::-webkit-scrollbar {
-    display: none;
+    height: 6px;
   }
 
   .featuredRow {
     grid-template-columns:
-      minmax(180px, 2fr) 110px 90px 90px 90px 90px 80px 76px;
-    min-width: 900px;
+      minmax(180px, 2fr) minmax(110px, 1fr) minmax(90px, 0.9fr)
+      minmax(90px, 0.9fr) minmax(90px, 0.9fr) minmax(130px, 0.9fr) 80px 76px;
+    min-width: 1000px;
     gap: 12px;
+  }
+
+  .featuredStickyPosition {
+    right: 88px; /* actions 76px + gap 12px */
   }
 }
 

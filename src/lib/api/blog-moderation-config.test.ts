@@ -1,3 +1,4 @@
+import { resolveBlogWpApiBaseUrl } from '@/constants/constants';
 import {
   BLOG_MODERATION_STATUS,
   buildBlogWpUrl,
@@ -15,9 +16,20 @@ describe('blog-moderation-config', () => {
     expect(typeof isBlogWpApiConfigured()).toBe('boolean');
   });
 
+  it('builds WP urls from WORDPRESS host + /wp-json/mybharat/v1', () => {
+    expect(
+      resolveBlogWpApiBaseUrl('https://ws-beta.mybharats.in/', ''),
+    ).toBe('https://ws-beta.mybharats.in/wp-json/mybharat/v1');
+    expect(
+      resolveBlogWpApiBaseUrl('https://ws-beta.mybharats.in', ''),
+    ).toBe('https://ws-beta.mybharats.in/wp-json/mybharat/v1');
+  });
+
   it('builds WP urls when configured', () => {
     if (!isBlogWpApiConfigured()) {
-      expect(() => buildBlogWpUrl('/fetch-blog-list')).toThrow(/not configured/i);
+      expect(() => buildBlogWpUrl('/fetch-blog-list')).toThrow(
+        /WORDPRESS_BASE_URL|not configured/i,
+      );
       return;
     }
     expect(buildBlogWpUrl('fetch-blog-list')).toMatch(/fetch-blog-list$/);

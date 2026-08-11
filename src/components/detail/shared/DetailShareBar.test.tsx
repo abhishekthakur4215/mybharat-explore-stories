@@ -7,6 +7,11 @@ import {
   likeArticleBrowser,
   unlikeArticleBrowser,
 } from '@/lib/api/articles-engagement-browser';
+import {
+  addBlogLikeBrowser,
+  getBlogEngagementBrowser,
+  removeBlogLikeBrowser,
+} from '@/lib/api/blog-engagement-browser';
 import { redirectToPlatformRegister } from '@/lib/auth/route-guard';
 
 jest.mock('js-cookie', () => ({
@@ -17,6 +22,12 @@ jest.mock('@/lib/api/articles-engagement-browser', () => ({
   likeArticleBrowser: jest.fn(),
   unlikeArticleBrowser: jest.fn(),
   getArticleEngagementBrowser: jest.fn(),
+}));
+
+jest.mock('@/lib/api/blog-engagement-browser', () => ({
+  addBlogLikeBrowser: jest.fn(),
+  removeBlogLikeBrowser: jest.fn(),
+  getBlogEngagementBrowser: jest.fn(),
 }));
 
 jest.mock('@/lib/auth/route-guard', () => ({
@@ -34,6 +45,15 @@ const mockUnlikeArticle = unlikeArticleBrowser as jest.MockedFunction<
 >;
 const mockGetEngagement = getArticleEngagementBrowser as jest.MockedFunction<
   typeof getArticleEngagementBrowser
+>;
+const mockAddBlogLike = addBlogLikeBrowser as jest.MockedFunction<
+  typeof addBlogLikeBrowser
+>;
+const mockRemoveBlogLike = removeBlogLikeBrowser as jest.MockedFunction<
+  typeof removeBlogLikeBrowser
+>;
+const mockGetBlogEngagement = getBlogEngagementBrowser as jest.MockedFunction<
+  typeof getBlogEngagementBrowser
 >;
 const mockRedirect = redirectToPlatformRegister as jest.MockedFunction<
   typeof redirectToPlatformRegister
@@ -185,5 +205,87 @@ describe('DetailShareBar engagement', () => {
       viewCount: 3,
     });
     expect(screen.getByRole('button', { name: /Like article/i })).toBeTruthy();
+  });
+
+  it('likes a blog when authenticated', async () => {
+    const user = userEvent.setup();
+    Cookies.get.mockReturnValue('jwt-token');
+    mockAddBlogLike.mockResolvedValue({
+      blog_id: 515,
+      like_count: 6,
+      liked_by_me: true,
+    });
+    const onEngagementChange = jest.fn();
+
+    render(
+      <DetailShareBar
+        blogId="515"
+        initialLiked={false}
+        onEngagementChange={onEngagementChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Like story/i }));
+
+    await waitFor(() => {
+      expect(mockAddBlogLike).toHaveBeenCalledWith('515');
+    });
+    expect(mockLikeArticle).not.toHaveBeenCalled();
+    expect(onEngagementChange).toHaveBeenCalledWith({
+      likedByMe: true,
+      likeCount: 6,
+    });
+  });
+
+  it('unlikes a blog when already liked', async () => {
+    const user = userEvent.setup();
+    Cookies.get.mockReturnValue('jwt-token');
+    mockRemoveBlogLike.mockResolvedValue({
+      blog_id: 515,
+      like_count: 5,
+      liked_by_me: false,
+    });
+
+    render(<DetailShareBar blogId="515" initialLiked />);
+
+    await user.click(screen.getByRole('button', { name: /Unlike story/i }));
+
+    await waitFor(() => {
+      expect(mockRemoveBlogLike).toHaveBeenCalledWith('515');
+    });
+  });
+
+  it('resyncs blog engagement when unlike returns 500', async () => {
+    const user = userEvent.setup();
+    Cookies.get.mockReturnValue('jwt-token');
+    mockRemoveBlogLike.mockRejectedValue(
+      Object.assign(new Error('Internal server error'), { status: 500 }),
+    );
+    mockGetBlogEngagement.mockResolvedValue({
+      blog_id: 515,
+      view_count: 16,
+      like_count: 5,
+      liked_by_me: false,
+    });
+    const onEngagementChange = jest.fn();
+
+    render(
+      <DetailShareBar
+        blogId="515"
+        initialLiked
+        onEngagementChange={onEngagementChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Unlike story/i }));
+
+    await waitFor(() => {
+      expect(mockGetBlogEngagement).toHaveBeenCalledWith('515');
+    });
+    expect(onEngagementChange).toHaveBeenCalledWith({
+      likedByMe: false,
+      likeCount: 5,
+      viewCount: 16,
+    });
   });
 });

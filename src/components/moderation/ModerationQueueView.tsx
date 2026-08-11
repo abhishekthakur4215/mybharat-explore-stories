@@ -834,7 +834,11 @@ export function ModerationQueueView({
                   <col className={styles.colUserType} />
                   <col className={styles.colState} />
                   {mode === 'approved' ? (
-                    <col className={styles.colPublished} />
+                    <>
+                      <col className={styles.colDistrict} />
+                      <col className={styles.colDate} />
+                      <col className={styles.colPublished} />
+                    </>
                   ) : (
                     <>
                       <col className={styles.colDistrict} />
@@ -889,13 +893,29 @@ export function ModerationQueueView({
                       </span>
                     </th>
                     {mode === 'approved' ? (
-                      <th scope="col">
-                        <span
-                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                        >
-                          Published
-                        </span>
-                      </th>
+                      <>
+                        <th scope="col">
+                          <span
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                          >
+                            District
+                          </span>
+                        </th>
+                        <th scope="col">
+                          <span
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                          >
+                            Approved on
+                          </span>
+                        </th>
+                        <th scope="col" className={styles.colPublished}>
+                          <span
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                          >
+                            Published
+                          </span>
+                        </th>
+                      </>
                     ) : (
                       <>
                         <th scope="col">
@@ -927,7 +947,7 @@ export function ModerationQueueView({
                   {pageRows.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={mode === 'approved' ? 7 : 8}
+                        colSpan={mode === 'approved' ? 9 : 8}
                         className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
                       >
                         {loading
@@ -982,26 +1002,39 @@ export function ModerationQueueView({
                           {row.state}
                         </td>
                         {mode === 'approved' ? (
-                          <td>
-                            <button
-                              type="button"
-                              className={`${styles.publishToggle} ${
-                                publishedMap[row.id]
-                                  ? styles.publishToggleOn
-                                  : ''
-                              }`}
-                              aria-pressed={Boolean(publishedMap[row.id])}
-                              aria-label={`Toggle published for ${row.title}`}
-                              onClick={() =>
-                                setPublishedMap((prev) => ({
-                                  ...prev,
-                                  [row.id]: !prev[row.id],
-                                }))
-                              }
+                          <>
+                            <td
+                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
+                              title={row.district}
                             >
-                              <span className={styles.publishKnob} />
-                            </button>
-                          </td>
+                              {row.district}
+                            </td>
+                            <td
+                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.dateCell}`}
+                            >
+                              {row.dateLabel}
+                            </td>
+                            <td className={styles.colPublished}>
+                              <button
+                                type="button"
+                                className={`${styles.publishToggle} ${
+                                  publishedMap[row.id]
+                                    ? styles.publishToggleOn
+                                    : ''
+                                }`}
+                                aria-pressed={Boolean(publishedMap[row.id])}
+                                aria-label={`Toggle published for ${row.title}`}
+                                onClick={() =>
+                                  setPublishedMap((prev) => ({
+                                    ...prev,
+                                    [row.id]: !prev[row.id],
+                                  }))
+                                }
+                              >
+                                <span className={styles.publishKnob} />
+                              </button>
+                            </td>
+                          </>
                         ) : (
                           <>
                             <td

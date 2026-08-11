@@ -49,7 +49,7 @@ export type DetailPageContent = {
   location: string;
   date: string;
   likes: string;
-  /** Whether the signed-in user has liked this article (article API only). */
+  /** Whether the signed-in user has liked this article or blog. */
   likedByMe?: boolean;
   /**
    * When true, detail chrome records views and posts likes via
@@ -62,6 +62,14 @@ export type DetailPageContent = {
    * Prefer `article_id` over UUID so engagement calls match list/detail URLs.
    */
   engagementArticleId?: string;
+  /**
+   * When true, detail chrome records views and posts likes via
+   * add-blog-like / remove-blog-like / record-blog-view / fetch-blog-engagement.
+   * Set only for WP blog-mapped `/stories/[id]` content.
+   */
+  enableBlogEngagement?: boolean;
+  /** Numeric `blog_id` for WP engagement POST bodies. */
+  engagementBlogId?: string;
   /** Author bio from blog API (`author_bio`). */
   authorBio?: string;
   /** Author avatar from blog API (`author_img`). */

@@ -54,4 +54,13 @@ describe('blog-to-detail location', () => {
     );
     expect(content.location).toBe('Lucknow, Uttar Pradesh');
   });
+
+  it('enables WP blog engagement on detail content', () => {
+    const content = mapBlogItemToDetailContent(sampleBlogItem, []);
+    expect(content).toMatchObject({
+      enableBlogEngagement: true,
+      engagementBlogId: String(sampleBlogItem.blog_id),
+    });
+    expect(content.enableArticleEngagement).toBeUndefined();
+  });
 });

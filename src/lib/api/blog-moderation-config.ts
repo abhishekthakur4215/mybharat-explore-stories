@@ -37,6 +37,10 @@ export const BLOG_MODERATION_REST = {
   updateBlog: '/update-blog',
   fetchBlogDetails: '/fetch-blog-details',
   postBlog: '/post-blog',
+  fetchBlogEngagement: '/fetch-blog-engagement',
+  recordBlogView: '/record-blog-view',
+  addBlogLike: '/add-blog-like',
+  removeBlogLike: '/remove-blog-like',
 } as const;
 
 /**
@@ -60,7 +64,9 @@ export function isBlogWpApiConfigured(): boolean {
 
 export function buildBlogWpUrl(path: string): string {
   if (!BLOG_WP_API_BASE) {
-    throw new Error('NEXT_PUBLIC_WP_API_BASE_URL is not configured');
+    throw new Error(
+      'NEXT_PUBLIC_WORDPRESS_BASE_URL is not configured',
+    );
   }
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return `${BLOG_WP_API_BASE}${normalized}`;

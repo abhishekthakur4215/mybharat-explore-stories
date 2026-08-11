@@ -15,6 +15,11 @@ import {
   likeArticleBrowser,
   unlikeArticleBrowser,
 } from '@/lib/api/articles-engagement-browser';
+import {
+  addBlogLikeBrowser,
+  getBlogEngagementBrowser,
+  removeBlogLikeBrowser,
+} from '@/lib/api/blog-engagement-browser';
 import { redirectToPlatformRegister } from '@/lib/auth/route-guard';
 import type { ArticlesApiError } from '@/types/articles';
 
@@ -32,6 +37,8 @@ type DetailShareBarProps = {
   title?: string;
   /** When set, like/unlike hit the articles engagement API. */
   articleId?: string;
+  /** When set (and no articleId), like/unlike hit the WP blog engagement API. */
+  blogId?: string;
   initialLiked?: boolean;
   /**
    * When false, hide the like/unlike glyph until engagement is known
@@ -89,6 +96,7 @@ export function DetailShareBar({
   likeLabel = 'Like this Story',
   title,
   articleId,
+  blogId,
   initialLiked = false,
   likeReady = true,
   onEngagementChange,
@@ -97,11 +105,13 @@ export function DetailShareBar({
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
   const userToggledRef = useRef(false);
-  const articleIdRef = useRef(articleId);
+  const liveId = articleId || blogId;
+  const isBlog = Boolean(blogId) && !articleId;
+  const liveIdRef = useRef(liveId);
 
   useEffect(() => {
-    if (articleIdRef.current !== articleId) {
-      articleIdRef.current = articleId;
+    if (liveIdRef.current !== liveId) {
+      liveIdRef.current = liveId;
       userToggledRef.current = false;
       pendingRef.current = false;
       setPending(false);
@@ -112,7 +122,7 @@ export function DetailShareBar({
     if (!userToggledRef.current && !pendingRef.current) {
       setLiked(Boolean(initialLiked));
     }
-  }, [articleId, initialLiked]);
+  }, [liveId, initialLiked]);
 
   const handleShare = (platform: SharePlatform) => {
     const pageUrl = window.location.href;
@@ -132,7 +142,7 @@ export function DetailShareBar({
 
     if (!likeReady) return;
 
-    if (!articleId) {
+    if (!liveId) {
       userToggledRef.current = true;
       setLiked((prev) => !prev);
       return;
@@ -148,9 +158,13 @@ export function DetailShareBar({
 
     void (async () => {
       try {
-        const result = nextLiked
-          ? await likeArticleBrowser(articleId)
-          : await unlikeArticleBrowser(articleId);
+        const result = isBlog
+          ? nextLiked
+            ? await addBlogLikeBrowser(liveId)
+            : await removeBlogLikeBrowser(liveId)
+          : nextLiked
+            ? await likeArticleBrowser(liveId)
+            : await unlikeArticleBrowser(liveId);
         const counts = readEngagementCounts(result);
         setLiked(nextLiked);
         onEngagementChange?.({
@@ -172,7 +186,9 @@ export function DetailShareBar({
         }
         // Upstream unlike sometimes 500s after deleting; resync from engagement.
         try {
-          const engagement = await getArticleEngagementBrowser(articleId);
+          const engagement = isBlog
+            ? await getBlogEngagementBrowser(liveId)
+            : await getArticleEngagementBrowser(liveId);
           setLiked(engagement.liked_by_me);
           onEngagementChange?.({
             likedByMe: engagement.liked_by_me,
@@ -238,12 +254,16 @@ export function DetailShareBar({
             !likeReady
               ? 'Loading like status'
               : liked
-                ? 'Unlike article'
-                : 'Like article'
+                ? isBlog
+                  ? 'Unlike story'
+                  : 'Unlike article'
+                : isBlog
+                  ? 'Like story'
+                  : 'Like article'
           }
           aria-pressed={likeReady ? liked : undefined}
           aria-busy={!likeReady || pending || undefined}
-          disabled={(!likeReady || pending) && Boolean(articleId)}
+          disabled={(!likeReady || pending) && Boolean(liveId)}
           onClick={handleLike}
         >
           {likeReady ? (

@@ -158,6 +158,18 @@ describe('ModerationQueueView', () => {
       ).toBeInTheDocument();
     });
 
+    expect(
+      screen.getByRole('columnheader', { name: /District/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: /Approved on/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: /Published/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('New Delhi')).toBeInTheDocument();
+    expect(screen.getByText('15 Jul 2026')).toBeInTheDocument();
+
     const starBtn = screen.getByRole('button', {
       name: /Publishing settings for Learning Today, Leading Tomorrow/i,
     });

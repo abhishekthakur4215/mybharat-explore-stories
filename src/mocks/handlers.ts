@@ -201,6 +201,75 @@ export const handlers = [
     );
   }),
 
+  rest.post(`${WP}/fetch-blog-engagement`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as {
+      blog_ids?: number[];
+      blog_id?: number;
+    };
+    const blogId = body.blog_ids?.[0] ?? body.blog_id ?? sampleBlogItem.blog_id;
+    return res(
+      ctx.json({
+        success: true,
+        status_code: 200,
+        data: {
+          blog_id: blogId,
+          view_count: 15,
+          like_count: 5,
+          liked_by_me: false,
+        },
+      }),
+    );
+  }),
+
+  rest.post(`${WP}/record-blog-view`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as { blog_id?: number };
+    const blogId = body.blog_id ?? sampleBlogItem.blog_id;
+    return res(
+      ctx.status(201),
+      ctx.json({
+        success: true,
+        status_code: 201,
+        data: {
+          blog_id: blogId,
+          view_count: 16,
+        },
+      }),
+    );
+  }),
+
+  rest.post(`${WP}/add-blog-like`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as { blog_id?: number };
+    const blogId = body.blog_id ?? sampleBlogItem.blog_id;
+    return res(
+      ctx.status(201),
+      ctx.json({
+        success: true,
+        status_code: 201,
+        data: {
+          blog_id: blogId,
+          like_count: 6,
+          liked_by_me: true,
+        },
+      }),
+    );
+  }),
+
+  rest.post(`${WP}/remove-blog-like`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as { blog_id?: number };
+    const blogId = body.blog_id ?? sampleBlogItem.blog_id;
+    return res(
+      ctx.json({
+        success: true,
+        status_code: 200,
+        data: {
+          blog_id: blogId,
+          like_count: 5,
+          liked_by_me: false,
+        },
+      }),
+    );
+  }),
+
   rest.post(`${WP}/post-blog`, async (req, res, ctx) => {
     const body = (await req.json().catch(() => ({}))) as {
       blog_title?: string;

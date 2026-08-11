@@ -127,6 +127,8 @@ function mapBlogItemToDetailCore(
     location: formatBlogLocation(item) || 'India',
     date: formatBlogDate(item.posted_date),
     likes: '',
+    enableBlogEngagement: true,
+    engagementBlogId: id,
     authorBio,
     authorImageSrc,
     imageSrc: buildCdnUrl(item.blog_cover_image, BLOG_FALLBACK_IMAGE),

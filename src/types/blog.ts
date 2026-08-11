@@ -58,6 +58,37 @@ export type CreateBlogPayload = {
   posted_date?: string;
 };
 
+export type BlogApiError = Error & {
+  status: number;
+  error_code?: string;
+  errors?: Record<string, unknown>;
+};
+
+/** POST /fetch-blog-engagement */
+export type BlogEngagement = {
+  blog_id: number;
+  view_count: number;
+  like_count: number;
+  liked_by_me: boolean;
+};
+
+/** POST /add-blog-like or POST /remove-blog-like */
+export type BlogLikeMutation = {
+  blog_id: number;
+  liked_by_me: boolean;
+  /** Omit when WP does not return a count — UI then increments locally. */
+  like_count?: number;
+  /** Present only if WP still sends it; like/unlike usually omit this. */
+  view_count?: number;
+};
+
+/** POST /record-blog-view */
+export type BlogViewRecord = {
+  blog_id: number;
+  /** Omit when WP does not return a count — UI keeps the fetched total. */
+  view_count?: number;
+};
+
 export type BlogListingResponse = {
   blogs: BlogApiItem[];
   total: number;
