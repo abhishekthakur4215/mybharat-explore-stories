@@ -61,4 +61,24 @@ describe('Toast Component', () => {
 
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
+
+  it('auto hides after custom duration prop (e.g. 2000ms)', () => {
+    const handleClose = jest.fn();
+    render(
+      <Toast
+        message="Custom duration test"
+        type="success"
+        duration={2000}
+        onClose={handleClose}
+      />
+    );
+
+    expect(handleClose).not.toHaveBeenCalled();
+
+    act(() => {
+      jest.advanceTimersByTime(2000);
+    });
+
+    expect(handleClose).toHaveBeenCalledTimes(1);
+  });
 });
