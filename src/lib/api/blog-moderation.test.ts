@@ -14,6 +14,7 @@ import {
   fetchWrittenStoryDetails,
   postBlog,
   rejectWrittenStory,
+  updateBlogContent,
   updateBlogModerationStatus,
 } from './blog-moderation';
 
@@ -147,6 +148,70 @@ describe('blog-moderation API', () => {
         blog_status: 4,
       }),
     );
+  });
+
+  it('updates blog content via update-blog with blog_id', async () => {
+    let lastBody: Record<string, unknown> | undefined;
+    server.use(
+      rest.post('https://wp.test/update-blog', async (req, res, ctx) => {
+        lastBody = (await req.json()) as Record<string, unknown>;
+        expect(req.headers.get('token')).toBeTruthy();
+        return res(
+          ctx.json({
+            status_code: 200,
+            message: 'ok',
+            data: { ...sampleBlogItem, blog_id: 421, blog_title: 'Edited' },
+          }),
+        );
+      }),
+    );
+
+    await updateBlogContent({
+      blog_id: 421,
+      blog_title: 'Edited',
+      blog_status: 3,
+      blog_description: '<p>Updated body</p>',
+      author_bio: '<p>Bio</p>',
+      category_id: 1,
+      category_name: 'Volunteering',
+      blog_cover_image: '/blogs/cover.webp',
+      posted_date: '2026-08-11',
+      status_changed_by: '67220076',
+    });
+
+    expect(lastBody).toEqual({
+      blog_id: 421,
+      blog_title: 'Edited',
+      blog_status: 3,
+      blog_description: '<p>Updated body</p>',
+      author_bio: '<p>Bio</p>',
+      category_id: 1,
+      category_name: 'Volunteering',
+      blog_cover_image: '/blogs/cover.webp',
+      posted_date: '2026-08-11',
+      status_changed_by: '67220076',
+    });
+  });
+
+  it('throws when content update-blog returns non-200 status_code', async () => {
+    server.use(
+      rest.post('https://wp.test/update-blog', (_req, res, ctx) =>
+        res(ctx.json({ status_code: 400, message: 'Update failed' })),
+      ),
+    );
+    await expect(
+      updateBlogContent({
+        blog_id: 421,
+        blog_title: 'X',
+        blog_status: 3,
+        blog_description: '<p>x</p>',
+        author_bio: '',
+        category_id: 1,
+        category_name: 'Edu',
+        blog_cover_image: '',
+        posted_date: '2026-08-11',
+      }),
+    ).rejects.toThrow(/Update failed/);
   });
 
   it('falls back to list when details endpoint denies access', async () => {

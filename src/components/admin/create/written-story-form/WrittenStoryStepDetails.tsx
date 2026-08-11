@@ -91,7 +91,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             aria-invalid={Boolean(errors.storyType) || undefined}
           >
             {WRITTEN_STORY_TYPES.map((type) => {
-              if (type === 'Blog' && isEditMode) return null;
+              if (isEditMode && type !== storyType) return null;
 
               return (
                 <label

@@ -167,12 +167,15 @@ export function validateWrittenStoryStep(
       errors.authorType = requiredMessage('Author type');
     }
 
-    if (!values.state.trim()) {
-      errors.state = requiredMessage('State');
-    }
+    // Blog: state/district optional (profile/WP may omit ids; needed for article).
+    if (!isBlog) {
+      if (!values.state.trim()) {
+        errors.state = requiredMessage('State');
+      }
 
-    if (!values.district.trim()) {
-      errors.district = requiredMessage('District');
+      if (!values.district.trim()) {
+        errors.district = requiredMessage('District');
+      }
     }
 
     if (!values.publishDate.trim()) {

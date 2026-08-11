@@ -58,6 +58,25 @@ export type CreateBlogPayload = {
   posted_date?: string;
 };
 
+/**
+ * Payload for POST /update-blog content edit (blogs frontend parity).
+ * Only the form-editable fields — author profile fields stay as stored on WP.
+ * `posted_date` is always today and not user-editable.
+ */
+export type UpdateBlogContentPayload = {
+  blog_id: number;
+  blog_status: number;
+  blog_title: string;
+  blog_description: string;
+  author_bio: string;
+  blog_cover_image: string;
+  category_id: number | string;
+  category_name: string;
+  /** YYYY-MM-DD — always today on edit save. */
+  posted_date: string;
+  status_changed_by?: string;
+};
+
 export type BlogListingResponse = {
   blogs: BlogApiItem[];
   total: number;

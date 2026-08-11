@@ -3,6 +3,7 @@ import {
   mapArticleItemToCard,
   resolveArticleDetailId,
 } from './article-to-story';
+import { encodeArticleIdParam } from '@/lib/id-crypto';
 
 describe('article-to-story mapper', () => {
   it('maps a published article to a featured story card', () => {
@@ -65,7 +66,7 @@ describe('article-to-story mapper', () => {
     expect(resolveArticleDetailId({ article_id: 42 })).toBe('42');
     expect(card).toMatchObject({
       id: 'article-42',
-      href: '/articles/42',
+      href: `/articles/${encodeArticleIdParam(42)}`,
       title: 'Defence Minister Rajnath Singh',
       tag: 'Leadership',
     });
@@ -79,6 +80,9 @@ describe('article-to-story mapper', () => {
   });
 
   it('builds article detail href and rejects undefined ids', () => {
+    expect(buildArticleDetailHref(42)).toBe(
+      `/articles/${encodeArticleIdParam(42)}`,
+    );
     expect(buildArticleDetailHref('abc')).toBe('/articles/abc');
     expect(buildArticleDetailHref('undefined')).toBe('#');
   });

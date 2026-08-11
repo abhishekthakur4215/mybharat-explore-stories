@@ -2,6 +2,10 @@ import {
   BLOG_DESCRIPTION_MAX_LENGTH,
   buildCdnUrl,
 } from "@/lib/api/blog-config";
+import {
+  encodeArticleIdParam,
+  resolveArticleIdParam,
+} from "@/lib/id-crypto";
 import { resolveArticleDetailId } from "@/lib/mappers/article-to-moderation";
 import {
   formatBlogDate,
@@ -40,6 +44,12 @@ export function buildArticleDetailHref(articleId: string | number): string {
   if (!id || id === "undefined" || id === "null") {
     return "#";
   }
+
+  const numericId = resolveArticleIdParam(id);
+  if (numericId > 0) {
+    return `/articles/${encodeArticleIdParam(numericId)}`;
+  }
+
   return `/articles/${encodeURIComponent(id)}`;
 }
 

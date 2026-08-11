@@ -19,6 +19,7 @@ import {
   EMPTY_MODERATION_KPI,
   normalizeModerationKpiEnvelope,
 } from "@/lib/moderation/kpi-normalize";
+import { resolveArticleRouteId } from "@/lib/id-crypto/route-id";
 import { mapArticleItemToDetailContent } from "@/lib/mappers/article-to-detail";
 import type {
   ArticleApiItem,
@@ -542,8 +543,11 @@ export async function getArticleDetailContent(
     return null;
   }
 
+  const routeArticleId = resolveArticleRouteId(trimmed);
+  const fetchKey = routeArticleId > 0 ? routeArticleId : trimmed;
+
   try {
-    const article = await getArticle(trimmed, options);
+    const article = await getArticle(fetchKey, options);
     const articleId =
       article.article_id ??
       (Number.isFinite(Number(trimmed)) && Number(trimmed) > 0

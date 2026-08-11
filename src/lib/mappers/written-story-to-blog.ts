@@ -2,7 +2,7 @@ import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
 
 import { sanitizeBlogHtml, sanitizeInput } from '@/utils/sanitizeBlogHtml';
 
-import type { CreateBlogPayload } from '@/types/blog';
+import type { CreateBlogPayload, UpdateBlogContentPayload } from '@/types/blog';
 
 import type { User } from '@/types/ui/user';
 
@@ -20,6 +20,13 @@ function asText(value: unknown, fallback = ''): string {
 
   return text || fallback;
 
+}
+
+function todayIsoDate(now = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 
@@ -164,5 +171,40 @@ export function mapWrittenStoryToCreateBlog(
 
   };
 
+}
+
+
+
+export type WrittenStoryBlogUpdateInput = Pick<
+  WrittenStoryBlogInput,
+  'title' | 'bodyHtml' | 'category' | 'authorBioHtml' | 'blogCoverImage' | 'blogStatus' | 'user'
+> & {
+  blogId: number | string;
+};
+
+/**
+ * Map the edit form → POST /update-blog body. Sends only fields the form owns;
+ * author profile details are left untouched on WP.
+ */
+export function mapWrittenStoryToUpdateBlog(
+  input: WrittenStoryBlogUpdateInput,
+): UpdateBlogContentPayload {
+  const categoryName = input.category.trim();
+  const categoryId =
+    WRITTEN_CATEGORY_IDS[categoryName as keyof typeof WRITTEN_CATEGORY_IDS] ?? '';
+  const statusChangedBy = input.user?.userId ? String(input.user.userId) : '';
+
+  return {
+    blog_id: Number(input.blogId),
+    blog_status: input.blogStatus,
+    blog_title: sanitizeInput(input.title).trim(),
+    blog_description: sanitizeBlogHtml(input.bodyHtml),
+    author_bio: sanitizeBlogHtml(input.authorBioHtml),
+    blog_cover_image: asText(input.blogCoverImage),
+    category_id: categoryId === 0 ? '' : categoryId,
+    category_name: categoryName,
+    posted_date: todayIsoDate(),
+    ...(statusChangedBy ? { status_changed_by: statusChangedBy } : {}),
+  };
 }
 

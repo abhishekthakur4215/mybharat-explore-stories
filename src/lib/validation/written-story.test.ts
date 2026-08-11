@@ -162,6 +162,17 @@ describe('validateWrittenStoryStep', () => {
     expect(errors).toEqual({});
   });
 
+  it('skips state and district for blog step 3', () => {
+    const errors = validateWrittenStoryStep(
+      3,
+      { ...validBlog, state: '', district: '' },
+      'publish',
+    );
+    expect(errors.state).toBeUndefined();
+    expect(errors.district).toBeUndefined();
+    expect(errors).toEqual({});
+  });
+
   it('passes a complete publish payload for article', () => {
     expect(validateWrittenStoryStep(1, validArticle, 'publish')).toEqual({});
   });

@@ -1,0 +1,57 @@
+import { rest } from 'msw';
+
+import { sampleBlogItem } from '@/fixtures/blog';
+import { server } from '@/mocks/server';
+
+import {
+  fetchBlogByIdFromSearchApi,
+  fetchBlogByPublicSlug,
+  mapElkBlogSourceToApiItem,
+} from './search-content';
+
+describe('search-content API', () => {
+  it('maps ELK source rows to BlogApiItem', () => {
+    const item = mapElkBlogSourceToApiItem({
+      blog_id: 101,
+      blog_title: 'Title',
+      blog_description: 'Body',
+      category_id: 1,
+      category_name: 'Youth',
+      blog_cover_image: '/cover.jpg',
+      posted_date: '2026-01-01',
+      blog_status: 1,
+      author_user_id: 1,
+      author_user_mbp_id: 'mbp',
+      author_name: 'Author',
+      blog_post_code: 9001,
+    });
+    expect(item?.blog_id).toBe(101);
+    expect(item?.blog_title).toBe('Title');
+  });
+
+  it('fetches published blog by id from search API', async () => {
+    const blog = await fetchBlogByIdFromSearchApi(sampleBlogItem.blog_id);
+    expect(blog?.blog_id).toBe(sampleBlogItem.blog_id);
+  });
+
+  it('returns null for missing blog', async () => {
+    await expect(fetchBlogByIdFromSearchApi(99999)).resolves.toBeNull();
+  });
+
+  it('fetches blog by encoded public slug', async () => {
+    const { encodeBlogIdParam } = await import('@/lib/id-crypto');
+    const encoded = await fetchBlogByPublicSlug(
+      encodeBlogIdParam(sampleBlogItem.blog_id),
+    );
+    expect(encoded?.blog_id).toBe(sampleBlogItem.blog_id);
+  });
+
+  it('returns null when search API errors', async () => {
+    server.use(
+      rest.post('https://search-api.test/blogs', (_req, res) =>
+        res.networkError('down'),
+      ),
+    );
+    await expect(fetchBlogByIdFromSearchApi(sampleBlogItem.blog_id)).resolves.toBeNull();
+  });
+});

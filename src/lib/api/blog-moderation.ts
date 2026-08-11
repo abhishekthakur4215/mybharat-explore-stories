@@ -1,7 +1,7 @@
 /**
  * WordPress Voices blog moderation APIs (mybharat_blog_frontend dashboard):
  * POST /fetch-blog-list — pending (3) / approved (0,1) / rejected (2)
- * POST /update-blog — approve (1) / reject (2)
+ * POST /update-blog — approve (1) / reject (2); also full content edit
  *
  * Status codes (same as mybharat_blog_frontend BlogModerationStatus):
  * 0 = unpublished · 1 = published (approved) · 2 = rejected · 3 = pending
@@ -27,7 +27,11 @@ import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { mapBlogsToModerationRows, mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import { loadLocationContext } from '@/lib/mappers/location-context';
-import type { BlogApiItem, CreateBlogPayload } from '@/types/blog';
+import type {
+  BlogApiItem,
+  CreateBlogPayload,
+  UpdateBlogContentPayload,
+} from '@/types/blog';
 import type { DetailPageContent } from '@/types/detail';
 import type { ModerationKpiCounts, ModerationSubmissionRow } from '@/types/moderation';
 
@@ -510,6 +514,34 @@ export async function updateBlogModerationStatus(
       extractMessage(envelope.message, 'Failed to update blog status'),
     );
   }
+}
+
+/**
+ * POST /update-blog — full content edit (blogs frontend parity).
+ * Auth: Bearer / token header. Distinct from status-only moderation updates.
+ */
+export async function updateBlogContent(
+  payload: UpdateBlogContentPayload,
+  options?: { token?: string },
+): Promise<BlogApiItem | UpdateBlogContentPayload | unknown> {
+  if (!isBlogWpApiConfigured()) {
+    throw new Error('Blog WordPress API is not configured');
+  }
+
+  const envelope = await postWpJson<WpEnvelope>(
+    BLOG_MODERATION_REST.updateBlog,
+    payload as unknown as Record<string, unknown>,
+    { token: options?.token },
+  );
+
+  if (String(envelope.status_code ?? '') !== '200') {
+    throw new Error(
+      extractMessage(envelope.message, 'Failed to update blog'),
+    );
+  }
+
+  const blog = asBlogApiItem(envelope.data);
+  return blog ?? envelope.data ?? payload;
 }
 
 /**

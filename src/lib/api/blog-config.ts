@@ -3,6 +3,10 @@
  * Change URLs, limits, and patterns here — never hardcode in components.
  */
 import { BLOG_CDN_BASE_URL as SHARED_BLOG_CDN_BASE_URL } from '@/constants/constants';
+import {
+  encodeBlogIdParam,
+  resolveBlogIdParam,
+} from '@/lib/id-crypto';
 
 const BLOG_CDN_BASE_RAW = SHARED_BLOG_CDN_BASE_URL || 'https://cdn-beta.mybharats.in';
 
@@ -66,6 +70,14 @@ export function buildCdnUrl(path: string, fallback = BLOG_FALLBACK_IMAGE): strin
   return `${BLOG_CDN_BASE}${normalized}`;
 }
 
+/** Public `/stories/{id}` segment — obfuscated when id is numeric. */
+export function publicBlogRouteSegment(id: string | number): string {
+  const numeric = resolveBlogIdParam(String(id));
+  if (numeric > 0) return encodeBlogIdParam(numeric);
+  const raw = String(id).trim();
+  return raw ? encodeURIComponent(raw) : "";
+}
+
 /** Build the detail-page href for a blog card — one function, all sections. */
 export function buildBlogDetailHref(blog: {
   id: string;
@@ -78,8 +90,12 @@ export function buildBlogDetailHref(blog: {
     );
   }
 
-  const postCode = String(blog.blogPostCode ?? blog.id);
-  return BLOG_DETAIL_PATH_PATTERN.replace('{id}', blog.id).replace(
+  const publicId = publicBlogRouteSegment(blog.id);
+  const numericId = resolveBlogIdParam(blog.id);
+  const postCode = String(
+    blog.blogPostCode ?? (numericId > 0 ? numericId : blog.id),
+  );
+  return BLOG_DETAIL_PATH_PATTERN.replace('{id}', publicId).replace(
     '{postCode}',
     postCode,
   );

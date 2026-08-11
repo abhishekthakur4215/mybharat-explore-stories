@@ -1,6 +1,7 @@
 import { rest } from 'msw';
 
 import { sampleBlogItem } from '@/fixtures/blog';
+import { encodeBlogIdParam } from '@/lib/id-crypto';
 import { errorHandlers } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
 
@@ -55,6 +56,10 @@ describe('blogs API', () => {
   it('loads story detail from API when not static', async () => {
     const detail = await getStoryDetailContent(String(sampleBlogItem.blog_id));
     expect(detail?.title).toContain('Learning');
+
+    const encoded = encodeBlogIdParam(sampleBlogItem.blog_id);
+    const encodedDetail = await getStoryDetailContent(encoded);
+    expect(encodedDetail?.title).toContain('Learning');
   });
 
   it('returns null detail when blog missing after error-free empty list', async () => {
@@ -62,9 +67,9 @@ describe('blogs API', () => {
     await expect(getStoryDetailContent('99999')).resolves.toBeNull();
   });
 
-  it('collects story detail ids including API blogs', async () => {
+  it('collects story detail ids including encoded API blogs', async () => {
     const ids = await getAllStoryDetailIds();
-    expect(ids).toContain(String(sampleBlogItem.blog_id));
+    expect(ids).toContain(encodeBlogIdParam(sampleBlogItem.blog_id));
   });
 
   it('falls back to static ids when listing fails', async () => {
@@ -73,15 +78,31 @@ describe('blogs API', () => {
     expect(Array.isArray(ids)).toBe(true);
   });
 
-  it('returns null story detail when fetch fails', async () => {
+  it('returns null story detail when listing and search API fail', async () => {
+    server.use(
+      rest.get(
+        'https://cdn.test/blogs/wp-content/uploads/blog_listing.json',
+        (_req, res) => res.networkError('down'),
+      ),
+      rest.post('https://search-api.test/blogs', (_req, res) =>
+        res.networkError('down'),
+      ),
+    );
+    await expect(
+      getStoryDetailContent(String(sampleBlogItem.blog_id)),
+    ).resolves.toBeNull();
+  });
+
+  it('loads story detail from search API when CDN listing is down', async () => {
     server.use(
       rest.get(
         'https://cdn.test/blogs/wp-content/uploads/blog_listing.json',
         (_req, res) => res.networkError('down'),
       ),
     );
-    await expect(
-      getStoryDetailContent(String(sampleBlogItem.blog_id)),
-    ).resolves.toBeNull();
+    const detail = await getStoryDetailContent(
+      encodeBlogIdParam(sampleBlogItem.blog_id),
+    );
+    expect(detail?.title).toContain('Learning');
   });
 });

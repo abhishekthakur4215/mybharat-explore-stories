@@ -10,10 +10,7 @@ import {
   useState,
 } from 'react';
 
-import {
-  buildPlatformUrl,
-  SUCCESS_STORIES_HOME_HREF,
-} from '@/constants/constants';
+import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
   ADMIN_CONTENT_TYPES,
@@ -38,6 +35,11 @@ import {
 } from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
+import {
+  buildArticleEditHref,
+  buildWrittenStoryEditHref,
+  resolveAdminWrittenStoryBlogId,
+} from '@/lib/admin/edit-hrefs';
 import { getWrittenStoryCategoryNames } from '@/lib/api/written-story-categories';
 import {
   adminStatusToArticleStatus,
@@ -604,8 +606,6 @@ function shouldIncludePodcasts(filters: FiltersState): boolean {
   return filters.contentType.includes('Podcast');
 }
 
-const BLOG_POST_PATH = '/blogs/post-blog/';
-
 function canEditStoryRow(row: AdminStoryRow): boolean {
   if (row.status !== 'Pending' && row.status !== 'Draft') return false;
   return row.type === 'Article' || row.type === 'Written Story';
@@ -613,14 +613,15 @@ function canEditStoryRow(row: AdminStoryRow): boolean {
 
 function articleEditHref(row: AdminStoryRow): string {
   const id =
-    row.id?.trim() || (row.articleId != null ? String(row.articleId) : '');
-  return `${ADMIN_CREATE_ROUTES.written}?id=${encodeURIComponent(id)}`;
+    row.articleId != null
+      ? String(row.articleId)
+      : row.id?.trim() ?? '';
+  return buildArticleEditHref(id);
 }
 
 function writtenStoryEditHref(row: AdminStoryRow): string {
-  const raw = row.id?.trim() ?? '';
-  const blogId = raw.startsWith('written-') ? raw.slice('written-'.length) : raw;
-  return `${buildPlatformUrl(BLOG_POST_PATH)}?blog_id=${encodeURIComponent(blogId)}`;
+  const blogId = resolveAdminWrittenStoryBlogId(row.id?.trim() ?? '');
+  return buildWrittenStoryEditHref(blogId);
 }
 
 function storyEditHref(row: AdminStoryRow): string | null {
@@ -1266,25 +1267,13 @@ export function SuccessStoriesManagement() {
                             </button>
                           )}
                           {canEditStoryRow(row) ? (
-                            row.type === 'Written Story' ? (
-                              <a
-                                href={storyEditHref(row) ?? '#'}
-                                className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
-                                aria-label={`Edit ${row.title}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                <EditIcon />
-                              </a>
-                            ) : (
-                              <Link
-                                href={storyEditHref(row) ?? '#'}
-                                className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
-                                aria-label={`Edit ${row.title}`}
-                              >
-                                <EditIcon />
-                              </Link>
-                            )
+                            <Link
+                              href={storyEditHref(row) ?? '#'}
+                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                              aria-label={`Edit ${row.title}`}
+                            >
+                              <EditIcon />
+                            </Link>
                           ) : (
                             <button
                               type="button"
