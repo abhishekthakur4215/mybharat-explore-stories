@@ -7,6 +7,7 @@ import {
   type MediaUploadFile,
 } from '@/data/reel-media-form';
 
+import { Toast } from '@/components/ui/Toast/Toast';
 import styles from './written-story.module.css';
 
 const FILE_ICON_COLORS = ['#f15b43', '#4f6bed', '#7b61ff', '#2a9d8f', '#e09f3e'];
@@ -148,6 +149,7 @@ export function MediaFileUploadZone({
   const autoId = useId();
   const id = inputId ?? autoId;
   const [error, setError] = useState<string | null>(null);
+  const [toastError, setToastError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const dragDepthRef = useRef(0);
   const displayError = error ?? externalError ?? null;
@@ -159,10 +161,11 @@ export function MediaFileUploadZone({
     const wrongType = selected.filter((file) => !isAcceptedFile(file, accept));
     if (wrongType.length > 0) {
       const names = wrongType.map((file) => file.name).join(', ');
-      setError(
+      const msg =
         acceptError ??
-          `Only allowed file types are accepted. Rejected: ${names}`,
-      );
+        `Only allowed file types are accepted. Rejected: ${names}`;
+      setError(msg);
+      setToastError(msg);
       return;
     }
 
@@ -172,14 +175,16 @@ export function MediaFileUploadZone({
 
     if (oversize.length > 0) {
       const names = oversize.map((file) => file.name).join(', ');
-      setError(
+      const msg =
         maxSizeError ??
-          `File size must be ${formatFileSize(maxSizeBytes!)} or less. Rejected: ${names}`,
-      );
+        `File size must be ${formatFileSize(maxSizeBytes!)} or less. Rejected: ${names}`;
+      setError(msg);
+      setToastError(msg);
       return;
     }
 
     setError(null);
+    setToastError(null);
     const next = filesFromFileList(fileList);
     if (!next.length) return;
     onChange(multiple ? [...files, ...next] : next.slice(0, 1));
@@ -267,6 +272,15 @@ export function MediaFileUploadZone({
           }}
         />
       </div>
+
+      {toastError ? (
+        <Toast
+          type="error"
+          message={toastError}
+          duration={3000}
+          onClose={() => setToastError(null)}
+        />
+      ) : null}
 
       {displayError ? (
         <p className={styles.uploadError} role="alert">
