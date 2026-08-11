@@ -14,6 +14,7 @@ import {
   buildPlatformUrl,
   SUCCESS_STORIES_HOME_HREF,
 } from '@/constants/constants';
+import { Toast } from '@/components/ui/Toast/Toast';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
   ADMIN_CONTENT_TYPES,
@@ -1034,12 +1035,11 @@ export function SuccessStoriesManagement() {
         />
 
         {actionMessage ? (
-          <p
-            className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.actionSuccess}`}
-            role="status"
-          >
-            {actionMessage}
-          </p>
+          <Toast
+            message={actionMessage}
+            duration={3000}
+            onClose={() => setActionMessage(null)}
+          />
         ) : null}
         {actionError ? (
           <p
