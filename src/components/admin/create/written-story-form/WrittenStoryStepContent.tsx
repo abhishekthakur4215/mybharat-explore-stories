@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  uploadArticleImageToS3,
+  uploadBlogImageToS3,
+} from '@/lib/api/blog-cover-upload';
+
 import { StoryRichTextEditor } from '../StoryRichTextEditor';
 import styles from '../written-story.module.css';
 
@@ -14,7 +19,6 @@ export function WrittenStoryStepContent({ form }: WrittenStoryStepContentProps) 
     ids,
     errors,
     isBlog,
-    isEditMode,
     body,
     setBody,
     clearFieldError,
@@ -69,6 +73,7 @@ export function WrittenStoryStepContent({ form }: WrittenStoryStepContentProps) 
             required
             maxLength={!isBlog ? 1000 : undefined}
             maxImages={!isBlog ? 5 : undefined}
+            uploadImage={isBlog ? uploadBlogImageToS3 : uploadArticleImageToS3}
             invalid={Boolean(errors.body)}
             describedBy={errors.body ? ids.bodyError : undefined}
           />

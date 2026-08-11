@@ -21,8 +21,20 @@ export const ARTICLE_MODERATION_STATUS = {
 function guessUserType(authorName: string, authorType?: string): ModerationUserType {
   const fromType = authorType?.trim().toLowerCase() ?? '';
   if (fromType.includes('admin')) return 'Admin';
-  if (fromType.includes('volunteer')) return 'Volunteer';
-  if (fromType.includes('youth')) return 'Youth';
+  if (fromType === 'partner' || fromType === '51' || fromType.includes('partner')) {
+    return 'Volunteer';
+  }
+  if (fromType === 'nodal' || fromType === '6' || fromType.includes('nodal')) {
+    return 'Admin';
+  }
+  if (
+    fromType === 'youth' ||
+    fromType === '18' ||
+    fromType.includes('youth') ||
+    fromType.includes('volunteer')
+  ) {
+    return 'Youth';
+  }
 
   const lower = authorName.toLowerCase();
   if (lower.includes('admin')) return 'Admin';

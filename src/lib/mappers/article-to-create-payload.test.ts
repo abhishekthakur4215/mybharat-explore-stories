@@ -80,7 +80,7 @@ describe('article-to-create-payload mapper', () => {
       tags: ['Leadership', 'Mentorship'],
       publishDate: '2026-07-20',
       authorName: 'Aishwarya Singh',
-      authorType: 'MY Bharat Volunteer',
+      authorType: 'youth',
       authorStateId: 21,
       authorDistrictId: 301,
       articleUploadPath: '/uploads/articles/cover.jpg',

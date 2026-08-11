@@ -5,11 +5,13 @@ import {
   useId,
   useRef,
   useState,
+  type ChangeEvent,
   type ClipboardEvent,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
 
+import { buildCdnUrl } from '@/lib/api/blog-config';
 import {
   containsBlockedPlainText,
   containsMarkupOrCodeContent,
@@ -18,6 +20,8 @@ import {
 } from '@/utils/sanitizeBlogHtml';
 
 import styles from './story-rich-text-editor.module.css';
+
+type HeadingTag = 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5';
 
 type StoryRichTextEditorProps = {
   id?: string;
@@ -36,6 +40,11 @@ type StoryRichTextEditorProps = {
   placeholder?: string;
   maxLength?: number;
   maxImages?: number;
+  /**
+   * Upload pipeline for inline images (compress + S3), same as cover photo.
+   * Returns a CDN-relative path; the editor inserts a full CDN URL.
+   */
+  uploadImage?: (file: File) => Promise<string>;
 };
 
 function BoldIcon() {
@@ -76,7 +85,7 @@ function QuoteIcon() {
   );
 }
 
-function ListIcon() {
+function BulletListIcon() {
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
       <path
@@ -88,6 +97,49 @@ function ListIcon() {
       <circle cx="2.5" cy="4" r="1" fill="currentColor" />
       <circle cx="2.5" cy="8" r="1" fill="currentColor" />
       <circle cx="2.5" cy="12" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+function NumberedListIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+      <path
+        d="M6 4h8M6 8h8M6 12h8"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <text
+        x="1"
+        y="5.2"
+        fill="currentColor"
+        fontSize="5.5"
+        fontFamily="sans-serif"
+        fontWeight="700"
+      >
+        1
+      </text>
+      <text
+        x="1"
+        y="9.2"
+        fill="currentColor"
+        fontSize="5.5"
+        fontFamily="sans-serif"
+        fontWeight="700"
+      >
+        2
+      </text>
+      <text
+        x="1"
+        y="13.2"
+        fill="currentColor"
+        fontSize="5.5"
+        fontFamily="sans-serif"
+        fontWeight="700"
+      >
+        3
+      </text>
     </svg>
   );
 }
@@ -160,9 +212,27 @@ function getImageCount(html: string): number {
   return (html.match(/<img\b[^>]*>/gi) || []).length;
 }
 
+function normalizeBlockTag(raw: string): HeadingTag {
+  const tag = raw.replace(/[<>]/g, '').toLowerCase();
+  if (tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'h4' || tag === 'h5') {
+    return tag;
+  }
+  return 'p';
+}
+
+function placeCaretInNode(node: Node, offset = 0) {
+  const selection = window.getSelection();
+  if (!selection) return;
+  const range = document.createRange();
+  range.setStart(node, offset);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
 /**
  * Lightweight rich-text editor matching Figma Story Content toolbar.
- * Custom contentEditable + document.execCommand for H1 / bold / list / quote / link / image.
+ * Custom contentEditable + document.execCommand for headings / bold / list / quote / link / image.
  */
 export function StoryRichTextEditor({
   id,
@@ -176,35 +246,40 @@ export function StoryRichTextEditor({
   placeholder = 'Write your story…',
   maxLength,
   maxImages,
+  uploadImage,
 }: StoryRichTextEditorProps) {
   const autoId = useId();
   const editorId = id ?? autoId;
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const objectUrlsRef = useRef<Set<string>>(new Set());
+  const focusedRef = useRef(false);
   const [focused, setFocused] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [active, setActive] = useState({
-    h1: false,
+    heading: 'p' as HeadingTag,
     bold: false,
-    list: false,
+    bulletList: false,
+    numberedList: false,
   });
+
+  useEffect(() => {
+    try {
+      document.execCommand('defaultParagraphSeparator', false, 'p');
+    } catch {
+      // ignore unsupported browsers
+    }
+  }, []);
 
   useEffect(() => {
     const el = editorRef.current;
     if (!el) return;
+    // Do not rewrite DOM while typing — that jumps the caret above the line.
+    if (focusedRef.current || document.activeElement === el) return;
     const sanitized = sanitizeBlogHtml(value);
     if (el.innerHTML !== sanitized) {
       el.innerHTML = sanitized || '';
     }
   }, [value]);
-
-  useEffect(() => {
-    const urls = objectUrlsRef.current;
-    return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-      urls.clear();
-    };
-  }, []);
 
   function syncFromEditor() {
     const html = editorRef.current?.innerHTML ?? '';
@@ -213,7 +288,42 @@ export function StoryRichTextEditor({
     refreshActive();
   }
 
+  function isSelectionInsideList(): boolean {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.anchorNode) return false;
+    let node: Node | null = selection.anchorNode;
+    while (node && node !== editor) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const tag = (node as Element).tagName;
+        if (tag === 'UL' || tag === 'OL' || tag === 'LI') return true;
+      }
+      node = node.parentNode;
+    }
+    return false;
+  }
+
   function onEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+      // Let the browser handle new list items; only force paragraph outside lists.
+      if (!isSelectionInsideList()) {
+        const block = normalizeBlockTag(document.queryCommandValue('formatBlock'));
+        if (
+          block === 'p' ||
+          block === 'h1' ||
+          block === 'h2' ||
+          block === 'h3' ||
+          block === 'h4' ||
+          block === 'h5'
+        ) {
+          event.preventDefault();
+          document.execCommand('insertParagraph');
+          syncFromEditor();
+          return;
+        }
+      }
+    }
+
     if (!maxLength) return;
     const isControlKey =
       event.ctrlKey ||
@@ -275,9 +385,10 @@ export function StoryRichTextEditor({
   function refreshActive() {
     try {
       setActive({
-        h1: document.queryCommandValue('formatBlock') === 'h1',
+        heading: normalizeBlockTag(document.queryCommandValue('formatBlock')),
         bold: document.queryCommandState('bold'),
-        list: document.queryCommandState('insertUnorderedList'),
+        bulletList: document.queryCommandState('insertUnorderedList'),
+        numberedList: document.queryCommandState('insertOrderedList'),
       });
     } catch {
       // ignore when selection is outside editor
@@ -290,9 +401,15 @@ export function StoryRichTextEditor({
     syncFromEditor();
   }
 
-  function applyHeading() {
-    const block = document.queryCommandValue('formatBlock');
-    run('formatBlock', block === 'h1' ? 'p' : 'h1');
+  function applyHeading(tag: HeadingTag) {
+    editorRef.current?.focus();
+    document.execCommand('formatBlock', false, tag);
+    syncFromEditor();
+  }
+
+  function onHeadingChange(event: ChangeEvent<HTMLSelectElement>) {
+    const next = normalizeBlockTag(event.target.value);
+    applyHeading(next);
   }
 
   function applyQuote() {
@@ -311,27 +428,92 @@ export function StoryRichTextEditor({
     run('createLink', safe);
   }
 
-  function onImageSelected(file: File | null) {
+  function insertImageWithCaretAfter(src: string) {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.focus();
+
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = '';
+
+    const paragraph = document.createElement('p');
+    paragraph.appendChild(document.createElement('br'));
+
+    const selection = window.getSelection();
+    if (selection && selection.rangeCount > 0 && editor.contains(selection.anchorNode)) {
+      const range = selection.getRangeAt(0);
+      range.deleteContents();
+      const fragment = document.createDocumentFragment();
+      fragment.appendChild(img);
+      fragment.appendChild(paragraph);
+      range.insertNode(fragment);
+    } else {
+      editor.appendChild(img);
+      editor.appendChild(paragraph);
+    }
+
+    placeCaretInNode(paragraph, 0);
+  }
+
+  async function onImageSelected(file: File | null) {
     if (!file || !file.type.startsWith('image/')) return;
-    if (maxImages && getImageCount(value) >= maxImages) {
+
+    const liveHtml = editorRef.current?.innerHTML ?? value;
+    if (maxImages && getImageCount(liveHtml) >= maxImages) {
       window.alert(`Maximum ${maxImages} images are allowed.`);
       return;
     }
-    const objectUrl = URL.createObjectURL(file);
-    objectUrlsRef.current.add(objectUrl);
-    run('insertImage', objectUrl);
+
+    if (!uploadImage) {
+      window.alert('Image upload is not available.');
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const path = await uploadImage(file);
+      const cdnUrl = buildCdnUrl(path);
+      insertImageWithCaretAfter(cdnUrl);
+      syncFromEditor();
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Failed to upload image. Please try again.';
+      window.alert(message);
+    } finally {
+      setUploadingImage(false);
+    }
   }
 
   const showPlaceholder = isEmptyHtml(value) && !focused;
   const currentTextLength = getPlainTextLength(value);
   const currentImageCount = getImageCount(value);
+  const imageLimitReached = Boolean(maxImages && currentImageCount >= maxImages);
 
   return (
     <div className={`${styles.wrapper} ${invalid ? styles.wrapperInvalid : ''}`}>
       <div className={styles.toolbar} role="toolbar" aria-label="Text formatting">
-        <ToolBtn label="Heading 1" active={active.h1} onClick={applyHeading}>
-          <span className={styles.h1Label}>H1</span>
-        </ToolBtn>
+        <label className={styles.headingSelectWrap}>
+          <span className={styles.srOnly}>Heading level</span>
+          <select
+            className={`${styles.headingSelect} ${
+              active.heading !== 'p' ? styles.headingSelectActive : ''
+            }`}
+            aria-label="Heading level"
+            value={active.heading}
+            onChange={onHeadingChange}
+          >
+            <option value="p">Paragraph</option>
+            <option value="h1">H1</option>
+            <option value="h2">H2</option>
+            <option value="h3">H3</option>
+            <option value="h4">H4</option>
+            <option value="h5">H5</option>
+          </select>
+        </label>
         <ToolBtn
           label="Bold"
           active={active.bold}
@@ -340,8 +522,8 @@ export function StoryRichTextEditor({
           <BoldIcon />
         </ToolBtn>
         <ToolBtn
-          label="Insert image"
-          disabled={Boolean(maxImages && currentImageCount >= maxImages)}
+          label={uploadingImage ? 'Uploading image' : 'Insert image'}
+          disabled={uploadingImage || imageLimitReached || !uploadImage}
           onClick={() => fileInputRef.current?.click()}
         >
           <ImageIcon />
@@ -351,10 +533,17 @@ export function StoryRichTextEditor({
         </ToolBtn>
         <ToolBtn
           label="Bullet list"
-          active={active.list}
+          active={active.bulletList}
           onClick={() => run('insertUnorderedList')}
         >
-          <ListIcon />
+          <BulletListIcon />
+        </ToolBtn>
+        <ToolBtn
+          label="Numbered list"
+          active={active.numberedList}
+          onClick={() => run('insertOrderedList')}
+        >
+          <NumberedListIcon />
         </ToolBtn>
         <ToolBtn label="Insert link" onClick={applyLink}>
           <LinkIcon />
@@ -364,8 +553,9 @@ export function StoryRichTextEditor({
           className={styles.fileInput}
           type="file"
           accept="image/*"
+          disabled={uploadingImage || imageLimitReached || !uploadImage}
           onChange={(event) => {
-            onImageSelected(event.target.files?.[0] ?? null);
+            void onImageSelected(event.target.files?.[0] ?? null);
             event.target.value = '';
           }}
         />
@@ -394,29 +584,38 @@ export function StoryRichTextEditor({
           id={editorId}
           ref={editorRef}
           className={styles.editor}
-          contentEditable
+          contentEditable={!uploadingImage}
           role="textbox"
           aria-multiline="true"
           aria-required={required}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           aria-label={ariaLabel}
+          aria-busy={uploadingImage || undefined}
+          data-story-rte=""
           data-placeholder={placeholder}
           suppressContentEditableWarning
           onInput={syncFromEditor}
           onKeyDown={onEditorKeyDown}
           onPaste={onEditorPaste}
           onFocus={() => {
+            focusedRef.current = true;
             setFocused(true);
             refreshActive();
           }}
           onBlur={() => {
+            focusedRef.current = false;
             setFocused(false);
             syncFromEditor();
           }}
           onKeyUp={refreshActive}
           onMouseUp={refreshActive}
         />
+        {uploadingImage ? (
+          <div className={styles.uploadOverlay} role="status" aria-live="polite">
+            Uploading image…
+          </div>
+        ) : null}
         {maxLength || maxImages ? (
           <div className={styles.insideEditorCounter}>
             {maxLength ? (

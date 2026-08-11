@@ -1,6 +1,8 @@
 import {
-  WRITTEN_AUTHOR_TYPES,
+  WRITTEN_AUTHOR_TYPE_OPTIONS,
   WRITTEN_STORY_CATEGORIES,
+  resolveWrittenAuthorTypeValue,
+  type WrittenAuthorTypeValue,
 } from '@/data/written-story-form';
 import { ARTICLES_TENANT_ID } from '@/lib/api/articles-config';
 import {
@@ -33,16 +35,14 @@ export const WRITTEN_CATEGORY_IDS: Record<
   'Success & Achievements': 12,
 };
 
-/** Map UI author-type labels → API `author_type` values. */
-export const WRITTEN_AUTHOR_TYPE_API: Record<
-  (typeof WRITTEN_AUTHOR_TYPES)[number],
-  string
-> = {
-  'MY Bharat Volunteer': 'youth',
-  'Youth Leader': 'youth',
-  'Partner Organization': 'partner',
-  'Guest Contributor': 'guest',
-};
+/**
+ * Form slug → API `author_type` string code.
+ * IDs stay in `WRITTEN_AUTHOR_TYPE_OPTIONS` for profile matching only.
+ */
+export const WRITTEN_AUTHOR_TYPE_API: Record<WrittenAuthorTypeValue, string> =
+  Object.fromEntries(
+    WRITTEN_AUTHOR_TYPE_OPTIONS.map((item) => [item.value, item.value]),
+  ) as Record<WrittenAuthorTypeValue, string>;
 
 /** Deterministic positive tag id from a tag name (stable across sessions). */
 export function stableTagId(tagName: string): number {
@@ -109,13 +109,8 @@ export function mapWrittenStoryToCreateArticle(
     ] ?? 0;
 
   const tagFields = formatTagFieldsForApi(input.tags);
-  const authorTypeKey = input.authorType.trim() as
-    | (typeof WRITTEN_AUTHOR_TYPES)[number]
-    | '';
-  const authorType =
-    (authorTypeKey && WRITTEN_AUTHOR_TYPE_API[authorTypeKey]) ||
-    input.authorType.trim().toLowerCase() ||
-    'youth';
+  const authorTypeKey = resolveWrittenAuthorTypeValue(input.authorType);
+  const authorType = WRITTEN_AUTHOR_TYPE_API[authorTypeKey];
 
   const authorUserId = Number(input.user?.userId) || 0;
   const articleSummary = sanitizeInput(input.shortDescription).trim();

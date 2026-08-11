@@ -19,6 +19,7 @@ import type { MediaUploadFile } from '@/data/reel-media-form';
 import {
   getWrittenStoryTagsForCategory,
   listWrittenStoryCategories,
+  resolveWrittenAuthorTypeValue,
   WRITTEN_STORY_CATEGORY_TAGS,
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
@@ -177,7 +178,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
 
   const [body, setBody] = useState('');
   const [authorName, setAuthorName] = useState('');
-  const [authorType, setAuthorType] = useState('');
+  const [authorType, setAuthorType] = useState('youth');
   const [state, setState] = useState('');
   const [district, setDistrict] = useState('');
   const [publishDate, setPublishDate] = useState(() => todayIsoDate());
@@ -308,7 +309,8 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   useEffect(() => {
     if (!user || isEditMode) return;
     if (user.name) setAuthorName(user.name);
-    setAuthorType((prev) => prev || 'MY Bharat Volunteer');
+    // Always set a valid Nodal/Youth/Partner label (never leave "" or legacy labels).
+    setAuthorType(resolveWrittenAuthorTypeValue(user.type));
     setPublishDate(todayIsoDate());
   }, [user, isEditMode]);
 
@@ -405,7 +407,11 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         setCategory(prefill.category);
         setTags(prefill.tags);
         setAuthorName(prefill.authorName);
-        setAuthorType(prefill.authorType || 'MY Bharat Volunteer');
+        setAuthorType(
+          resolveWrittenAuthorTypeValue(
+            prefill.authorType || user?.type,
+          ),
+        );
         setPublishDate(prefill.publishDate);
         setArticleUploadPath(prefill.articleUploadPath);
         const existingCover = existingCoverFileFromArticle(article);

@@ -1,10 +1,13 @@
 import {
-  WRITTEN_AUTHOR_TYPES,
   WRITTEN_STORY_CATEGORIES,
+  resolveWrittenAuthorTypeValue,
 } from '@/data/written-story-form';
 import type { MediaUploadFile } from '@/data/reel-media-form';
 import { BLOG_FALLBACK_IMAGE, buildCdnUrl } from '@/lib/api/blog-config';
-import { WRITTEN_AUTHOR_TYPE_API, WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
+import {
+  WRITTEN_AUTHOR_TYPE_API,
+  WRITTEN_CATEGORY_IDS,
+} from '@/lib/mappers/written-story-to-article';
 import {
   formatTagFieldsForApi,
   parseTagNamesFromApi,
@@ -65,16 +68,7 @@ function resolveCategoryName(item: ArticleApiItem): string {
 }
 
 function resolveAuthorTypeLabel(apiType?: string): string {
-  const normalized = (apiType ?? '').trim().toLowerCase();
-  if (!normalized) return 'MY Bharat Volunteer';
-  const match = (
-    Object.entries(WRITTEN_AUTHOR_TYPE_API) as Array<
-      [(typeof WRITTEN_AUTHOR_TYPES)[number], string]
-    >
-  ).find(([, value]) => value === normalized);
-  if (match) return match[0];
-  if (normalized === 'youth') return 'MY Bharat Volunteer';
-  return 'MY Bharat Volunteer';
+  return resolveWrittenAuthorTypeValue(apiType);
 }
 
 function resolveTags(item: ArticleApiItem): string[] {
@@ -113,7 +107,8 @@ export function mapArticleApiToCreatePayload(
   const postedDate = options?.useTodayPostedDate
     ? todayIsoDate()
     : toPostedDate(item.posted_date || item.publishedAt || item.createdAt);
-  const authorType = firstNonEmpty(item.author_type) || 'youth';
+  const authorType =
+    WRITTEN_AUTHOR_TYPE_API[resolveWrittenAuthorTypeValue(item.author_type)];
 
   const statusFromItem =
     typeof item.article_status === 'number'

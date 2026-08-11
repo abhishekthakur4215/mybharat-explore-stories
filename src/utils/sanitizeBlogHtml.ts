@@ -30,8 +30,11 @@ const RICH_EDITOR_ALLOWED_TAGS = [
   'hr',
 ] as const;
 
-/** https/mailto only — no `data:` URIs (blocks base64 img DoS / filter bypass). */
-const BLOG_HTML_ALLOWED_URI_REGEXP = /^(?:(?:https?|mailto):)/i;
+/**
+ * https/mailto, or same-origin CDN-relative paths (`/articles/...`).
+ * No `data:` / `blob:` / `javascript:` (blocks base64 img DoS / filter bypass).
+ */
+const BLOG_HTML_ALLOWED_URI_REGEXP = /^(?:(?:https?|mailto):|\/(?!\/))/i;
 
 const BLOCKED_HTML_PATTERNS: readonly RegExp[] = [
   /<\s*script\b/i,

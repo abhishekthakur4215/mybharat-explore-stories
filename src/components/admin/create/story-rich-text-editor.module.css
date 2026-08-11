@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   background: #fff;
@@ -42,6 +42,16 @@
   color: #f15b43;
 }
 
+.toolBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.toolBtn:disabled:hover {
+  background: transparent;
+  color: #212121;
+}
+
 .toolBtnActive {
   background: #fff0eb;
   color: #f15b43;
@@ -52,12 +62,63 @@
   outline-offset: 1px;
 }
 
-.h1Label {
+.headingSelectWrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.headingSelect {
+  height: 28px;
+  min-width: 92px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #212121;
   font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.headingSelect:hover,
+.headingSelectActive {
+  background: #fff0eb;
+  color: #f15b43;
+  border-color: #ffd5cb;
+}
+
+.headingSelect:focus-visible {
+  outline: 2px solid #f15b43;
+  outline-offset: 1px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.uploadOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+  font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #424242;
+  pointer-events: none;
 }
 
 .fileInput {
@@ -122,21 +183,62 @@
   box-shadow: inset 0 0 0 2px rgba(241, 91, 67, 0.25);
 }
 
-.editor :global(h1) {
+.editor :global(h1),
+.editor :global(h2),
+.editor :global(h3),
+.editor :global(h4),
+.editor :global(h5) {
   margin: 0 0 12px;
-  font-size: 18px;
   font-weight: 800;
   line-height: 1.3;
   color: #212121;
+}
+
+.editor :global(h1) {
+  font-size: 22px;
+}
+
+.editor :global(h2) {
+  font-size: 20px;
+}
+
+.editor :global(h3) {
+  font-size: 18px;
+}
+
+.editor :global(h4) {
+  font-size: 16px;
+}
+
+.editor :global(h5) {
+  font-size: 15px;
 }
 
 .editor :global(p) {
   margin: 0 0 12px;
 }
 
-.editor :global(ul) {
+.editor :global(ul),
+.editor :global(ol) {
   margin: 0 0 12px;
-  padding-left: 1.25rem;
+  padding-left: 1.75rem;
+  list-style-position: outside;
+}
+
+.editor :global(ul) {
+  list-style-type: disc !important;
+}
+
+.editor :global(ol) {
+  list-style-type: decimal !important;
+}
+
+.editor :global(li) {
+  display: list-item !important;
+  margin: 0 0 8px;
+  padding-left: 0.25rem;
+  line-height: 1.6;
+  list-style: inherit !important;
 }
 
 .editor :global(blockquote) {

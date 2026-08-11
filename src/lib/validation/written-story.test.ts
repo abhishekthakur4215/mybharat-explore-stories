@@ -15,7 +15,7 @@ const validArticle: WrittenStoryFormValues = {
   authorBioHtml: '',
   bodyHtml: `<p>${'B'.repeat(50)}</p>`,
   authorName: 'Author',
-  authorType: 'Youth',
+  authorType: 'youth',
   state: 'Delhi',
   district: 'New Delhi',
   publishDate: '2026-07-17',

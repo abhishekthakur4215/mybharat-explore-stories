@@ -50,6 +50,32 @@ body {
   background-color: #fff6ed;
 }
 
+/*
+ * UX4G reset sets `ul { list-style: none }` globally, which hides RTE bullets.
+ * Scope markers to the story rich-text editor only.
+ */
+[data-story-rte] ul {
+  list-style-type: disc !important;
+  list-style-position: outside;
+  padding-left: 1.75rem;
+  margin: 0 0 12px;
+}
+
+[data-story-rte] ol {
+  list-style-type: decimal !important;
+  list-style-position: outside;
+  padding-left: 1.75rem;
+  margin: 0 0 12px;
+}
+
+[data-story-rte] li {
+  display: list-item !important;
+  list-style: inherit !important;
+  margin: 0 0 8px;
+  padding-left: 0.25rem;
+  line-height: 1.6;
+}
+
 /* Hide browser focus ring on mouse/right-click; keep it for keyboard Tab */
 :focus:not(:focus-visible) {
   outline: none;

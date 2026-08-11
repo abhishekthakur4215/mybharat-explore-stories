@@ -1,7 +1,10 @@
 'use client';
 
 import { Toast } from '@/components/ui/Toast/Toast';
-import { WRITTEN_AUTHOR_TYPES } from '@/data/written-story-form';
+import {
+  WRITTEN_AUTHOR_TYPE_OPTIONS,
+  resolveWrittenAuthorTypeValue,
+} from '@/data/written-story-form';
 
 import { ValidatedDateInput } from '../ValidatedDateInput';
 import styles from '../written-story.module.css';
@@ -33,6 +36,9 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
     onSaveDraft,
     onPublish,
   } = form;
+
+  // Select value = stable slug (`youth`), never numeric id.
+  const authorTypeValue = resolveWrittenAuthorTypeValue(authorType);
 
   return (
     <section
@@ -119,7 +125,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
               <select
                 id={ids.authorType}
                 className={`ux4g-input-input ${styles.selectNative}`}
-                value={authorType}
+                value={authorTypeValue}
                 disabled
                 required
                 aria-invalid={Boolean(errors.authorType) || undefined}
@@ -127,10 +133,9 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
                   errors.authorType ? `${ids.authorType}-error` : undefined
                 }
               >
-                <option value="">Select author type</option>
-                {WRITTEN_AUTHOR_TYPES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
+                {WRITTEN_AUTHOR_TYPE_OPTIONS.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
                   </option>
                 ))}
               </select>

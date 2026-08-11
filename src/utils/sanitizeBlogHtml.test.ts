@@ -114,4 +114,13 @@ describe('sanitizeBlogHtml', () => {
     expect(html).not.toMatch(/javascript:/i);
     expect(html).toContain('https://cdn.test/ok.jpg');
   });
+
+  it('keeps CDN-relative image paths and drops blob urls', () => {
+    const html = sanitizeBlogHtml(
+      '<img src="/articles/cover.jpg" alt="cover" />' +
+        '<img src="blob:http://localhost:3000/abc" alt="temp" />',
+    );
+    expect(html).toContain('/articles/cover.jpg');
+    expect(html).not.toMatch(/blob:/i);
+  });
 });
