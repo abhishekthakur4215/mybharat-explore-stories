@@ -414,15 +414,15 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             accept=".jpg,.jpeg,.png,image/jpeg,image/png"
             hint={
               !isBlog
-                ? 'File type: JPG PNG · Max size: 2 MB'
+                ? 'File type: JPG PNG · Max size: 5 MB'
                 : 'File type: JPG PNG · Max size: 500 KB'
             }
             dropTitle="Drop file here"
             listLabel="Uploaded cover files"
-            maxSizeBytes={!isBlog ? 2 * 1024 * 1024 : 500 * 1024}
+            maxSizeBytes={!isBlog ? 5 * 1024 * 1024 : 500 * 1024}
             maxSizeError={
               !isBlog
-                ? 'Cover image must be 2 MB or smaller.'
+                ? 'Cover image must be 5 MB or smaller.'
                 : 'Cover image must be 500 KB or smaller.'
             }
             acceptError="Cover image must be JPG or PNG only."
