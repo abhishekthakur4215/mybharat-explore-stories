@@ -83,6 +83,7 @@ export function validateWrittenStoryStep(
   step: 1 | 2 | 3,
   values: WrittenStoryFormValues,
   mode: 'next' | 'publish' | 'draft' = 'next',
+  _isEditMode?: boolean,
 ): WrittenStoryErrors {
   const errors: WrittenStoryErrors = {};
   const isBlog = isBlogStoryType(values.storyType);
