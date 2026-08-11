@@ -6,7 +6,10 @@ import {
 
 } from '@/constants/constants';
 
-import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
+import {
+  WRITTEN_CATEGORY_IDS,
+  stableTagId,
+} from '@/lib/mappers/written-story-to-article';
 
 import {
 
@@ -29,6 +32,8 @@ describe('written-story-to-blog mapper', () => {
       bodyHtml: '<p><strong>Body</strong></p>',
 
       category: 'Youth Leadership',
+
+      tags: ['Leadership', 'Mentorship'],
 
       authorBioHtml: '<p>Short bio</p>',
 
@@ -91,6 +96,10 @@ describe('written-story-to-blog mapper', () => {
       category_id: WRITTEN_CATEGORY_IDS['Youth Leadership'],
 
       category_name: 'Youth Leadership',
+
+      tag_name: 'Leadership,Mentorship',
+
+      tag_id: `${stableTagId('Leadership')},${stableTagId('Mentorship')}`,
 
       blog_cover_image: '/blogs/blog_images/blog9_1786344136.webp',
 
@@ -268,6 +277,8 @@ describe('mapWrittenStoryToUpdateBlog', () => {
       blog_cover_image: '/blogs/blog_images/cover_1786099721.webp',
       category_id: WRITTEN_CATEGORY_IDS['Youth Leadership'],
       category_name: 'Youth Leadership',
+      tag_id: '',
+      tag_name: '',
       posted_date: (() => {
         const now = new Date();
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;

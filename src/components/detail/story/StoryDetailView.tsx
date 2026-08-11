@@ -3,7 +3,7 @@
 import Image from '@/components/ui/AppImage';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
 import {
@@ -20,6 +20,10 @@ import {
   getArticleEngagementBrowser,
   recordArticleViewBrowser,
 } from '@/lib/api/articles-engagement-browser';
+import {
+  getBlogEngagementBrowser,
+  recordBlogViewBrowser,
+} from '@/lib/api/blog-engagement-browser';
 import { listFocusHashFromHref } from '@/lib/id-crypto/storyListFocus';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { resolveAuthorBioForDisplay } from '@/lib/mappers/author-bio-display';
@@ -62,6 +66,41 @@ function formatCountLabel(value: string, unit: string): string {
 
 function articleViewStorageKey(articleId: string): string {
   return `article-viewed:${articleId}`;
+}
+
+function blogViewStorageKey(blogId: string): string {
+  return `blog-viewed-v3:${blogId}`;
+}
+
+type StoredViewRecord = {
+  recorded: boolean;
+  viewCount?: number;
+};
+
+function readStoredViewRecord(key: string): StoredViewRecord | null {
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return null;
+    if (raw === '1') return { recorded: true };
+    const parsed = JSON.parse(raw) as StoredViewRecord;
+    return parsed && typeof parsed === 'object' ? parsed : { recorded: true };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredViewRecord(key: string, viewCount?: number) {
+  try {
+    window.sessionStorage.setItem(
+      key,
+      JSON.stringify({
+        recorded: true,
+        ...(typeof viewCount === 'number' ? { viewCount } : {}),
+      }),
+    );
+  } catch {
+    // ignore quota / privacy mode
+  }
 }
 
 /** Best-effort parse of formatted engagement strings ("15", "1.5K") back to a number. */
@@ -185,92 +224,106 @@ export function StoryDetailView({
     parseEngagementDisplay(content.views),
   );
   const [likedByMe, setLikedByMe] = useState(Boolean(content.likedByMe));
+  const articleEngagementOn = Boolean(content.enableArticleEngagement);
+  const blogEngagementOn = Boolean(content.enableBlogEngagement);
+  const liveEngagementOn = articleEngagementOn || blogEngagementOn;
   /** Avoid flashing Unlike before engagement confirms liked_by_me. */
   const [likeIconReady, setLikeIconReady] = useState(
-    () =>
-      Boolean(embedded) ||
-      !content.enableArticleEngagement ||
-      Boolean(content.likedByMe),
+    () => Boolean(embedded) || !liveEngagementOn || Boolean(content.likedByMe),
   );
   const viewRecordedRef = useRef(false);
   const userEngagedRef = useRef(false);
-  const engagementId =
-    content.engagementArticleId?.trim() ||
-    (content.enableArticleEngagement ? content.id : '');
+  const engagementId = articleEngagementOn
+    ? content.engagementArticleId?.trim() || content.id
+    : blogEngagementOn
+      ? content.engagementBlogId?.trim() || content.id
+      : '';
+
+  useLayoutEffect(() => {
+    if (!blogEngagementOn || !engagementId) return;
+    const storedViews = readStoredViewRecord(
+      blogViewStorageKey(engagementId),
+    )?.viewCount;
+    if (typeof storedViews === 'number' && storedViews > 0) {
+      setViewCount(storedViews);
+    }
+  }, [blogEngagementOn, engagementId]);
 
   useEffect(() => {
+    const parsedViews = parseEngagementDisplay(content.views);
+    const storedViews =
+      blogEngagementOn && engagementId
+        ? readStoredViewRecord(blogViewStorageKey(engagementId))?.viewCount
+        : undefined;
     setLikeCount(parseEngagementDisplay(content.likes));
-    setViewCount(parseEngagementDisplay(content.views));
+    setViewCount(Math.max(parsedViews, storedViews ?? 0));
     setLikedByMe(Boolean(content.likedByMe));
     setLikeIconReady(
-      Boolean(embedded) ||
-        !content.enableArticleEngagement ||
-        Boolean(content.likedByMe),
+      Boolean(embedded) || !liveEngagementOn || Boolean(content.likedByMe),
     );
     viewRecordedRef.current = false;
     userEngagedRef.current = false;
   }, [content.id]);
 
   useEffect(() => {
-    if (!content.enableArticleEngagement || !engagementId || embedded) {
+    if (!liveEngagementOn || !engagementId || embedded) {
       setLikeIconReady(true);
       return;
     }
+    if (typeof window === 'undefined') return;
 
     let cancelled = false;
+    const storageKey = articleEngagementOn
+      ? articleViewStorageKey(engagementId)
+      : blogViewStorageKey(engagementId);
+
     void (async () => {
+      const stored = readStoredViewRecord(storageKey);
+      let recordedViewCount = stored?.viewCount;
+      let alreadyRecorded = viewRecordedRef.current || Boolean(stored?.recorded);
+
+      if (!alreadyRecorded) {
+        viewRecordedRef.current = true;
+        try {
+          const record = articleEngagementOn
+            ? await recordArticleViewBrowser(engagementId)
+            : await recordBlogViewBrowser(engagementId);
+          if (cancelled) return;
+          if (typeof record.view_count === 'number') {
+            recordedViewCount = Math.max(0, Math.trunc(record.view_count));
+          }
+          writeStoredViewRecord(storageKey, recordedViewCount);
+        } catch {
+          viewRecordedRef.current = false;
+        }
+      }
+
       try {
-        const engagement = await getArticleEngagementBrowser(engagementId);
+        const engagement = articleEngagementOn
+          ? await getArticleEngagementBrowser(engagementId)
+          : await getBlogEngagementBrowser(engagementId);
         if (cancelled || userEngagedRef.current) return;
         setLikeCount(engagement.like_count);
-        setViewCount(engagement.view_count);
         setLikedByMe(engagement.liked_by_me);
+        const nextViews = Math.max(
+          engagement.view_count,
+          recordedViewCount ?? 0,
+        );
+        setViewCount(nextViews);
+        if (nextViews > 0) writeStoredViewRecord(storageKey, nextViews);
         setLikeIconReady(true);
       } catch {
-        // Keep mapper defaults when engagement endpoint is unavailable.
+        if (!cancelled && typeof recordedViewCount === 'number') {
+          setViewCount(recordedViewCount);
+        }
         if (!cancelled) setLikeIconReady(true);
       }
     })();
+
     return () => {
       cancelled = true;
     };
-  }, [content.enableArticleEngagement, engagementId, embedded]);
-
-  useEffect(() => {
-    if (!content.enableArticleEngagement || !engagementId || embedded) return;
-    if (typeof window === 'undefined') return;
-
-    const storageKey = articleViewStorageKey(engagementId);
-    if (viewRecordedRef.current) return;
-    try {
-      if (window.sessionStorage.getItem(storageKey)) return;
-    } catch {
-      // sessionStorage may be blocked; fall through with in-memory guard only.
-    }
-
-    viewRecordedRef.current = true;
-    try {
-      window.sessionStorage.setItem(storageKey, '1');
-    } catch {
-      // ignore quota / privacy mode
-    }
-
-    void (async () => {
-      try {
-        const record = await recordArticleViewBrowser(engagementId);
-        if (typeof record.view_count === 'number') {
-          setViewCount(Math.max(0, Math.trunc(record.view_count)));
-        }
-      } catch {
-        viewRecordedRef.current = false;
-        try {
-          window.sessionStorage.removeItem(storageKey);
-        } catch {
-          // ignore
-        }
-      }
-    })();
-  }, [content.enableArticleEngagement, engagementId, embedded]);
+  }, [articleEngagementOn, liveEngagementOn, engagementId, embedded]);
 
   const handleEngagementChange = (next: DetailShareEngagementChange) => {
     userEngagedRef.current = true;
@@ -289,17 +342,21 @@ export function StoryDetailView({
   };
 
   const likesLabel =
-    content.enableArticleEngagement || likeCount > 0
-      ? formatCountLabel(formatEngagementCount(likeCount), 'Likes')
-      : content.likes
-        ? formatCountLabel(content.likes, 'Likes')
-        : '';
+    liveEngagementOn && !likeIconReady && likeCount === 0
+      ? ''
+      : liveEngagementOn || likeCount > 0
+        ? formatCountLabel(formatEngagementCount(likeCount), 'Likes')
+        : content.likes
+          ? formatCountLabel(content.likes, 'Likes')
+          : '';
   const viewsLabel =
-    content.enableArticleEngagement || viewCount > 0
-      ? formatCountLabel(formatEngagementCount(viewCount), 'Views')
-      : content.views
-        ? formatCountLabel(content.views, 'Views')
-        : '';
+    liveEngagementOn && !likeIconReady && viewCount === 0
+      ? ''
+      : liveEngagementOn || viewCount > 0
+        ? formatCountLabel(formatEngagementCount(viewCount), 'Views')
+        : content.views
+          ? formatCountLabel(content.views, 'Views')
+          : '';
   const authorName = content.author?.trim() || 'MY Bharat';
   const authorLocation = content.location?.trim() || '';
   const bodyFingerprint = (content.body ?? [])
@@ -328,7 +385,7 @@ export function StoryDetailView({
               <div className={styles.tags}>
                 <span className={`${styles.tag} ${styles.typeTag}`}>
                   <StoriesTypeIcon size={16} />
-                  Written Story
+                  {content.typeLabel?.trim() || 'Written Story'}
                 </span>
                 {tags.map((tag) => (
                   <span key={tag} className={styles.tag}>
@@ -398,16 +455,19 @@ export function StoryDetailView({
                     likeLabel="Like this Story"
                     title={content.title}
                     articleId={
-                      content.enableArticleEngagement && engagementId
+                      articleEngagementOn && engagementId
+                        ? engagementId
+                        : undefined
+                    }
+                    blogId={
+                      blogEngagementOn && engagementId
                         ? engagementId
                         : undefined
                     }
                     initialLiked={likedByMe}
                     likeReady={likeIconReady}
                     onEngagementChange={
-                      content.enableArticleEngagement
-                        ? handleEngagementChange
-                        : undefined
+                      liveEngagementOn ? handleEngagementChange : undefined
                     }
                   />
                 </div>

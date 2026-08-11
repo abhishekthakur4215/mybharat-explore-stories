@@ -8,6 +8,7 @@ import {
 } from 'react';
 
 import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
+import { ScrollToJourneysCta } from '@/components/landing/shared/ScrollToJourneysCta';
 import { FEATURED_STORIES_CONTENT } from '@/data/featured-stories';
 import type { BlogStoryCard } from '@/types/blog';
 
@@ -194,13 +195,12 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
                 </p>
               </div>
 
-              <a
-                href="#"
+              <ScrollToJourneysCta
                 className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.viewAllBtn}`}
               >
                 {FEATURED_STORIES_CONTENT.viewAllLabel}
                 <CtaArrowIcon size={24} onPrimary />
-              </a>
+              </ScrollToJourneysCta>
             </header>
 
             <div

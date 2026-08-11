@@ -12,6 +12,7 @@ import {
   stripHtml,
   truncateText,
 } from "@/lib/mappers/blog-to-story";
+import { formatMasterName } from "@/lib/api/states-districts";
 import { firstNonEmpty } from "@/lib/strings";
 import type { ArticleApiItem } from "@/types/articles";
 import type { BlogStoryCard } from "@/types/blog";
@@ -92,7 +93,16 @@ export function mapArticleItemToCard(
     item.publishedAt,
     item.createdAt,
   );
-  const location = firstNonEmpty(item.author_district, item.author_state);
+  const district = firstNonEmpty(item.author_district, item.district_name);
+  const state = firstNonEmpty(item.author_state, item.state_name);
+  const formattedDistrict = district ? formatMasterName(district) : "";
+  const formattedState = state ? formatMasterName(state) : "";
+  const location =
+    formattedDistrict && formattedState
+      ? formattedDistrict.toLowerCase() === formattedState.toLowerCase()
+        ? formattedState
+        : `${formattedDistrict}, ${formattedState}`
+      : formattedDistrict || formattedState;
 
   return {
     id: `article-${detailId}`,

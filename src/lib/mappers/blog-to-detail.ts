@@ -6,22 +6,11 @@ import {
 } from '@/lib/api/blog-config';
 import {
   formatBlogDate,
+  formatBlogLocation,
   stripHtml,
-  truncateText,
 } from '@/lib/mappers/blog-to-story';
 import type { BlogApiItem } from '@/types/blog';
 import type { DetailBodyBlock, DetailPageContent } from '@/types/detail';
-
-function formatAuthorLocation(address?: string): string {
-  if (!address?.trim()) return 'India';
-
-  return address
-    .split(',')
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-    .join(', ');
-}
 
 export function htmlToParagraphs(html: string): string[] {
   const withBreaks = html
@@ -124,19 +113,22 @@ function mapBlogItemToDetailCore(
   return {
     id,
     type: 'story',
+    typeLabel: 'Written Story',
     tag: item.category_name?.trim() || DEFAULT_BLOG_TAG,
     tags: item.category_name?.trim() ? [item.category_name.trim()] : [DEFAULT_BLOG_TAG],
     title,
-    description: truncateText(intro, 200),
+    description: intro,
     body: paragraphs.length > 0 ? paragraphs : [intro],
     bodyBlocks:
       bodyBlocks.length > 0
         ? bodyBlocks
         : [{ type: 'paragraph', text: intro }],
     author: item.author_name?.trim() || 'MY Bharat',
-    location: formatAuthorLocation(item.author_address),
+    location: formatBlogLocation(item) || 'India',
     date: formatBlogDate(item.posted_date),
     likes: '',
+    enableBlogEngagement: true,
+    engagementBlogId: id,
     authorBio,
     authorImageSrc,
     imageSrc: buildCdnUrl(item.blog_cover_image, BLOG_FALLBACK_IMAGE),

@@ -57,7 +57,11 @@ export function ChangeStoryLargeCard({ story }: ChangeStoryLargeCardProps) {
             ) : null}
           </div>
 
-          <ChangeStoryMeta author={story.author} date={story.date} />
+          <ChangeStoryMeta
+            author={story.author}
+            location={story.location}
+            date={story.date}
+          />
         </div>
       </article>
     </Link>

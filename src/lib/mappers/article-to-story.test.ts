@@ -24,7 +24,7 @@ describe('article-to-story mapper', () => {
       tag: 'Youth Stories',
       title: 'Defence Minister Rajnath Singh',
       author: 'Aishwarya singh',
-      location: 'LUCKNOW',
+      location: 'Lucknow, Uttar Pradesh',
       href: '/articles/article-uuid',
     });
     expect(card?.description).toContain('youth story');

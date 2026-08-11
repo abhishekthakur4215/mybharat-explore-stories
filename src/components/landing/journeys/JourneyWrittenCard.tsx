@@ -56,7 +56,10 @@ export function JourneyWrittenCard({ story }: JourneyWrittenCardProps) {
             </div>
 
             <div className={styles.writtenMeta}>
-              <span className={styles.writtenAuthor}>{story.author}</span>
+              <span className={styles.writtenAuthor}>
+                {story.author}
+                {story.location ? `, ${story.location}` : ''}
+              </span>
               <span className={styles.metaDivider} aria-hidden="true" />
               <span className={styles.writtenMetaItem}>
                 <CalendarIcon />

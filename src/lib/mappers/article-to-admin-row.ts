@@ -1,5 +1,6 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { parseAdminCreatedAtMs } from '@/data/admin-stories';
+import { adminContentTypeToQueryParam } from '@/lib/admin/my-stories-type';
 import { getDetailRoute } from '@/lib/detail-content';
 import {
   resolveArticleDetailId,
@@ -128,7 +129,8 @@ export function formatEngagementCount(
 /**
  * Public detail URL for the management table View action.
  * Article → articles API detail; Written Story → WP blog detail; Podcast → podcast.
- * Always tags `from=management` so detail breadcrumbs can return here.
+ * Always tags `from=management` (and `type=`) so detail breadcrumbs can return
+ * to the same Content Type on My Stories.
  */
 export function buildAdminStoryViewHref(row: AdminStoryRow): string | null {
   const id = row.id?.trim();
@@ -154,7 +156,9 @@ export function buildAdminStoryViewHref(row: AdminStoryRow): string | null {
 
   if (!href || href === '#') return href;
   const separator = href.includes('?') ? '&' : '?';
-  return `${href}${separator}from=management`;
+  const typeParam = adminContentTypeToQueryParam(row.type);
+  const typeQuery = typeParam ? `&type=${typeParam}` : '';
+  return `${href}${separator}from=management${typeQuery}`;
 }
 
 /** Map UI status filter → API `article_status` when a single status is selected. */

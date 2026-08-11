@@ -27,6 +27,10 @@ export type BlogApiItem = {
   is_admin?: number;
   state?: string;
   district?: string;
+  /** Comma-separated or array tags from WP. */
+  tag_name?: string;
+  tag_id?: string | number;
+  tags?: string[];
 };
 
 /**
@@ -54,8 +58,43 @@ export type CreateBlogPayload = {
   author_user_id?: number | string;
   author_user_mbp_id?: string;
   is_admin?: number;
+  /** Comma-separated tag ids when multiple tags are selected. */
+  tag_id?: string;
+  /** Comma-separated tag names when multiple tags are selected. */
+  tag_name?: string;
   /** YYYY-MM-DD; set to today for duplicate drafts. */
   posted_date?: string;
+};
+
+export type BlogApiError = Error & {
+  status: number;
+  error_code?: string;
+  errors?: Record<string, unknown>;
+};
+
+/** POST /fetch-blog-engagement */
+export type BlogEngagement = {
+  blog_id: number;
+  view_count: number;
+  like_count: number;
+  liked_by_me: boolean;
+};
+
+/** POST /add-blog-like or POST /remove-blog-like */
+export type BlogLikeMutation = {
+  blog_id: number;
+  liked_by_me: boolean;
+  /** Omit when WP does not return a count — UI then increments locally. */
+  like_count?: number;
+  /** Present only if WP still sends it; like/unlike usually omit this. */
+  view_count?: number;
+};
+
+/** POST /record-blog-view */
+export type BlogViewRecord = {
+  blog_id: number;
+  /** Omit when WP does not return a count — UI keeps the fetched total. */
+  view_count?: number;
 };
 
 /**
@@ -72,6 +111,10 @@ export type UpdateBlogContentPayload = {
   blog_cover_image: string;
   category_id: number | string;
   category_name: string;
+  /** Comma-separated tag ids when multiple tags are selected. */
+  tag_id?: string;
+  /** Comma-separated tag names when multiple tags are selected. */
+  tag_name?: string;
   /** YYYY-MM-DD — always today on edit save. */
   posted_date: string;
   status_changed_by?: string;
@@ -98,7 +141,7 @@ export type BlogStoryCard = {
   date: string;
   imageSrc: string;
   imageAlt: string;
-  /** Optional location for journey filters (from author_address). */
+  /** Optional location for journey cards (CDN `district` + `state`). */
   location?: string;
   blogPostCode?: number;
   href: string;

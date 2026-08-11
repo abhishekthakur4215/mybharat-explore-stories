@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 
 import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
-import { MODERATION_PATHS } from '@/lib/api/moderation-config';
+import { buildMyStoriesManagementHref } from '@/lib/admin/my-stories-type';
 import type { DetailPageContent } from '@/types/detail';
 
 import styles from './detail.module.css';
@@ -20,12 +20,16 @@ type Crumb = {
   current?: boolean;
 };
 
-function resolveCrumbs(from: string | null, title: string): Crumb[] {
+function resolveCrumbs(
+  from: string | null,
+  title: string,
+  type: string | null = null,
+): Crumb[] {
   if (from === 'management') {
     return [
       { href: SUCCESS_STORIES_HOME_HREF, label: 'Success Stories' },
       {
-        href: MODERATION_PATHS.management,
+        href: buildMyStoriesManagementHref(type),
         label: 'My Stories',
       },
       { label: title, current: true },
@@ -74,7 +78,11 @@ function DetailBreadcrumbNav({ crumbs }: { crumbs: Crumb[] }) {
 
 function DetailBreadcrumbInner({ content }: DetailBreadcrumbProps) {
   const searchParams = useSearchParams();
-  const crumbs = resolveCrumbs(searchParams.get('from'), content.title);
+  const crumbs = resolveCrumbs(
+    searchParams.get('from'),
+    content.title,
+    searchParams.get('type'),
+  );
   return <DetailBreadcrumbNav crumbs={crumbs} />;
 }
 

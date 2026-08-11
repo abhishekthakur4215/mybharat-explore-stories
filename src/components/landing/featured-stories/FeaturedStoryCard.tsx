@@ -117,7 +117,10 @@ export function FeaturedStoryCard({
         </div>
 
         <div className={styles.metaRow}>
-          <span className={styles.metaAuthor}>{story.author}</span>
+          <span className={styles.metaAuthor}>
+            {story.author}
+            {story.location ? `, ${story.location}` : ''}
+          </span>
           <span className={styles.metaDivider} aria-hidden="true" />
           <span className={styles.metaItem}>
             <CalendarIcon />

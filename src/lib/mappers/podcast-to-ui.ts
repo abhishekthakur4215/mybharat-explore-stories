@@ -270,7 +270,7 @@ export function mapPodcastItemToDetailContent(
     item.content,
     item.excerpt,
   );
-  const plainDescription = truncateText(stripHtml(descriptionHtml), 220);
+  const plainDescription = stripHtml(descriptionHtml);
   const body = stripHtml(descriptionHtml)
     .split(/\n+/)
     .map((part) => part.trim())

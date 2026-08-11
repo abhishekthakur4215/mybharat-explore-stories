@@ -59,6 +59,8 @@ describe('mapBlogApiToCreatePayload', () => {
       author_user_id: '67220295',
       author_user_mbp_id: 'MBP67220295',
       is_admin: 0,
+      tag_id: '',
+      tag_name: '',
       posted_date: '2026-06-01',
     });
   });
@@ -105,6 +107,7 @@ describe('mapBlogApiToFormPrefill', () => {
       title: 'Testing Preview',
       bodyHtml: '<p>Share your thoughts...</p>',
       category: 'Testing',
+      tags: [],
       authorBio: '<p><strong>Share your thoughts...</strong></p>',
       authorName: 'Nitin',
       publishDate: '2026-06-01',

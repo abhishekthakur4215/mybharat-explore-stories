@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSearchParams } from 'next/navigation';
 
 import { SuccessStoriesManagement } from '@/components/admin/management/SuccessStoriesManagement';
 import {
@@ -15,6 +16,28 @@ import {
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
+
+const mockReplace = jest.fn();
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: mockReplace,
+    back: jest.fn(),
+    prefetch: jest.fn(),
+    refresh: jest.fn(),
+  }),
+  usePathname: () => '/my-stories',
+  useSearchParams: jest.fn(() => new URLSearchParams()),
+}));
+
+jest.mock('@/contexts/context', () => ({
+  useApp: () => ({
+    user: { userId: 42, name: 'Test User' },
+    isLogin: true,
+    isLoading: false,
+  }),
+}));
 
 jest.mock('@/lib/api/articles', () => ({
   fetchMyArticles: jest.fn(),
@@ -37,6 +60,7 @@ jest.mock('@/lib/api/podcasts-browser', () => ({
   fetchPodcastEpisodesInBrowser: jest.fn(),
 }));
 
+const mockUseSearchParams = useSearchParams as jest.Mock;
 const mockFetchMyArticles = fetchMyArticles as jest.MockedFunction<
   typeof fetchMyArticles
 >;
@@ -101,7 +125,7 @@ const sampleBlog = {
   blog_cover_image: '',
   posted_date: '2026-07-25T10:00:00.000Z',
   blog_status: 3,
-  author_user_id: 1,
+  author_user_id: 42,
   author_user_mbp_id: 'MBP1',
   author_name: 'Rahul Singh',
   blog_post_code: 9,
@@ -118,8 +142,21 @@ const samplePodcast = {
   likes: 300,
 };
 
+async function selectContentType(label: string) {
+  const user = userEvent.setup();
+  const trigger = screen.getByRole('button', {
+    name: /Written Story|Article|Podcast|Content Type/i,
+  });
+  await user.click(trigger);
+  const menu = screen.getByRole('group', { name: 'Content Type' });
+  await user.click(within(menu).getByText(label));
+  return user;
+}
+
 describe('SuccessStoriesManagement', () => {
   beforeEach(() => {
+    mockReplace.mockClear();
+    mockUseSearchParams.mockReturnValue(new URLSearchParams());
     mockFetchMyArticles.mockResolvedValue({
       data: [sampleArticle, samplePendingArticle],
       meta: { page: 1, limit: 10, total: 2, totalPages: 1 },
@@ -140,45 +177,67 @@ describe('SuccessStoriesManagement', () => {
     mockPostBlog.mockResolvedValue({ ...sampleBlog, blog_id: 999, blog_status: 4 });
   });
 
-  it('renders Article and Written Story rows from separate APIs', async () => {
+  it('loads Written Story (blog) only on mount with author_user_id and page/offset', async () => {
     render(<SuccessStoriesManagement />);
     expect(
       screen.getByRole('heading', { name: /My Stories/i }),
     ).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
       expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
-    expect(mockFetchMyArticles).toHaveBeenCalled();
-    expect(mockFetchBlogModerationList).toHaveBeenCalled();
-    expect(screen.getAllByText('Article').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Written Story').length).toBeGreaterThan(0);
+    expect(mockFetchBlogModerationList).toHaveBeenCalledTimes(1);
+    expect(mockFetchBlogModerationList).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        offset: 10,
+        author_user_id: '42',
+      }),
+    );
+    expect(mockFetchMyArticles).not.toHaveBeenCalled();
+    expect(mockGetPodcastApiItems).not.toHaveBeenCalled();
+    expect(screen.queryByText(sampleArticle.title)).not.toBeInTheDocument();
   });
 
-  it('orders mixed types by date newest first (not Article then Blog)', async () => {
+  it('restores Article list when mounted with ?type=article', async () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams('type=article'));
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
-      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
-      expect(screen.getByText(samplePodcast.title)).toBeInTheDocument();
     });
 
-    const titles = screen
-      .getAllByRole('row')
-      .slice(1)
-      .map((row) => row.querySelector('td:nth-child(2)')?.textContent?.trim())
-      .filter(Boolean);
+    expect(mockFetchMyArticles).toHaveBeenCalled();
+    expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
+    expect(screen.queryByText(sampleBlog.blog_title)).not.toBeInTheDocument();
+  });
 
-    // Blog 25 Jul > Pending article 24 Jul > Published article 17 Jul > Podcast 15 Jul
-    expect(titles).toEqual([
-      sampleBlog.blog_title,
-      samplePendingArticle.title,
-      sampleArticle.title,
-      samplePodcast.title,
-    ]);
+  it('switches to Article with a single my-articles call and updates URL type', async () => {
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    mockFetchBlogModerationList.mockClear();
+    await selectContentType('Article');
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
+    });
+
+    expect(mockReplace).toHaveBeenCalledWith('/my-stories?type=article');
+    expect(mockFetchMyArticles).toHaveBeenCalledTimes(1);
+    expect(mockFetchMyArticles).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        offset: 10,
+      }),
+    );
+    expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
+    expect(mockGetPodcastApiItems).not.toHaveBeenCalled();
+    expect(screen.queryByText(sampleBlog.blog_title)).not.toBeInTheDocument();
   });
 
   it('shows article view/like placeholders when my-articles has no engagement', async () => {
@@ -195,6 +254,12 @@ describe('SuccessStoriesManagement', () => {
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    await selectContentType('Article');
+
+    await waitFor(() => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
     });
 
@@ -207,9 +272,27 @@ describe('SuccessStoriesManagement', () => {
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    const blogEdit = screen.getByRole('link', {
+      name: `Edit ${sampleBlog.blog_title}`,
+    });
+    expect(blogEdit).toHaveAttribute(
+      'href',
+      `/create-written-story?id=${encodeBlogIdParam(sampleBlog.blog_id)}`,
+    );
+
+    const blogDuplicate = screen.getByRole('button', {
+      name: `Duplicate ${sampleBlog.blog_title}`,
+    });
+    expect(blogDuplicate).toBeEnabled();
+
+    await selectContentType('Article');
+
+    await waitFor(() => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
       expect(screen.getByText(samplePendingArticle.title)).toBeInTheDocument();
-      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
     const publishedEdit = screen.getByRole('button', {
@@ -225,28 +308,20 @@ describe('SuccessStoriesManagement', () => {
       `/create-written-story?id=${encodeArticleIdParam(samplePendingArticle.article_id)}`,
     );
 
-    const blogEdit = screen.getByRole('link', {
-      name: `Edit ${sampleBlog.blog_title}`,
-    });
-    expect(blogEdit).toHaveAttribute(
-      'href',
-      `/create-written-story?id=${encodeBlogIdParam(sampleBlog.blog_id)}`,
-    );
-
     const articleDuplicate = screen.getByRole('button', {
       name: `Duplicate ${sampleArticle.title}`,
     });
     expect(articleDuplicate).toBeEnabled();
-
-    const blogDuplicate = screen.getByRole('button', {
-      name: `Duplicate ${sampleBlog.blog_title}`,
-    });
-    expect(blogDuplicate).toBeEnabled();
   });
 
   it('duplicates an article as draft status 4', async () => {
-    const user = userEvent.setup();
     render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    const user = await selectContentType('Article');
 
     await waitFor(() => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
@@ -313,7 +388,7 @@ describe('SuccessStoriesManagement', () => {
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
-      expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
     const createBtn = screen.getByRole('button', { name: /Create New Story/i });
@@ -322,7 +397,7 @@ describe('SuccessStoriesManagement', () => {
     expect(createBtn.className).toMatch(/ux4g-btn-md/);
 
     const contentTypeFilter = screen.getByRole('button', {
-      name: /Content Type/i,
+      name: /Written Story/i,
     });
     expect(contentTypeFilter.className).toMatch(/ux4g-btn-outline-primary/);
 
@@ -336,11 +411,11 @@ describe('SuccessStoriesManagement', () => {
     expect(table.className).toMatch(/ux4g-table/);
     expect(table.parentElement?.className).toMatch(/ux4g-table-responsive/);
 
-    const firstStatus = screen.getAllByText('Published')[0];
-    expect(firstStatus.className).toMatch(/ux4g-tag-tonal-neutral/);
+    const firstStatus = screen.getAllByText('Pending')[0];
+    expect(firstStatus.className).toMatch(/ux4g-tag-tonal/);
 
     const viewBtn = screen.getByRole('link', {
-      name: `View ${sampleArticle.title}`,
+      name: `View ${sampleBlog.blog_title}`,
     });
     expect(viewBtn.className).toMatch(/ux4g-icon-btn/);
     expect(viewBtn.className).toMatch(/ux4g-icon-btn-outline-primary/);
@@ -353,28 +428,31 @@ describe('SuccessStoriesManagement', () => {
   });
 
   it('loads live podcasts and shows them when Content Type is Podcast', async () => {
-    const user = userEvent.setup();
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
-      expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: /Content Type/i }));
-    const menu = screen.getByRole('group', { name: 'Content Type' });
-    await user.click(within(menu).getByText('Podcast'));
+    mockFetchBlogModerationList.mockClear();
+    mockFetchMyArticles.mockClear();
+    await selectContentType('Podcast');
 
     await waitFor(() => {
-      expect(screen.queryByText(sampleArticle.title)).not.toBeInTheDocument();
+      expect(screen.queryByText(sampleBlog.blog_title)).not.toBeInTheDocument();
       expect(screen.getByText(samplePodcast.title)).toBeInTheDocument();
     });
+
+    expect(mockGetPodcastApiItems).toHaveBeenCalled();
+    expect(mockFetchMyArticles).not.toHaveBeenCalled();
+    expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
 
     const viewLink = screen.getByRole('link', {
       name: `View ${samplePodcast.title}`,
     });
     expect(viewLink).toHaveAttribute(
       'href',
-      '/podcasts/my-journey?from=management',
+      '/podcasts/my-journey?from=management&type=podcast',
     );
   });
 });

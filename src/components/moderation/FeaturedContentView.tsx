@@ -11,6 +11,7 @@ import {
 import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
 import {
+  EMPTY_MODERATION_FILTERS,
   MODERATION_HIDDEN_CONTENT_TYPES,
   MODERATION_TABS,
 } from '@/data/moderation';
@@ -23,18 +24,25 @@ import {
 } from '@/lib/api/featured';
 import { FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured-config';
 import { moderationContentTypeToFeatured } from '@/lib/api/featured-hydrate';
-import { matchesModerationTab } from '@/lib/filters/apply-moderation-filters';
+import {
+  countModerationFilterSelections,
+  matchesModerationFilters,
+  matchesModerationTab,
+} from '@/lib/filters/apply-moderation-filters';
 import type {
   ModerationFeaturedItem,
+  ModerationFiltersState,
   ModerationSubmissionRow,
   ModerationTabId,
 } from '@/types/moderation';
 
+import { ModerationFiltersPopup } from './ModerationFiltersPopup';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
   DragHandleIcon,
   ModerationDisapproveIcon,
+  ModerationFilterIcon,
   ModerationViewIcon,
 } from './ModerationIcons';
 import { ModerationShell } from './ModerationShell';
@@ -123,6 +131,10 @@ export function FeaturedContentView({
       ),
     ),
   );
+  const [filters, setFilters] = useState<ModerationFiltersState>(
+    EMPTY_MODERATION_FILTERS,
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [rejectItem, setRejectItem] = useState<ModerationFeaturedItem | null>(
     null,
   );
@@ -145,9 +157,12 @@ export function FeaturedContentView({
   const visible = useMemo(() => {
     return items.filter((item) => {
       if (HIDDEN_CONTENT_TYPES.has(item.contentType)) return false;
-      return matchesModerationTab(toFilterRow(item), tab);
+      if (!matchesModerationTab(toFilterRow(item), tab)) return false;
+      return matchesModerationFilters(toFilterRow(item), filters);
     });
-  }, [items, tab]);
+  }, [items, tab, filters]);
+
+  const filterCount = countModerationFilterSelections(filters);
 
   async function persistOrder(next: ModerationFeaturedItem[]) {
     const orderedIds = orderedPlacementIds(next);
@@ -303,190 +318,212 @@ export function FeaturedContentView({
       <section className={styles.panel} aria-label="Featured content">
         <div className={styles.queueSection}>
           <div className={styles.toolbar}>
-            <div className={styles.tabsScroll}>
-              <div className={styles.tabs} role="tablist" aria-label="Content type">
-                {MODERATION_TABS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === item.id}
-                    className={`ux4g-text ux4g-fs-16 ux4g-lh-24 ${styles.tab} ${
-                      tab === item.id ? styles.tabActive : ''
-                    }`}
-                    onClick={() => setTab(item.id)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+          <div className={styles.tabsScroll}>
+            <div className={styles.tabs} role="tablist" aria-label="Content type">
+              {MODERATION_TABS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.id}
+                  className={`ux4g-text ux4g-fs-16 ux4g-lh-24 ${styles.tab} ${
+                    tab === item.id ? styles.tabActive : ''
+                  }`}
+                  onClick={() => setTab(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div
-            className={`ux4g-card ux4g-bg-neutral-elevated ux4g-table-responsive ${styles.tablePanel}`}
+          <button
+            type="button"
+            className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.filterBtn}`}
+            onClick={() => setFiltersOpen(true)}
           >
-            <div className={styles.featuredList}>
-              <div className={`${styles.featuredRow} ${styles.featuredHead}`}>
-                <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredTitleCell} ${styles.thLabel}`}
-                >
-                  Content Title
-                </span>
-                <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                >
-                  Submitted By
-                </span>
-                <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                >
-                  User Type
-                </span>
-                <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                >
-                  State
-                </span>
-                <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                >
-                  District
-                </span>
-                <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                >
-                  Approved on
-                </span>
-                <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                >
-                  Position
-                </span>
-                <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                >
-                  Actions
-                </span>
-              </div>
+            <ModerationFilterIcon className={styles.filterBtnIcon} />
+            <span>Filters</span>
+            {filterCount > 0 ? (
+              <span className={styles.filterBadge}>{filterCount}</span>
+            ) : null}
+          </button>
+        </div>
 
-              {visible.length === 0 ? (
-                <p
-                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
-                >
-                  No featured items found.
-                </p>
-              ) : (
-                visible.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`${styles.featuredRow} ${
-                      dragId === item.id ? styles.featuredRowDragging : ''
-                    } ${
-                      overId === item.id && dragId && dragId !== item.id
-                        ? styles.featuredRowDropTarget
-                        : ''
-                    }`}
-                    onDragOver={(event) => handleDragOver(event, item.id)}
-                    onDrop={(event) => handleDrop(event, item.id)}
-                    onDragLeave={() => {
-                      if (overId === item.id) setOverId(null);
-                    }}
-                  >
-                    <div className={styles.featuredTitleCell}>
-                      <button
-                        type="button"
-                        className={styles.dragHandle}
-                        draggable={!reorderBusy}
-                        aria-label={`Drag to reorder ${item.title}`}
-                        title="Drag to reorder"
-                        onDragStart={(event) => handleDragStart(event, item.id)}
-                        onDragEnd={handleDragEnd}
-                      >
-                        <DragHandleIcon />
-                      </button>
-                      <span
-                        className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}
-                        title={item.title}
-                      >
-                        {item.title}
-                      </span>
-                    </div>
-                    <span
-                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
-                      title={item.submittedBy}
-                    >
-                      {item.submittedBy}
-                    </span>
-                    <span
-                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
-                      title={item.userType}
-                    >
-                      {item.userType ?? '—'}
-                    </span>
-                    <span
-                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
-                      title={item.state}
-                    >
-                      {item.state ?? '—'}
-                    </span>
-                    <span
-                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
-                      title={item.district}
-                    >
-                      {item.district ?? '—'}
-                    </span>
-                    <span
-                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
-                      title={item.dateLabel}
-                    >
-                      {item.dateLabel ?? '—'}
-                    </span>
-                    <div className={styles.positionControls}>
-                      <button
-                        type="button"
-                        className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
-                        aria-label={`Move ${item.title} up`}
-                        onClick={() => moveItem(item.id, -1)}
-                        disabled={reorderBusy || item.position <= 1}
-                      >
-                        <ArrowUpIcon />
-                      </button>
-                      <button
-                        type="button"
-                        className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
-                        aria-label={`Move ${item.title} down`}
-                        onClick={() => moveItem(item.id, 1)}
-                        disabled={reorderBusy || item.position >= items.length}
-                      >
-                        <ArrowDownIcon />
-                      </button>
-                    </div>
-                    <div className={styles.actions}>
-                      <Link
-                        href={featuredItemViewHref(item)}
-                        prefetch={false}
-                        className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
-                        aria-label={`View ${item.title}`}
-                      >
-                        <ModerationViewIcon />
-                      </Link>
-                      <button
-                        type="button"
-                        className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn} ${styles.iconBtnDisapprove}`}
-                        aria-label={`Reject ${item.title}`}
-                        onClick={() => setRejectItem(item)}
-                      >
-                        <ModerationDisapproveIcon />
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+        <div
+          className={`ux4g-card ux4g-bg-neutral-elevated ux4g-table-responsive ${styles.tablePanel}`}
+        >
+        <div className={styles.featuredList}>
+          <div className={`${styles.featuredRow} ${styles.featuredHead}`}>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredTitleCell} ${styles.thLabel}`}
+            >
+              Content Title
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              Submitted By
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              User Type
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              State
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              District
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+            >
+              Approved on
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel} ${styles.featuredStickyPosition}`}
+            >
+              Position
+            </span>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel} ${styles.featuredStickyActions}`}
+            >
+              Actions
+            </span>
           </div>
+
+          {visible.length === 0 ? (
+            <p
+              className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
+            >
+              No featured items match the selected filters.
+            </p>
+          ) : (
+            visible.map((item) => (
+              <div
+                key={item.id}
+                className={`${styles.featuredRow} ${
+                  dragId === item.id ? styles.featuredRowDragging : ''
+                } ${
+                  overId === item.id && dragId && dragId !== item.id
+                    ? styles.featuredRowDropTarget
+                    : ''
+                }`}
+                onDragOver={(event) => handleDragOver(event, item.id)}
+                onDrop={(event) => handleDrop(event, item.id)}
+                onDragLeave={() => {
+                  if (overId === item.id) setOverId(null);
+                }}
+              >
+                <div className={styles.featuredTitleCell}>
+                  <button
+                    type="button"
+                    className={styles.dragHandle}
+                    draggable={!reorderBusy}
+                    aria-label={`Drag to reorder ${item.title}`}
+                    title="Drag to reorder"
+                    onDragStart={(event) => handleDragStart(event, item.id)}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <DragHandleIcon />
+                  </button>
+                  <span
+                    className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}
+                    title={item.title}
+                  >
+                    {item.title}
+                  </span>
+                </div>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
+                  title={item.submittedBy}
+                >
+                  {item.submittedBy}
+                </span>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
+                  title={item.userType}
+                >
+                  {item.userType ?? '—'}
+                </span>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
+                  title={item.state}
+                >
+                  {item.state ?? '—'}
+                </span>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredCell}`}
+                  title={item.district}
+                >
+                  {item.district ?? '—'}
+                </span>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.featuredDateCell}`}
+                >
+                  {item.dateLabel ?? '—'}
+                </span>
+                <div
+                  className={`${styles.positionControls} ${styles.featuredStickyPosition}`}
+                >
+                  <button
+                    type="button"
+                    className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
+                    aria-label={`Move ${item.title} up`}
+                    onClick={() => moveItem(item.id, -1)}
+                    disabled={reorderBusy || item.position <= 1}
+                  >
+                    <ArrowUpIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
+                    aria-label={`Move ${item.title} down`}
+                    onClick={() => moveItem(item.id, 1)}
+                    disabled={reorderBusy || item.position >= items.length}
+                  >
+                    <ArrowDownIcon />
+                  </button>
+                </div>
+                <div
+                  className={`${styles.actions} ${styles.featuredStickyActions}`}
+                >
+                  <Link
+                    href={featuredItemViewHref(item)}
+                    prefetch={false}
+                    className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
+                    aria-label={`View ${item.title}`}
+                  >
+                    <ModerationViewIcon />
+                  </Link>
+                  <button
+                    type="button"
+                    className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn} ${styles.iconBtnDisapprove}`}
+                    aria-label={`Reject ${item.title}`}
+                    onClick={() => setRejectItem(item)}
+                  >
+                    <ModerationDisapproveIcon />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        </div>
         </div>
       </section>
+
+      <ModerationFiltersPopup
+        open={filtersOpen}
+        appliedFilters={filters}
+        onClose={() => setFiltersOpen(false)}
+        onApply={setFilters}
+      />
 
       <RejectSubmissionPopup
         open={Boolean(rejectItem)}
