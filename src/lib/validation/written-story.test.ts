@@ -132,7 +132,7 @@ describe('validateWrittenStoryStep', () => {
     );
     expect(articleErrors2.body).toMatch(/at most 1000/);
 
-    const articleErrorsImage = validateWrittenStoryStep(
+    const articleErrorsImageOk = validateWrittenStoryStep(
       2,
       {
         ...validArticle,
@@ -142,7 +142,19 @@ describe('validateWrittenStoryStep', () => {
       },
       'next',
     );
-    expect(articleErrorsImage.body).toMatch(/Maximum 5 images/);
+    expect(articleErrorsImageOk.body).toBeUndefined();
+
+    const articleErrorsImageOver = validateWrittenStoryStep(
+      2,
+      {
+        ...validArticle,
+        coverCount: 1,
+        bodyHtml:
+          `<p>${'B'.repeat(50)}</p><img src="1.jpg"/><img src="2.jpg"/><img src="3.jpg"/><img src="4.jpg"/><img src="5.jpg"/><img src="6.jpg"/>`,
+      },
+      'next',
+    );
+    expect(articleErrorsImageOver.body).toMatch(/Maximum 5 images/);
   });
 
   it('validates body length on step 2', () => {

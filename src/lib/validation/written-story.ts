@@ -144,8 +144,9 @@ export function validateWrittenStoryStep(
   if (step === 2 || mode === 'publish') {
     const bodyLabel = isBlog ? 'Blog description' : 'Story description';
     const bodyText = stripHtmlText(values.bodyHtml);
-    const bodyImageCount = (values.bodyHtml.match(/<img\b[^>]*>/gi) || []).length;
-    const totalImages = bodyImageCount + (values.coverCount || 0);
+    // Cover is a separate field — the 5-image limit applies only to inline body images.
+    const bodyImageCount = (values.bodyHtml.match(/<img\b[^>]*>/gi) || [])
+      .length;
 
     if (!bodyText) {
       errors.body = requiredMessage(bodyLabel);
@@ -155,8 +156,8 @@ export function validateWrittenStoryStep(
       errors.body = `${bodyLabel} must be at least ${BODY_MIN} characters.`;
     } else if (isArticle && bodyText.length > ARTICLE_BODY_MAX) {
       errors.body = `${bodyLabel} must be at most ${ARTICLE_BODY_MAX} characters.`;
-    } else if (isArticle && totalImages > ARTICLE_MAX_IMAGES) {
-      errors.body = `Maximum ${ARTICLE_MAX_IMAGES} images are allowed in the story.`;
+    } else if (isArticle && bodyImageCount > ARTICLE_MAX_IMAGES) {
+      errors.body = `Maximum ${ARTICLE_MAX_IMAGES} images are allowed in the story description.`;
     }
   }
 
