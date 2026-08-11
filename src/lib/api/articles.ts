@@ -124,19 +124,55 @@ function compactMyArticlesFilters(
 function extractMessage(payload: unknown, fallback: string): string {
   if (!payload || typeof payload !== "object") return fallback;
   const record = payload as Record<string, unknown>;
+
+  const fromErrors = formatValidationErrors(record.errors);
   if (typeof record.message === "string" && record.message.trim()) {
-    return record.message.trim();
+    const base = record.message.trim();
+    return fromErrors ? `${base}: ${fromErrors}` : base;
   }
   if (Array.isArray(record.message)) {
     const joined = record.message
       .filter((part): part is string => typeof part === "string" && part.trim() !== "")
       .join("; ");
-    if (joined) return joined;
+    if (joined) return fromErrors ? `${joined}: ${fromErrors}` : joined;
   }
+  if (fromErrors) return fromErrors;
   if (typeof record.error === "string" && record.error.trim()) {
     return record.error.trim();
   }
   return fallback;
+}
+
+/** Flatten Nest / API `errors` maps into a short readable string. */
+function formatValidationErrors(errors: unknown): string {
+  if (!errors || typeof errors !== "object") return "";
+
+  const parts: string[] = [];
+  for (const [field, value] of Object.entries(errors as Record<string, unknown>)) {
+    if (typeof value === "string" && value.trim()) {
+      parts.push(`${field}: ${value.trim()}`);
+      continue;
+    }
+    if (Array.isArray(value)) {
+      const msgs = value
+        .map((item) => {
+          if (typeof item === "string") return item.trim();
+          if (item && typeof item === "object" && "message" in item) {
+            const msg = (item as { message?: unknown }).message;
+            return typeof msg === "string" ? msg.trim() : "";
+          }
+          return "";
+        })
+        .filter(Boolean);
+      if (msgs.length) parts.push(`${field}: ${msgs.join(", ")}`);
+      continue;
+    }
+    if (value && typeof value === "object") {
+      const nested = formatValidationErrors(value);
+      if (nested) parts.push(`${field}: ${nested}`);
+    }
+  }
+  return parts.join("; ");
 }
 
 const ARTICLES_DEFAULT_META_LIMIT = 20;

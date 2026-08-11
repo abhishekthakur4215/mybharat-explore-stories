@@ -732,10 +732,33 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
 
       setDraftSaved(true);
     } catch (error) {
-      const message =
+      const apiError = error as {
+        message?: string;
+        errors?: Record<string, unknown>;
+      };
+      const detailParts: string[] = [];
+      if (apiError?.errors && typeof apiError.errors === 'object') {
+        for (const [field, value] of Object.entries(apiError.errors)) {
+          if (typeof value === 'string' && value.trim()) {
+            detailParts.push(`${field}: ${value.trim()}`);
+          } else if (Array.isArray(value)) {
+            const msgs = value
+              .filter((item): item is string => typeof item === 'string')
+              .map((item) => item.trim())
+              .filter(Boolean);
+            if (msgs.length) detailParts.push(`${field}: ${msgs.join(', ')}`);
+          }
+        }
+      }
+      const base =
         error instanceof Error
           ? error.message
           : `Failed to save ${isBlog ? 'blog' : 'article'}. Please try again.`;
+      // Prefer already-enriched API message; append details only if missing.
+      const message =
+        detailParts.length > 0 && !detailParts.some((part) => base.includes(part))
+          ? `${base} (${detailParts.join('; ')})`
+          : base;
       setSubmitError(message);
     } finally {
       setSubmitting(false);

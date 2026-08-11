@@ -45,7 +45,7 @@ describe('article-to-create-payload mapper', () => {
       posted_date: '2026-07-20',
       author_user_id: 42,
       author_name: 'Aishwarya Singh',
-      author_type: 'youth',
+      author_type: '18',
       author_state_id: 21,
       author_district_id: 301,
       article_status: 3,
