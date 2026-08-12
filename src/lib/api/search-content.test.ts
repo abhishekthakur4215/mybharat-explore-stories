@@ -34,6 +34,30 @@ describe('search-content API', () => {
     expect(blog?.blog_id).toBe(sampleBlogItem.blog_id);
   });
 
+  it('posts ELK detail payload with id-only filter', async () => {
+    let requestBody: { filters?: { id?: number; blog_status?: number } } | undefined;
+    server.use(
+      rest.post('https://search-api.test/blogs', async (req, res, ctx) => {
+        requestBody = (await req.json()) as typeof requestBody;
+        return res(
+          ctx.json({
+            statusCode: 201,
+            total: 1,
+            records: [{ _source: sampleBlogItem }],
+          }),
+        );
+      }),
+    );
+
+    await fetchBlogByIdFromSearchApi(sampleBlogItem.blog_id);
+    expect(requestBody).toEqual({
+      page: 1,
+      limit: 1,
+      filters: { id: sampleBlogItem.blog_id },
+      sort: [{ posted_date: { order: 'desc' } }],
+    });
+  });
+
   it('returns null for missing blog', async () => {
     await expect(fetchBlogByIdFromSearchApi(99999)).resolves.toBeNull();
   });
