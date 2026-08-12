@@ -90,7 +90,7 @@ export async function fetchBlogByIdFromSearchApi(
   const payload = {
     page: 1,
     limit: 1,
-    filters: { id: Math.trunc(blogId) },
+    filters: { id: Math.trunc(blogId), blog_status: BLOG_PUBLISHED_ELK_STATUS },
     sort: [{ posted_date: { order: "desc" } }],
   };
 
@@ -99,7 +99,7 @@ export async function fetchBlogByIdFromSearchApi(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Accept: "application/json, text/plain, */*",
+        Accept: "application/json",
       },
       body: JSON.stringify(payload),
       cache: "no-store",
