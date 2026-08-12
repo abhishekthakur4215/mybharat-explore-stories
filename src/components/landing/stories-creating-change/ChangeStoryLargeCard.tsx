@@ -48,6 +48,7 @@ export function ChangeStoryLargeCard({ story }: ChangeStoryLargeCardProps) {
             <h3
               id={`change-story-${story.id}-title`}
               className={styles.largeTitle}
+              title={story.title}
             >
               {story.title}
             </h3>

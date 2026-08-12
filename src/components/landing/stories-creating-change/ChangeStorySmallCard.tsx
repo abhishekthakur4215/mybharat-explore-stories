@@ -51,7 +51,11 @@ export function ChangeStorySmallCard({ story }: ChangeStorySmallCardProps) {
             {story.tag}
           </span>
 
-          <h3 id={`change-story-${story.id}-title`} className={styles.sideTitle}>
+          <h3
+            id={`change-story-${story.id}-title`}
+            className={styles.sideTitle}
+            title={story.title}
+          >
             {story.title}
           </h3>
 
