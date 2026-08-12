@@ -204,6 +204,7 @@
 /* Written stories */
 .writtenCardLink {
   display: block;
+  min-width: 0;
   color: inherit;
   text-decoration: none;
 }
@@ -212,6 +213,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  min-width: 0;
 }
 
 .writtenCard:hover {
@@ -241,10 +243,12 @@
   gap: 12px;
   padding: 0;
   margin-bottom: 8px;
+  min-width: 0;
 }
 
 .writtenTag {
   width: fit-content;
+  max-width: 100%;
   padding: 6px 10px;
   border-radius: 4px;
   background: #f3f3f3;
@@ -254,26 +258,38 @@
   line-height: 1.33;
   letter-spacing: 0.5px;
   text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .writtenContent {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .writtenTextBlock {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .writtenTitle {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.167;
   color: #091b5d;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .writtenDesc {
@@ -285,6 +301,9 @@
   font-weight: 400;
   line-height: 1.43;
   letter-spacing: 0.25px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-overflow: ellipsis;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
@@ -411,6 +430,9 @@
   font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-overflow: ellipsis;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
@@ -544,11 +566,18 @@
 }
 
 .podcastTitle {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.35;
   color: #091b5d;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .podcastDesc {
@@ -558,6 +587,9 @@
   color: #4a5568;
   font-size: 0.84375rem;
   line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-overflow: ellipsis;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }

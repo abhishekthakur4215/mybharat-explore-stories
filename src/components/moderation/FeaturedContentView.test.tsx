@@ -27,7 +27,7 @@ const sampleItem: ModerationFeaturedItem = {
 };
 
 describe('FeaturedContentView', () => {
-  it('applies additive UX4G classes on filter, list wrap, and row actions', () => {
+  it('hides Filters and applies UX4G classes on list wrap and row actions', () => {
     render(
       <AppProvider>
         <ModerationDecisionsProvider>
@@ -42,6 +42,11 @@ describe('FeaturedContentView', () => {
 
     const filterBtn = screen.queryByRole('button', { name: /Filters/i });
     expect(filterBtn).toBeNull();
+
+    expect(
+      screen.getByText(/You can only add a maximum of 3 items per content type in the featured section/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Info')).toBeInTheDocument();
 
     const heading = screen.getByRole('heading', {
       name: /Homepage featured content/i,

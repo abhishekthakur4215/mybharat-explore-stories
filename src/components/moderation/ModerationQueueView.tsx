@@ -1031,7 +1031,7 @@ export function ModerationQueueView({
                               {row.district}
                             </td>
                             <td
-                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
+                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.dateCell}`}
                             >
                               {row.dateLabel}
                             </td>

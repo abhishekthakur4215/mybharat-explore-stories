@@ -46,7 +46,11 @@ export function JourneyWrittenCard({ story }: JourneyWrittenCardProps) {
 
           <div className={styles.writtenContent}>
             <div className={styles.writtenTextBlock}>
-              <h3 id={`journey-${story.id}-title`} className={styles.writtenTitle}>
+              <h3
+                id={`journey-${story.id}-title`}
+                className={styles.writtenTitle}
+                title={story.title}
+              >
                 {story.title}
               </h3>
 
