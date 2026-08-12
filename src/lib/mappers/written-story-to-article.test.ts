@@ -34,7 +34,11 @@ describe('written-story-to-article mapper', () => {
       category_id: WRITTEN_CATEGORY_IDS['Youth Leadership'],
       category_name: 'Youth Leadership',
       tag_id: stableTagId('Leadership'),
-      tag_name: 'Leadership,Mentorship',
+      tag_name: 'Leadership, Mentorship',
+      tags: [
+        { id: stableTagId('Leadership'), name: 'Leadership' },
+        { id: stableTagId('Mentorship'), name: 'Mentorship' },
+      ],
       article_upload_path: '',
       article_status: 3,
       author_user_id: 42,
@@ -94,5 +98,6 @@ describe('written-story-to-article mapper', () => {
     expect(payload.author_name).toBe('Sneha');
     expect(payload.tag_id).toBe(0);
     expect(payload.tag_name).toBe('');
+    expect(payload.tags).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ import {
   resolveArticleFeaturedId,
 } from '@/lib/mappers/article-to-moderation';
 import { buildArticleDetailHref } from '@/lib/mappers/article-to-story';
+import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
 import { buildBlogDetailHref } from '@/lib/api/blog-config';
 import type { ArticleApiItem } from '@/types/articles';
 
@@ -81,10 +82,11 @@ export function mapArticleToAdminStoryRow(
 
   const articleId = resolveArticleFeaturedId(item) ?? undefined;
   const title = (item.title || item.article_title || 'Untitled').trim();
+  const tagNames = parseTagNamesFromApi(item);
   const category = (
     item.category ||
     item.category_name ||
-    item.tags?.[0] ||
+    tagNames[0] ||
     '—'
   ).trim();
   const createdBy = (

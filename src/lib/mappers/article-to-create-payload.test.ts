@@ -37,8 +37,12 @@ describe('article-to-create-payload mapper', () => {
       article_title: 'A Journey of Community Leadership',
       category_id: 4,
       category_name: 'Youth Leadership',
-      tag_name: 'Leadership,Mentorship',
+      tag_name: 'Leadership, Mentorship',
       tag_id: expect.any(Number),
+      tags: [
+        { id: expect.any(Number), name: 'Leadership' },
+        { id: expect.any(Number), name: 'Mentorship' },
+      ],
       article_upload_path: '/uploads/articles/cover.jpg',
       article_description: '<p>Story content...</p>',
       article_summary: 'Short description',

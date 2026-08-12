@@ -119,6 +119,7 @@ export function mapWrittenStoryToCreateArticle(
     article_title: sanitizeInput(input.title).trim(),
     category_id: categoryId,
     category_name: categoryName,
+    tags: tagFields.tags,
     tag_id: tagFields.tag_id,
     tag_name: tagFields.tag_name,
     article_upload_path: normalizeArticleUploadPath(

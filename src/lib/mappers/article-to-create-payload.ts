@@ -121,6 +121,7 @@ export function mapArticleApiToCreatePayload(
     article_title: title,
     category_id: resolveCategoryId(item, categoryName),
     category_name: categoryName,
+    tags: tagFields.tags,
     tag_id: tagFields.tag_id,
     tag_name: tagFields.tag_name,
     article_upload_path: firstNonEmpty(item.article_upload_path),

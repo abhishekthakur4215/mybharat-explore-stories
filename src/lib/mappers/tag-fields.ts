@@ -2,8 +2,13 @@ import { sanitizeInput } from '@/utils/sanitizeBlogHtml';
 
 import { stableTagId } from './written-story-to-article';
 
+export type ArticleTag = {
+  id: number;
+  name: string;
+};
+
 export type TagFieldsSource = {
-  tags?: string[] | null;
+  tags?: Array<string | ArticleTag> | null;
   tag_name?: string | null;
 };
 
@@ -27,31 +32,45 @@ export function formatTagFieldsForApi(tags: string[]): {
 }
 
 /**
- * Article `post-article` schema: `tag_id` must be a single integer.
- * `tag_name` stays comma-separated when multiple tags are selected.
+ * Article create/update: persist `tags` JSON and mirror legacy `tag_id` / `tag_name`.
  */
 export function formatArticleTagFieldsForApi(tags: string[]): {
   tag_name: string;
   tag_id: number;
+  tags: ArticleTag[];
 } {
   const names = tags
     .map((tag) => sanitizeInput(tag).trim())
     .filter(Boolean);
 
   if (names.length === 0) {
-    return { tag_name: '', tag_id: 0 };
+    return { tag_name: '', tag_id: 0, tags: [] };
   }
 
+  const articleTags = names.map((name) => ({
+    id: stableTagId(name),
+    name,
+  }));
+
   return {
-    tag_name: names.join(','),
-    tag_id: stableTagId(names[0]),
+    tag_name: names.join(', '),
+    tag_id: articleTags[0].id,
+    tags: articleTags,
   };
 }
 
-/** Parse tags from API list fields or comma-separated `tag_name`. */
+/** Parse tag names from API `tags` JSON, legacy string array, or `tag_name`. */
 export function parseTagNamesFromApi(source: TagFieldsSource): string[] {
   if (Array.isArray(source.tags) && source.tags.length > 0) {
-    return source.tags.map((tag) => String(tag).trim()).filter(Boolean);
+    return source.tags
+      .map((tag) => {
+        if (typeof tag === 'string') return tag.trim();
+        if (tag && typeof tag === 'object' && 'name' in tag) {
+          return String(tag.name).trim();
+        }
+        return '';
+      })
+      .filter(Boolean);
   }
 
   const raw = String(source.tag_name ?? '').trim();

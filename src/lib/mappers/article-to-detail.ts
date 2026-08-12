@@ -8,6 +8,7 @@ import {
   resolveArticleDetailId,
 } from '@/lib/mappers/article-to-story';
 import { resolveArticleFeaturedId } from '@/lib/mappers/article-to-moderation';
+import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
 import {
   formatBlogDate,
   stripHtml,
@@ -72,6 +73,7 @@ export function mapArticleItemToDetailContent(
   const likeCount = item.engagement?.like_count ?? 0;
   const viewCount = item.engagement?.view_count ?? 0;
   const featuredId = resolveArticleFeaturedId(item);
+  const tagNames = parseTagNamesFromApi(item);
   const engagementArticleId =
     featuredId != null ? String(featuredId) : detailId;
 
@@ -80,7 +82,7 @@ export function mapArticleItemToDetailContent(
     type: 'story',
     typeLabel: 'Written Story',
     tag,
-    tags: item.tags?.length ? item.tags : [tag],
+    tags: tagNames.length > 0 ? tagNames : [tag],
     title,
     description: intro,
     body: paragraphs.length > 0 ? paragraphs : [intro],

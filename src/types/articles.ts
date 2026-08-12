@@ -1,11 +1,18 @@
 /** Create-article payload (snake_case) for POST /articles/post-article. */
+export type ArticleTag = {
+  id: number;
+  name: string;
+};
+
 export type CreateArticlePayload = {
   article_title: string;
   category_id: number;
   category_name: string;
-  /** Single tag id — articles API schema requires integer (not CSV). */
+  /** Stored in `vms_articles.tags` JSON. */
+  tags: ArticleTag[];
+  /** Legacy mirror — first tag id. */
   tag_id: number;
-  /** Comma-separated tag names when multiple tags are selected. */
+  /** Legacy mirror — comma-separated tag names. */
   tag_name: string;
   article_upload_path: string;
   article_description: string;
@@ -79,7 +86,7 @@ export type ArticleApiItem = {
   summary?: string;
   content?: string;
   status?: string | number;
-  tags?: string[];
+  tags?: Array<string | ArticleTag>;
   category?: string;
   category_name?: string;
   category_id?: number;

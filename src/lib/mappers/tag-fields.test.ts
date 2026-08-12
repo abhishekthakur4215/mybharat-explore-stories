@@ -13,10 +13,14 @@ describe('tag-fields mapper', () => {
     });
   });
 
-  it('formats article tags with a single integer tag_id', () => {
+  it('formats article tags with JSON array and legacy mirror fields', () => {
     expect(formatArticleTagFieldsForApi(['Leadership', 'Mentorship'])).toEqual({
-      tag_name: 'Leadership,Mentorship',
+      tag_name: 'Leadership, Mentorship',
       tag_id: stableTagId('Leadership'),
+      tags: [
+        { id: stableTagId('Leadership'), name: 'Leadership' },
+        { id: stableTagId('Mentorship'), name: 'Mentorship' },
+      ],
     });
   });
 
@@ -28,11 +32,20 @@ describe('tag-fields mapper', () => {
     expect(formatArticleTagFieldsForApi([])).toEqual({
       tag_name: '',
       tag_id: 0,
+      tags: [],
     });
   });
 
   it('parses tags from array or comma-separated tag_name', () => {
     expect(parseTagNamesFromApi({ tags: ['A', 'B'] })).toEqual(['A', 'B']);
+    expect(
+      parseTagNamesFromApi({
+        tags: [
+          { id: 1, name: 'A' },
+          { id: 2, name: 'B' },
+        ],
+      }),
+    ).toEqual(['A', 'B']);
     expect(parseTagNamesFromApi({ tag_name: 'A, B ,C' })).toEqual([
       'A',
       'B',
