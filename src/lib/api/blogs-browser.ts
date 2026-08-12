@@ -1,13 +1,12 @@
 /**
  * Browser-side blog detail (ELK search API + CDN listing fallback).
- * Uses a same-origin proxy so the detail fetch is visible in DevTools while
- * the upstream SEARCH_API_BASE_URL remains server-side configuration.
+ * Calls search API directly so POST /blogs is visible in DevTools.
  */
-import { withAppBasePath } from '@/constants/constants';
 import {
   BLOG_LISTING_URL,
   BLOG_PUBLISHED_STATUS,
 } from '@/lib/api/blog-config';
+import { fetchBlogByIdFromSearchApi } from '@/lib/api/search-content';
 import { getDetailByTypeAndId } from '@/lib/detail-content';
 import { isStaticStorySlug, resolveBlogRouteId } from '@/lib/id-crypto';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
@@ -24,27 +23,6 @@ async function fetchPublishedBlogsInBrowser(): Promise<BlogApiItem[]> {
   );
 }
 
-async function fetchBlogDetailViaProxy(blogId: number): Promise<BlogApiItem | null> {
-  const response = await fetch(withAppBasePath('/api/blogs/fetch-blog-detail'), {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ blog_id: blogId }),
-    cache: 'no-store',
-  });
-
-  if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(`Blog detail request failed (${response.status})`);
-  }
-
-  const payload = (await response.json()) as { blog?: BlogApiItem };
-  return payload.blog ?? null;
-}
-
 /** Load `/stories/[id]` detail from the browser (search API primary). */
 export async function fetchStoryDetailInBrowser(
   id: string,
@@ -59,7 +37,7 @@ export async function fetchStoryDetailInBrowser(
   const blogId = resolveBlogRouteId(id);
   if (!blogId) return null;
 
-  let blog = await fetchBlogDetailViaProxy(blogId);
+  let blog = await fetchBlogByIdFromSearchApi(blogId);
 
   let blogs: BlogApiItem[] = [];
   try {
