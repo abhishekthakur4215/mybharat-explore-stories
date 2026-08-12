@@ -3,6 +3,7 @@ import type { JourneyItem } from '@/data/journeys';
 import {
   hasActiveJourneyFilters,
   parseJourneyDate,
+  SHOW_JOURNEY_FILTER_TAGS,
   type JourneyFiltersState,
 } from '@/data/journey-filters';
 
@@ -95,7 +96,7 @@ export function matchesJourneyFilters(
     matchesLocation(item.location, filters.states) &&
     matchesLocation(item.location, filters.districts) &&
     matchesCategories(item, filters.categories) &&
-    matchesTags(item, filters.tags) &&
+    (!SHOW_JOURNEY_FILTER_TAGS || matchesTags(item, filters.tags)) &&
     matchesDateRange(item.date, filters.dateFrom, filters.dateTo)
   );
 }

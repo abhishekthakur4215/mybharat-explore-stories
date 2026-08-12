@@ -23,6 +23,12 @@ export const EMPTY_JOURNEY_FILTERS: JourneyFiltersState = {
   dateTo: '',
 };
 
+/**
+ * When false, Tags is hidden in the Journeys landing filter popup.
+ * Set to `true` to show Tags again.
+ */
+export const SHOW_JOURNEY_FILTER_TAGS = false;
+
 export const JOURNEY_FILTER_SECTIONS: {
   key: JourneyFilterSection;
   label: string;
@@ -30,7 +36,9 @@ export const JOURNEY_FILTER_SECTIONS: {
   { key: 'state', label: 'State' },
   { key: 'district', label: 'District' },
   { key: 'category', label: 'Category' },
-  { key: 'tags', label: 'Tags' },
+  ...(SHOW_JOURNEY_FILTER_TAGS
+    ? ([{ key: 'tags', label: 'Tags' }] as const)
+    : []),
   { key: 'dateRange', label: 'Date Range' },
 ];
 
@@ -113,7 +121,7 @@ export function countJourneyFilterSelections(
     state: filters.states.length,
     district: filters.districts.length,
     category: filters.categories.length,
-    tags: filters.tags.length,
+    tags: SHOW_JOURNEY_FILTER_TAGS ? filters.tags.length : 0,
     dateRange: filters.dateFrom || filters.dateTo ? 1 : 0,
   };
 }

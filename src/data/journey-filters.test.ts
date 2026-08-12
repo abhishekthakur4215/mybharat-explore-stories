@@ -3,6 +3,8 @@ import {
   EMPTY_JOURNEY_FILTERS,
   hasActiveJourneyFilters,
   parseJourneyDate,
+  SHOW_JOURNEY_FILTER_TAGS,
+  JOURNEY_FILTER_SECTIONS,
 } from '@/data/journey-filters';
 
 describe('journey-filters helpers', () => {
@@ -16,6 +18,13 @@ describe('journey-filters helpers', () => {
     ).toBe(true);
   });
 
+  it('hides Tags section when SHOW_JOURNEY_FILTER_TAGS is false', () => {
+    const hasTags = JOURNEY_FILTER_SECTIONS.some(
+      (section) => section.key === 'tags',
+    );
+    expect(hasTags).toBe(SHOW_JOURNEY_FILTER_TAGS);
+  });
+
   it('counts selections including date range as one', () => {
     const counts = countJourneyFilterSelections({
       ...EMPTY_JOURNEY_FILTERS,
@@ -23,7 +32,7 @@ describe('journey-filters helpers', () => {
       dateFrom: '2026-01-01',
       dateTo: '2026-02-01',
     });
-    expect(counts.tags).toBe(2);
+    expect(counts.tags).toBe(SHOW_JOURNEY_FILTER_TAGS ? 2 : 0);
     expect(counts.dateRange).toBe(1);
   });
 

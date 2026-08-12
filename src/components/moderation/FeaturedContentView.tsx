@@ -8,10 +8,10 @@ import {
   type DragEvent,
 } from 'react';
 
+import { withAppBasePath } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
 import {
-  EMPTY_MODERATION_FILTERS,
   MODERATION_HIDDEN_CONTENT_TYPES,
   MODERATION_TABS,
 } from '@/data/moderation';
@@ -22,27 +22,20 @@ import {
   removeFeaturedPlacement,
   reorderFeatured,
 } from '@/lib/api/featured';
-import { FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured-config';
+import { FEATURED_ACTIVE_LIMIT_PER_TYPE, FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured-config';
 import { moderationContentTypeToFeatured } from '@/lib/api/featured-hydrate';
-import {
-  countModerationFilterSelections,
-  matchesModerationFilters,
-  matchesModerationTab,
-} from '@/lib/filters/apply-moderation-filters';
+import { matchesModerationTab } from '@/lib/filters/apply-moderation-filters';
 import type {
   ModerationFeaturedItem,
-  ModerationFiltersState,
   ModerationSubmissionRow,
   ModerationTabId,
 } from '@/types/moderation';
 
-import { ModerationFiltersPopup } from './ModerationFiltersPopup';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
   DragHandleIcon,
   ModerationDisapproveIcon,
-  ModerationFilterIcon,
   ModerationViewIcon,
 } from './ModerationIcons';
 import { ModerationShell } from './ModerationShell';
@@ -53,6 +46,14 @@ import {
 import styles from './moderation.module.css';
 
 const HIDDEN_CONTENT_TYPES = new Set<string>(MODERATION_HIDDEN_CONTENT_TYPES);
+
+const INFO_ICON_SRC = withAppBasePath('/images/moderation/info-icon.svg');
+
+function featuredLimitLabelForTab(tab: ModerationTabId): string {
+  if (tab === 'all') return 'items per content type';
+  const label = MODERATION_TABS.find((item) => item.id === tab)?.label;
+  return label ?? 'items';
+}
 
 /** Same moderator View Submission page used for written blogs. */
 function featuredItemViewHref(item: ModerationFeaturedItem): string {
@@ -131,10 +132,6 @@ export function FeaturedContentView({
       ),
     ),
   );
-  const [filters, setFilters] = useState<ModerationFiltersState>(
-    EMPTY_MODERATION_FILTERS,
-  );
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [rejectItem, setRejectItem] = useState<ModerationFeaturedItem | null>(
     null,
   );
@@ -157,12 +154,9 @@ export function FeaturedContentView({
   const visible = useMemo(() => {
     return items.filter((item) => {
       if (HIDDEN_CONTENT_TYPES.has(item.contentType)) return false;
-      if (!matchesModerationTab(toFilterRow(item), tab)) return false;
-      return matchesModerationFilters(toFilterRow(item), filters);
+      return matchesModerationTab(toFilterRow(item), tab);
     });
-  }, [items, tab, filters]);
-
-  const filterCount = countModerationFilterSelections(filters);
+  }, [items, tab]);
 
   async function persistOrder(next: ModerationFeaturedItem[]) {
     const orderedIds = orderedPlacementIds(next);
@@ -336,18 +330,6 @@ export function FeaturedContentView({
               ))}
             </div>
           </div>
-
-          <button
-            type="button"
-            className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.filterBtn}`}
-            onClick={() => setFiltersOpen(true)}
-          >
-            <ModerationFilterIcon className={styles.filterBtnIcon} />
-            <span>Filters</span>
-            {filterCount > 0 ? (
-              <span className={styles.filterBadge}>{filterCount}</span>
-            ) : null}
-          </button>
         </div>
 
         <div
@@ -401,7 +383,7 @@ export function FeaturedContentView({
             <p
               className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
             >
-              No featured items match the selected filters.
+              No featured items for this content type.
             </p>
           ) : (
             visible.map((item) => (
@@ -514,16 +496,24 @@ export function FeaturedContentView({
             ))
           )}
         </div>
+
+        <div
+          className={styles.featuredInfoBanner}
+          role="status"
+          aria-live="polite"
+        >
+          <span className={styles.featuredInfoIcon} aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element -- Figma system-alert info glyph */}
+            <img src={INFO_ICON_SRC} alt="" width={20} height={20} />
+          </span>
+          <p className={styles.featuredInfoText}>
+            <strong className={styles.featuredInfoLabel}>Info</strong>
+            {` You can only add a maximum of ${FEATURED_ACTIVE_LIMIT_PER_TYPE} ${featuredLimitLabelForTab(tab)} in the featured section`}
+          </p>
+        </div>
         </div>
         </div>
       </section>
-
-      <ModerationFiltersPopup
-        open={filtersOpen}
-        appliedFilters={filters}
-        onClose={() => setFiltersOpen(false)}
-        onApply={setFilters}
-      />
 
       <RejectSubmissionPopup
         open={Boolean(rejectItem)}

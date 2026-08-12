@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import {
   JOURNEY_FILTER_CATEGORIES,
   JOURNEY_FILTER_SECTIONS,
+  SHOW_JOURNEY_FILTER_TAGS,
   countJourneyFilterSelections,
   type JourneyFilterSection,
   type JourneyFiltersState,
@@ -374,7 +375,9 @@ export function JourneysFilterPanel({
     onApply({
       ...draft,
       districts: validDistricts,
-      tags: draft.tags.filter((tag) => allowedTags.has(tag)),
+      tags: SHOW_JOURNEY_FILTER_TAGS
+        ? draft.tags.filter((tag) => allowedTags.has(tag))
+        : [],
     });
     onClose();
   };
