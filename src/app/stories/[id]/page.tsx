@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 
-import { DetailPageView } from '@/components/detail/DetailPageView';
+import { StoryDetailClientBridge } from '@/components/detail/story/StoryDetailClientBridge';
 import {
   getAllStoryDetailIds,
   getStoryDetailContent,
@@ -27,7 +26,5 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function StoryDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const content = await getStoryDetailContent(id);
-  if (!content) notFound();
-  return <DetailPageView content={content} />;
+  return <StoryDetailClientBridge id={id} />;
 }
