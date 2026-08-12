@@ -10,10 +10,6 @@ export type CreateArticlePayload = {
   category_name: string;
   /** Stored in `vms_articles.tags` JSON. */
   tags: ArticleTag[];
-  /** Legacy mirror — first tag id. */
-  tag_id: number;
-  /** Legacy mirror — comma-separated tag names. */
-  tag_name: string;
   article_upload_path: string;
   article_description: string;
   article_summary: string;

@@ -459,8 +459,13 @@ export async function updateArticle(
     token: options?.token,
   });
 
-  if (json && typeof json === "object" && "data" in json) {
-    return (json as { data: unknown }).data;
+  if (json && typeof json === "object") {
+    if ("article" in json && json.article && typeof json.article === "object") {
+      return json.article;
+    }
+    if ("data" in json) {
+      return (json as { data: unknown }).data;
+    }
   }
   return json;
 }

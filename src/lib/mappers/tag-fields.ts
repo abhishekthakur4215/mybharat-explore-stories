@@ -32,11 +32,9 @@ export function formatTagFieldsForApi(tags: string[]): {
 }
 
 /**
- * Article create/update: persist `tags` JSON and mirror legacy `tag_id` / `tag_name`.
+ * Article create/update: send only `tags` JSON (no legacy tag_id / tag_name).
  */
 export function formatArticleTagFieldsForApi(tags: string[]): {
-  tag_name: string;
-  tag_id: number;
   tags: ArticleTag[];
 } {
   const names = tags
@@ -44,18 +42,14 @@ export function formatArticleTagFieldsForApi(tags: string[]): {
     .filter(Boolean);
 
   if (names.length === 0) {
-    return { tag_name: '', tag_id: 0, tags: [] };
+    return { tags: [] };
   }
 
-  const articleTags = names.map((name) => ({
-    id: stableTagId(name),
-    name,
-  }));
-
   return {
-    tag_name: names.join(', '),
-    tag_id: articleTags[0].id,
-    tags: articleTags,
+    tags: names.map((name) => ({
+      id: stableTagId(name),
+      name,
+    })),
   };
 }
 
