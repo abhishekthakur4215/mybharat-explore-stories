@@ -70,6 +70,8 @@ export async function getStoryDetailContent(
   if (!blogId) return null;
 
   try {
+    let blog = await fetchBlogByIdFromSearchApi(blogId);
+
     let blogs: BlogApiItem[] = [];
     try {
       blogs = await getPublishedBlogs();
@@ -77,13 +79,10 @@ export async function getStoryDetailContent(
       console.error('[blogs] Listing unavailable for detail lookup:', listingError);
     }
 
-    let blog = blogs.find((item) => item.blog_id === blogId) ?? null;
-
     if (!blog) {
-      blog = await fetchBlogByIdFromSearchApi(blogId);
-      if (blog) {
-        blogs = [...blogs, blog];
-      }
+      blog = blogs.find((item) => item.blog_id === blogId) ?? null;
+    } else if (!blogs.some((item) => item.blog_id === blogId)) {
+      blogs = [...blogs, blog];
     }
 
     if (!blog) return null;
