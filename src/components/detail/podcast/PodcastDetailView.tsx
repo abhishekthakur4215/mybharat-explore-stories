@@ -2,7 +2,7 @@ import Image from '@/components/ui/AppImage';
 
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
 import {
-  LikedIcon,
+  UnlikeIcon,
   ListenTypeIcon,
 } from '@/components/icons/CommonDetailIcons';
 import type { DetailPageContent } from '@/types/detail';
@@ -150,7 +150,7 @@ export function PodcastDetailView({
                       <>
                         <span className={styles.metaDivider} aria-hidden="true" />
                         <span className={styles.metaItem}>
-                          <LikedIcon size={16} />
+                          <UnlikeIcon size={16} />
                           {likesLabel}
                         </span>
                       </>

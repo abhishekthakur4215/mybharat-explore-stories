@@ -182,36 +182,23 @@ export function ManagementStoriesTable({
                     <td>
                       <span
                         className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}
-                        title={row.title}
                       >
                         {row.title}
                       </span>
                     </td>
-                    <td
-                      className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20"
-                      title={row.type}
-                    >
+                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
                       {row.type}
                     </td>
-                    <td
-                      className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20"
-                      title={row.category}
-                    >
+                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
                       {row.category}
                     </td>
-                    <td
-                      className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20"
-                      title={row.createdBy}
-                    >
+                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
                       {row.createdBy}
                     </td>
-                    <td
-                      className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20"
-                      title={row.dateCreated}
-                    >
+                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
                       {row.dateCreated}
                     </td>
-                    <td title={row.status}>
+                    <td>
                       <span
                         className={`ux4g-tag-tonal-neutral ${styles.statusChip}`}
                       >
@@ -227,14 +214,16 @@ export function ManagementStoriesTable({
                     <td className={styles.colActions}>
                       <div className={styles.actions}>
                         {viewHref ? (
-                          <Link
-                            href={viewHref}
-                            prefetch={false}
-                            className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
-                            aria-label={`View ${row.title}`}
-                          >
-                            <ViewIcon />
-                          </Link>
+                          <span className={styles.tooltipWrapper} data-tooltip="View">
+                            <Link
+                              href={viewHref}
+                              prefetch={false}
+                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                              aria-label={`View ${row.title}`}
+                            >
+                              <ViewIcon />
+                            </Link>
+                          </span>
                         ) : (
                           <button
                             type="button"
@@ -245,23 +234,29 @@ export function ManagementStoriesTable({
                             <ViewIcon />
                           </button>
                         )}
+
                         {row.type === 'Article' ||
                         row.type === 'Written Story' ? (
-                          <button
-                            type="button"
-                            className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
-                            aria-label={
-                              duplicatingId === row.id
-                                ? `Duplicating ${row.title}`
-                                : `Duplicate ${row.title}`
-                            }
-                            disabled={duplicatingId === row.id}
-                            onClick={() => {
-                              onDuplicate(row);
-                            }}
+                          <span
+                            className={styles.tooltipWrapper}
+                            data-tooltip={duplicatingId === row.id ? 'Duplicating...' : 'Duplicate'}
                           >
-                            <DuplicateIcon />
-                          </button>
+                            <button
+                              type="button"
+                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                              aria-label={
+                                duplicatingId === row.id
+                                  ? `Duplicating ${row.title}`
+                                  : `Duplicate ${row.title}`
+                              }
+                              disabled={duplicatingId === row.id}
+                              onClick={() => {
+                                onDuplicate(row);
+                              }}
+                            >
+                              <DuplicateIcon />
+                            </button>
+                          </span>
                         ) : (
                           <button
                             type="button"
@@ -272,15 +267,18 @@ export function ManagementStoriesTable({
                             <DuplicateIcon />
                           </button>
                         )}
+
                         {canEditStoryRow(row) ? (
-                          <Link
-                            href={storyEditHref(row) ?? '#'}
-                            prefetch={false}
-                            className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
-                            aria-label={`Edit ${row.title}`}
-                          >
-                            <EditIcon />
-                          </Link>
+                          <span className={styles.tooltipWrapper} data-tooltip="Edit">
+                            <Link
+                              href={storyEditHref(row) ?? '#'}
+                              prefetch={false}
+                              className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
+                              aria-label={`Edit ${row.title}`}
+                            >
+                              <EditIcon />
+                            </Link>
+                          </span>
                         ) : (
                           <button
                             type="button"

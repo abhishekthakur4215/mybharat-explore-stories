@@ -1,5 +1,4 @@
-'use client';
-
+import { useState } from 'react';
 import { Toast } from '@/components/ui/Toast/Toast';
 import {
   WRITTEN_AUTHOR_TYPE_OPTIONS,
@@ -32,10 +31,23 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
     submitting,
     submitError,
     draftSaved,
+    isDraftDisabled,
     goBack,
     onSaveDraft,
     onPublish,
   } = form;
+
+  const [disabledDraftToast, setDisabledDraftToast] = useState(false);
+
+  const handleSaveDraftClick = (event: React.MouseEvent) => {
+    if (isDraftDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      setDisabledDraftToast(true);
+      return;
+    }
+    onSaveDraft(event);
+  };
 
   // Select value = stable slug (`youth`), never numeric id.
   const authorTypeValue = resolveWrittenAuthorTypeValue(authorType);
@@ -118,7 +130,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
               <span className={styles.required}>*</span>
             </label>
             <div
-              className={`ux4g-input ${
+              className={`ux4g-input ${styles.readOnlyControl} ${
                 errors.authorType ? styles.selectInvalid : ''
               }`}
             >
@@ -162,7 +174,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
               {!isBlog ? <span className={styles.required}>*</span> : null}
             </label>
             <div
-              className={`ux4g-input ${
+              className={`ux4g-input ${styles.readOnlyControl} ${
                 errors.state ? styles.selectInvalid : ''
               }`}
             >
@@ -206,7 +218,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
               {!isBlog ? <span className={styles.required}>*</span> : null}
             </label>
             <div
-              className={`ux4g-input ${
+              className={`ux4g-input ${styles.readOnlyControl} ${
                 errors.district ? styles.selectInvalid : ''
               }`}
             >
@@ -290,21 +302,29 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
           ← Back
         </button>
         <div className={styles.actionsRight}>
-          <button
-            type="button"
-            className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnSecondary}`}
-            onClick={onSaveDraft}
-            disabled={submitting}
+          <span
+            className={isDraftDisabled ? styles.btnDisabledDraftWrapper : undefined}
+            onClick={isDraftDisabled ? handleSaveDraftClick : undefined}
           >
-            {submitting ? 'Saving…' : 'Save as Draft'}
-          </button>
+            <button
+              type="button"
+              className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnSecondary} ${
+                isDraftDisabled ? styles.btnDisabledDraft : ''
+              }`}
+              onClick={handleSaveDraftClick}
+              disabled={submitting}
+              aria-disabled={isDraftDisabled || undefined}
+            >
+              {submitting ? 'Saving…' : 'Save as Draft'}
+            </button>
+          </span>
           <button
             type="button"
             className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`}
             onClick={onPublish}
             disabled={submitting}
           >
-            {submitting ? 'Publishing…' : 'Publish'}
+            {submitting ? 'Submitting…' : 'Submit'}
           </button>
         </div>
       </div>
@@ -321,6 +341,14 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
           message="Draft saved successfully."
           duration={3000}
           onClose={() => {}}
+        />
+      ) : null}
+      {disabledDraftToast ? (
+        <Toast
+          type="error"
+          message="Save as draft is disabled because this story has already been submitted."
+          duration={3500}
+          onClose={() => setDisabledDraftToast(false)}
         />
       ) : null}
     </section>

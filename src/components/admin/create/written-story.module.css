@@ -239,10 +239,29 @@
   outline: none;
 }
 
+.selectNative:disabled,
+.selectNative[disabled] {
+  cursor: default !important;
+  color: #727272;
+}
+
 .readOnlyControl {
   background: #f7f7f7;
-  pointer-events: none;
-  cursor: default;
+  cursor: default !important;
+}
+
+.btnDisabledDraft {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+  pointer-events: auto !important;
+  background-color: #f5f5f5 !important;
+  border-color: #e5e5e5 !important;
+  color: #a3a3a3 !important;
+}
+
+.btnDisabledDraftWrapper {
+  display: inline-flex;
+  cursor: not-allowed !important;
 }
 
 .readOnlyField {

@@ -326,9 +326,10 @@ export function SuccessStoriesManagement() {
         const payload = mapArticleApiToCreatePayload(article, {
           articleStatus: 4,
           useTodayPostedDate: true,
+          isDuplicate: true,
         });
         await createArticle(payload);
-        setActionMessage(`Draft copy created for “${row.title}”.`);
+        setActionMessage(`Draft copy created for “${payload.article_title}”.`);
         await loadArticles();
         return;
       }
@@ -350,9 +351,10 @@ export function SuccessStoriesManagement() {
       const payload = mapBlogApiToCreatePayload(details.blog, {
         blogStatus: 4,
         useTodayPostedDate: true,
+        isDuplicate: true,
       });
       await postBlog(payload);
-      setActionMessage(`Draft copy created for “${row.title}”.`);
+      setActionMessage(`Draft copy created for “${payload.blog_title}”.`);
       await loadBlogs();
     } catch (error) {
       setActionError(

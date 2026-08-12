@@ -338,7 +338,7 @@ describe('SuccessStoriesManagement', () => {
       expect(mockCreateArticle).toHaveBeenCalledWith(
         expect.objectContaining({
           article_status: 4,
-          article_title: sampleArticle.title,
+          article_title: `Copy of ${sampleArticle.title}`,
           posted_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         }),
       );
@@ -374,7 +374,7 @@ describe('SuccessStoriesManagement', () => {
       expect(mockPostBlog).toHaveBeenCalledWith(
         expect.objectContaining({
           blog_status: 4,
-          blog_title: sampleBlog.blog_title,
+          blog_title: `Copy of ${sampleBlog.blog_title}`,
           posted_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         }),
       );
