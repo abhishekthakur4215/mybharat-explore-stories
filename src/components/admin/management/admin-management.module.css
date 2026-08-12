@@ -621,7 +621,18 @@
   z-index: 3;
   background: #fff;
   padding-left: 16px;
-  overflow: visible;
+  overflow: visible !important;
+}
+
+.table tbody tr:hover,
+.table tbody tr:focus-within {
+  position: relative;
+  z-index: 10;
+}
+
+.table tbody tr:hover td.colActions,
+.table tbody tr:focus-within td.colActions {
+  z-index: 12;
 }
 
 .table th.colActions {
@@ -648,6 +659,89 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  position: relative;
+}
+
+.tooltipWrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tooltipWrapper[data-tooltip]::before {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px) scale(0.95);
+  background-color: #1e293b;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 100;
+}
+
+.tooltipWrapper[data-tooltip]::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  border-width: 0 5px 5px 5px;
+  border-style: solid;
+  border-color: transparent transparent #1e293b transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 100;
+}
+
+.tooltipWrapper[data-tooltip]:hover::before,
+.tooltipWrapper[data-tooltip]:focus-within::before {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.tooltipWrapper[data-tooltip]:hover::after,
+.tooltipWrapper[data-tooltip]:focus-within::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Tooltips on the last row of the table float ABOVE to prevent clipping without adding scrollbars */
+.table tbody tr:last-child .tooltipWrapper[data-tooltip]::before {
+  top: auto;
+  bottom: calc(100% + 7px);
+  transform: translateX(-50%) translateY(4px) scale(0.95);
+}
+
+.table tbody tr:last-child .tooltipWrapper[data-tooltip]::after {
+  top: auto;
+  bottom: calc(100% + 2px);
+  transform: translateX(-50%) translateY(4px);
+  border-width: 5px 5px 0 5px;
+  border-color: #1e293b transparent transparent transparent;
+}
+
+.table tbody tr:last-child .tooltipWrapper[data-tooltip]:hover::before,
+.table tbody tr:last-child .tooltipWrapper[data-tooltip]:focus-within::before {
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.table tbody tr:last-child .tooltipWrapper[data-tooltip]:hover::after,
+.table tbody tr:last-child .tooltipWrapper[data-tooltip]:focus-within::after {
+  transform: translateX(-50%) translateY(0);
 }
 
 .paginationWrapper {

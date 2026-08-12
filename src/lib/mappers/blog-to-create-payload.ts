@@ -103,9 +103,16 @@ export function existingCoverFileFromBlog(
  */
 export function mapBlogApiToCreatePayload(
   item: BlogApiItem,
-  options?: { blogStatus?: number; useTodayPostedDate?: boolean },
+  options?: {
+    blogStatus?: number;
+    useTodayPostedDate?: boolean;
+    isDuplicate?: boolean;
+  },
 ): CreateBlogPayload {
-  const title = asText(item.blog_title, "Untitled");
+  let title = asText(item.blog_title, "Untitled");
+  if (options?.isDuplicate && !title.toLowerCase().startsWith('copy of ')) {
+    title = `Copy of ${title}`.slice(0, 100);
+  }
   const tagFields = formatTagFieldsForApi(parseTagNamesFromApi(item));
 
   const payload: CreateBlogPayload = {

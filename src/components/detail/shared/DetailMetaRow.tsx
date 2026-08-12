@@ -1,5 +1,5 @@
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
-import { LikedIcon } from '@/components/icons/CommonDetailIcons';
+import { UnlikeIcon } from '@/components/icons/CommonDetailIcons';
 import type { DetailPageContent } from '@/types/detail';
 
 import styles from './detail.module.css';
@@ -48,7 +48,7 @@ export function DetailMetaRow({ content }: DetailMetaRowProps) {
       {content.likes ? (
         <>
           <span className={styles.metaItem}>
-            <LikedIcon size={16} />
+            <UnlikeIcon size={16} />
             {content.likes}
             {!String(content.likes).toLowerCase().includes('like') ? ' Likes' : ''}
           </span>

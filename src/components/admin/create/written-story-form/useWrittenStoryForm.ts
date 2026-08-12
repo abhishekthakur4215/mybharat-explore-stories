@@ -147,6 +147,20 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingArticle, setLoadingArticle] = useState(isEditMode);
   const [articleUploadPath, setArticleUploadPath] = useState('');
+  const [storyStatus, setStoryStatus] = useState<number | string | null>(null);
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+
+  const isDraftDisabled = useMemo(() => {
+    if (hasSubmitted) return true;
+    if (storyStatus == null) return false;
+    const numStatus = Number(storyStatus);
+    const strStatus = String(storyStatus).trim().toLowerCase();
+
+    if (numStatus === 1 || numStatus === 2 || numStatus === 3) return true;
+    if (strStatus && strStatus !== 'draft' && strStatus !== '4') return true;
+
+    return false;
+  }, [storyStatus, hasSubmitted]);
 
   const [storyType, setStoryTypeState] = useState(
     editTarget?.kind === 'blog' ? 'Blog' : 'Article',
@@ -354,6 +368,11 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
             return;
           }
           const prefill = mapBlogApiToFormPrefill(details.blog);
+          setStoryStatus(
+            details.blog.blog_status ??
+              (details.blog as { status?: number | string }).status ??
+              null,
+          );
           setStoryTypeState('Blog');
           setTitle(prefill.title);
           setBody(prefill.bodyHtml);
@@ -398,6 +417,11 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       .then((article) => {
         if (cancelled) return;
         const prefill = mapArticleApiToFormPrefill(article);
+        setStoryStatus(
+          article.article_status ??
+            (article as { status?: number | string }).status ??
+            null,
+        );
         setStoryTypeState('Article');
         setTitle(prefill.title ? prefill.title.slice(0, 100) : '');
         setShortDescription(
@@ -620,6 +644,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   }
 
   function onPublish() {
+    setHasSubmitted(true);
     void submitWrittenStory(BLOG_MODERATION_STATUS.pending);
   }
 
@@ -778,6 +803,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     submitting,
     submitError,
     draftSaved,
+    isDraftDisabled,
     ids,
     errors,
     setErrors,

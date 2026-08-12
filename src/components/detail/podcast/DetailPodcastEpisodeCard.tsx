@@ -2,7 +2,7 @@ import Image from '@/components/ui/AppImage';
 import Link from 'next/link';
 
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
-import { LikedIcon } from '@/components/icons/CommonDetailIcons';
+import { UnlikeIcon } from '@/components/icons/CommonDetailIcons';
 import type { JourneyItem } from '@/data/journeys';
 
 import styles from './detail-podcast.module.css';
@@ -103,7 +103,7 @@ export function DetailPodcastEpisodeCard({ story, href }: DetailPodcastEpisodeCa
           ) : null}
           <span className={styles.episodeMetaDivider} aria-hidden="true" />
           <span className={styles.episodeMetaItem}>
-            <LikedIcon size={16} />
+            <UnlikeIcon size={16} />
             {story.likes}
           </span>
         </div>

@@ -93,12 +93,19 @@ function resolveCategoryId(item: ArticleApiItem, categoryName: string): number {
  */
 export function mapArticleApiToCreatePayload(
   item: ArticleApiItem,
-  options?: { articleStatus?: number; useTodayPostedDate?: boolean },
+  options?: {
+    articleStatus?: number;
+    useTodayPostedDate?: boolean;
+    isDuplicate?: boolean;
+  },
 ): CreateArticlePayload {
   const categoryName = resolveCategoryName(item);
   const tags = resolveTags(item);
   const tagFields = formatArticleTagFieldsForApi(tags);
-  const title = firstNonEmpty(item.article_title, item.title) || 'Untitled';
+  let title = firstNonEmpty(item.article_title, item.title) || 'Untitled';
+  if (options?.isDuplicate && !title.toLowerCase().startsWith('copy of ')) {
+    title = `Copy of ${title}`.slice(0, 100);
+  }
   const summary = firstNonEmpty(item.article_summary, item.summary);
   const description = firstNonEmpty(
     item.article_description,

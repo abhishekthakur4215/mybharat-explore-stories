@@ -153,7 +153,9 @@ describe('blog edit flow', () => {
       ).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: /^Publish$/i }));
+    await user.click(
+      screen.getByRole('button', { name: /^(Submit|Publish)$/i }),
+    );
 
     await waitFor(() => {
       expect(updateBody).toEqual(

@@ -7,7 +7,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
 import {
-  LikedIcon,
+  UnlikeIcon,
   StoriesTypeIcon,
 } from '@/components/icons/CommonDetailIcons';
 import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
@@ -441,7 +441,7 @@ export function StoryDetailView({
                   <>
                     <span className={styles.metaDivider} aria-hidden="true" />
                     <span className={styles.metaItem}>
-                      <LikedIcon size={16} />
+                      <UnlikeIcon size={16} />
                       {likesLabel}
                     </span>
                   </>
