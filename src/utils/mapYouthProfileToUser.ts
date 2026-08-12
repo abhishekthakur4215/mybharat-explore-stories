@@ -52,6 +52,8 @@ export function mapYouthProfileToUser(resUser: unknown): User {
     address2: (r.address2 as string | undefined) ?? "",
     city: (r.city as string | undefined) ?? "",
     city_id: (r.city_id as string | number | undefined) ?? "",
+    district: (r.district as string | undefined) ?? (r.city as string | undefined) ?? "",
+    district_id: (r.district_id as string | number | undefined) ?? (r.city_id as string | number | undefined) ?? "",
     state: (r.state as string | undefined) ?? "",
     state_id: (r.state_id as string | number | undefined) ?? "",
     country_id: (r.country_id as string | number | undefined) ?? "",
