@@ -342,12 +342,13 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   }, [user?.state_id, stateOptions, state, isEditMode]);
 
   useEffect(() => {
-    if (!user?.city_id || district || !state || isEditMode) return;
-    const nextDistrict = String(user.city_id);
+    const userDistrictId = user?.district_id ?? user?.city_id;
+    if (!userDistrictId || district || !state || isEditMode) return;
+    const nextDistrict = String(userDistrictId);
     if (districtOptions.some((item) => String(item.id) === nextDistrict)) {
       setDistrict(nextDistrict);
     }
-  }, [user?.city_id, districtOptions, district, state, isEditMode]);
+  }, [user?.district_id, user?.city_id, districtOptions, district, state, isEditMode]);
 
   useEffect(() => {
     if (!isEditMode || invalidToken) {

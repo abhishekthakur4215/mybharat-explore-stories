@@ -12,6 +12,8 @@ export type User = {
   address2?: string;
   city?: string;
   city_id?: string | number;
+  district?: string;
+  district_id?: string | number;
   state?: string;
   state_id?: string | number;
   country_id?: string | number;

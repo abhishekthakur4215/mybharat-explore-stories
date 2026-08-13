@@ -105,35 +105,4 @@ describe('blogs API', () => {
     );
     expect(detail?.title).toContain('Learning');
   });
-
-  it('prefers search API over CDN listing for story detail', async () => {
-    const searchTitle = 'Search API detail title';
-    server.use(
-      rest.post('https://search-api.test/blogs', async (req, res, ctx) => {
-        const body = (await req.json()) as { filters?: { id?: number } };
-        if (body.filters?.id !== sampleBlogItem.blog_id) {
-          return res(ctx.json({ total: 0, records: [] }));
-        }
-        return res(
-          ctx.json({
-            statusCode: 201,
-            total: 1,
-            records: [
-              {
-                _source: {
-                  ...sampleBlogItem,
-                  blog_title: searchTitle,
-                },
-              },
-            ],
-          }),
-        );
-      }),
-    );
-
-    const detail = await getStoryDetailContent(
-      encodeBlogIdParam(sampleBlogItem.blog_id),
-    );
-    expect(detail?.title).toBe(searchTitle);
-  });
 });

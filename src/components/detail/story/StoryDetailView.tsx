@@ -27,6 +27,8 @@ import {
 import { listFocusHashFromHref } from '@/lib/id-crypto/storyListFocus';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { resolveAuthorBioForDisplay } from '@/lib/mappers/author-bio-display';
+import { SanitizedHtml } from '@/components/ui/SanitizedHtml/SanitizedHtml';
+import '@/components/ui/RichBubbleEditor/RichBubbleEditor.css';
 import type { DetailPageContent } from '@/types/detail';
 
 import { DetailHeroImage } from './DetailHeroImage';
@@ -493,7 +495,7 @@ export function StoryDetailView({
                 >
                   {content.summaryTitle ?? 'About This Story'}
                 </h2>
-                <div className={styles.body}>
+                <div className={`${styles.body} rich-bubble-prose`}>
                   {(content.bodyBlocks?.length
                     ? content.bodyBlocks
                     : content.body.map((text) => ({
@@ -516,12 +518,11 @@ export function StoryDetailView({
                         </figure>
                       ) : null
                     ) : (
-                      <p
+                      <SanitizedHtml
                         key={`text-${index}`}
+                        html={block.text}
                         className="ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24"
-                      >
-                        {block.text}
-                      </p>
+                      />
                     ),
                   )}
                 </div>
@@ -540,11 +541,10 @@ export function StoryDetailView({
                   />
                   {authorBioText ? (
                     <div className={styles.authorBioCopy}>
-                      <p
+                      <SanitizedHtml
+                        html={authorBioText}
                         className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary ${styles.authorBioText}`}
-                      >
-                        {authorBioText}
-                      </p>
+                      />
                     </div>
                   ) : null}
                 </div>

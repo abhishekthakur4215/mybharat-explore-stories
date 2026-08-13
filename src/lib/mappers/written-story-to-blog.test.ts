@@ -115,9 +115,9 @@ describe('written-story-to-blog mapper', () => {
 
       author_state_id: '35',
 
-      author_city: 'LUCKNOW',
+      author_district: 'LUCKNOW',
 
-      author_city_id: '745',
+      author_district_id: '745',
 
       author_country: '99',
 

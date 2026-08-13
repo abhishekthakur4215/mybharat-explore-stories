@@ -56,7 +56,7 @@ export type BlogFormPrefill = {
 /** Map fetch-blog-details item → create-form field defaults for edit prefill. */
 export function mapBlogApiToFormPrefill(item: BlogApiItem): BlogFormPrefill {
   const stateId = Number(item.author_state_id);
-  const cityId = Number(item.author_city_id);
+  const cityId = Number(item.author_district_id ?? item.author_city_id);
   return {
     title: asText(item.blog_title),
     bodyHtml: item.blog_description ?? "",
@@ -129,8 +129,8 @@ export function mapBlogApiToCreatePayload(
     blog_cover_image: asText(item.blog_cover_image),
     author_address: asText(item.author_address),
     author_bio: item.author_bio ?? "",
-    author_city: asText(item.author_city),
-    author_city_id: item.author_city_id ?? "",
+    author_district: asText(item.author_district ?? item.author_city),
+    author_district_id: item.author_district_id ?? item.author_city_id ?? "",
     author_country: asText(item.author_country),
     author_country_id: item.author_country_id ?? "",
     author_gender: asText(item.author_gender),
