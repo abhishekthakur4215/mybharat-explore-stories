@@ -280,12 +280,12 @@
 
 .editorWithToggleRow {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 16px;
 }
 
 .editorWithToggleRow .toggleBtn {
-  margin-top: 28px;
+  margin-top: 0;
 }
 
 .toggleBtn {
