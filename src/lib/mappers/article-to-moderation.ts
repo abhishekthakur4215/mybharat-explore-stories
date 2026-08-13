@@ -25,12 +25,12 @@ function guessUserType(authorName: string, authorType?: string): ModerationUserT
   if (fromType === 'partner' || fromType === '51' || fromType.includes('partner')) {
     return 'Volunteer';
   }
-  if (fromType === 'nodal' || fromType === '6' || fromType.includes('nodal')) {
+  if (fromType === 'nodal' || fromType === '18' || fromType.includes('nodal')) {
     return 'Admin';
   }
   if (
     fromType === 'youth' ||
-    fromType === '18' ||
+    fromType === '6' ||
     fromType.includes('youth') ||
     fromType.includes('volunteer')
   ) {

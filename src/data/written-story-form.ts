@@ -151,8 +151,8 @@ export function listWrittenStoryCategories(
  * - `id`: platform user_type / master id used only to resolve profile → value
  */
 export const WRITTEN_AUTHOR_TYPE_OPTIONS = [
-  { id: 6, value: 'nodal', label: 'Nodal' },
-  { id: 18, value: 'youth', label: 'Youth' },
+  { id: 6, value: 'youth', label: 'Youth' },
+  { id: 18, value: 'nodal', label: 'Nodal' },
   { id: 51, value: 'partner', label: 'Partner' },
 ] as const;
 

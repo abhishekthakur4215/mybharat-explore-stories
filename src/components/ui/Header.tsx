@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   buildCdnAssetUrl,
   buildPlatformUrl,
+  IDEA_SUBMISSION_ENABLED,
   PLATFORM_HOME_URL,
   YOUTH_PUBLIC_PROFILE_URL,
 } from "@/constants/constants";
@@ -12,6 +13,10 @@ import { Dropdown } from "@/components/ui/Dropdown/HeaderDropdown";
 import { useApp } from "@/contexts/context";
 import LanguageIcon from "@/components/icons/LanguageIcon";
 import { UserDropdown } from "@/components/ui/Dropdown/UserDropdown";
+import {
+  loadIdeaSubmissionWidget,
+  openIdeaSubmissionPopup,
+} from "@/utils/ideaSubmission";
 
 /** CDN paths only; host from `buildCdnAssetUrl` / `CDN_BASE_URL`. */
 const HEADER_LOGO_PATHS = {
@@ -57,6 +62,21 @@ export default function Header() {
   /** Display name for the signed-in user menu label (falls back while profile is missing). */
   const name = useMemo(() => user?.name ?? "Guest", [user?.name]);
 
+  const showExtendedUserMenu = user?.type !== 6;
+
+  const handleSubmitIdea = () => {
+    loadIdeaSubmissionWidget()
+      .then(() => openIdeaSubmissionPopup())
+      .catch((error: Error) => {
+        console.error(error.message);
+      });
+  };
+
+  const faqHref =
+    PLATFORM_HOME_URL === "/"
+      ? "/#faq"
+      : `${PLATFORM_HOME_URL.replace(/\/$/, "")}#faq`;
+
   /** Top-level desktop/mobile nav entries; `item` means a nested submenu rendered via `Dropdown` on desktop. */
   const menu = [
     {
@@ -64,11 +84,60 @@ export default function Header() {
       name: "Youth",
       href: `${YOUTH_PUBLIC_PROFILE_URL}/youth-public-profile`,
     },
-    { key: "quiz-1", name: "Quiz & Essay", href: buildPlatformUrl("/quiz") },
+    {
+      name: "Quiz & Challenges",
+      href: "",
+      item: [
+        {
+          name: "Quizzes & Essays",
+          href: buildPlatformUrl("/quiz"),
+        },
+        {
+          name: "Special Drives",
+          href: "",
+          item: [
+            {
+              name: "Nasha Mukt Yuva",
+              href: buildPlatformUrl("/events/nasha_mukt_yuva"),
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: "Events & Program",
+      href: "",
+      item: [
+        {
+          name: "Experiential Learning",
+          href: buildPlatformUrl("/elp/listing"),
+        },
+        {
+          name: "Volunteer for Bharat",
+          href: buildPlatformUrl("/pages/events"),
+        },
+        {
+          name: "Mega Events",
+          href: buildPlatformUrl("/mega_events"),
+        },
+        {
+          name: "VBYLD-2026",
+          href: buildPlatformUrl("/pages/vbyld_2026"),
+        },
+        {
+          name: "BRICS 2026",
+          href: buildPlatformUrl("/pages/brics_2026"),
+        },
+      ],
+    },
     {
       name: "Resources",
       href: "",
       item: [
+        {
+          name: "Mentorship",
+          href: buildPlatformUrl("/mentorship"),
+        },
         {
           name: "Voices",
           href: "",
@@ -91,45 +160,55 @@ export default function Header() {
           name: "MY Bharat Icon",
           href: buildPlatformUrl("/my-bharat-icons"),
         },
+        ...(IDEA_SUBMISSION_ENABLED
+          ? [
+              {
+                name: "Submit Your Idea",
+                href: "",
+                onClick: handleSubmitIdea,
+              },
+            ]
+          : []),
         {
-          name: "Other Resources",
+          name: "Downloads / Media",
           href: buildPlatformUrl("/resources-list"),
         },
-      ],
-    },
-    {
-      name: "Events & Program",
-      href: "",
-      item: [
         {
-          name: "Experiential Learning",
-          href: buildPlatformUrl("/pages/experiential_learning"),
+          name: "FAQs",
+          href: faqHref,
         },
-        { name: "Volunteer For Bharat", href: buildPlatformUrl("/pages/events") },
-        { name: "Mega Events", href: buildPlatformUrl("/mega_events") },
-        { name: "VBYLD-2026", href: buildPlatformUrl("/pages/vbyld_2026") },
-        { name: "BRICS 2026", href: buildPlatformUrl("/pages/brics_2026") },
       ],
-    },
-    {
-      name: "Nasha Mukt Yuva",
-      href: buildPlatformUrl("/events/nasha_mukt_yuva"),
-    },
-    {
-      name: "Dice Roll Game",
-      href: buildPlatformUrl("/game/yuva"),
     },
   ];
 
   /** Props shape for `UserDropdown`: profile link plus logout as an `onClick` action. */
-  const userMenu = {
-    name: `${name}`,
-    href: "",
-    item: [
-      { name: "MY Bharat Profile", href: buildPlatformUrl("/youth-profile") },
-      { name: "Logout", href: "", onClick: () => logout() },
-    ],
-  };
+  const userMenu = useMemo(
+    () => ({
+      name: `${name}`,
+      href: "",
+      item: showExtendedUserMenu
+        ? [
+            { name: "Dashboard", href: buildPlatformUrl("/dashboard") },
+            {
+              name: "My Account",
+              href: buildPlatformUrl("/users/editpartnerprofile"),
+            },
+            {
+              name: "View Profile",
+              href: buildPlatformUrl("/reports/partner_profile"),
+            },
+            { name: "Log Out", href: "", onClick: () => logout() },
+          ]
+        : [
+            {
+              name: "MY Bharat Profile",
+              href: buildPlatformUrl("/youth-profile"),
+            },
+            { name: "Logout", href: "", onClick: () => logout() },
+          ],
+    }),
+    [name, showExtendedUserMenu, logout],
+  );
 
   /** Guest CTAs in the desktop header when not authenticated. */
   const buttons = [
@@ -139,21 +218,29 @@ export default function Header() {
 
   /** Flat mobile nav list (yuva beta style — no nested section headers). */
   const mobileMenuItems = useMemo(() => {
-    const items: { name: string; href: string }[] = [];
+    const items: { name: string; href: string; onClick?: () => void }[] = [];
 
     for (const item of menu) {
       if (item.item) {
         for (const sub of item.item) {
           if (sub.item) {
             for (const leaf of sub.item) {
-              items.push({ name: leaf.name, href: leaf.href ?? "#" });
+              items.push({
+                name: leaf.name,
+                href: leaf.href ?? "",
+                onClick: leaf.onClick,
+              });
             }
           } else {
-            items.push({ name: sub.name, href: sub.href ?? "#" });
+            items.push({
+              name: sub.name,
+              href: sub.href ?? "",
+              onClick: sub.onClick,
+            });
           }
         }
       } else {
-        items.push({ name: item.name, href: item.href ?? "#" });
+        items.push({ name: item.name, href: item.href ?? "" });
       }
     }
 
@@ -381,37 +468,86 @@ export default function Header() {
             <div>
               <div className="m-menu">
                 <ul>
-                  {mobileMenuItems.map((item) => (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      prefetch={false}
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      <li>{item.name}</li>
-                    </Link>
-                  ))}
-
-                  {isLogin ? (
-                    <>
+                  {mobileMenuItems.map((item) =>
+                    item.href ? (
                       <Link
-                        href={buildPlatformUrl("/youth-profile")}
+                        key={item.name}
+                        href={item.href}
                         prefetch={false}
                         onClick={() => setMenuOpen(false)}
                       >
-                        <li>MY Bharat Profile</li>
+                        <li>{item.name}</li>
                       </Link>
+                    ) : (
                       <button
+                        key={item.name}
                         type="button"
-                        className="is-logout"
                         onClick={() => {
+                          item.onClick?.();
                           setMenuOpen(false);
-                          logout();
                         }}
                       >
-                        <li>Logout</li>
+                        <li>{item.name}</li>
                       </button>
-                    </>
+                    ),
+                  )}
+
+                  {isLogin ? (
+                    showExtendedUserMenu ? (
+                      <>
+                        <Link
+                          href={buildPlatformUrl("/dashboard")}
+                          prefetch={false}
+                          onClick={() => setMenuOpen(false)}
+                        >
+                          <li>Dashboard</li>
+                        </Link>
+                        <Link
+                          href={buildPlatformUrl("/users/editpartnerprofile")}
+                          prefetch={false}
+                          onClick={() => setMenuOpen(false)}
+                        >
+                          <li>My Account</li>
+                        </Link>
+                        <Link
+                          href={buildPlatformUrl("/reports/partner_profile")}
+                          prefetch={false}
+                          onClick={() => setMenuOpen(false)}
+                        >
+                          <li>View Profile</li>
+                        </Link>
+                        <button
+                          type="button"
+                          className="is-logout"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            logout();
+                          }}
+                        >
+                          <li>Log Out</li>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <Link
+                          href={buildPlatformUrl("/youth-profile")}
+                          prefetch={false}
+                          onClick={() => setMenuOpen(false)}
+                        >
+                          <li>MY Bharat Profile</li>
+                        </Link>
+                        <button
+                          type="button"
+                          className="is-logout"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            logout();
+                          }}
+                        >
+                          <li>Logout</li>
+                        </button>
+                      </>
+                    )
                   ) : (
                     buttons.map((item) => (
                       <Link

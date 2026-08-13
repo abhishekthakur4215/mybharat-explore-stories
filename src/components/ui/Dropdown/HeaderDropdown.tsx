@@ -122,7 +122,10 @@ export function Dropdown({ item }: DropdownProps) {
                               type="button"
                               className="header-dropdown-action"
                               role="menuitem"
-                              onClick={nested.onClick}
+                              onClick={() => {
+                                nested.onClick?.();
+                                closeMenu();
+                              }}
                             >
                               {nested.name}
                             </button>
@@ -147,7 +150,10 @@ export function Dropdown({ item }: DropdownProps) {
                   type="button"
                   className="header-dropdown-action"
                   role="menuitem"
-                  onClick={sub.onClick}
+                  onClick={() => {
+                    sub.onClick?.();
+                    closeMenu();
+                  }}
                 >
                   {sub.name}
                 </button>
