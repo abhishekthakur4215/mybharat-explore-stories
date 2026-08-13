@@ -25,6 +25,14 @@ const HEADER_LOGO_PATHS = {
   mybharat: "/mybharat/assets/img/yuva_landing/mybharatlogo_opt_2x.png",
 } as const;
 
+type HeaderMenuItem = {
+  key?: string;
+  name: string;
+  href: string;
+  onClick?: () => void;
+  item?: HeaderMenuItem[];
+};
+
 export default function Header() {
   const { isLogin, user, logout, isLoading } = useApp();
   const headerRef = useRef<HTMLDivElement>(null);
@@ -78,7 +86,7 @@ export default function Header() {
       : `${PLATFORM_HOME_URL.replace(/\/$/, "")}#faq`;
 
   /** Top-level desktop/mobile nav entries; `item` means a nested submenu rendered via `Dropdown` on desktop. */
-  const menu = [
+  const menu: HeaderMenuItem[] = [
     {
       key: "youth",
       name: "Youth",
