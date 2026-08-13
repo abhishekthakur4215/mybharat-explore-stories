@@ -1,7 +1,4 @@
 {
-  "version": 1,
-  "updatedAt": "2026-08-07",
-  "description": "Category → tags master for Create Written Story. Hosted at /mybharat/assets/MYBharat_json/written_story_categories-tags.json on CDN.",
   "categories": [
     {
       "name": "Volunteering",
