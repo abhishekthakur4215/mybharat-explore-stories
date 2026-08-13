@@ -1,3 +1,4 @@
+import { formatIstDate } from '@/lib/datetime/ist';
 import {
   BLOG_DESCRIPTION_MAX_LENGTH,
   BLOG_FALLBACK_IMAGE,
@@ -61,14 +62,7 @@ export function truncateText(
 }
 
 export function formatBlogDate(isoDate: string): string {
-  const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return isoDate;
-
-  return new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
+  return formatIstDate(isoDate);
 }
 
 export function mapBlogItemToCard(item: BlogApiItem): BlogStoryCard | null {

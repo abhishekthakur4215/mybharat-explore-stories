@@ -1,4 +1,5 @@
 import { buildModerationReviewHref } from '@/lib/api/moderation-config';
+import { resolveArticleDateRaw } from '@/lib/datetime/ist';
 import { formatBlogDate } from '@/lib/mappers/blog-to-story';
 import { resolveArticleLocation } from '@/lib/mappers/resolve-article-location';
 import { firstNonEmpty } from '@/lib/strings';
@@ -148,11 +149,7 @@ export function mapArticleToModerationRow(
   const featuredId = resolveArticleFeaturedId(item);
   const rowKey = featuredId != null ? String(featuredId) : reviewId;
   const submittedBy = firstNonEmpty(item.authorName, item.author_name, 'MY Bharat');
-  const dateRaw = firstNonEmpty(
-    item.posted_date,
-    item.publishedAt,
-    item.createdAt,
-  );
+  const dateRaw = resolveArticleDateRaw(item) ?? '';
   const status = resolveArticleStatus(item);
   const queue = queueOverride ?? queueFromArticleStatus(status);
   const statusDisplay = articleStatusDisplayLabel(status);

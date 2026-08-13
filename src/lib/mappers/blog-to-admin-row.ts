@@ -1,28 +1,8 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { parseAdminCreatedAtMs } from '@/data/admin-stories';
+import { formatIstAdminDateTime } from '@/lib/datetime/ist';
 import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
 import type { BlogApiItem } from '@/types/blog';
-
-function formatAdminBlogDate(iso?: string | null): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    if (/^\d{4}-\d{2}-\d{2}/.test(iso)) {
-      const parsed = new Date(`${iso.slice(0, 10)}T12:00:00`);
-      if (!Number.isNaN(parsed.getTime())) {
-        return parsed.toLocaleDateString('en-GB', {
-          day: 'numeric',
-          month: 'short',
-        });
-      }
-    }
-    return iso;
-  }
-  return date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-  });
-}
 
 export function mapBlogStatusToAdmin(
   status: number | string | null | undefined,
@@ -93,7 +73,7 @@ export function mapBlogToAdminStoryRow(
     type: 'Written Story',
     category: item.category_name?.trim() || '—',
     createdBy: item.author_name?.trim() || '—',
-    dateCreated: formatAdminBlogDate(item.posted_date),
+    dateCreated: formatIstAdminDateTime(item.posted_date),
     createdAtMs: parseAdminCreatedAtMs(item.posted_date),
     status: mapBlogStatusToAdmin(item.blog_status),
     views: '—',

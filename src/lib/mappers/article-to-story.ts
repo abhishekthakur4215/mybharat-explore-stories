@@ -1,3 +1,4 @@
+import { resolveArticleDateRaw } from "@/lib/datetime/ist";
 import {
   BLOG_DESCRIPTION_MAX_LENGTH,
   buildCdnUrl,
@@ -88,11 +89,7 @@ export function mapArticleItemToCard(
     stripHtml(summaryHtml),
     BLOG_DESCRIPTION_MAX_LENGTH,
   );
-  const dateRaw = firstNonEmpty(
-    item.posted_date,
-    item.publishedAt,
-    item.createdAt,
-  );
+  const dateRaw = resolveArticleDateRaw(item);
   const district = firstNonEmpty(item.author_district, item.district_name);
   const state = firstNonEmpty(item.author_state, item.state_name);
   const formattedDistrict = district ? formatMasterName(district) : "";
