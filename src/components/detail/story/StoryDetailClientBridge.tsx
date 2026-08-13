@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { notFound } from 'next/navigation';
 
 import { DetailPageView } from '@/components/detail/DetailPageView';
-import { withAppBasePath } from '@/constants/constants';
+import { fetchStoryDetailFromElkInBrowser } from '@/lib/api/blogs-browser';
 import type { DetailPageContent } from '@/types/detail';
 
 type StoryDetailClientBridgeProps = {
@@ -22,24 +22,11 @@ export function StoryDetailClientBridge({ id }: StoryDetailClientBridgeProps) {
 
     void (async () => {
       try {
-        const response = await fetch(
-          withAppBasePath(`/api/stories/${encodeURIComponent(id)}`),
-          {
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json' },
-            cache: 'no-store',
-          },
-        );
-
+        const detail = await fetchStoryDetailFromElkInBrowser(id);
         if (cancelled) return;
 
-        if (!response.ok) {
-          setFailed(true);
-          return;
-        }
-
-        const detail = (await response.json()) as DetailPageContent;
-        if (!cancelled) setContent(detail);
+        if (detail) setContent(detail);
+        else setFailed(true);
       } catch (error) {
         console.warn(
           '[stories] Browser detail fetch failed:',

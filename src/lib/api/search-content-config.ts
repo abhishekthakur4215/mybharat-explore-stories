@@ -9,6 +9,7 @@ function trimTrailingSlash(value: string): string {
 
 export const SEARCH_API_BASE_URL = trimTrailingSlash(
   process.env.SEARCH_API_BASE_URL ??
+    process.env.NEXT_PUBLIC_ELK_SEARCH_API_BASE_URL ??
     process.env.NEXT_PUBLIC_ELK_API_BASE_URL ??
     process.env.NEXT_PUBLIC_SEARCH_API_BASE_URL ??
     "https://search-api-beta.mybharats.in",
