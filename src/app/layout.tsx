@@ -4,9 +4,11 @@ import 'ux4g-web-components/styles.css';
 
 import Footer from '@/components/ui/Footer';
 import Header from '@/components/ui/Header';
+import IdeaSubmissionWidget from '@/components/ui/Idea/IdeaSubmissionWidget';
 import { Ux4gProvider } from '@/components/Ux4gProvider';
 import {
   buildCdnAssetUrl,
+  IDEA_SUBMISSION_ENABLED,
   MY_BHARAT_FAVICON_PATH,
 } from '@/constants/constants';
 import { SITE_NAME } from '@/lib/constants';
@@ -60,6 +62,7 @@ export default function RootLayout({
             <Header />
             {children}
             <Footer />
+            {IDEA_SUBMISSION_ENABLED ? <IdeaSubmissionWidget /> : null}
           </Providers>
         </Ux4gProvider>
       </body>

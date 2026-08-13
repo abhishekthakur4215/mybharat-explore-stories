@@ -246,3 +246,6 @@ export const DEFAULT_AUTHOR_AVATAR_MALE_PATH =
 /** Browser tab favicon (CDN path). */
 export const MY_BHARAT_FAVICON_PATH =
   "/mybharat/assets/img/yuva_landing/mybharat_favicon.png";
+
+/** Footer "Submit Your Idea" link + CDN idea-box widget. Set false to hide/disable. */
+export const IDEA_SUBMISSION_ENABLED = true;
