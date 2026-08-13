@@ -1,3 +1,4 @@
+import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
 import { formatTagFieldsForApi } from '@/lib/mappers/tag-fields';
 import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
@@ -25,10 +26,7 @@ function asText(value: unknown, fallback = ''): string {
 }
 
 function todayIsoDate(now = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return todayIstIsoDate(now);
 }
 
 

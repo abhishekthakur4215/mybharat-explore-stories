@@ -4,6 +4,7 @@ import {
   resolveWrittenAuthorTypeValue,
   type WrittenAuthorTypeValue,
 } from '@/data/written-story-form';
+import { todayIstIsoDate } from '@/lib/datetime/ist';
 import {
   formatArticleTagFieldsForApi,
 } from '@/lib/mappers/tag-fields';
@@ -56,10 +57,7 @@ export function stableTagId(tagName: string): number {
 }
 
 function todayIsoDate(now = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return todayIstIsoDate(now);
 }
 
 function resolveAuthorImg(user: User | null): string {

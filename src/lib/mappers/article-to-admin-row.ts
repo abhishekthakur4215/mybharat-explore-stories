@@ -1,6 +1,10 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { parseAdminCreatedAtMs } from '@/data/admin-stories';
 import { adminContentTypeToQueryParam } from '@/lib/admin/my-stories-type';
+import {
+  formatIstAdminDateTime,
+  resolveArticleDateRaw,
+} from '@/lib/datetime/ist';
 import { getDetailRoute } from '@/lib/detail-content';
 import {
   resolveArticleDetailId,
@@ -11,30 +15,7 @@ import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
 import { buildBlogDetailHref } from '@/lib/api/blog-config';
 import type { ArticleApiItem } from '@/types/articles';
 
-function formatAdminDate(iso?: string | null): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    // Already display-like (e.g. YYYY-MM-DD)
-    if (/^\d{4}-\d{2}-\d{2}/.test(iso)) {
-      const parsed = new Date(`${iso.slice(0, 10)}T12:00:00`);
-      if (!Number.isNaN(parsed.getTime())) {
-        return parsed.toLocaleDateString('en-GB', {
-          day: 'numeric',
-          month: 'short',
-        });
-      }
-    }
-    return iso;
-  }
-  return date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-  });
-}
-
-/**
- * Prefer numeric `article_status` when present — list payloads often also
+/** Prefer numeric `article_status` when present — list payloads often also
  * send a string `status` (e.g. "Submitted") that disagrees with the code.
  */
 export function resolveAdminArticleStatus(
@@ -95,7 +76,7 @@ export function mapArticleToAdminStoryRow(
     '—'
   ).trim();
 
-  const dateRaw = item.publishedAt || item.createdAt || item.posted_date;
+  const dateRaw = resolveArticleDateRaw(item);
 
   return {
     id: detailId,
@@ -104,7 +85,7 @@ export function mapArticleToAdminStoryRow(
     type: 'Article',
     category,
     createdBy,
-    dateCreated: formatAdminDate(dateRaw),
+    dateCreated: formatIstAdminDateTime(dateRaw),
     createdAtMs: parseAdminCreatedAtMs(dateRaw),
     status: mapArticleStatusToAdmin(resolveAdminArticleStatus(item)),
     views: formatEngagementCount(item.engagement?.view_count),

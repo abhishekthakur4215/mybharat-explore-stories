@@ -95,7 +95,9 @@ export type ArticleApiItem = {
   author_bio?: string;
   publishedAt?: string | null;
   createdAt?: string;
+  created_at?: string;
   updatedAt?: string;
+  updated_at?: string;
   /** Extra fields some backends may include alongside camelCase. */
   article_title?: string;
   article_summary?: string;

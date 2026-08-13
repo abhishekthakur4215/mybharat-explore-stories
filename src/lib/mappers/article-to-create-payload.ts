@@ -2,6 +2,7 @@ import {
   WRITTEN_STORY_CATEGORIES,
   resolveWrittenAuthorTypeValue,
 } from '@/data/written-story-form';
+import { todayIstIsoDate } from '@/lib/datetime/ist';
 import type { MediaUploadFile } from '@/data/reel-media-form';
 import { BLOG_FALLBACK_IMAGE, buildCdnUrl } from '@/lib/api/blog-config';
 import {
@@ -39,20 +40,12 @@ function toPostedDate(raw?: string | null): string {
   if (!raw?.trim()) return '';
   const value = raw.trim();
   if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return todayIstIsoDate(new Date(value));
 }
 
-/** Local calendar date as YYYY-MM-DD (for duplicate draft posted_date). */
+/** Local calendar date as YYYY-MM-DD in IST (for duplicate draft posted_date). */
 export function todayIsoDate(now = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return todayIstIsoDate(now);
 }
 
 function resolveCategoryName(item: ArticleApiItem): string {
@@ -113,7 +106,9 @@ export function mapArticleApiToCreatePayload(
   );
   const postedDate = options?.useTodayPostedDate
     ? todayIsoDate()
-    : toPostedDate(item.posted_date || item.publishedAt || item.createdAt);
+    : toPostedDate(
+        item.posted_date || item.publishedAt || item.created_at || item.createdAt,
+      );
   const authorType =
     WRITTEN_AUTHOR_TYPE_API[resolveWrittenAuthorTypeValue(item.author_type)];
 

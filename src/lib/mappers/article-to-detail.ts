@@ -1,4 +1,5 @@
 import { buildCdnUrl } from '@/lib/api/blog-config';
+import { resolveArticleDateRaw } from '@/lib/datetime/ist';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { htmlToBodyBlocks, htmlToParagraphs } from '@/lib/mappers/blog-to-detail';
 import { resolveAuthorBioForDisplay } from '@/lib/mappers/author-bio-display';
@@ -50,11 +51,7 @@ export function mapArticleItemToDetailContent(
     firstNonEmpty(item.summary, item.article_summary),
   );
   const intro = stripHtml(paragraphs[0] || summaryText || title);
-  const dateRaw = firstNonEmpty(
-    item.posted_date,
-    item.publishedAt,
-    item.createdAt,
-  );
+  const dateRaw = resolveArticleDateRaw(item);
   const tag = firstNonEmpty(
     item.category_name,
     item.category,

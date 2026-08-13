@@ -2,11 +2,10 @@ import type { WrittenStoryField } from '@/lib/validation/written-story';
 
 import type { WrittenStoryFormIds, WrittenStoryStep } from './types';
 
+import { todayIstIsoDate } from '@/lib/datetime/ist';
+
 export function todayIsoDate(now = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return todayIstIsoDate(now);
 }
 
 const ARTICLE_STEP1_FIELDS: WrittenStoryField[] = [
