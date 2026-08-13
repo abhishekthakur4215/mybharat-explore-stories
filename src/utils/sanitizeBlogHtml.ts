@@ -205,3 +205,17 @@ export function sanitizeInput(raw: string): string {
     .replace(/vbscript\s*:/gi, '')
     .replace(/data\s*:/gi, '');
 }
+
+export function isAllowedLinkHref(href: string): boolean {
+  if (!href) return false;
+  const trimmed = href.trim();
+  return /^(?:https?:\/\/|mailto:|\/)/i.test(trimmed);
+}
+
+export function normalizeRichEditorHtmlWithDomPurify(
+  rawHtml: string,
+  purify: typeof import('dompurify').default,
+): string {
+  if (!rawHtml || !rawHtml.trim()) return '';
+  return purify.sanitize(rawHtml, BLOG_HTML_PURIFY_CONFIG);
+}
