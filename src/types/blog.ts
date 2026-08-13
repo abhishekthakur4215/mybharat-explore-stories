@@ -24,6 +24,7 @@ export type BlogApiItem = {
   author_city?: string;
   author_city_id?: number | string;
   author_district?: string;
+  author_district_id?: number | string;
   is_admin?: number;
   state?: string;
   district?: string;
@@ -48,6 +49,8 @@ export type CreateBlogPayload = {
   author_bio?: string;
   author_city?: string;
   author_city_id?: number | string;
+  author_district?: string;
+  author_district_id?: number | string;
   author_country?: string;
   author_country_id?: number | string;
   author_gender?: string;

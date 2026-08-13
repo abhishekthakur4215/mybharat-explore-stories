@@ -158,9 +158,9 @@ export function mapWrittenStoryToCreateBlog(
 
     author_bio: sanitizeBlogHtml(input.authorBioHtml),
 
-    author_city: user?.city ? String(user.city) : '',
+    author_district: user?.district ? String(user.district) : user?.city ? String(user.city) : '',
 
-    author_city_id: user?.city_id ? String(user.city_id) : '',
+    author_district_id: user?.district_id ? String(user.district_id) : user?.city_id ? String(user.city_id) : '',
 
     author_country: countryId ? String(countryId) : '',
 

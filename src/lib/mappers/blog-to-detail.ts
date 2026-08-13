@@ -13,10 +13,19 @@ import type { BlogApiItem } from '@/types/blog';
 import type { DetailBodyBlock, DetailPageContent } from '@/types/detail';
 
 export function htmlToParagraphs(html: string): string[] {
+  if (!html || !html.trim()) return [];
+
   const withBreaks = html
     .replace(/<\/p>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/li>/gi, '\n');
+
+  if (/<[a-z][\s\S]*>/i.test(html)) {
+    return withBreaks
+      .split('\n')
+      .map((p) => p.replace(/^<p\b[^>]*>/gi, '').trim())
+      .filter(Boolean);
+  }
 
   return stripHtml(withBreaks)
     .split('\n')
@@ -100,8 +109,9 @@ function mapBlogItemToDetailCore(
         block.type === 'paragraph',
     )
     .map((block) => block.text);
-  const intro =
-    paragraphs[0] ?? (stripHtml(item.blog_description ?? '') || title);
+  const intro = stripHtml(
+    (paragraphs[0] ?? item.blog_description ?? '') || title,
+  );
 
   const authorBio = item.author_bio?.trim()
     ? stripHtml(item.author_bio).trim() || undefined
