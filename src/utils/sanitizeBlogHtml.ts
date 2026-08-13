@@ -155,6 +155,57 @@ function stripDisallowedUriAttrs(html: string): string {
   return tpl.innerHTML;
 }
 
+const MAX_CSS_COLOR_LENGTH = 80;
+
+export function isSafeCssColor(value: string): boolean {
+  const raw = String(value ?? '')
+    .replace(/^["']|["']$/g, '')
+    .trim();
+  if (!raw || raw.length > MAX_CSS_COLOR_LENGTH) return false;
+  return (
+    /^#[0-9a-fA-F]{3,8}$/.test(raw) ||
+    /^rgba?\([^)]*\)$/i.test(raw) ||
+    /^hsla?\([^)]*\)$/i.test(raw)
+  );
+}
+
+export function repairBlogRichHtmlFromDataAttrs(html: string): string {
+  if (typeof document === 'undefined' || !String(html ?? '').trim()) {
+    return html;
+  }
+
+  const tpl = document.createElement('template');
+  tpl.innerHTML = String(html).trim();
+
+  tpl.content.querySelectorAll('mark[data-color]').forEach((node) => {
+    const el = node as HTMLElement;
+    const c = el.getAttribute('data-color')?.trim();
+    if (!c || !isSafeCssColor(c)) return;
+    const style = el.getAttribute('style') ?? '';
+    if (!/background-color\s*:/i.test(style)) {
+      const base = style.replace(/;\s*$/, '').trim();
+      const merged = [base, `background-color: ${c}`, 'color: inherit']
+        .filter(Boolean)
+        .join('; ');
+      el.setAttribute('style', merged);
+    }
+  });
+
+  tpl.content.querySelectorAll('span[data-text-color]').forEach((node) => {
+    const el = node as HTMLElement;
+    const c = el.getAttribute('data-text-color')?.trim();
+    if (!c || !isSafeCssColor(c)) return;
+    const style = el.getAttribute('style') ?? '';
+    if (!/(^|;)\s*color\s*:/i.test(style)) {
+      const base = style.replace(/;\s*$/, '').trim();
+      const merged = [base, `color: ${c}`].filter(Boolean).join('; ');
+      el.setAttribute('style', merged);
+    }
+  });
+
+  return tpl.innerHTML;
+}
+
 export const BLOG_HTML_PURIFY_CONFIG: DomPurifyConfig = {
   ALLOWED_TAGS: [...RICH_EDITOR_ALLOWED_TAGS],
   ALLOWED_ATTR: [
@@ -162,6 +213,7 @@ export const BLOG_HTML_PURIFY_CONFIG: DomPurifyConfig = {
     'target',
     'rel',
     'class',
+    'style',
     'src',
     'alt',
     'title',
@@ -180,9 +232,10 @@ export function sanitizeBlogHtml(html: string): string {
   if (typeof window === 'undefined') {
     return decoded.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  return stripDisallowedUriAttrs(
+  const cleaned = stripDisallowedUriAttrs(
     DOMPurify.sanitize(decoded, BLOG_HTML_PURIFY_CONFIG),
   );
+  return repairBlogRichHtmlFromDataAttrs(cleaned);
 }
 
 /** Plain-text / textarea inputs: strip markup and common XSS vectors before state/API. */
@@ -217,5 +270,6 @@ export function normalizeRichEditorHtmlWithDomPurify(
   purify: typeof import('dompurify').default,
 ): string {
   if (!rawHtml || !rawHtml.trim()) return '';
-  return purify.sanitize(rawHtml, BLOG_HTML_PURIFY_CONFIG);
+  const cleaned = purify.sanitize(rawHtml, BLOG_HTML_PURIFY_CONFIG);
+  return repairBlogRichHtmlFromDataAttrs(cleaned);
 }

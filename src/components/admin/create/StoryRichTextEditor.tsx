@@ -48,7 +48,7 @@ export function StoryRichTextEditor({
       >
         +
       </button>
-      <div className="flex-1 min-w-0">
+      <div style={{ flex: 1, minWidth: 0, width: '100%' }}>
         <RichBubbleEditor
           ref={editorRef}
           id={id}

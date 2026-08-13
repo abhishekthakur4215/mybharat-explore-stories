@@ -1,7 +1,15 @@
 /* Rich text editor base styling */
 .rich-bubble-prose {
+  width: 100%;
+  min-height: 180px;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #1f1f1f;
+  outline: none;
   word-break: break-word;
 }
+
 .rich-bubble-prose p {
   margin-bottom: 8px;
 }
@@ -77,6 +85,7 @@
 
 /* Outer Editor Container */
 .rich-editor-container {
+  width: 100%;
   position: relative;
   border-radius: 8px;
   border: 1px solid #c6c6c6;

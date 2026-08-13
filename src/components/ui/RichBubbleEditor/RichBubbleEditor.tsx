@@ -537,8 +537,7 @@ export const RichBubbleEditor = forwardRef<
         role: 'textbox',
         'aria-multiline': 'true',
         ...(id ? { id } : {}),
-        class:
-          'rich-bubble-prose min-h-[110px] px-4 py-3 text-[14px] leading-relaxed text-[#1F1F1F] outline-none',
+        class: 'rich-bubble-prose',
         ...(describedBy ? { 'aria-describedby': describedBy } : {}),
       },
       handleClickOn: (view, _pos, node, nodePos, event, direct) => {

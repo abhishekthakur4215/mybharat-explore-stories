@@ -49,7 +49,7 @@ export function mapArticleItemToDetailContent(
   const summaryText = stripHtml(
     firstNonEmpty(item.summary, item.article_summary),
   );
-  const intro = paragraphs[0] || summaryText || title;
+  const intro = stripHtml(paragraphs[0] || summaryText || title);
   const dateRaw = firstNonEmpty(
     item.posted_date,
     item.publishedAt,
