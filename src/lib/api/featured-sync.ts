@@ -8,7 +8,6 @@ import {
 } from '@/lib/api/featured-config';
 import {
   createFeatured,
-  deleteFeatured,
   getFeaturedErrorMessage,
   isFeaturedApiError,
   listAllFeatured,
@@ -265,12 +264,15 @@ export async function syncFeaturedPlacementFromSettings(
           !isActivelyFeatured(existing)
         ) {
           try {
-            await deleteFeatured({
-              id: existing.id,
-              content_type: existing.content_type,
-              content_id: existing.content_id,
-              category: existing.category || FEATURED_DEFAULT_CATEGORY,
-            });
+            await removeFeaturedPlacement(
+              {
+                id: existing.id,
+                content_type: existing.content_type,
+                content_id: existing.content_id,
+                category: existing.category || FEATURED_DEFAULT_CATEGORY,
+              },
+              { featuredBy: actorUserId },
+            );
           } catch {
             // fall through to create
           }

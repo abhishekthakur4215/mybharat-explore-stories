@@ -387,61 +387,69 @@ export async function deleteFeatured(
   });
 }
 
-/** Remove a placement; falls back to toggle/update when remove-featured fails. */
+/**
+ * Resolve placement id by content keys when UI holds a stale featured row id.
+ */
+async function resolveFeaturedPlacementId(
+  payload: RemoveFeaturedPayload,
+  options?: { token?: string },
+): Promise<number> {
+  try {
+    const items = await listAllFeatured(
+      {
+        content_type: payload.content_type,
+        category: payload.category,
+        include_expired: true,
+      },
+      FEATURED_LIST_PAGE_SIZE,
+      10,
+      { token: options?.token, revalidate: false },
+    );
+    const match = items.find(
+      (item) =>
+        item.content_type === payload.content_type &&
+        item.content_id === payload.content_id &&
+        item.category === payload.category,
+    );
+    return match?.id ?? payload.id;
+  } catch {
+    return payload.id;
+  }
+}
+
+/**
+ * Unfeature a placement (soft-off). Uses toggle + position park — not remove-featured.
+ * `toggle-featured` sets status inactive; `update-featured` frees slots 1–3.
+ */
 export async function removeFeaturedPlacement(
   payload: RemoveFeaturedPayload,
   options?: { token?: string; featuredBy?: string },
 ): Promise<void> {
+  const placementId = await resolveFeaturedPlacementId(payload, options);
+  const featuredBy = options?.featuredBy;
+
+  await toggleFeatured(
+    {
+      id: placementId,
+      featured: false,
+      featured_by: featuredBy,
+    },
+    options,
+  );
+
   try {
-    await deleteFeatured(payload, options);
-    return;
-  } catch (error) {
-    if (!isFeaturedApiError(error)) throw error;
-
-    try {
-      await toggleFeatured(
-        {
-          id: payload.id,
-          featured: false,
-          featured_by: options?.featuredBy,
-        },
-        options,
-      );
-      // Soft-off still holds unique(position) — park outside active slots 1–3.
-      try {
-        await updateFeatured(
-          payload.id,
-          {
-            featured: false,
-            position: 1000 + payload.id,
-            featured_by: options?.featuredBy,
-            category: payload.category,
-          },
-          options,
-        );
-      } catch {
-        // Toggle already applied; position park is best-effort.
-      }
-      return;
-    } catch (toggleError) {
-      if (!isFeaturedApiError(toggleError)) throw toggleError;
-    }
-
-    try {
-      await updateFeatured(
-        payload.id,
-        {
-          featured: false,
-          position: 1000 + payload.id,
-          featured_by: options?.featuredBy,
-          category: payload.category,
-        },
-        options,
-      );
-      return;
-    } catch (updateError) {
-      throw updateError instanceof Error ? updateError : error;
-    }
+    await updateFeatured(
+      placementId,
+      {
+        featured: false,
+        position: 1000 + placementId,
+        featured_by: featuredBy,
+        category: payload.category,
+      },
+      options,
+    );
+  } catch {
+    // Toggle already unfeatured; parking position is best-effort.
   }
 }
 
