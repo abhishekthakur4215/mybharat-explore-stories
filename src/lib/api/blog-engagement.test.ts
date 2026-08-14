@@ -6,6 +6,7 @@ import { server } from '@/mocks/server';
 import {
   addBlogLike,
   fetchBlogEngagement,
+  fetchBlogEngagementBatch,
   recordBlogView,
   removeBlogLike,
 } from './blog-engagement';
@@ -110,6 +111,31 @@ describe('blog engagement API client', () => {
       like_count: 2,
       liked_by_me: true,
     });
+  });
+
+  it('batch-fetches blog engagement for multiple written stories', async () => {
+    server.use(
+      rest.post(`${WP}/fetch-blog-engagement`, async (req, res, ctx) => {
+        const body = (await req.json()) as { blog_ids?: number[] };
+        expect(body.blog_ids).toEqual([501, 502]);
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: [
+              { blog_id: 501, views: 7, likes: 2, liked: true },
+              { blog_id: 502, views: 9, likes: 3, liked: false },
+            ],
+          }),
+        );
+      }),
+    );
+
+    await expect(fetchBlogEngagementBatch([501, 502])).resolves.toEqual(
+      new Map([
+        [501, { blog_id: 501, view_count: 7, like_count: 2, liked_by_me: true }],
+        [502, { blog_id: 502, view_count: 9, like_count: 3, liked_by_me: false }],
+      ]),
+    );
   });
 
   it('omits like_count when add-blog-like only returns success', async () => {

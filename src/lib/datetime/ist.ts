@@ -67,6 +67,19 @@ export function formatIstAdminDate(iso?: string | null): string {
   }).format(new Date(ms));
 }
 
+/** Admin date in IST without time (e.g. "13/08/2026"). */
+export function formatIstAdminDateOnly(iso?: string | null): string {
+  if (!iso?.trim()) return '—';
+  const ms = parseIstTimestampMs(iso);
+  if (!ms) return iso.trim();
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: IST_TIMEZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(ms));
+}
+
 /** Admin datetime in IST (e.g. "13/08/26, 13:46"). */
 export function formatIstAdminDateTime(iso?: string | null): string {
   if (!iso?.trim()) return '—';

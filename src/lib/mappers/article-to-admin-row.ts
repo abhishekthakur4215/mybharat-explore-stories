@@ -2,7 +2,7 @@ import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { parseAdminCreatedAtMs } from '@/data/admin-stories';
 import { adminContentTypeToQueryParam } from '@/lib/admin/my-stories-type';
 import {
-  formatIstAdminDateTime,
+  formatIstAdminDateOnly,
   resolveArticleDateRaw,
 } from '@/lib/datetime/ist';
 import { getDetailRoute } from '@/lib/detail-content';
@@ -85,7 +85,7 @@ export function mapArticleToAdminStoryRow(
     type: 'Article',
     category,
     createdBy,
-    dateCreated: formatIstAdminDateTime(dateRaw),
+    dateCreated: formatIstAdminDateOnly(dateRaw),
     createdAtMs: parseAdminCreatedAtMs(dateRaw),
     status: mapArticleStatusToAdmin(resolveAdminArticleStatus(item)),
     views: formatEngagementCount(item.engagement?.view_count),

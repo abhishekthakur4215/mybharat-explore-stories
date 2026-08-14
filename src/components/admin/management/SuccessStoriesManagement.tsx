@@ -33,6 +33,7 @@ import {
   adminContentTypeToQueryParam,
   queryParamToAdminContentType,
 } from '@/lib/admin/my-stories-type';
+import { enrichAdminStoryRowsWithEngagement } from '@/lib/admin/admin-row-engagement';
 import { getWrittenStoryCategoryNames } from '@/lib/api/written-story-categories';
 import {
   adminStatusToArticleStatus,
@@ -146,7 +147,8 @@ export function SuccessStoriesManagement() {
       const rows = result.data
         .map(mapArticleToAdminStoryRow)
         .filter((row): row is NonNullable<typeof row> => row != null);
-      setArticleRows(rows);
+      const enriched = await enrichAdminStoryRowsWithEngagement(rows);
+      setArticleRows(enriched);
       setListTotal(result.meta.total);
     } catch (error) {
       setArticleRows([]);
@@ -200,7 +202,9 @@ export function SuccessStoriesManagement() {
         author_user_mbp_id: '',
         author_user_id: authorUserId,
       });
-      setBlogRows(mapBlogsToAdminStoryRows(result.blogs));
+      const rows = mapBlogsToAdminStoryRows(result.blogs);
+      const enriched = await enrichAdminStoryRowsWithEngagement(rows);
+      setBlogRows(enriched);
       setListTotal(result.total);
     } catch (error) {
       setBlogRows([]);

@@ -1,6 +1,6 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { parseAdminCreatedAtMs } from '@/data/admin-stories';
-import { formatIstAdminDateTime } from '@/lib/datetime/ist';
+import { formatIstAdminDateOnly } from '@/lib/datetime/ist';
 import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
 import type { BlogApiItem } from '@/types/blog';
 
@@ -69,11 +69,12 @@ export function mapBlogToAdminStoryRow(
   // Prefix avoids id collisions with numeric article_ids in checkbox selection.
   return {
     id: `written-${Math.trunc(blogId)}`,
+    blogId: Math.trunc(blogId),
     title,
     type: 'Written Story',
     category: item.category_name?.trim() || '—',
     createdBy: item.author_name?.trim() || '—',
-    dateCreated: formatIstAdminDateTime(item.posted_date),
+    dateCreated: formatIstAdminDateOnly(item.posted_date),
     createdAtMs: parseAdminCreatedAtMs(item.posted_date),
     status: mapBlogStatusToAdmin(item.blog_status),
     views: '—',

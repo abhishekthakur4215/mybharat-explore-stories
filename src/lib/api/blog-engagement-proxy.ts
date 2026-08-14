@@ -5,7 +5,7 @@ import type { BlogApiError } from '@/types/blog';
 
 export { readPortalToken };
 
-export async function readBlogIdFromBody(request: Request): Promise<number> {
+export async function readBlogIdsFromBody(request: Request): Promise<number[]> {
   let json: unknown = null;
   try {
     json = await request.json();
@@ -17,20 +17,35 @@ export async function readBlogIdFromBody(request: Request): Promise<number> {
     json && typeof json === 'object'
       ? (json as Record<string, unknown>)
       : null;
-  const fromId = Number(record?.blog_id);
-  if (Number.isFinite(fromId) && fromId >= 1) {
-    return Math.trunc(fromId);
+  const ids: number[] = [];
+
+  if (Array.isArray(record?.blog_ids)) {
+    for (const raw of record.blog_ids) {
+      const id = Number(raw);
+      if (Number.isFinite(id) && id >= 1) ids.push(Math.trunc(id));
+    }
   }
 
-  const ids = record?.blog_ids;
-  const firstId = Array.isArray(ids) ? Number(ids[0]) : Number.NaN;
-  if (Number.isFinite(firstId) && firstId >= 1) {
-    return Math.trunc(firstId);
+  if (ids.length === 0) {
+    const fromId = Number(record?.blog_id);
+    if (Number.isFinite(fromId) && fromId >= 1) {
+      ids.push(Math.trunc(fromId));
+    }
   }
 
-  throw Object.assign(new Error('Blog id is missing or invalid.'), {
-    status: 400,
-  });
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) {
+    throw Object.assign(new Error('Blog id is missing or invalid.'), {
+      status: 400,
+    });
+  }
+
+  return unique;
+}
+
+export async function readBlogIdFromBody(request: Request): Promise<number> {
+  const ids = await readBlogIdsFromBody(request);
+  return ids[0]!;
 }
 
 export function toBlogProxyError(error: unknown): NextResponse {
