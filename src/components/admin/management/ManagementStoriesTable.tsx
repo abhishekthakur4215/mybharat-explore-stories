@@ -1,5 +1,7 @@
 'use client';
 
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 
 import type { AdminStoryRow } from '@/data/admin-stories';
@@ -35,6 +37,84 @@ export type ManagementStoriesTableProps = {
   onPageSizeChange: (pageSize: number) => void;
   onDuplicate: (row: AdminStoryRow) => void;
 };
+
+function TruncatedCell({
+  value,
+  className,
+}: {
+  value: string;
+  className?: string;
+}) {
+  const text = value.trim() ? value : '—';
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [tip, setTip] = useState<{
+    top: number;
+    left: number;
+    placeBelow: boolean;
+  } | null>(null);
+
+  const hideTip = useCallback(() => setTip(null), []);
+
+  const showTip = useCallback(() => {
+    const el = textRef.current;
+    if (!el) return;
+    if (el.scrollWidth <= el.clientWidth + 1) return;
+
+    const rect = el.getBoundingClientRect();
+    const maxWidth = Math.min(260, window.innerWidth * 0.48);
+    let left = rect.left;
+    if (left + maxWidth > window.innerWidth - 8) {
+      left = Math.max(8, window.innerWidth - maxWidth - 8);
+    }
+
+    const placeBelow = rect.top < 56;
+    setTip({
+      top: placeBelow ? rect.bottom + 8 : rect.top - 8,
+      left,
+      placeBelow,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!tip) return;
+    window.addEventListener('scroll', hideTip, true);
+    window.addEventListener('resize', hideTip);
+    return () => {
+      window.removeEventListener('scroll', hideTip, true);
+      window.removeEventListener('resize', hideTip);
+    };
+  }, [tip, hideTip]);
+
+  return (
+    <>
+      <span
+        className={styles.cellTooltip}
+        onMouseEnter={showTip}
+        onMouseLeave={hideTip}
+        onFocus={showTip}
+        onBlur={hideTip}
+      >
+        <span ref={textRef} className={className ?? styles.cellText}>
+          {text}
+        </span>
+      </span>
+      {tip
+        ? createPortal(
+            <span
+              className={`${styles.cellTooltipBubble}${
+                tip.placeBelow ? ` ${styles.cellTooltipBubbleBelow}` : ''
+              }`}
+              style={{ top: tip.top, left: tip.left }}
+              role="tooltip"
+            >
+              {text}
+            </span>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}
 
 export function ManagementStoriesTable({
   titleId,
@@ -180,23 +260,26 @@ export function ManagementStoriesTable({
                       {srNo}
                     </td>
                     <td>
-                      <span
+                      <TruncatedCell
+                        value={row.title}
                         className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.storyTitle}`}
-                      >
-                        {row.title}
+                      />
+                    </td>
+                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                      <TruncatedCell value={row.type} />
+                    </td>
+                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                      <TruncatedCell value={row.category} />
+                    </td>
+                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                      <TruncatedCell value={row.createdBy} />
+                    </td>
+                    <td
+                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.dateCell}`}
+                    >
+                      <span className={styles.dateText}>
+                        {row.dateCreated.trim() ? row.dateCreated : '—'}
                       </span>
-                    </td>
-                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
-                      {row.type}
-                    </td>
-                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
-                      {row.category}
-                    </td>
-                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
-                      {row.createdBy}
-                    </td>
-                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
-                      {row.dateCreated}
                     </td>
                     <td>
                       <span

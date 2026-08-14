@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 
-import { fetchBlogEngagement } from '@/lib/api/blog-engagement';
 import {
-  readBlogIdFromBody,
+  fetchBlogEngagement,
+  fetchBlogEngagementBatch,
+} from '@/lib/api/blog-engagement';
+import {
+  readBlogIdsFromBody,
   readPortalToken,
   toBlogProxyError,
 } from '@/lib/api/blog-engagement-proxy';
@@ -12,9 +15,18 @@ export async function POST(request: Request) {
   const token = await readPortalToken();
 
   try {
-    const blogId = await readBlogIdFromBody(request);
-    const data = await fetchBlogEngagement(blogId, { token });
-    return NextResponse.json(data);
+    const blogIds = await readBlogIdsFromBody(request);
+    if (blogIds.length === 1) {
+      const data = await fetchBlogEngagement(blogIds[0]!, { token });
+      return NextResponse.json(data);
+    }
+
+    const batch = await fetchBlogEngagementBatch(blogIds, { token });
+    return NextResponse.json({
+      items: blogIds
+        .map((id) => batch.get(id))
+        .filter((item): item is NonNullable<typeof item> => item != null),
+    });
   } catch (error) {
     return toBlogProxyError(error);
   }

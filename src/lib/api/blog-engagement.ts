@@ -292,7 +292,7 @@ function readLiked(record: Record<string, unknown>): boolean | undefined {
   return undefined;
 }
 
-function normalizeBlogEngagement(
+export function normalizeBlogEngagement(
   json: unknown,
   blogId: number,
 ): BlogEngagement {
@@ -428,6 +428,37 @@ export async function fetchBlogEngagement(
     authOptional: true,
   });
   return normalizeBlogEngagement(json, blogId);
+}
+
+/** Batch fetch — WP API expects `{ blog_ids: [501, 502] }`. */
+export async function fetchBlogEngagementBatch(
+  ids: number[],
+  options?: { token?: string },
+): Promise<Map<number, BlogEngagement>> {
+  const blogIds = [
+    ...new Set(
+      ids.filter((id) => Number.isFinite(id) && id >= 1).map((id) => Math.trunc(id)),
+    ),
+  ];
+  if (blogIds.length === 0) return new Map();
+
+  if (blogIds.length === 1) {
+    const engagement = await fetchBlogEngagement(blogIds[0]!, options);
+    return new Map([[blogIds[0]!, engagement]]);
+  }
+
+  const json = await blogEngagementRequest({
+    path: BLOG_MODERATION_REST.fetchBlogEngagement,
+    body: { blog_ids: blogIds },
+    token: options?.token,
+    authOptional: true,
+  });
+
+  const map = new Map<number, BlogEngagement>();
+  for (const blogId of blogIds) {
+    map.set(blogId, normalizeBlogEngagement(json, blogId));
+  }
+  return map;
 }
 
 export async function recordBlogView(

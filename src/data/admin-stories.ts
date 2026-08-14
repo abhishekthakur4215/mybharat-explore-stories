@@ -16,6 +16,8 @@ export type AdminStoryRow = {
    * Prefer this over UUID `id` when calling article APIs by numeric id.
    */
   articleId?: number;
+  /** Numeric WP blog id for written stories (`written-{id}` rows). */
+  blogId?: number;
   title: string;
   type: AdminStoryType;
   category: string;

@@ -1,5 +1,6 @@
 import {
   formatIstAdminDate,
+  formatIstAdminDateOnly,
   formatIstAdminDateTime,
   nowIstIsoString,
   parseIstTimestampMs,
@@ -38,5 +39,14 @@ describe('IST datetime helpers', () => {
     expect(formatIstAdminDate('2026-08-13T13:46:30.483+05:30')).toMatch(
       /13 Aug/,
     );
+  });
+
+  it('formats admin date-only in IST without time', () => {
+    expect(
+      formatIstAdminDateOnly('2026-08-13T13:46:30.483+05:30'),
+    ).toMatch(/13\/08\/2026/);
+    expect(
+      formatIstAdminDateOnly('2026-08-13T13:46:30.483+05:30'),
+    ).not.toMatch(/13:46/);
   });
 });

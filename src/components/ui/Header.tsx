@@ -409,7 +409,7 @@ export default function Header() {
                         <Dropdown item={item} />
                       ) : (
                         <Link
-                          href={item.href}
+                          href={item.href ?? ""}
                           prefetch={false}
                           className="ux4g-text-link-sm header-nav-link"
                         >

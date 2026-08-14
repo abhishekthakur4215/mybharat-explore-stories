@@ -16,6 +16,8 @@ import {
 import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
 import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
+import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-browser';
+import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-browser';
 
 const mockReplace = jest.fn();
 
@@ -60,6 +62,15 @@ jest.mock('@/lib/api/podcasts-browser', () => ({
   fetchPodcastEpisodesInBrowser: jest.fn(),
 }));
 
+jest.mock('@/lib/api/articles-engagement-browser', () => ({
+  getArticleEngagementBrowser: jest.fn(),
+}));
+
+jest.mock('@/lib/api/blog-engagement-browser', () => ({
+  getBlogEngagementBrowser: jest.fn(),
+  getBlogEngagementBatchBrowser: jest.fn(),
+}));
+
 const mockUseSearchParams = useSearchParams as jest.Mock;
 const mockFetchMyArticles = fetchMyArticles as jest.MockedFunction<
   typeof fetchMyArticles
@@ -79,6 +90,14 @@ const mockGetPodcastApiItems = getPodcastApiItems as jest.MockedFunction<
 const mockFetchPodcastEpisodesInBrowser =
   fetchPodcastEpisodesInBrowser as jest.MockedFunction<
     typeof fetchPodcastEpisodesInBrowser
+  >;
+const mockGetArticleEngagementBrowser =
+  getArticleEngagementBrowser as jest.MockedFunction<
+    typeof getArticleEngagementBrowser
+  >;
+const mockGetBlogEngagementBatchBrowser =
+  getBlogEngagementBatchBrowser as jest.MockedFunction<
+    typeof getBlogEngagementBatchBrowser
   >;
 
 const sampleArticle = {
@@ -175,6 +194,24 @@ describe('SuccessStoriesManagement', () => {
       meta: {} as never,
     });
     mockPostBlog.mockResolvedValue({ ...sampleBlog, blog_id: 999, blog_status: 4 });
+    mockGetArticleEngagementBrowser.mockImplementation(async (id) => ({
+      article_id: Number(id),
+      view_count: 15,
+      like_count: 5,
+      liked_by_me: false,
+    }));
+    mockGetBlogEngagementBatchBrowser.mockImplementation(async (ids) => {
+      const map = new Map<number, { blog_id: number; view_count: number; like_count: number; liked_by_me: boolean }>();
+      for (const id of ids) {
+        map.set(id, {
+          blog_id: id,
+          view_count: 12,
+          like_count: 3,
+          liked_by_me: false,
+        });
+      }
+      return map;
+    });
   });
 
   it('loads Written Story (blog) only on mount with author_user_id and page/offset', async () => {
@@ -195,9 +232,17 @@ describe('SuccessStoriesManagement', () => {
         author_user_id: '42',
       }),
     );
+    expect(mockGetBlogEngagementBatchBrowser).toHaveBeenCalledWith([
+      sampleBlog.blog_id,
+    ]);
     expect(mockFetchMyArticles).not.toHaveBeenCalled();
     expect(mockGetPodcastApiItems).not.toHaveBeenCalled();
     expect(screen.queryByText(sampleArticle.title)).not.toBeInTheDocument();
+
+    const row = screen.getByText(sampleBlog.blog_title).closest('tr');
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByText('12')).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByText('3')).toBeInTheDocument();
   });
 
   it('restores Article list when mounted with ?type=article', async () => {
@@ -240,7 +285,7 @@ describe('SuccessStoriesManagement', () => {
     expect(screen.queryByText(sampleBlog.blog_title)).not.toBeInTheDocument();
   });
 
-  it('shows article view/like placeholders when my-articles has no engagement', async () => {
+  it('fetches article engagement when my-articles has no engagement', async () => {
     mockFetchMyArticles.mockResolvedValueOnce({
       data: [
         {
@@ -249,6 +294,12 @@ describe('SuccessStoriesManagement', () => {
         },
       ],
       meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    });
+    mockGetArticleEngagementBrowser.mockResolvedValueOnce({
+      article_id: 27,
+      view_count: 8,
+      like_count: 2,
+      liked_by_me: true,
     });
 
     render(<SuccessStoriesManagement />);
@@ -263,9 +314,14 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
     });
 
+    expect(mockGetArticleEngagementBrowser).toHaveBeenCalledWith(
+      sampleArticle.article_id,
+    );
+
     const row = screen.getByText(sampleArticle.title).closest('tr');
     expect(row).not.toBeNull();
-    expect(within(row as HTMLElement).getAllByText('—').length).toBeGreaterThan(0);
+    expect(within(row as HTMLElement).getByText('8')).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByText('2')).toBeInTheDocument();
   });
 
   it('enables edit for pending articles and pending/draft blogs', async () => {
