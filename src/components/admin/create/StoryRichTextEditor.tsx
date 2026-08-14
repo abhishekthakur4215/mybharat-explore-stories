@@ -171,6 +171,7 @@ export function StoryRichTextEditor({
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const objectUrlsRef = useRef<Set<string>>(new Set());
+  const lastHtmlRef = useRef<string>('');
   const [focused, setFocused] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [active, setActive] = useState({
@@ -181,11 +182,22 @@ export function StoryRichTextEditor({
   });
 
   useEffect(() => {
+    try {
+      document.execCommand('defaultParagraphSeparator', false, 'p');
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
     const el = editorRef.current;
     if (!el) return;
     const sanitized = sanitizeBlogHtml(value);
+    if (sanitized === lastHtmlRef.current) return;
+    if (document.activeElement === el) return;
     if (el.innerHTML !== sanitized) {
       el.innerHTML = sanitized || '';
+      lastHtmlRef.current = sanitized || '';
     }
   }, [value]);
 
@@ -200,11 +212,160 @@ export function StoryRichTextEditor({
   function syncFromEditor() {
     const html = editorRef.current?.innerHTML ?? '';
     const sanitized = sanitizeBlogHtml(html);
+    lastHtmlRef.current = sanitized;
     onChange(sanitized);
     refreshActive();
   }
 
+  function insertImageAtCursor(src: string) {
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+
+    const sel = window.getSelection();
+    let range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+    if (!range || !editor.contains(range.commonAncestorContainer)) {
+      range = document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+    }
+
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = 'Story image';
+    img.style.maxWidth = '100%';
+    img.style.height = 'auto';
+    img.style.borderRadius = '6px';
+    img.style.margin = '12px 0';
+    img.style.display = 'block';
+
+    const nextP = document.createElement('p');
+    nextP.innerHTML = '<br>';
+
+    range.deleteContents();
+    range.insertNode(nextP);
+    range.insertNode(img);
+
+    const newRange = document.createRange();
+    newRange.setStart(nextP, 0);
+    newRange.collapse(true);
+    sel?.removeAllRanges();
+    sel?.addRange(newRange);
+
+    syncFromEditor();
+  }
+
   function onEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Enter') {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && editorRef.current) {
+        const range = sel.getRangeAt(0);
+        let curr: Node | null = range.commonAncestorContainer;
+        let blockquote: HTMLElement | null = null;
+        let listItem: HTMLElement | null = null;
+        let heading: HTMLElement | null = null;
+
+        while (curr && curr !== editorRef.current) {
+          if (curr.nodeType === Node.ELEMENT_NODE) {
+            const tag = (curr as HTMLElement).tagName.toLowerCase();
+            if (tag === 'blockquote') blockquote = curr as HTMLElement;
+            if (tag === 'li') listItem = curr as HTMLElement;
+            if (tag === 'h1' || tag === 'h2' || tag === 'h3') heading = curr as HTMLElement;
+          }
+          curr = curr.parentNode;
+        }
+
+        // Case 1: Inside a blockquote -> create a normal paragraph outside the quote on Enter
+        if (blockquote) {
+          event.preventDefault();
+          const newP = document.createElement('p');
+          newP.innerHTML = '<br>';
+
+          if (blockquote.nextSibling) {
+            blockquote.parentNode?.insertBefore(newP, blockquote.nextSibling);
+          } else {
+            blockquote.parentNode?.appendChild(newP);
+          }
+
+          const newRange = document.createRange();
+          newRange.setStart(newP, 0);
+          newRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          syncFromEditor();
+          return;
+        }
+
+        // Case 2: Inside a heading -> create a normal paragraph after the heading
+        if (heading) {
+          event.preventDefault();
+          const newP = document.createElement('p');
+          newP.innerHTML = '<br>';
+
+          if (heading.nextSibling) {
+            heading.parentNode?.insertBefore(newP, heading.nextSibling);
+          } else {
+            heading.parentNode?.appendChild(newP);
+          }
+
+          const newRange = document.createRange();
+          newRange.setStart(newP, 0);
+          newRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          syncFromEditor();
+          return;
+        }
+
+        // Case 3: Empty list item -> exit list
+        if (listItem && (!listItem.textContent?.trim() || listItem.innerHTML === '<br>')) {
+          event.preventDefault();
+          const list = listItem.parentElement;
+          const newP = document.createElement('p');
+          newP.innerHTML = '<br>';
+
+          if (list && list.nextSibling) {
+            list.parentNode?.insertBefore(newP, list.nextSibling);
+          } else if (list) {
+            list.parentNode?.appendChild(newP);
+          }
+
+          listItem.remove();
+          if (list && list.children.length === 0) {
+            list.remove();
+          }
+
+          const newRange = document.createRange();
+          newRange.setStart(newP, 0);
+          newRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          syncFromEditor();
+          return;
+        }
+      }
+
+      setTimeout(refreshActive, 0);
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      const sel = window.getSelection();
+      const editor = editorRef.current;
+      if (sel && sel.rangeCount > 0 && editor) {
+        const last = editor.lastElementChild;
+        if (last && (last.tagName.toLowerCase() === 'blockquote' || last.tagName.toLowerCase() === 'img')) {
+          const range = sel.getRangeAt(0);
+          if (last.contains(range.commonAncestorContainer) && !last.nextElementSibling) {
+            const p = document.createElement('p');
+            p.innerHTML = '<br>';
+            editor.appendChild(p);
+            syncFromEditor();
+          }
+        }
+      }
+    }
+
     if (!maxLength) return;
     const isControlKey =
       event.ctrlKey ||
@@ -218,7 +379,6 @@ export function StoryRichTextEditor({
         'ArrowDown',
         'Tab',
         'Escape',
-        'Enter',
       ].includes(event.key);
     if (isControlKey) return;
 
@@ -318,7 +478,7 @@ export function StoryRichTextEditor({
       try {
         const path = await uploadImage(file);
         const src = buildCdnUrl(path);
-        run('insertImage', src);
+        insertImageAtCursor(src);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Image upload failed. Please try again.';
         window.alert(msg);
@@ -328,7 +488,7 @@ export function StoryRichTextEditor({
     } else {
       const objectUrl = URL.createObjectURL(file);
       objectUrlsRef.current.add(objectUrl);
-      run('insertImage', objectUrl);
+      insertImageAtCursor(objectUrl);
     }
   }
 
@@ -420,6 +580,32 @@ export function StoryRichTextEditor({
           onInput={syncFromEditor}
           onKeyDown={onEditorKeyDown}
           onPaste={onEditorPaste}
+          onClick={(event) => {
+            const editor = editorRef.current;
+            if (!editor) return;
+            if (event.target === editor) {
+              const last = editor.lastElementChild;
+              if (
+                !last ||
+                last.tagName.toLowerCase() === 'blockquote' ||
+                last.tagName.toLowerCase() === 'img' ||
+                last.tagName.toLowerCase() === 'ul'
+              ) {
+                const p = document.createElement('p');
+                p.innerHTML = '<br>';
+                editor.appendChild(p);
+                const sel = window.getSelection();
+                if (sel) {
+                  const range = document.createRange();
+                  range.setStart(p, 0);
+                  range.collapse(true);
+                  sel.removeAllRanges();
+                  sel.addRange(range);
+                }
+                syncFromEditor();
+              }
+            }
+          }}
           onFocus={() => {
             setFocused(true);
             refreshActive();

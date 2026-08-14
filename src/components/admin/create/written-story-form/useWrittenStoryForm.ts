@@ -351,7 +351,41 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   }, [user?.district_id, user?.city_id, districtOptions, district, state, isEditMode]);
 
   useEffect(() => {
-    if (!isEditMode || invalidToken) {
+    if (!isEditMode) {
+      setLoadingArticle(false);
+      setLoadError(null);
+      setStep(1);
+      setErrors({});
+      setSubmitting(false);
+      setSubmitError(null);
+      setDraftSaved(false);
+      setArticleUploadPath('');
+      setStoryStatus(null);
+      setHasSubmitted(false);
+      setStoryTypeState('Article');
+      setTitleState('');
+      setShortDescriptionState('');
+      setCategory('');
+      setTags([]);
+      setTagsMenuOpen(false);
+      setCoverFiles([]);
+      setBlogCoverImagePath('');
+      setCoverUploading(false);
+      setAuthorBio('');
+      setBody('');
+      setAuthorName(user?.name ?? '');
+      setAuthorType(resolveWrittenAuthorTypeValue(user?.type));
+      setState(user?.state_id ? String(user.state_id) : '');
+      setDistrict(
+        user?.district_id || user?.city_id
+          ? String(user.district_id || user.city_id)
+          : '',
+      );
+      setPublishDate(todayIsoDate());
+      return;
+    }
+
+    if (invalidToken) {
       setLoadingArticle(false);
       return;
     }
@@ -359,6 +393,10 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     let cancelled = false;
     setLoadingArticle(true);
     setLoadError(null);
+    setStep(1);
+    setErrors({});
+    setDraftSaved(false);
+    setHasSubmitted(false);
 
     if (editBlogId) {
       fetchWrittenStoryDetails(editBlogId)
@@ -751,15 +789,22 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         }
       }
 
-      if (status === BLOG_MODERATION_STATUS.pending) {
-        // Land on My Stories with the matching content type so Pending rows are visible.
-        router.push(
-          buildMyStoriesManagementHref(isBlog ? 'written' : 'article'),
-        );
-        return;
-      }
+      const msg =
+        status === BLOG_MODERATION_STATUS.draft
+          ? isBlog
+            ? 'Blog saved as draft successfully.'
+            : 'Article saved as draft successfully.'
+          : isBlog
+            ? 'Blog submitted for review successfully.'
+            : 'Article submitted for review successfully.';
 
-      setDraftSaved(true);
+      const baseHref = buildMyStoriesManagementHref(
+        isBlog ? 'written' : 'article',
+      );
+      const sep = baseHref.includes('?') ? '&' : '?';
+
+      router.push(`${baseHref}${sep}msg=${encodeURIComponent(msg)}`);
+      return;
     } catch (error) {
       const apiError = error as {
         message?: string;

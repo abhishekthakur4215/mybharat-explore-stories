@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 
@@ -11,7 +12,7 @@ import { WrittenStoryStepAuthor } from './WrittenStoryStepAuthor';
 import { WrittenStoryStepContent } from './WrittenStoryStepContent';
 import { WrittenStoryStepDetails } from './WrittenStoryStepDetails';
 
-export function CreateWrittenStoryForm() {
+function CreateWrittenStoryFormInner() {
   const form = useWrittenStoryForm();
   const { step, isEditMode, invalidToken, loadingArticle, loadError } = form;
 
@@ -105,4 +106,10 @@ export function CreateWrittenStoryForm() {
       </div>
     </div>
   );
+}
+
+export function CreateWrittenStoryForm() {
+  const searchParams = useSearchParams();
+  const idParam = (searchParams.get('id') ?? '').trim();
+  return <CreateWrittenStoryFormInner key={idParam || 'create-new-written-story'} />;
 }

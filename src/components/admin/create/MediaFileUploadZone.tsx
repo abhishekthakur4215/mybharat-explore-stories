@@ -271,36 +271,45 @@ export function MediaFileUploadZone({
   return (
     <div className={styles.mediaUploadBlock}>
       {singleCoverFile ? (
-        <div>
-          <label
-            htmlFor={disabled || uploading ? undefined : id}
-            className={`${styles.coverUploadBar} ${
-              invalid || displayError ? styles.coverUploadInputInvalid : ''
-            }`}
-            style={disabled || uploading ? { pointerEvents: 'none', opacity: 0.7 } : undefined}
-          >
-            <span className={styles.coverUploadBarText}>
-              {singleCoverFile.name}
-            </span>
-            <UploadTrayIcon />
-          </label>
-
-          <div className={styles.coverBigPreviewWrap}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- full cover preview */}
+        <div className={styles.coverPreviewCard}>
+          <div className={styles.coverPreviewImageWrap}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- cover preview */}
             <img
-              className={styles.coverBigPreviewImg}
+              className={styles.coverPreviewImage}
               src={singleCoverFile.previewUrl}
-              alt={singleCoverFile.name}
+              alt={singleCoverFile.name || 'Cover preview'}
             />
-            <button
-              type="button"
-              className={styles.coverBigPreviewRemove}
-              onClick={() => removeFile(singleCoverFile.id)}
-              disabled={disabled || uploading}
-              aria-label="Remove cover image"
-            >
-              <CloseCircleIcon />
-            </button>
+          </div>
+          <div className={styles.coverPreviewMetaRow}>
+            <div className={styles.coverPreviewInfo}>
+              <span className={styles.fileDone} aria-label="Uploaded">
+                <CheckIcon />
+              </span>
+              <div>
+                <p className={styles.fileName}>{singleCoverFile.name}</p>
+                <p className={styles.fileMeta}>
+                  {uploading ? 'Uploading to S3…' : 'Uploaded'}
+                </p>
+              </div>
+            </div>
+            <div className={styles.coverPreviewActions}>
+              <label
+                className={styles.coverChangeBtn}
+                htmlFor={disabled || uploading ? undefined : id}
+                style={disabled || uploading ? { pointerEvents: 'none', opacity: 0.6 } : undefined}
+              >
+                Change Image
+              </label>
+              <button
+                type="button"
+                className={styles.coverRemoveBtn}
+                onClick={() => removeFile(singleCoverFile.id)}
+                disabled={disabled || uploading}
+                aria-label={`Remove ${singleCoverFile.name}`}
+              >
+                Remove
+              </button>
+            </div>
           </div>
         </div>
       ) : (

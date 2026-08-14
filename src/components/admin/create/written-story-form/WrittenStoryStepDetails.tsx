@@ -332,23 +332,50 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
                   {categoryTagOptions.map((option) => {
                     const selected = tags.includes(option);
                     return (
-                      <label
+                      <div
                         key={option}
-                        className={`ux4g-checkbox ${styles.tagsOption}`}
+                        role="checkbox"
+                        aria-checked={selected}
+                        tabIndex={0}
+                        className={`${styles.tagsOption} ${
+                          selected ? styles.tagsOptionSelected : ''
+                        }`}
+                        onClick={() => toggleTag(option)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggleTag(option);
+                          }
+                        }}
                       >
-                        <input
-                          type="checkbox"
-                          className="ux4g-checkbox-input"
-                          checked={selected}
-                          onChange={() => toggleTag(option)}
-                        />
-                        <span className="ux4g-checkbox-control">
-                          <span className="ux4g-checkmark" />
+                        <span
+                          className={`${styles.tagCheckboxBox} ${
+                            selected ? styles.tagCheckboxBoxChecked : ''
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {selected ? (
+                            <svg
+                              viewBox="0 0 12 10"
+                              width="12"
+                              height="10"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M1.5 5.2l3 3 6-6.4"
+                                stroke="#fff"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          ) : null}
                         </span>
-                        <span className="ux4g-text ux4g-fs-14 ux4g-lh-20">
+                        <span className={styles.tagsOptionText}>
                           {option}
                         </span>
-                      </label>
+                      </div>
                     );
                   })}
                 </div>
