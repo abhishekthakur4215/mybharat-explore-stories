@@ -201,32 +201,61 @@
 }
 
 .filterOption {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  padding: 4px 8px;
-  border-radius: 4px;
+  gap: 10px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 6px;
   cursor: pointer;
   width: 100%;
+  user-select: none;
+  transition: background-color 0.15s ease;
 }
 
-.filterOption :global(.ux4g-checkbox-control) {
-  width: 14px;
-  height: 14px;
+.filterOption:hover {
+  background: #fff6ed;
+}
+
+.filterOption:focus-visible {
+  outline: 2px solid var(--ux4g-color-primary-600, #f15b43);
+  outline-offset: -1px;
+}
+
+.filterOptionSelected {
+  background: #fffaf6;
+}
+
+.filterCheckboxBox {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid #c6c6c6;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  transition: all 0.15s ease;
 }
 
-.filterOption :global(.ux4g-text),
+.filterCheckboxBoxChecked {
+  background: var(--ux4g-color-primary-600, #f15b43);
+  border-color: var(--ux4g-color-primary-600, #f15b43);
+}
+
 .filterOptionLabel {
+  flex: 1;
+  min-width: 0;
   font-size: 13px;
   line-height: 18px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.filterOption:hover {
-  background: #fff6ed;
+  color: #212121;
+  cursor: pointer;
 }
 
 .dateMenu {

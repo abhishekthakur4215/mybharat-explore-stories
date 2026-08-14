@@ -65,27 +65,55 @@ export function MultiSelectFilter({
           role="group"
           aria-label={label}
         >
-          {visibleOptions.map((option) => (
-            <label
-              key={option}
-              className={`ux4g-checkbox ${styles.filterOption}`}
-            >
-              <input
-                type="checkbox"
-                className="ux4g-checkbox-input"
-                checked={selected.includes(option)}
-                onChange={() => onToggle(filterKey, option)}
-              />
-              <span className="ux4g-checkbox-control">
-                <span className="ux4g-checkmark" />
-              </span>
-              <span
-                className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.filterOptionLabel}`}
+          {visibleOptions.map((option) => {
+            const isChecked = selected.includes(option);
+            return (
+              <div
+                key={option}
+                role="checkbox"
+                aria-checked={isChecked}
+                tabIndex={0}
+                className={`${styles.filterOption} ${
+                  isChecked ? styles.filterOptionSelected : ''
+                }`}
+                onClick={() => onToggle(filterKey, option)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onToggle(filterKey, option);
+                  }
+                }}
               >
-                {option}
-              </span>
-            </label>
-          ))}
+                <span
+                  className={`${styles.filterCheckboxBox} ${
+                    isChecked ? styles.filterCheckboxBoxChecked : ''
+                  }`}
+                  aria-hidden="true"
+                >
+                  {isChecked ? (
+                    <svg
+                      viewBox="0 0 12 10"
+                      width="11"
+                      height="9"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M1.5 5.2l3 3 6-6.4"
+                        stroke="#fff"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  ) : null}
+                </span>
+                <span className={styles.filterOptionLabel}>
+                  {option}
+                </span>
+              </div>
+            );
+          })}
         </div>
       ) : null}
     </div>
