@@ -789,15 +789,22 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         }
       }
 
-      if (status === BLOG_MODERATION_STATUS.pending) {
-        // Land on My Stories with the matching content type so Pending rows are visible.
-        router.push(
-          buildMyStoriesManagementHref(isBlog ? 'written' : 'article'),
-        );
-        return;
-      }
+      const msg =
+        status === BLOG_MODERATION_STATUS.draft
+          ? isBlog
+            ? 'Blog saved as draft successfully.'
+            : 'Article saved as draft successfully.'
+          : isBlog
+            ? 'Blog submitted for review successfully.'
+            : 'Article submitted for review successfully.';
 
-      setDraftSaved(true);
+      const baseHref = buildMyStoriesManagementHref(
+        isBlog ? 'written' : 'article',
+      );
+      const sep = baseHref.includes('?') ? '&' : '?';
+
+      router.push(`${baseHref}${sep}msg=${encodeURIComponent(msg)}`);
+      return;
     } catch (error) {
       const apiError = error as {
         message?: string;

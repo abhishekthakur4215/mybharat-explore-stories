@@ -118,6 +118,23 @@ export function SuccessStoriesManagement() {
     setCurrentPage(1);
   }, [contentTypeFromUrl]);
 
+  const msgFromUrl = searchParams.get('msg') || searchParams.get('message');
+  useEffect(() => {
+    if (msgFromUrl) {
+      setActionMessage(decodeURIComponent(msgFromUrl));
+      if (typeof window !== 'undefined') {
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.delete('msg');
+        newUrl.searchParams.delete('message');
+        window.history.replaceState(
+          {},
+          '',
+          newUrl.pathname + (newUrl.search ? newUrl.search : ''),
+        );
+      }
+    }
+  }, [msgFromUrl]);
+
   const includeArticles = shouldIncludeArticles(filters);
   const includeWritten = shouldIncludeWrittenStories(filters);
   const includePodcast = shouldIncludePodcasts(filters);
