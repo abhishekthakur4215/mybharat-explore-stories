@@ -121,6 +121,9 @@ export function filesFromFileList(fileList: FileList | null): MediaUploadFile[] 
     name: file.name,
     sizeLabel: formatFileSize(file.size),
     file,
+    previewUrl: file.type.startsWith('image/')
+      ? URL.createObjectURL(file)
+      : undefined,
   }));
 }
 
@@ -229,49 +232,96 @@ export function MediaFileUploadZone({
     addFiles(event.dataTransfer.files);
   }
 
+  const singleImageFile = !multiple && files.length === 1 && files[0]?.previewUrl ? files[0] : null;
+
   return (
     <div className={styles.mediaUploadBlock}>
-      <div
-        className={`${styles.uploadZone} ${
-          invalid || displayError ? styles.uploadZoneInvalid : ''
-        } ${isDragging ? styles.uploadZoneDragging : ''}`}
-        onDragEnter={onDragEnter}
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-      >
-        <CloudUploadIcon />
-        <p className={styles.uploadTitle}>
-          {uploading
-            ? 'Uploading…'
-            : isDragging
-              ? 'Release to upload'
-              : dropTitle}
-        </p>
-        <p className={styles.uploadHint}>{hint}</p>
-        <div className={styles.uploadDivider}>Or</div>
-        <label
-          className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.uploadBtn}`}
-          htmlFor={disabled || uploading ? undefined : id}
-          aria-disabled={disabled || uploading || undefined}
-          style={disabled || uploading ? { pointerEvents: 'none', opacity: 0.6 } : undefined}
+      {singleImageFile ? (
+        <div className={styles.coverPreviewCard}>
+          <div className={styles.coverPreviewImageWrap}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- cover image preview */}
+            <img
+              className={styles.coverPreviewImage}
+              src={singleImageFile.previewUrl}
+              alt={singleImageFile.name || 'Cover preview'}
+            />
+          </div>
+          <div className={styles.coverPreviewMetaRow}>
+            <div className={styles.coverPreviewInfo}>
+              <span className={styles.fileDone} aria-label="Uploaded">
+                <CheckIcon />
+              </span>
+              <div>
+                <p className={styles.fileName}>{singleImageFile.name}</p>
+                <p className={styles.fileMeta}>
+                  {uploading ? 'Uploading to S3…' : singleImageFile.sizeLabel}
+                </p>
+              </div>
+            </div>
+            <div className={styles.coverPreviewActions}>
+              <label
+                className={`ux4g-btn ux4g-btn-secondary ${styles.coverChangeBtn}`}
+                htmlFor={disabled || uploading ? undefined : id}
+                style={disabled || uploading ? { pointerEvents: 'none', opacity: 0.6 } : undefined}
+              >
+                Change Image
+              </label>
+              <button
+                type="button"
+                className={`ux4g-btn ux4g-btn-secondary ${styles.coverRemoveBtn}`}
+                onClick={() => removeFile(singleImageFile.id)}
+                disabled={disabled || uploading}
+                aria-label={`Remove ${singleImageFile.name}`}
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div
+          className={`${styles.uploadZone} ${
+            invalid || displayError ? styles.uploadZoneInvalid : ''
+          } ${isDragging ? styles.uploadZoneDragging : ''}`}
+          onDragEnter={onDragEnter}
+          onDragOver={onDragOver}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop}
         >
           <CloudUploadIcon />
-          {uploading ? 'Uploading…' : 'Upload'}
-        </label>
-        <input
-          id={id}
-          className={styles.fileInput}
-          type="file"
-          accept={accept}
-          multiple={multiple}
-          disabled={disabled || uploading}
-          onChange={(event) => {
-            addFiles(event.target.files);
-            event.target.value = '';
-          }}
-        />
-      </div>
+          <p className={styles.uploadTitle}>
+            {uploading
+              ? 'Uploading…'
+              : isDragging
+                ? 'Release to upload'
+                : dropTitle}
+          </p>
+          <p className={styles.uploadHint}>{hint}</p>
+          <div className={styles.uploadDivider}>Or</div>
+          <label
+            className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.uploadBtn}`}
+            htmlFor={disabled || uploading ? undefined : id}
+            aria-disabled={disabled || uploading || undefined}
+            style={disabled || uploading ? { pointerEvents: 'none', opacity: 0.6 } : undefined}
+          >
+            <CloudUploadIcon />
+            {uploading ? 'Uploading…' : 'Upload'}
+          </label>
+        </div>
+      )}
+
+      <input
+        id={id}
+        className={styles.fileInput}
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        disabled={disabled || uploading}
+        onChange={(event) => {
+          addFiles(event.target.files);
+          event.target.value = '';
+        }}
+      />
 
       {toastError ? (
         <Toast
@@ -288,7 +338,7 @@ export function MediaFileUploadZone({
         </p>
       ) : null}
 
-      {files.length > 0 ? (
+      {multiple && files.length > 0 ? (
         <ul className={styles.fileList} aria-label={listLabel}>
           {files.map((file, index) => (
             <li key={file.id} className={styles.fileRow}>
