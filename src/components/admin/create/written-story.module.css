@@ -1303,16 +1303,58 @@
 }
 
 .tagsOption {
+  display: flex;
   align-items: center;
-  min-height: 36px;
-  padding: 8px;
+  gap: 10px;
+  min-height: 38px;
+  padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
   width: 100%;
+  user-select: none;
+  transition: background-color 0.15s ease;
 }
 
 .tagsOption:hover {
   background: #fff6ed;
+}
+
+.tagsOption:focus-visible {
+  outline: 2px solid var(--ux4g-color-primary-600, #f15b43);
+  outline-offset: -1px;
+}
+
+.tagsOptionSelected {
+  background: #fffaf6;
+}
+
+.tagCheckboxBox {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 4px;
+  border: 1.5px solid #c6c6c6;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.tagCheckboxBoxChecked {
+  background: var(--ux4g-color-primary-600, #f15b43);
+  border-color: var(--ux4g-color-primary-600, #f15b43);
+}
+
+.tagsOptionText {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: #212121;
+  cursor: pointer;
 }
 
 .tagPill {
