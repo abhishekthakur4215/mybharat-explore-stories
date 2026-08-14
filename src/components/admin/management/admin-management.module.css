@@ -483,7 +483,7 @@
 
 .table {
   width: 100%;
-  min-width: 1180px;
+  min-width: 1280px;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
@@ -538,12 +538,11 @@
   border-bottom: 1px solid #f3f3f3;
   letter-spacing: 0.1px;
   vertical-align: middle;
-  overflow: hidden;
+  overflow: visible;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
-.table td:not(.emptyState) > :not(.actions):not(.statusChip) {
+.table td:not(.emptyState) > :not(.actions):not(.statusChip):not(.cellTooltip):not(.dateText) {
   display: block;
   max-width: 100%;
   overflow: hidden;
@@ -572,8 +571,19 @@
 }
 
 .thDate {
-  width: 120px;
-  min-width: 120px;
+  width: 168px;
+  min-width: 168px;
+}
+
+.dateCell {
+  width: 168px;
+  min-width: 168px;
+}
+
+.dateText {
+  display: block;
+  white-space: nowrap;
+  color: #212121;
 }
 
 .table th .thLabel {
@@ -627,7 +637,7 @@
 .table tbody tr:hover,
 .table tbody tr:focus-within {
   position: relative;
-  z-index: 10;
+  z-index: 20;
 }
 
 .table tbody tr:hover td.colActions,
@@ -639,13 +649,62 @@
   z-index: 4;
 }
 
-.storyTitle {
+.storyTitle,
+.cellText {
   display: block;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #212121;
+}
+
+.cellTooltip {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.cellTooltipBubble {
+  position: fixed;
+  z-index: 10000;
+  transform: translateY(-100%);
+  max-width: min(260px, 48vw);
+  width: max-content;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background-color: #1e293b;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.cellTooltipBubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 12px;
+  border-width: 5px 5px 0 5px;
+  border-style: solid;
+  border-color: #1e293b transparent transparent transparent;
+}
+
+.cellTooltipBubbleBelow {
+  transform: none;
+}
+
+.cellTooltipBubbleBelow::after {
+  top: auto;
+  bottom: 100%;
+  border-width: 0 5px 5px 5px;
+  border-color: transparent transparent #1e293b transparent;
 }
 
 .statusChip {
@@ -672,14 +731,15 @@
 .tooltipWrapper[data-tooltip]::before {
   content: attr(data-tooltip);
   position: absolute;
-  top: calc(100% + 7px);
+  top: auto;
+  bottom: calc(100% + 7px);
   left: 50%;
-  transform: translateX(-50%) translateY(-4px) scale(0.95);
+  transform: translateX(-50%) translateY(4px) scale(0.95);
   background-color: #1e293b;
   color: #ffffff;
   font-size: 11.5px;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.3;
   white-space: nowrap;
   padding: 6px 10px;
   border-radius: 6px;
@@ -694,12 +754,13 @@
 .tooltipWrapper[data-tooltip]::after {
   content: '';
   position: absolute;
-  top: calc(100% + 2px);
+  top: auto;
+  bottom: calc(100% + 2px);
   left: 50%;
-  transform: translateX(-50%) translateY(-4px);
-  border-width: 0 5px 5px 5px;
+  transform: translateX(-50%) translateY(4px);
+  border-width: 5px 5px 0 5px;
   border-style: solid;
-  border-color: transparent transparent #1e293b transparent;
+  border-color: #1e293b transparent transparent transparent;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1),
@@ -716,31 +777,6 @@
 .tooltipWrapper[data-tooltip]:hover::after,
 .tooltipWrapper[data-tooltip]:focus-within::after {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-/* Tooltips on the last row of the table float ABOVE to prevent clipping without adding scrollbars */
-.table tbody tr:last-child .tooltipWrapper[data-tooltip]::before {
-  top: auto;
-  bottom: calc(100% + 7px);
-  transform: translateX(-50%) translateY(4px) scale(0.95);
-}
-
-.table tbody tr:last-child .tooltipWrapper[data-tooltip]::after {
-  top: auto;
-  bottom: calc(100% + 2px);
-  transform: translateX(-50%) translateY(4px);
-  border-width: 5px 5px 0 5px;
-  border-color: #1e293b transparent transparent transparent;
-}
-
-.table tbody tr:last-child .tooltipWrapper[data-tooltip]:hover::before,
-.table tbody tr:last-child .tooltipWrapper[data-tooltip]:focus-within::before {
-  transform: translateX(-50%) translateY(0) scale(1);
-}
-
-.table tbody tr:last-child .tooltipWrapper[data-tooltip]:hover::after,
-.table tbody tr:last-child .tooltipWrapper[data-tooltip]:focus-within::after {
   transform: translateX(-50%) translateY(0);
 }
 
