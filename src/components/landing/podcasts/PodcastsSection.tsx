@@ -10,10 +10,6 @@ import { withAppBasePath } from '@/constants/constants';
 import { getCdnAssetUrl } from '@/utils/cdn';
 import { JOURNEYS_PODCASTS_HREF } from '@/data/journeys';
 import { PODCASTS_CONTENT, type PodcastEpisode } from '@/data/podcasts';
-import {
-  fetchPodcastEpisodesInBrowser,
-  isStaticPodcastFallback,
-} from '@/lib/api/podcasts';
 
 import { PodcastCard, PodcastCardMeta, type CardPosition } from './PodcastCard';
 import styles from './podcasts.module.css';
@@ -57,35 +53,6 @@ export function PodcastsSection({
   useEffect(() => {
     setEpisodes(initialEpisodes);
     setActiveIdx(0);
-  }, [initialEpisodes]);
-
-  /**
-   * Beta Docker often cannot egress to WordPress (SSR → static cards), while the
-   * browser can (CORS *). Refetch live listing when SSR handed us the fallback.
-   * Requires CSP script-src (hydration) + connect-src for wp-podcasts host.
-   */
-  useEffect(() => {
-    if (!isStaticPodcastFallback(initialEpisodes)) return;
-
-    let cancelled = false;
-    void (async () => {
-      try {
-        const live = await fetchPodcastEpisodesInBrowser();
-        if (!cancelled && live.length > 0) {
-          setEpisodes(live);
-          setActiveIdx(0);
-        }
-      } catch (error) {
-        console.warn(
-          '[podcasts] Browser AJAX listing failed:',
-          error instanceof Error ? error.message : error,
-        );
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [initialEpisodes]);
 
   const count = episodes.length;

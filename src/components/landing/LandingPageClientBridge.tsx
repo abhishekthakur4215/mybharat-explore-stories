@@ -1,0 +1,115 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+import { LandingPage } from '@/components/landing/LandingPage';
+import { fetchBlogStoryCardsInBrowser } from '@/lib/api/blogs';
+import {
+  FEATURED_ACTIVE_LIMIT_PER_TYPE,
+  FEATURED_DEFAULT_CATEGORY,
+  hydrateFeaturedPodcastEpisodes,
+  hydrateFeaturedStoryCards,
+  listFeatured,
+} from '@/lib/api/featured';
+import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts';
+import { readAuthToken } from '@/lib/auth-token';
+import type { PodcastEpisode } from '@/data/podcasts';
+import type { BlogStoryCard } from '@/types/blog';
+
+type LandingData = {
+  blogStories: BlogStoryCard[];
+  podcastEpisodes: PodcastEpisode[];
+  featuredStories: BlogStoryCard[];
+  featuredPodcasts: PodcastEpisode[];
+};
+
+const EMPTY_LANDING_DATA: LandingData = {
+  blogStories: [],
+  podcastEpisodes: [],
+  featuredStories: [],
+  featuredPodcasts: [],
+};
+
+async function loadFeaturedStoriesStrip(token?: string): Promise<BlogStoryCard[]> {
+  try {
+    const placements = await listFeatured(
+      {
+        category: FEATURED_DEFAULT_CATEGORY,
+        featured: true,
+        include_expired: false,
+        limit: FEATURED_ACTIVE_LIMIT_PER_TYPE,
+      },
+      { token },
+    );
+    return hydrateFeaturedStoryCards(placements, { token });
+  } catch (error) {
+    console.error('[home] Featured stories strip failed:', error);
+    return [];
+  }
+}
+
+async function loadFeaturedPodcastStrip(token?: string): Promise<PodcastEpisode[]> {
+  try {
+    const placements = await listFeatured(
+      {
+        content_type: 'podcast',
+        featured: true,
+        limit: 3,
+      },
+      { token },
+    );
+    return hydrateFeaturedPodcastEpisodes(placements);
+  } catch (error) {
+    console.error('[home] Featured podcast strip failed:', error);
+    return [];
+  }
+}
+
+async function loadLandingData(): Promise<LandingData> {
+  const token = readAuthToken() || undefined;
+
+  const [blogStories, podcastEpisodes, featuredStories, featuredPodcasts] =
+    await Promise.all([
+      fetchBlogStoryCardsInBrowser(),
+      fetchPodcastEpisodesInBrowser(),
+      loadFeaturedStoriesStrip(token),
+      loadFeaturedPodcastStrip(token),
+    ]);
+
+  return { blogStories, podcastEpisodes, featuredStories, featuredPodcasts };
+}
+
+export function LandingPageClientBridge() {
+  const [data, setData] = useState<LandingData | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const next = await loadLandingData();
+        if (!cancelled) setData(next);
+      } catch (error) {
+        console.error('[home] Landing data failed:', error);
+        if (!cancelled) setData(EMPTY_LANDING_DATA);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const resolved = data ?? EMPTY_LANDING_DATA;
+
+  return (
+    <main id="main-content">
+      <LandingPage
+        blogStories={resolved.blogStories}
+        podcastEpisodes={resolved.podcastEpisodes}
+        featuredStories={resolved.featuredStories}
+        featuredPodcasts={resolved.featuredPodcasts}
+      />
+    </main>
+  );
+}

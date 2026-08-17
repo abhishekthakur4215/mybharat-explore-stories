@@ -227,6 +227,25 @@ export function distributeBlogStories(
 
 // --- Browser client ---
 
+/** Browser-side blog listing (CDN JSON). Safe when SSR cannot egress. */
+export async function fetchBlogStoryCardsInBrowser(): Promise<BlogStoryCard[]> {
+  try {
+    const response = await fetch(BLOG_LISTING_URL, {
+      headers: { Accept: 'application/json' },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Blog listing request failed with status ${response.status}`);
+    }
+
+    const listing = (await response.json()) as BlogListingResponse;
+    return mapBlogItemsToCards(listing.blogs ?? []);
+  } catch (error) {
+    console.error('[blogs] Browser listing failed:', error);
+    return [];
+  }
+}
+
 export async function fetchStoryDetailFromElkInBrowser(
   id: string,
 ): Promise<DetailPageContent | null> {

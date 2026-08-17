@@ -7,6 +7,7 @@ import { server } from '@/mocks/server';
 
 import {
   fetchBlogListing,
+  fetchBlogStoryCardsInBrowser,
   getAllStoryDetailIds,
   getBlogById,
   getBlogStoryCards,
@@ -41,6 +42,16 @@ describe('blogs API', () => {
 
     server.use(errorHandlers.serverError);
     await expect(getBlogStoryCards()).resolves.toEqual([]);
+  });
+
+  it('fetches blog story cards in the browser', async () => {
+    const cards = await fetchBlogStoryCardsInBrowser();
+    expect(cards.some((card) => card.id === String(sampleBlogItem.blog_id))).toBe(
+      true,
+    );
+
+    server.use(errorHandlers.serverError);
+    await expect(fetchBlogStoryCardsInBrowser()).resolves.toEqual([]);
   });
 
   it('throws on non-ok listing response', async () => {

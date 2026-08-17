@@ -24,6 +24,8 @@ import {
 } from '@/lib/api/featured';
 import { FEATURED_ACTIVE_LIMIT_PER_TYPE, FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured';
 import { moderationContentTypeToFeatured } from '@/lib/api/featured';
+import { getModerationFeaturedItems } from '@/lib/api/moderation';
+import { readAuthToken } from '@/lib/auth-token';
 import { matchesModerationTab } from '@/lib/filters/apply-moderation-filters';
 import type {
   ModerationFeaturedItem,
@@ -67,7 +69,7 @@ function featuredItemViewHref(item: ModerationFeaturedItem): string {
 type FeaturedContentViewProps = {
   title: string;
   subtitle: string;
-  items: ModerationFeaturedItem[];
+  items?: ModerationFeaturedItem[];
 };
 
 function toFilterRow(item: ModerationFeaturedItem): ModerationSubmissionRow {
@@ -118,13 +120,14 @@ function orderedPlacementIds(list: ModerationFeaturedItem[]): number[] | null {
 export function FeaturedContentView({
   title,
   subtitle,
-  items: initialItems,
+  items: initialItems = [],
 }: FeaturedContentViewProps) {
   const { user } = useApp();
   const { disapprove, resolveApprovedRows } = useModerationDecisions();
   const actorUserId =
     user?.userId != null ? String(user.userId) : undefined;
   const [tab, setTab] = useState<ModerationTabId>('all');
+  const [itemsLoading, setItemsLoading] = useState(initialItems.length === 0);
   const [items, setItems] = useState(() =>
     withPositions(
       initialItems.filter(
@@ -150,6 +153,40 @@ export function FeaturedContentView({
       ),
     );
   }, [initialItems]);
+
+  useEffect(() => {
+    if (initialItems.length > 0) return;
+
+    let cancelled = false;
+    setItemsLoading(true);
+
+    void (async () => {
+      try {
+        const token = readAuthToken() || undefined;
+        const loaded = await getModerationFeaturedItems({ token });
+        if (cancelled) return;
+        setItems(
+          withPositions(
+            loaded.filter(
+              (item) => !HIDDEN_CONTENT_TYPES.has(item.contentType),
+            ),
+          ),
+        );
+      } catch (error) {
+        console.error(
+          '[moderation] Featured content load failed:',
+          error instanceof Error ? error.message : error,
+        );
+        if (!cancelled) setItems([]);
+      } finally {
+        if (!cancelled) setItemsLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialItems.length]);
 
   const visible = useMemo(() => {
     return items.filter((item) => {
@@ -379,7 +416,15 @@ export function FeaturedContentView({
             </span>
           </div>
 
-          {visible.length === 0 ? (
+          {itemsLoading ? (
+            <p
+              className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
+              role="status"
+              aria-live="polite"
+            >
+              Loading featured content...
+            </p>
+          ) : visible.length === 0 ? (
             <p
               className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
             >
