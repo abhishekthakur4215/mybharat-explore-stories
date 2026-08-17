@@ -60,7 +60,7 @@ describe('article-to-detail mapper', () => {
     expect(content?.body[0]).toBe('Body from article_description.');
   });
 
-  it('prefers article_description over summary (landing and moderator share this)', () => {
+  it('uses short description / summary as description and full body for body blocks', () => {
     const content = mapArticleItemToDetailContent({
       article_id: 42,
       article_title: 'Defence Minister Rajnath Singh',
@@ -73,11 +73,10 @@ describe('article-to-detail mapper', () => {
       author_name: 'Aishwarya singh',
     });
 
-    expect(content?.description).toContain('Full body from DB');
+    expect(content?.description).toBe('Short teaser only.');
     expect(content?.body[0]).toBe(
       'Full body from DB that should appear on both detail pages.',
     );
-    expect(content?.description).not.toContain('Short teaser');
   });
 
   it('returns null when title is missing', () => {

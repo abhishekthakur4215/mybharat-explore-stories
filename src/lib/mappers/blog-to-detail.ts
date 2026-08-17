@@ -9,6 +9,7 @@ import {
   formatBlogLocation,
   stripHtml,
 } from '@/lib/mappers/blog-to-story';
+import { firstNonEmpty } from '@/lib/strings';
 import type { BlogApiItem } from '@/types/blog';
 import type { DetailBodyBlock, DetailPageContent } from '@/types/detail';
 
@@ -133,9 +134,17 @@ function mapBlogItemToDetailCore(
         block.type === 'paragraph',
     )
     .map((block) => block.text);
-  const intro = stripHtml(
-    (paragraphs[0] ?? item.blog_description ?? '') || title,
-  );
+  const shortDesc = stripHtml(
+    (item as unknown as { short_description?: string; shortDescription?: string })
+      .short_description ??
+      (item as unknown as { short_description?: string; shortDescription?: string })
+        .shortDescription ??
+      '',
+  ).trim();
+  const firstPara = stripHtml(
+    paragraphs[0] ?? item.blog_description ?? '',
+  ).trim();
+  const intro = shortDesc || firstPara || title;
 
   const authorBio = item.author_bio?.trim()
     ? stripHtml(item.author_bio).trim() || undefined
