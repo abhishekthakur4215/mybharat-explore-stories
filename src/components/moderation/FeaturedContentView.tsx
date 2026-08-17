@@ -117,23 +117,27 @@ function orderedPlacementIds(list: ModerationFeaturedItem[]): number[] | null {
   return ids as number[];
 }
 
+function visibleFeaturedItems(
+  list: ModerationFeaturedItem[],
+): ModerationFeaturedItem[] {
+  return withPositions(
+    list.filter((item) => !HIDDEN_CONTENT_TYPES.has(item.contentType)),
+  );
+}
+
 export function FeaturedContentView({
   title,
   subtitle,
-  items: initialItems = [],
+  items: initialItems,
 }: FeaturedContentViewProps) {
   const { user } = useApp();
   const { disapprove, resolveApprovedRows } = useModerationDecisions();
   const actorUserId =
     user?.userId != null ? String(user.userId) : undefined;
   const [tab, setTab] = useState<ModerationTabId>('all');
-  const [itemsLoading, setItemsLoading] = useState(initialItems.length === 0);
+  const [itemsLoading, setItemsLoading] = useState(initialItems === undefined);
   const [items, setItems] = useState(() =>
-    withPositions(
-      initialItems.filter(
-        (item) => !HIDDEN_CONTENT_TYPES.has(item.contentType),
-      ),
-    ),
+    visibleFeaturedItems(initialItems ?? []),
   );
   const [rejectItem, setRejectItem] = useState<ModerationFeaturedItem | null>(
     null,
@@ -145,17 +149,7 @@ export function FeaturedContentView({
   const [reorderBusy, setReorderBusy] = useState(false);
 
   useEffect(() => {
-    setItems(
-      withPositions(
-        initialItems.filter(
-          (item) => !HIDDEN_CONTENT_TYPES.has(item.contentType),
-        ),
-      ),
-    );
-  }, [initialItems]);
-
-  useEffect(() => {
-    if (initialItems.length > 0) return;
+    if (initialItems !== undefined) return;
 
     let cancelled = false;
     setItemsLoading(true);
@@ -165,13 +159,7 @@ export function FeaturedContentView({
         const token = readAuthToken() || undefined;
         const loaded = await getModerationFeaturedItems({ token });
         if (cancelled) return;
-        setItems(
-          withPositions(
-            loaded.filter(
-              (item) => !HIDDEN_CONTENT_TYPES.has(item.contentType),
-            ),
-          ),
-        );
+        setItems(visibleFeaturedItems(loaded));
       } catch (error) {
         console.error(
           '[moderation] Featured content load failed:',
@@ -186,7 +174,7 @@ export function FeaturedContentView({
     return () => {
       cancelled = true;
     };
-  }, [initialItems.length]);
+  }, [initialItems]);
 
   const visible = useMemo(() => {
     return items.filter((item) => {
