@@ -60,6 +60,7 @@ const AUTHOR_BIO_MAX = 500;
 
 export function stripHtmlText(html: string): string {
   return html
+    .replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, 'X')
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/<[^>]+>/g, '')

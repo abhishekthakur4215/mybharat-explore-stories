@@ -203,6 +203,17 @@ export function repairBlogRichHtmlFromDataAttrs(html: string): string {
     }
   });
 
+  // Flatten any accidentally nested blockquotes
+  tpl.content.querySelectorAll('blockquote blockquote').forEach((inner) => {
+    const parent = inner.parentNode;
+    if (parent) {
+      while (inner.firstChild) {
+        parent.insertBefore(inner.firstChild, inner);
+      }
+      inner.remove();
+    }
+  });
+
   return tpl.innerHTML;
 }
 
@@ -219,6 +230,7 @@ export const BLOG_HTML_PURIFY_CONFIG: DomPurifyConfig = {
     'title',
     'data-color',
     'data-text-color',
+    'data-heading',
   ],
   ALLOWED_URI_REGEXP: BLOG_HTML_ALLOWED_URI_REGEXP,
 };

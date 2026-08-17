@@ -137,6 +137,7 @@ function isEmptyHtml(html: string): boolean {
 
 function getPlainTextLength(html: string): number {
   return html
+    .replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, 'X')
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/<[^>]+>/g, '')
@@ -172,14 +173,33 @@ export function StoryRichTextEditor({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const objectUrlsRef = useRef<Set<string>>(new Set());
   const lastHtmlRef = useRef<string>('');
+  const savedSelectionRef = useRef<Range | null>(null);
   const [focused, setFocused] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [headingMenuOpen, setHeadingMenuOpen] = useState(false);
+  const headingControlRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState({
     h1: false,
+    h2: false,
+    h3: false,
     bold: false,
     list: false,
     quote: false,
   });
+
+  useEffect(() => {
+    if (!headingMenuOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (
+        headingControlRef.current &&
+        !headingControlRef.current.contains(e.target as Node)
+      ) {
+        setHeadingMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [headingMenuOpen]);
 
   useEffect(() => {
     try {
@@ -209,6 +229,41 @@ export function StoryRichTextEditor({
     };
   }, []);
 
+  function saveSelection() {
+    const sel = window.getSelection();
+    const editor = editorRef.current;
+    if (sel && sel.rangeCount > 0 && editor) {
+      const range = sel.getRangeAt(0);
+      if (editor.contains(range.commonAncestorContainer)) {
+        savedSelectionRef.current = range.cloneRange();
+      }
+    }
+  }
+
+  function getOrRestoreSelection(): Range | null {
+    const editor = editorRef.current;
+    if (!editor) return null;
+    editor.focus();
+
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) {
+      const current = sel.getRangeAt(0);
+      if (editor.contains(current.commonAncestorContainer)) {
+        return current;
+      }
+    }
+
+    if (savedSelectionRef.current) {
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(savedSelectionRef.current);
+      }
+      return savedSelectionRef.current;
+    }
+
+    return null;
+  }
+
   function syncFromEditor() {
     const html = editorRef.current?.innerHTML ?? '';
     const sanitized = sanitizeBlogHtml(html);
@@ -222,12 +277,16 @@ export function StoryRichTextEditor({
     if (!editor) return;
     editor.focus();
 
-    const sel = window.getSelection();
-    let range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+    let range = getOrRestoreSelection();
     if (!range || !editor.contains(range.commonAncestorContainer)) {
       range = document.createRange();
       range.selectNodeContents(editor);
       range.collapse(false);
+    }
+
+    // Only delete contents if user explicitly highlighted text
+    if (!range.collapsed) {
+      range.deleteContents();
     }
 
     const img = document.createElement('img');
@@ -239,18 +298,56 @@ export function StoryRichTextEditor({
     img.style.margin = '12px 0';
     img.style.display = 'block';
 
-    const nextP = document.createElement('p');
-    nextP.innerHTML = '<br>';
+    const p = document.createElement('p');
+    p.innerHTML = '<br>';
 
-    range.deleteContents();
-    range.insertNode(nextP);
-    range.insertNode(img);
+    let topLevelBlock: Node | null = range.commonAncestorContainer;
+    while (
+      topLevelBlock &&
+      topLevelBlock.parentNode !== editor &&
+      topLevelBlock !== editor
+    ) {
+      topLevelBlock = topLevelBlock.parentNode;
+    }
 
+    if (
+      topLevelBlock &&
+      topLevelBlock !== editor &&
+      topLevelBlock.nodeType === Node.ELEMENT_NODE
+    ) {
+      const el = topLevelBlock as HTMLElement;
+      if (!el.textContent?.trim() || el.innerHTML === '<br>') {
+        el.parentNode?.insertBefore(img, el);
+        const sel = window.getSelection();
+        const newRange = document.createRange();
+        newRange.setStart(el, 0);
+        newRange.collapse(true);
+        sel?.removeAllRanges();
+        sel?.addRange(newRange);
+        savedSelectionRef.current = newRange.cloneRange();
+        syncFromEditor();
+        return;
+      } else {
+        if (el.nextSibling) {
+          el.parentNode?.insertBefore(img, el.nextSibling);
+          el.parentNode?.insertBefore(p, img.nextSibling);
+        } else {
+          el.parentNode?.appendChild(img);
+          el.parentNode?.appendChild(p);
+        }
+      }
+    } else {
+      range.insertNode(p);
+      range.insertNode(img);
+    }
+
+    const sel = window.getSelection();
     const newRange = document.createRange();
-    newRange.setStart(nextP, 0);
+    newRange.setStart(p, 0);
     newRange.collapse(true);
     sel?.removeAllRanges();
     sel?.addRange(newRange);
+    savedSelectionRef.current = newRange.cloneRange();
 
     syncFromEditor();
   }
@@ -423,14 +520,84 @@ export function StoryRichTextEditor({
     syncFromEditor();
   }
 
+  function getAllBlockquotesInRange(
+    range: Range,
+    editor: HTMLElement,
+  ): HTMLElement[] {
+    const blockquotes: HTMLElement[] = [];
+
+    function checkNode(node: Node | null) {
+      let curr = node;
+      while (curr && curr !== editor) {
+        if (
+          curr.nodeType === Node.ELEMENT_NODE &&
+          (curr as HTMLElement).tagName.toLowerCase() === 'blockquote'
+        ) {
+          const bq = curr as HTMLElement;
+          if (!blockquotes.includes(bq)) {
+            blockquotes.push(bq);
+          }
+        }
+        curr = curr.parentNode;
+      }
+    }
+
+    checkNode(range.startContainer);
+    checkNode(range.endContainer);
+    checkNode(range.commonAncestorContainer);
+
+    if (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE) {
+      (range.commonAncestorContainer as HTMLElement)
+        .querySelectorAll('blockquote')
+        .forEach((bq) => {
+          if (!blockquotes.includes(bq)) {
+            blockquotes.push(bq);
+          }
+        });
+    }
+
+    return blockquotes;
+  }
+
   function refreshActive() {
     try {
-      const formatBlock = document.queryCommandValue('formatBlock');
+      const formatBlock = document
+        .queryCommandValue('formatBlock')
+        ?.toLowerCase();
+      const sel = window.getSelection();
+      const editor = editorRef.current;
+      let isBlockquote = formatBlock === 'blockquote';
+      let isH1 = formatBlock === 'h1';
+      let isH2 = formatBlock === 'h2';
+      let isH3 = formatBlock === 'h3';
+
+      if (sel && sel.rangeCount > 0 && editor) {
+        const range = sel.getRangeAt(0);
+        if (editor.contains(range.commonAncestorContainer)) {
+          if (!isBlockquote) {
+            isBlockquote = getAllBlockquotesInRange(range, editor).length > 0;
+          }
+
+          let curr: Node | null = range.commonAncestorContainer;
+          while (curr && curr !== editor) {
+            if (curr.nodeType === Node.ELEMENT_NODE) {
+              const h = (curr as HTMLElement).getAttribute('data-heading');
+              if (h === 'h1') isH1 = true;
+              if (h === 'h2') isH2 = true;
+              if (h === 'h3') isH3 = true;
+            }
+            curr = curr.parentNode;
+          }
+        }
+      }
+
       setActive({
-        h1: formatBlock === 'h1' || formatBlock === 'H1',
+        h1: isH1,
+        h2: isH2,
+        h3: isH3,
         bold: document.queryCommandState('bold'),
         list: document.queryCommandState('insertUnorderedList'),
-        quote: formatBlock === 'blockquote' || formatBlock === 'BLOCKQUOTE',
+        quote: isBlockquote,
       });
     } catch {
       // ignore when selection is outside editor
@@ -443,19 +610,201 @@ export function StoryRichTextEditor({
     syncFromEditor();
   }
 
-  function applyHeading() {
-    const block = document.queryCommandValue('formatBlock');
-    const isH1 = block === 'h1' || block === 'H1';
-    run('formatBlock', isH1 ? 'p' : 'h1');
+  function isolateLineAtRange(
+    range: Range,
+    editor: HTMLElement,
+  ): HTMLElement | null {
+    let curr: Node | null = range.commonAncestorContainer;
+    let block: HTMLElement | null = null;
+    while (curr && curr !== editor) {
+      if (
+        curr.nodeType === Node.ELEMENT_NODE &&
+        /^(p|h1|h2|h3|h4|h5|h6|div)$/i.test((curr as HTMLElement).tagName)
+      ) {
+        block = curr as HTMLElement;
+        break;
+      }
+      curr = curr.parentNode;
+    }
+
+    if (!block || block === editor) return null;
+
+    if (block.querySelectorAll('br').length > 0) {
+      const lines = block.innerHTML.split(/<br\s*\/?>/gi);
+      if (lines.length > 1) {
+        const parent = block.parentNode;
+        if (parent) {
+          const fragments: HTMLElement[] = [];
+          const tag = block.tagName.toLowerCase();
+          for (const line of lines) {
+            const el = document.createElement(tag === 'div' ? 'p' : tag);
+            el.innerHTML = line || '<br>';
+            parent.insertBefore(el, block);
+            fragments.push(el);
+          }
+          block.remove();
+
+          const selText = range.toString().trim();
+          if (selText) {
+            for (const frag of fragments) {
+              if (frag.textContent?.includes(selText)) {
+                return frag;
+              }
+            }
+          }
+          return fragments[fragments.length - 1] || null;
+        }
+      }
+    }
+
+    return block;
+  }
+
+  function applyHeading(level: 'h1' | 'h2' | 'h3') {
+    setHeadingMenuOpen(false);
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+
+    const range = getOrRestoreSelection();
+    if (!range || !editor.contains(range.commonAncestorContainer)) return;
+
+    const sizeMap = {
+      h1: '22px',
+      h2: '20px',
+      h3: '18px',
+    };
+
+    if (!range.collapsed) {
+      // Inline heading on selected text
+      let curr: Node | null = range.commonAncestorContainer;
+      let headingSpan: HTMLElement | null = null;
+      while (curr && curr !== editor) {
+        if (
+          curr.nodeType === Node.ELEMENT_NODE &&
+          (curr as HTMLElement).getAttribute('data-heading')
+        ) {
+          headingSpan = curr as HTMLElement;
+          break;
+        }
+        curr = curr.parentNode;
+      }
+
+      if (headingSpan) {
+        const currentLevel = headingSpan.getAttribute('data-heading');
+        if (currentLevel === level) {
+          // Toggle off
+          const parent = headingSpan.parentNode;
+          if (parent) {
+            while (headingSpan.firstChild) {
+              parent.insertBefore(headingSpan.firstChild, headingSpan);
+            }
+            headingSpan.remove();
+          }
+        } else {
+          headingSpan.setAttribute('data-heading', level);
+          headingSpan.className = `heading-${level}`;
+          headingSpan.style.fontSize = sizeMap[level];
+        }
+      } else {
+        const span = document.createElement('span');
+        span.setAttribute('data-heading', level);
+        span.className = `heading-${level}`;
+        span.style.fontSize = sizeMap[level];
+        span.style.lineHeight = '1.3';
+
+        const contents = range.extractContents();
+        span.appendChild(contents);
+        range.insertNode(span);
+
+        const sel = window.getSelection();
+        if (sel) {
+          const newRange = document.createRange();
+          newRange.selectNodeContents(span);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          savedSelectionRef.current = newRange.cloneRange();
+        }
+      }
+    } else {
+      // Block-level heading on line
+      const targetBlock = isolateLineAtRange(range, editor);
+      if (targetBlock) {
+        const currentTag = targetBlock.tagName.toLowerCase();
+        const newTag = currentTag === level ? 'p' : level;
+
+        const newBlock = document.createElement(newTag);
+        while (targetBlock.firstChild) {
+          newBlock.appendChild(targetBlock.firstChild);
+        }
+        targetBlock.parentNode?.replaceChild(newBlock, targetBlock);
+
+        const sel = window.getSelection();
+        if (sel) {
+          const newRange = document.createRange();
+          newRange.selectNodeContents(newBlock);
+          newRange.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          savedSelectionRef.current = newRange.cloneRange();
+        }
+      } else {
+        const block = document.queryCommandValue('formatBlock')?.toLowerCase();
+        const isCurrent = block === level;
+        run('formatBlock', isCurrent ? 'p' : level);
+      }
+    }
+
+    syncFromEditor();
   }
 
   function applyQuote() {
-    const block = document.queryCommandValue('formatBlock');
-    const isQuote = block === 'blockquote' || block === 'BLOCKQUOTE';
-    run('formatBlock', isQuote ? 'p' : 'blockquote');
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+
+    const range = getOrRestoreSelection();
+    if (!range || !editor.contains(range.commonAncestorContainer)) return;
+
+    const blockquotes = getAllBlockquotesInRange(range, editor);
+
+    if (blockquotes.length > 0) {
+      // Toggle OFF: unwrap all blockquotes
+      for (const bq of blockquotes) {
+        const parent = bq.parentNode;
+        if (parent) {
+          while (bq.firstChild) {
+            parent.insertBefore(bq.firstChild, bq);
+          }
+          bq.remove();
+        }
+      }
+    } else {
+      // Toggle ON: wrap selected block in a single <blockquote>
+      let block: HTMLElement | null = null;
+      let curr: Node | null = range.commonAncestorContainer;
+      while (curr && curr !== editor) {
+        if (curr.nodeType === Node.ELEMENT_NODE && curr.parentNode === editor) {
+          block = curr as HTMLElement;
+          break;
+        }
+        curr = curr.parentNode;
+      }
+
+      if (block) {
+        const bq = document.createElement('blockquote');
+        block.parentNode?.insertBefore(bq, block);
+        bq.appendChild(block);
+      } else {
+        document.execCommand('formatBlock', false, 'blockquote');
+      }
+    }
+
+    syncFromEditor();
   }
 
   function applyLink() {
+    saveSelection();
     const url = window.prompt('Enter link URL');
     if (!url?.trim()) return;
     const safe = url.trim();
@@ -463,7 +812,40 @@ export function StoryRichTextEditor({
       window.alert('Please enter a valid http(s) URL.');
       return;
     }
-    run('createLink', safe);
+
+    const range = getOrRestoreSelection();
+    const sel = window.getSelection();
+
+    if (range && !range.collapsed) {
+      document.execCommand('createLink', false, safe);
+    } else {
+      const targetRange =
+        range ||
+        (editorRef.current &&
+          (function () {
+            const r = document.createRange();
+            r.selectNodeContents(editorRef.current);
+            r.collapse(false);
+            return r;
+          })());
+
+      if (targetRange) {
+        const a = document.createElement('a');
+        a.href = safe;
+        a.textContent = safe;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        targetRange.insertNode(a);
+
+        const newRange = document.createRange();
+        newRange.setStartAfter(a);
+        newRange.collapse(true);
+        sel?.removeAllRanges();
+        sel?.addRange(newRange);
+        savedSelectionRef.current = newRange.cloneRange();
+      }
+    }
+    syncFromEditor();
   }
 
   async function onImageSelected(file: File | null) {
@@ -499,9 +881,74 @@ export function StoryRichTextEditor({
   return (
     <div className={`${styles.wrapper} ${invalid ? styles.wrapperInvalid : ''}`}>
       <div className={styles.toolbar} role="toolbar" aria-label="Text formatting">
-        <ToolBtn label="Heading 1" active={active.h1} onClick={applyHeading}>
-          <span style={{ fontWeight: 700, fontSize: 13, color: 'inherit' }}>H1</span>
-        </ToolBtn>
+        <div ref={headingControlRef} className={styles.headingDropdownWrap}>
+          <button
+            type="button"
+            className={`${styles.toolBtn} ${
+              active.h1 || active.h2 || active.h3 ? styles.toolBtnActive : ''
+            }`}
+            aria-label="Heading options"
+            aria-haspopup="true"
+            aria-expanded={headingMenuOpen}
+            onMouseDown={(event) => {
+              event.preventDefault();
+              saveSelection();
+            }}
+            onClick={() => setHeadingMenuOpen((prev) => !prev)}
+          >
+            <span style={{ fontWeight: 700, fontSize: 13, color: 'inherit' }}>
+              {active.h3 ? 'H3' : active.h2 ? 'H2' : 'H1'}
+            </span>
+          </button>
+
+          {headingMenuOpen ? (
+            <div
+              className={styles.headingMenu}
+              role="menu"
+              aria-label="Heading levels"
+            >
+              <button
+                type="button"
+                className={`${styles.headingMenuItem} ${
+                  active.h1 ? styles.headingMenuItemActive : ''
+                }`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  saveSelection();
+                }}
+                onClick={() => applyHeading('h1')}
+              >
+                <span className={styles.headingMenuH1}>Heading 1 (H1)</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.headingMenuItem} ${
+                  active.h2 ? styles.headingMenuItemActive : ''
+                }`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  saveSelection();
+                }}
+                onClick={() => applyHeading('h2')}
+              >
+                <span className={styles.headingMenuH2}>Heading 2 (H2)</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.headingMenuItem} ${
+                  active.h3 ? styles.headingMenuItemActive : ''
+                }`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  saveSelection();
+                }}
+                onClick={() => applyHeading('h3')}
+              >
+                <span className={styles.headingMenuH3}>Heading 3 (H3)</span>
+              </button>
+            </div>
+          ) : null}
+        </div>
         <ToolBtn
           label="Bold"
           active={active.bold}
@@ -512,7 +959,10 @@ export function StoryRichTextEditor({
         <ToolBtn
           label="Insert image"
           disabled={Boolean((maxImages && currentImageCount >= maxImages) || uploading)}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => {
+            saveSelection();
+            fileInputRef.current?.click();
+          }}
         >
           <ImageIcon />
         </ToolBtn>
@@ -577,7 +1027,10 @@ export function StoryRichTextEditor({
           aria-label={ariaLabel}
           data-placeholder={placeholder}
           suppressContentEditableWarning
-          onInput={syncFromEditor}
+          onInput={() => {
+            syncFromEditor();
+            saveSelection();
+          }}
           onKeyDown={onEditorKeyDown}
           onPaste={onEditorPaste}
           onClick={(event) => {
@@ -601,6 +1054,7 @@ export function StoryRichTextEditor({
                   range.collapse(true);
                   sel.removeAllRanges();
                   sel.addRange(range);
+                  savedSelectionRef.current = range.cloneRange();
                 }
                 syncFromEditor();
               }
@@ -608,14 +1062,34 @@ export function StoryRichTextEditor({
           }}
           onFocus={() => {
             setFocused(true);
+            const editor = editorRef.current;
+            if (editor && (!editor.innerHTML || editor.innerHTML === '<br>')) {
+              editor.innerHTML = '<p><br></p>';
+              const sel = window.getSelection();
+              if (sel && editor.firstElementChild) {
+                const range = document.createRange();
+                range.setStart(editor.firstElementChild, 0);
+                range.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(range);
+              }
+            }
             refreshActive();
+            saveSelection();
           }}
           onBlur={() => {
+            saveSelection();
             setFocused(false);
             syncFromEditor();
           }}
-          onKeyUp={refreshActive}
-          onMouseUp={refreshActive}
+          onKeyUp={() => {
+            refreshActive();
+            saveSelection();
+          }}
+          onMouseUp={() => {
+            refreshActive();
+            saveSelection();
+          }}
         />
 
         {maxLength || maxImages ? (
