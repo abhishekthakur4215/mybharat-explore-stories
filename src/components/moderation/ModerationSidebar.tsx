@@ -7,7 +7,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { MaskedAssetIcon } from '@/components/icons/MaskedAssetIcon';
 import { getCdnAssetUrl } from '@/utils/cdn';
 import { MODERATION_NAV } from '@/data/moderation';
-import { MODERATION_PATHS } from '@/lib/api/moderation-config';
+import { MODERATION_PATHS } from '@/lib/api/moderation';
 import type { ModerationNavIcon } from '@/types/moderation';
 
 import styles from './moderation.module.css';

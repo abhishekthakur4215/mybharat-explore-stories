@@ -5,11 +5,11 @@ import { listFeatured } from '@/lib/api/featured';
 import {
   FEATURED_ACTIVE_LIMIT_PER_TYPE,
   FEATURED_DEFAULT_CATEGORY,
-} from '@/lib/api/featured-config';
+} from '@/lib/api/featured';
 import {
   hydrateFeaturedPodcastEpisodes,
   hydrateFeaturedStoryCards,
-} from '@/lib/api/featured-hydrate';
+} from '@/lib/api/featured';
 import { getPodcastEpisodes } from '@/lib/api/podcasts';
 import type { BlogStoryCard } from '@/types/blog';
 import type { PodcastEpisode } from '@/data/podcasts';

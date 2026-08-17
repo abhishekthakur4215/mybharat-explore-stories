@@ -1,4 +1,4 @@
-import { MODERATION_PATHS } from '@/lib/api/moderation-config';
+import { MODERATION_PATHS } from '@/lib/api/moderation';
 
 /** Query param values for `/my-stories?type=`. */
 export type MyStoriesTypeParam = 'article' | 'written' | 'podcast';

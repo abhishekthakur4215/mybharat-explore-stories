@@ -1,6 +1,6 @@
 import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
 
-import { buildModerationReviewHref } from '@/lib/api/moderation-config';
+import { buildModerationReviewHref } from '@/lib/api/moderation';
 
 describe('buildModerationReviewHref', () => {
   it('encodes numeric written and article ids', () => {

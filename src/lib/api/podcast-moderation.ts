@@ -5,8 +5,8 @@ import {
   PODCAST_MODERATION_STATUS,
   PODCAST_REST,
   buildPodcastRestUrl,
-} from '@/lib/api/podcast-config';
-import { unwrapPodcastList } from '@/lib/api/podcast-unwrap';
+} from '@/lib/api/podcasts';
+import { unwrapPodcastList } from '@/lib/api/podcasts';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
@@ -144,6 +144,14 @@ async function loadExclusivePodcastQueues(options?: {
     listByStatus(PODCAST_MODERATION_STATUS.draft, options),
   ]);
 
+  const failures = settled.filter((result) => result.status === 'rejected');
+  if (failures.length === settled.length && failures.length > 0) {
+    const first = failures[0];
+    if (first.status === 'rejected') {
+      throw first.reason;
+    }
+  }
+
   const activeItems =
     settled[0].status === 'fulfilled' ? settled[0].value : [];
   const inactiveItems =
@@ -195,6 +203,13 @@ export async function fetchPodcastModerationRows(
   queue: PodcastModerationQueue,
   options?: { token?: string; pageSize?: number },
 ): Promise<ModerationSubmissionRow[]> {
+  const token = readPodcastToken(options?.token);
+  if (!token) {
+    throw new Error(
+      'Podcast moderation token is missing. Please sign in again so cookie `token` is available.',
+    );
+  }
+
   const buckets = await loadExclusivePodcastQueues(options);
   return queue === 'approved' ? buckets.approved : buckets.pending;
 }

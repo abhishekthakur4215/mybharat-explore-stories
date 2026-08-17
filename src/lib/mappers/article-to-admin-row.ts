@@ -12,7 +12,7 @@ import {
 } from '@/lib/mappers/article-to-moderation';
 import { buildArticleDetailHref } from '@/lib/mappers/article-to-story';
 import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
-import { buildBlogDetailHref } from '@/lib/api/blog-config';
+import { buildBlogDetailHref } from '@/lib/api/blogs';
 import type { ArticleApiItem } from '@/types/articles';
 
 /** Prefer numeric `article_status` when present — list payloads often also

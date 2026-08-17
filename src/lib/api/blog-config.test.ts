@@ -2,7 +2,7 @@ import {
   buildBlogDetailHref,
   buildCdnUrl,
   getBlogCdnHostname,
-} from '@/lib/api/blog-config';
+} from '@/lib/api/blogs';
 import { encodeBlogIdParam } from '@/lib/id-crypto';
 
 describe('blog-config helpers', () => {

@@ -3,12 +3,7 @@
  * All calls require portal JWT (cookie `token`) + `x-tenant-id`
  * (engagement / view POST allow missing Bearer — x-tenant-id only).
  */
-import {
-  ARTICLES_TENANT_ID,
-  buildArticlesUrl,
-  clampArticlesPageSize,
-  isArticlesApiConfigured,
-} from "@/lib/api/articles-config";
+import { ARTICLE_API_BASE_URL } from '@/constants/constants';
 import {
   authHeadersFromToken,
   readAuthToken,
@@ -21,6 +16,9 @@ import {
 } from "@/lib/moderation/kpi-normalize";
 import { resolveArticleRouteId } from "@/lib/id-crypto/route-id";
 import { mapArticleItemToDetailContent } from "@/lib/mappers/article-to-detail";
+import { mapArticlesToModerationRows } from '@/lib/mappers/article-to-moderation';
+import { loadLocationContext } from '@/lib/mappers/location-context';
+import { firstNonEmpty } from '@/lib/strings';
 import type {
   ArticleApiItem,
   ArticleEngagement,
@@ -34,7 +32,38 @@ import type {
   ListMyArticlesParams,
 } from "@/types/articles";
 import type { DetailPageContent } from "@/types/detail";
-import type { ModerationKpiCounts } from "@/types/moderation";
+import type { ModerationKpiCounts, ModerationSubmissionRow } from "@/types/moderation";
+
+// --- Config ---
+
+export const ARTICLES_API_BASE =
+  ARTICLE_API_BASE_URL || 'https://api-beta.mybharats.in/api/v1';
+
+export const ARTICLES_TENANT_ID = (
+  process.env.NEXT_PUBLIC_TENANT_ID ?? 'MYB00001'
+).trim();
+
+export const ARTICLES_DEFAULT_PAGE_SIZE = 20;
+export const ARTICLES_MAX_PAGE_SIZE = 100;
+
+export function isArticlesApiConfigured(): boolean {
+  return Boolean(ARTICLES_API_BASE);
+}
+
+export function buildArticlesUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${ARTICLES_API_BASE}${normalized}`;
+}
+
+export function clampArticlesPageSize(offset?: number): number {
+  const raw =
+    offset === undefined || !Number.isFinite(offset)
+      ? ARTICLES_DEFAULT_PAGE_SIZE
+      : Math.floor(offset);
+  return Math.max(1, Math.min(ARTICLES_MAX_PAGE_SIZE, raw));
+}
+
+// --- Server API ---
 
 function toArticlesApiError(
   message: string,
@@ -672,13 +701,6 @@ export async function getArticleDetailContent(
         : String(article.id ?? trimmed).trim() || trimmed;
 
     let engagement = article.engagement;
-    try {
-      engagement = await getArticleEngagement(engagementId, {
-        token: options?.token,
-      });
-    } catch {
-      // Keep getArticle engagement when the dedicated endpoint fails.
-    }
 
     return mapArticleItemToDetailContent({
       ...article,
@@ -690,3 +712,140 @@ export async function getArticleDetailContent(
     return null;
   }
 }
+
+// --- Moderation listing ---
+
+const ARTICLE_MODERATION_STATUS_CODES = {
+  published: 1,
+  rejected: 2,
+  pending: 3,
+} as const;
+
+export type ArticleModerationQueue = 'pending' | 'approved';
+
+export const ARTICLE_QUEUE_STATUS: Record<ArticleModerationQueue, number> = {
+  pending: ARTICLE_MODERATION_STATUS_CODES.pending,
+  approved: ARTICLE_MODERATION_STATUS_CODES.published,
+};
+
+export type FetchArticleModerationRowsParams = {
+  queue: ArticleModerationQueue;
+  title?: string;
+  category?: string;
+  authorName?: string;
+  mbpId?: string;
+  page?: number;
+  pageSize?: number;
+  token?: string;
+};
+
+export async function fetchArticleModerationRows(
+  params: FetchArticleModerationRowsParams,
+): Promise<{ rows: ModerationSubmissionRow[]; total: number }> {
+  if (!isArticlesApiConfigured()) {
+    return { rows: [], total: 0 };
+  }
+
+  const page = Math.max(1, Math.floor(params.page ?? 1));
+  const pageSize = Math.min(
+    ARTICLES_MAX_PAGE_SIZE,
+    Math.max(
+      1,
+      Math.floor(params.pageSize ?? ARTICLES_DEFAULT_PAGE_SIZE),
+    ),
+  );
+
+  const result = await listArticles(
+    {
+      page,
+      offset: pageSize,
+      article_status: ARTICLE_QUEUE_STATUS[params.queue],
+      article_title: params.title,
+      category_name: params.category,
+      author_name: params.authorName,
+      author_user_mbp_id: params.mbpId,
+    },
+    { token: params.token },
+  );
+
+  const locationContext = await loadLocationContext(
+    result.data.map((item) => ({
+      stateName: firstNonEmpty(item.state_name, item.author_state),
+      districtName: firstNonEmpty(item.district_name, item.author_district),
+      stateId: item.author_state_id,
+      districtId: item.author_district_id,
+    })),
+  );
+
+  return {
+    rows: mapArticlesToModerationRows(result.data, params.queue, {
+      states: locationContext.states,
+      districts: locationContext.districts,
+    }),
+    total: result.meta.total,
+  };
+}
+
+function resolveModerationArticleId(id: string | number): number {
+  const cleanId = String(id).split('?')[0]?.split('#')[0]?.trim() ?? '';
+  if (!cleanId || cleanId === 'undefined' || cleanId === 'null') {
+    throw new Error('Article id is missing or invalid.');
+  }
+  const numericId = Number(cleanId);
+  if (!Number.isFinite(numericId) || numericId < 1) {
+    throw new Error('Article id is missing or invalid.');
+  }
+  return Math.trunc(numericId);
+}
+
+export async function moderateArticleStatus(
+  payload: {
+    article_id: number;
+    article_status: 1 | 2;
+    rejection_reason?: string;
+    rejection_description?: string;
+  },
+  options?: { token?: string },
+): Promise<void> {
+  if (!isArticlesApiConfigured()) {
+    throw new Error('Articles API is not configured');
+  }
+
+  await updateArticleModerationStatus(payload, options);
+}
+
+export async function approveArticle(params: {
+  articleId: number | string;
+  token?: string;
+}): Promise<void> {
+  await moderateArticleStatus(
+    {
+      article_id: resolveModerationArticleId(params.articleId),
+      article_status: ARTICLE_MODERATION_STATUS_CODES.published,
+    },
+    { token: params.token },
+  );
+}
+
+export async function rejectArticle(params: {
+  articleId: number | string;
+  reason?: string;
+  description?: string;
+  token?: string;
+}): Promise<void> {
+  const rejectionReason = params.reason?.trim() || 'Rejected';
+  const rejectionDescription = params.description?.trim();
+
+  await moderateArticleStatus(
+    {
+      article_id: resolveModerationArticleId(params.articleId),
+      article_status: ARTICLE_MODERATION_STATUS_CODES.rejected,
+      rejection_reason: rejectionReason,
+      ...(rejectionDescription
+        ? { rejection_description: rejectionDescription }
+        : {}),
+    },
+    { token: params.token },
+  );
+}
+

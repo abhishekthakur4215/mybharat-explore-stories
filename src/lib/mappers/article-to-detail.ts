@@ -1,4 +1,4 @@
-import { buildCdnUrl } from '@/lib/api/blog-config';
+import { buildCdnUrl } from '@/lib/api/blogs';
 import { resolveArticleDateRaw } from '@/lib/datetime/ist';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { htmlToBodyBlocks, htmlToParagraphs } from '@/lib/mappers/blog-to-detail';

@@ -24,13 +24,13 @@ import {
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
 import { createArticle, getArticle, updateArticle } from '@/lib/api/articles';
-import { uploadArticleImageToS3, uploadBlogImageToS3 } from '@/lib/api/blog-cover-upload';
+import { uploadArticleImageToS3, uploadBlogImageToS3 } from '@/lib/api/blogs';
 import {
   fetchWrittenStoryDetails,
   postBlog,
   updateBlogContent,
 } from '@/lib/api/blog-moderation';
-import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
+import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation';
 import {
   fetchMasterDistricts,
   fetchMasterStates,
@@ -40,7 +40,7 @@ import {
 } from '@/lib/api/states-districts';
 import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import { decodeUrlId } from '@/lib/id-crypto';
-import { buildCdnUrl } from '@/lib/api/blog-config';
+import { buildCdnUrl } from '@/lib/api/blogs';
 import {
   existingCoverFileFromArticle,
   mapArticleApiToFormPrefill,

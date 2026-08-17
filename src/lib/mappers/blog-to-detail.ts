@@ -3,7 +3,7 @@ import {
   BLOG_PUBLISHED_STATUS,
   DEFAULT_BLOG_TAG,
   buildCdnUrl,
-} from '@/lib/api/blog-config';
+} from '@/lib/api/blogs';
 import {
   formatBlogDate,
   formatBlogLocation,

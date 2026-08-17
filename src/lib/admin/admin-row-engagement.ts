@@ -1,7 +1,7 @@
 import type { AdminStoryRow } from '@/data/admin-stories';
 import { resolveAdminWrittenStoryBlogId } from '@/lib/admin/edit-hrefs';
-import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-browser';
-import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-browser';
+import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-client';
+import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 
 function resolveBlogRowId(row: AdminStoryRow): number {

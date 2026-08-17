@@ -10,8 +10,8 @@ import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
 import { MODERATION_COPY } from '@/data/moderation';
 import { getArticle } from '@/lib/api/articles';
 import { fetchWrittenStoryDetails } from '@/lib/api/blog-moderation';
-import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation-config';
-import { MODERATION_PATHS } from '@/lib/api/moderation-config';
+import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation';
+import { MODERATION_PATHS } from '@/lib/api/moderation';
 import {
   resolveArticleRouteId,
   resolveBlogRouteId,

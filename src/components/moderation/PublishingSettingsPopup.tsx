@@ -4,11 +4,11 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { listAllFeatured } from '@/lib/api/featured';
-import { FEATURED_ACTIVE_LIMIT_PER_TYPE, FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured-config';
+import { FEATURED_ACTIVE_LIMIT_PER_TYPE, FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured';
 import {
   moderationContentTypeToFeatured,
   parseFeaturedContentId,
-} from '@/lib/api/featured-hydrate';
+} from '@/lib/api/featured';
 import { buildFeaturedPositionOptions, availableFeaturedPositionOptions, isFeaturedPositionAvailable } from '@/lib/moderation/featured-positions';
 import {
   EMPTY_PUBLISHING_SETTINGS,

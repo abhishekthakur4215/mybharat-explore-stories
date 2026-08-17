@@ -1,5 +1,5 @@
 import { getChangeArticleExtras, getDetailBody } from '@/data/detail-pages';
-import { publicBlogRouteSegment } from '@/lib/api/blog-config';
+import { publicBlogRouteSegment } from '@/lib/api/blogs';
 import { isStaticStorySlug } from '@/lib/id-crypto';
 import { FEATURED_STORIES } from '@/data/featured-stories';
 import type { JourneyItem } from '@/data/journeys';

@@ -22,8 +22,8 @@ import {
   removeFeaturedPlacement,
   reorderFeatured,
 } from '@/lib/api/featured';
-import { FEATURED_ACTIVE_LIMIT_PER_TYPE, FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured-config';
-import { moderationContentTypeToFeatured } from '@/lib/api/featured-hydrate';
+import { FEATURED_ACTIVE_LIMIT_PER_TYPE, FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured';
+import { moderationContentTypeToFeatured } from '@/lib/api/featured';
 import { matchesModerationTab } from '@/lib/filters/apply-moderation-filters';
 import type {
   ModerationFeaturedItem,

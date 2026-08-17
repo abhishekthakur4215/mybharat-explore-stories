@@ -37,7 +37,7 @@ import {
   isAllowedLinkHref,
   normalizeRichEditorHtmlWithDomPurify,
 } from '@/utils/sanitizeBlogHtml';
-import { buildCdnUrl } from '@/lib/api/blog-config';
+import { buildCdnUrl } from '@/lib/api/blogs';
 
 const BlogTextColor = Color.extend({
   addGlobalAttributes() {

@@ -1,7 +1,7 @@
 import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
 import { formatTagFieldsForApi } from '@/lib/mappers/tag-fields';
-import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
+import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation';
 
 import { sanitizeBlogHtml, sanitizeInput } from '@/utils/sanitizeBlogHtml';
 

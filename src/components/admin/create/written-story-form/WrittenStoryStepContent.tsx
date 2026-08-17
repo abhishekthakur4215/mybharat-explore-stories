@@ -3,7 +3,7 @@
 import {
   uploadArticleImageToS3,
   uploadBlogImageToS3,
-} from '@/lib/api/blog-cover-upload';
+} from '@/lib/api/blogs';
 
 import { StoryRichTextEditor } from '../StoryRichTextEditor';
 import styles from '../written-story.module.css';

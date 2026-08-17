@@ -8,7 +8,7 @@ import {
   fetchArticleModerationKpi,
   fetchArticleModerationRows,
   rejectArticle,
-} from './article-moderation';
+} from './articles';
 
 jest.mock('js-cookie', () => ({
   get: jest.fn((key: string) =>

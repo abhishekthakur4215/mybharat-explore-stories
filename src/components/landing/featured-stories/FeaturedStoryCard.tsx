@@ -8,7 +8,7 @@ import {
   CalendarIcon,
 } from '@/components/icons/StoryMetaIcons';
 import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
-import { BLOG_FALLBACK_IMAGE } from '@/lib/api/blog-config';
+import { BLOG_FALLBACK_IMAGE } from '@/lib/api/blogs';
 import {
   listFocusElementIdFromHref,
   rememberStoryListFocus,

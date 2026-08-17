@@ -1,7 +1,7 @@
 import { fetchArticleModerationKpi } from '@/lib/api/articles';
 import { fetchBlogModerationKpi } from '@/lib/api/blog-moderation';
-import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation-config';
-import { isArticlesApiConfigured } from '@/lib/api/articles-config';
+import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation';
+import { isArticlesApiConfigured } from '@/lib/api/articles';
 import {
   EMPTY_MODERATION_KPI,
   EMPTY_MODERATION_KPI_WEEK,

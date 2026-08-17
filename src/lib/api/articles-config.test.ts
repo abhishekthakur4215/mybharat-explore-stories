@@ -4,7 +4,7 @@ import {
   buildArticlesUrl,
   clampArticlesPageSize,
   isArticlesApiConfigured,
-} from '@/lib/api/articles-config';
+} from '@/lib/api/articles';
 
 describe('articles-config', () => {
   it('reports API configured in test env', () => {

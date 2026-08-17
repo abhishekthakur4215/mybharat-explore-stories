@@ -1,13 +1,39 @@
-import {
-  WRITTEN_STORY_CATEGORIES_REVALIDATE_SECONDS,
-  WRITTEN_STORY_CATEGORIES_URL,
-} from '@/lib/api/written-story-categories-config';
+import { COMMON_CDN_BASE_URL } from '@/constants/constants';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
   WRITTEN_STORY_CATEGORY_TAGS,
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
 import type { WrittenStoryCategoriesResponse } from '@/types/written-story-categories';
+
+// --- Config ---
+
+/**
+ * CDN master for Create Written Story category → tags.
+ * Live (beta): `{CDN}/mybharat/assets/MYBharat_json/categories-tags.json`
+ */
+
+const CDN_BASE = (COMMON_CDN_BASE_URL || 'https://cdn-beta.mybharats.in').replace(
+  /\/$/,
+  '',
+);
+
+/**
+ * Default CDN path under `NEXT_PUBLIC_CDN_BASE_URL`.
+ * Override full URL via `NEXT_PUBLIC_WRITTEN_STORY_CATEGORIES_URL` if needed.
+ */
+export const WRITTEN_STORY_CATEGORIES_PATH =
+  '/mybharat/assets/MYBharat_json/categories-tags.json';
+
+export const WRITTEN_STORY_CATEGORIES_URL =
+  process.env.NEXT_PUBLIC_WRITTEN_STORY_CATEGORIES_URL ??
+  `${CDN_BASE}${WRITTEN_STORY_CATEGORIES_PATH}`;
+
+export const WRITTEN_STORY_CATEGORIES_REVALIDATE_SECONDS = Number(
+  process.env.WRITTEN_STORY_CATEGORIES_REVALIDATE_SECONDS ?? 300,
+);
+
+// --- Server API ---
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;

@@ -3,13 +3,13 @@
 import {
   approveArticle,
   rejectArticle,
-} from '@/lib/api/article-moderation';
-import { isArticlesApiConfigured } from '@/lib/api/articles-config';
+} from '@/lib/api/articles';
+import { isArticlesApiConfigured } from '@/lib/api/articles';
 import {
   approveWrittenStory,
   rejectWrittenStory,
 } from '@/lib/api/blog-moderation';
-import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation-config';
+import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation';
 import type { ModerationSubmissionRow } from '@/types/moderation';
 
 /**

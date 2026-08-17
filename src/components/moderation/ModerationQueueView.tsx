@@ -6,15 +6,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
 import { EMPTY_MODERATION_FILTERS, MODERATION_TABS } from '@/data/moderation';
-import { fetchArticleModerationRows } from '@/lib/api/article-moderation';
-import { isArticlesApiConfigured } from '@/lib/api/articles-config';
+import { fetchArticleModerationRows } from '@/lib/api/articles';
+import { isArticlesApiConfigured } from '@/lib/api/articles';
 import {
   fetchWrittenModerationRows,
   type WrittenModerationQueue,
 } from '@/lib/api/blog-moderation';
-import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation-config';
+import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation';
 import { listAllFeatured } from '@/lib/api/featured';
-import { syncFeaturedPlacementFromSettings } from '@/lib/api/featured-sync';
+import { syncFeaturedPlacementFromSettings } from '@/lib/api/featured';
 import {
   changePodcastModerationStatus,
   fetchPodcastModerationRows,

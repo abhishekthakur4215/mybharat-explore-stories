@@ -1,4 +1,4 @@
-import { buildModerationReviewHref } from '@/lib/api/moderation-config';
+import { buildModerationReviewHref } from '@/lib/api/moderation';
 import { resolveArticleDateRaw } from '@/lib/datetime/ist';
 import { formatBlogDate } from '@/lib/mappers/blog-to-story';
 import { resolveArticleLocation } from '@/lib/mappers/resolve-article-location';

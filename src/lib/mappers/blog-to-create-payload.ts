@@ -1,6 +1,6 @@
 import { todayIstIsoDate } from '@/lib/datetime/ist';
 import type { MediaUploadFile } from "@/data/reel-media-form";
-import { BLOG_FALLBACK_IMAGE, buildCdnUrl } from "@/lib/api/blog-config";
+import { BLOG_FALLBACK_IMAGE, buildCdnUrl } from "@/lib/api/blogs";
 import {
   formatTagFieldsForApi,
   parseTagNamesFromApi,

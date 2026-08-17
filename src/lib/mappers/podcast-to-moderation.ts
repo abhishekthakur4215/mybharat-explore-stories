@@ -1,4 +1,4 @@
-import { buildModerationReviewHref } from '@/lib/api/moderation-config';
+import { buildModerationReviewHref } from '@/lib/api/moderation';
 import {
   formatPodcastDate,
   resolvePodcastId,

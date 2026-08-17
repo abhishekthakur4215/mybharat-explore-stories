@@ -1,7 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 3005;
-const baseURL = `http://127.0.0.1:${PORT}`;
+const APP_BASE_PATH = (
+  process.env.NEXT_PUBLIC_BASE_PATH ?? '/success-stories'
+).replace(/\/$/, '');
+const origin = `http://127.0.0.1:${PORT}`;
+const appUrl = `${origin}${APP_BASE_PATH}`;
 
 export default defineConfig({
   testDir: './playwright',
@@ -11,7 +15,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL,
+    baseURL: origin,
     trace: 'on-first-retry',
   },
   projects: [
@@ -29,9 +33,9 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run start -- -p ${PORT}`,
-    url: baseURL,
+    url: appUrl,
     // Always use the production server on a dedicated port (avoid colliding with `next dev` on :3000).
-    reuseExistingServer: false,
+    reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
 });

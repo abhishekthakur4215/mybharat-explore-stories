@@ -5,6 +5,7 @@ import {
 } from '@/lib/filters/apply-journey-filters';
 import {
   EMPTY_JOURNEY_FILTERS,
+  SHOW_JOURNEY_FILTER_TAGS,
   type JourneyFiltersState,
 } from '@/data/journey-filters';
 import type { BlogStoryCard } from '@/types/blog';
@@ -48,7 +49,7 @@ describe('filterBlogStories / filterJourneyItems', () => {
     expect(filterBlogStories([story], EMPTY_JOURNEY_FILTERS)).toEqual([story]);
   });
 
-  it('filters journey items by tag', () => {
+  it('filters journey items by tag when tag filter is enabled', () => {
     const items = [
       {
         id: 'j1',
@@ -64,6 +65,21 @@ describe('filterBlogStories / filterJourneyItems', () => {
         href: '#',
       },
     ];
+    if (!SHOW_JOURNEY_FILTER_TAGS) {
+      expect(
+        filterJourneyItems(items, {
+          ...EMPTY_JOURNEY_FILTERS,
+          tags: ['Health'],
+        }),
+      ).toHaveLength(1);
+      expect(
+        filterJourneyItems(items, {
+          ...EMPTY_JOURNEY_FILTERS,
+          tags: ['Sports'],
+        }),
+      ).toHaveLength(1);
+      return;
+    }
     expect(
       filterJourneyItems(items, {
         ...EMPTY_JOURNEY_FILTERS,

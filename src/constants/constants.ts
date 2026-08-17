@@ -36,30 +36,6 @@ export const PODCAST_CDN_BASE_URL = trimTrailingSlash(
   process.env.NEXT_PUBLIC_PODCAST_CDN_BASE_URL ?? COMMON_CDN_BASE_URL,
 );
 
-const WP_JSON_MYBHARAT_V1 = '/wp-json/mybharat/v1';
-
-/**
- * WP REST prefix for Voices APIs.
- * Host comes from `NEXT_PUBLIC_WORDPRESS_BASE_URL` (e.g. https://ws-beta.mybharats.in/)
- * → `https://ws-beta.mybharats.in/wp-json/mybharat/v1`.
- * Falls back to `NEXT_PUBLIC_WP_API_BASE_URL` when the host env is unset.
- */
-export function resolveBlogWpApiBaseUrl(
-  wordpressHost = process.env.NEXT_PUBLIC_WORDPRESS_BASE_URL,
-  apiBase = process.env.NEXT_PUBLIC_WP_API_BASE_URL,
-): string {
-  const host = trimTrailingSlash(wordpressHost?.trim() ?? '');
-  if (host) {
-    return host.endsWith(WP_JSON_MYBHARAT_V1)
-      ? host
-      : `${host}${WP_JSON_MYBHARAT_V1}`;
-  }
-  return trimTrailingSlash(apiBase?.trim() ?? '');
-}
-
-/** WordPress Voices API origin (`…/wp-json/mybharat/v1`). */
-export const BLOG_WP_API_BASE_URL = resolveBlogWpApiBaseUrl();
-
 /**
  * Success Stories featured-placement API (`…/api/success-stories/v1/*`).
  * Prefers `NEXT_PUBLIC_FEATURED_API_BASE_URL`, else derives `/api` from

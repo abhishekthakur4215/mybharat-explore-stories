@@ -6,7 +6,7 @@ import {
   DEFAULT_BLOG_TAG,
   buildBlogDetailHref,
   buildCdnUrl,
-} from '@/lib/api/blog-config';
+} from '@/lib/api/blogs';
 import { formatMasterName } from '@/lib/api/states-districts';
 import type { BlogApiItem, BlogStoryCard } from '@/types/blog';
 

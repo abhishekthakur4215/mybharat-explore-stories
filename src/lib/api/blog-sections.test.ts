@@ -1,4 +1,4 @@
-import { distributeBlogStories } from '@/lib/api/blog-sections';
+import { distributeBlogStories } from '@/lib/api/blogs';
 import type { BlogStoryCard } from '@/types/blog';
 
 function card(id: string): BlogStoryCard {

@@ -1,20 +1,122 @@
-import {
-  BLOG_LISTING_URL,
-  BLOG_REVALIDATE_SECONDS,
-  BLOG_PUBLISHED_STATUS,
-} from '@/lib/api/blog-config';
+/**
+ * Blog listing, CDN config, landing sections, cover uploads, and browser detail fetch.
+ */
+import { BLOG_CDN_BASE_URL as SHARED_BLOG_CDN_BASE_URL, YUVA_API_BASE_URL } from '@/constants/constants';
 import { fetchBlogByIdFromSearchApi } from '@/lib/api/search-content';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
   encodeBlogIdParam,
   isStaticStorySlug,
+  resolveBlogIdParam,
   resolveBlogRouteId,
 } from '@/lib/id-crypto';
+import { readAuthToken } from '@/lib/auth-token';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import { mapBlogItemsToCards } from '@/lib/mappers/blog-to-story';
 import { getDetailByTypeAndId, getAllDetailIds } from '@/lib/detail-content';
-import type { BlogApiItem, BlogListingResponse, BlogStoryCard } from '@/types/blog';
+import { compressImageForUpload } from '@/utils/compressImageForUpload';
+import type { BlogApiItem, BlogListingResponse, BlogStoryCard, ChangeStorySideCard } from '@/types/blog';
 import type { DetailPageContent } from '@/types/detail';
+
+// --- Config (env, URLs, constants) ---
+
+const BLOG_CDN_BASE_RAW = SHARED_BLOG_CDN_BASE_URL || 'https://cdn-beta.mybharats.in';
+
+export const BLOG_CDN_BASE = BLOG_CDN_BASE_RAW.replace(/\/$/, '');
+
+export const BLOG_LISTING_PATH = '/blogs/wp-content/uploads/blog_listing.json';
+
+export const BLOG_LISTING_URL =
+  process.env.NEXT_PUBLIC_BLOG_LISTING_URL ??
+  `${BLOG_CDN_BASE}${BLOG_LISTING_PATH}`;
+
+export const BLOG_REVALIDATE_SECONDS = Number(
+  process.env.BLOG_REVALIDATE_SECONDS ?? 300,
+);
+
+export const BLOG_PUBLISHED_STATUS = 1;
+
+/** Fallback category label when WP omits `category_name`. */
+export const DEFAULT_BLOG_TAG = 'Blog';
+
+export const BLOG_DESCRIPTION_MAX_LENGTH = 100;
+
+export const BLOG_FALLBACK_IMAGE = '/images/featured/story-1.jpg';
+
+/** How many cards each landing section consumes from the listing. */
+export const BLOG_SECTION_LIMITS = {
+  featured: Number(process.env.BLOG_FEATURED_LIMIT ?? 3),
+  changeSide: Number(process.env.BLOG_CHANGE_SIDE_LIMIT ?? 2),
+} as const;
+
+export const BLOG_DETAIL_PATH_PATTERN =
+  process.env.NEXT_PUBLIC_BLOG_DETAIL_PATH_PATTERN ??
+  '/stories/{id}';
+
+const BLOG_EXTERNAL_DETAIL_URL =
+  process.env.NEXT_PUBLIC_BLOG_EXTERNAL_DETAIL_URL ?? '';
+
+const BLOG_IMAGES_FOLDER = 'blogs/blog_images';
+const ARTICLE_IMAGES_FOLDER = 'articles';
+
+const SIDE_VARIANTS = ['lavender', 'blue'] as const;
+
+export type BlogSectionData = {
+  featured: BlogStoryCard[];
+  changeFeatured: BlogStoryCard | undefined;
+  changeSide: ChangeStorySideCard[];
+  journeys: BlogStoryCard[];
+};
+
+export function getBlogCdnHostname(): string {
+  try {
+    return new URL(BLOG_CDN_BASE).hostname;
+  } catch {
+    return 'cdn-beta.mybharats.in';
+  }
+}
+
+/** Join CDN base with a relative API path (e.g. blog_cover_image). */
+export function buildCdnUrl(path: string, fallback = BLOG_FALLBACK_IMAGE): string {
+  if (!path) return fallback;
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${BLOG_CDN_BASE}${normalized}`;
+}
+
+/** Public `/stories/{id}` segment — obfuscated when id is numeric. */
+export function publicBlogRouteSegment(id: string | number): string {
+  const numeric = resolveBlogIdParam(String(id));
+  if (numeric > 0) return encodeBlogIdParam(numeric);
+  const raw = String(id).trim();
+  return raw ? encodeURIComponent(raw) : "";
+}
+
+/** Build the detail-page href for a blog card — one function, all sections. */
+export function buildBlogDetailHref(blog: {
+  id: string;
+  blogPostCode?: number;
+}): string {
+  if (BLOG_EXTERNAL_DETAIL_URL && blog.blogPostCode) {
+    return BLOG_EXTERNAL_DETAIL_URL.replace(
+      '{postCode}',
+      String(blog.blogPostCode),
+    );
+  }
+
+  const publicId = publicBlogRouteSegment(blog.id);
+  const numericId = resolveBlogIdParam(blog.id);
+  const postCode = String(
+    blog.blogPostCode ?? (numericId > 0 ? numericId : blog.id),
+  );
+  return BLOG_DETAIL_PATH_PATTERN.replace('{id}', publicId).replace(
+    '{postCode}',
+    postCode,
+  );
+}
+
+// --- Server API (listing & detail) ---
 
 export async function fetchBlogListing(): Promise<BlogListingResponse> {
   const response = await fetchWithTimeout(BLOG_LISTING_URL, {
@@ -101,4 +203,154 @@ export async function getAllStoryDetailIds(): Promise<string[]> {
   } catch {
     return staticIds;
   }
+}
+
+/** Split listing data into the landing sections that consume blogs. */
+export function distributeBlogStories(
+  stories: BlogStoryCard[],
+): BlogSectionData {
+  const { featured: featuredLimit, changeSide: changeSideLimit } =
+    BLOG_SECTION_LIMITS;
+
+  return {
+    featured: stories.slice(0, featuredLimit),
+    changeFeatured: stories[0],
+    changeSide: stories
+      .slice(1, 1 + changeSideLimit)
+      .map((story, index) => ({
+        ...story,
+        variant: SIDE_VARIANTS[index] ?? 'blue',
+      })),
+    journeys: stories,
+  };
+}
+
+// --- Browser client ---
+
+export async function fetchStoryDetailFromElkInBrowser(
+  id: string,
+): Promise<DetailPageContent | null> {
+  const blogId = resolveBlogRouteId(id);
+  if (!blogId) return null;
+
+  const blog = await fetchBlogByIdFromSearchApi(blogId);
+  return blog ? mapBlogItemToDetailContent(blog, [blog]) : null;
+}
+
+// --- Cover image upload (Yuva presigned PUT) ---
+
+type PresignedUploadResponse = {
+  presigned_url: string;
+  s3_file_name: string;
+};
+
+type YuvaUploadTarget = {
+  folderName: string;
+  pathPrefix: string;
+};
+
+function buildFileName(file: File): string {
+  const lastDot = file.name.lastIndexOf('.');
+  const ext = lastDot > 0 ? file.name.slice(lastDot) : '';
+  const base =
+    (lastDot > 0 ? file.name.slice(0, lastDot) : file.name || 'file')
+      .trim()
+      .replace(/[^a-zA-Z0-9]/g, '') || 'file';
+  return `${base}${ext}`;
+}
+
+function buildYuvaUrl(path: string): string {
+  const base = YUVA_API_BASE_URL;
+  if (!base) {
+    throw new Error('NEXT_PUBLIC_YUVA_BASE_URL is not configured');
+  }
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${normalized}`;
+}
+
+async function getPresignedUploadUrl(
+  file: File,
+  folderName: string,
+): Promise<PresignedUploadResponse> {
+  const token = readAuthToken();
+  if (!token) {
+    throw new Error(
+      'Token is missing. Login so cookie `token` is set before uploading.',
+    );
+  }
+
+  const body = new URLSearchParams();
+  body.append('file_name', buildFileName(file));
+  body.append('folder_name', folderName);
+
+  const res = await fetch(buildYuvaUrl('/tasks/get_file_presigned_url'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      'X-Requested-With': 'XMLHttpRequest',
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Failed to get upload URL (${res.status})`);
+  }
+
+  const data = (await res.json()) as PresignedUploadResponse;
+  if (!data?.presigned_url || !data?.s3_file_name) {
+    throw new Error('Invalid presigned URL response');
+  }
+  return data;
+}
+
+async function uploadImageToS3(
+  file: File,
+  target: YuvaUploadTarget,
+): Promise<string> {
+  const toUpload = await compressImageForUpload(file);
+  const presignedRes = await getPresignedUploadUrl(
+    toUpload,
+    target.folderName,
+  );
+
+  const putHeaders = {
+    'Content-Type': toUpload.type || 'application/octet-stream',
+  };
+  let putRes = await fetch(presignedRes.presigned_url, {
+    method: 'PUT',
+    body: toUpload,
+    headers: putHeaders,
+  });
+
+  if (!putRes.ok) {
+    await new Promise((r) => setTimeout(r, 400));
+    putRes = await fetch(presignedRes.presigned_url, {
+      method: 'PUT',
+      body: toUpload,
+      headers: putHeaders,
+    });
+  }
+
+  if (!putRes.ok) {
+    throw new Error(`S3 upload failed: ${putRes.status}`);
+  }
+
+  const prefix = target.pathPrefix.replace(/\/$/, '');
+  return `${prefix}/${presignedRes.s3_file_name}`;
+}
+
+export async function uploadBlogImageToS3(file: File): Promise<string> {
+  return uploadImageToS3(file, {
+    folderName: BLOG_IMAGES_FOLDER,
+    pathPrefix: '/blogs/blog_images',
+  });
+}
+
+export async function uploadArticleImageToS3(file: File): Promise<string> {
+  return uploadImageToS3(file, {
+    folderName: ARTICLE_IMAGES_FOLDER,
+    pathPrefix: '/articles',
+  });
 }

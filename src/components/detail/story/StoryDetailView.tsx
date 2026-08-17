@@ -19,11 +19,11 @@ import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
 import {
   getArticleEngagementBrowser,
   recordArticleViewBrowser,
-} from '@/lib/api/articles-engagement-browser';
+} from '@/lib/api/articles-engagement-client';
 import {
   getBlogEngagementBrowser,
   recordBlogViewBrowser,
-} from '@/lib/api/blog-engagement-browser';
+} from '@/lib/api/blog-engagement-client';
 import { listFocusHashFromHref } from '@/lib/id-crypto/storyListFocus';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { resolveAuthorBioForDisplay } from '@/lib/mappers/author-bio-display';

@@ -3,7 +3,7 @@ import {
   fetchPodcastDetailInBrowser,
   fetchPodcastEpisodesInBrowser,
   isStaticPodcastFallback,
-} from '@/lib/api/podcasts-browser';
+} from '@/lib/api/podcasts';
 
 const AJAX_HTML = [
   'data-vid="abc12345678" data-slug="ep-1"',

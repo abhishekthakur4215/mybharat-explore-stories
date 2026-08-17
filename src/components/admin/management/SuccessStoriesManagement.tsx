@@ -28,7 +28,7 @@ import {
   postBlog,
 } from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
-import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
+import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts';
 import {
   adminContentTypeToQueryParam,
   queryParamToAdminContentType,

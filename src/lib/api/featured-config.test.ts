@@ -2,7 +2,7 @@ import {
   FEATURED_DEFAULT_CATEGORY,
   featuredDateRangeFromVisibleDays,
   toFeaturedDateString,
-} from './featured-config';
+} from './featured';
 
 describe('featured-config', () => {
   it('exposes the youth category constant', () => {

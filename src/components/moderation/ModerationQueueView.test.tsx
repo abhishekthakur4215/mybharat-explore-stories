@@ -9,7 +9,7 @@ jest.mock('@/services/user.service', () => ({
   getYouthProfile: jest.fn().mockResolvedValue(null),
 }));
 
-jest.mock('@/lib/api/article-moderation', () => ({
+jest.mock('@/lib/api/articles', () => ({
   fetchArticleModerationRows: jest.fn().mockResolvedValue({
     rows: [
       {
@@ -30,13 +30,27 @@ jest.mock('@/lib/api/article-moderation', () => ({
     ],
     total: 1,
   }),
+  isArticlesApiConfigured: jest.fn().mockReturnValue(true),
 }));
 
 jest.mock('@/lib/api/blog-moderation', () => ({
+  BLOG_MODERATION_STATUS: {
+    unpublished: 0,
+    published: 1,
+    rejected: 2,
+    pending: 3,
+    draft: 4,
+  },
   fetchWrittenModerationRows: jest.fn().mockResolvedValue({
     rows: [],
     total: 0,
   }),
+  isBlogWpApiConfigured: jest.fn().mockReturnValue(false),
+}));
+
+jest.mock('@/lib/api/featured', () => ({
+  listAllFeatured: jest.fn().mockResolvedValue([]),
+  syncFeaturedPlacementFromSettings: jest.fn(),
 }));
 
 jest.mock('@/lib/api/podcast-moderation', () => ({

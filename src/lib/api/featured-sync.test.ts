@@ -1,7 +1,7 @@
 import {
   findFeaturedPlacementForRow,
   syncFeaturedPlacementFromSettings,
-} from '@/lib/api/featured-sync';
+} from '@/lib/api/featured';
 import { EMPTY_PUBLISHING_SETTINGS } from '@/lib/moderation/publishing-settings';
 import type { ModerationSubmissionRow } from '@/types/moderation';
 

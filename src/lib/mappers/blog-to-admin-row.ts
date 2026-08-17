@@ -1,7 +1,7 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { parseAdminCreatedAtMs } from '@/data/admin-stories';
 import { formatIstAdminDateOnly } from '@/lib/datetime/ist';
-import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
+import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation';
 import type { BlogApiItem } from '@/types/blog';
 
 export function mapBlogStatusToAdmin(

@@ -1,14 +1,14 @@
 import type { AdminStoryRow } from '@/data/admin-stories';
-import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-browser';
-import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-browser';
+import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-client';
+import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 
 import { enrichAdminStoryRowsWithEngagement } from './admin-row-engagement';
 
-jest.mock('@/lib/api/articles-engagement-browser', () => ({
+jest.mock('@/lib/api/articles-engagement-client', () => ({
   getArticleEngagementBrowser: jest.fn(),
 }));
 
-jest.mock('@/lib/api/blog-engagement-browser', () => ({
+jest.mock('@/lib/api/blog-engagement-client', () => ({
   getBlogEngagementBrowser: jest.fn(),
   getBlogEngagementBatchBrowser: jest.fn(),
 }));

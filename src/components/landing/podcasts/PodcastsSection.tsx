@@ -13,7 +13,7 @@ import { PODCASTS_CONTENT, type PodcastEpisode } from '@/data/podcasts';
 import {
   fetchPodcastEpisodesInBrowser,
   isStaticPodcastFallback,
-} from '@/lib/api/podcasts-browser';
+} from '@/lib/api/podcasts';
 
 import { PodcastCard, PodcastCardMeta, type CardPosition } from './PodcastCard';
 import styles from './podcasts.module.css';

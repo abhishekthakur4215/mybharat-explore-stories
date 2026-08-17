@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { notFound } from 'next/navigation';
 
 import { DetailPageView } from '@/components/detail/DetailPageView';
-import { fetchPodcastDetailInBrowser } from '@/lib/api/podcasts-browser';
+import { fetchPodcastDetailInBrowser } from '@/lib/api/podcasts';
 import type { DetailPageContent } from '@/types/detail';
 
 type PodcastDetailClientBridgeProps = {

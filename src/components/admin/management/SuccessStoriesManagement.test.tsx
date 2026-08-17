@@ -14,10 +14,10 @@ import {
   postBlog,
 } from '@/lib/api/blog-moderation';
 import { getPodcastApiItems } from '@/lib/api/podcasts';
-import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts-browser';
+import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts';
 import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
-import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-browser';
-import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-browser';
+import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-client';
+import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 
 const mockReplace = jest.fn();
 
@@ -49,6 +49,13 @@ jest.mock('@/lib/api/articles', () => ({
 }));
 
 jest.mock('@/lib/api/blog-moderation', () => ({
+  BLOG_MODERATION_STATUS: {
+    unpublished: 0,
+    published: 1,
+    rejected: 2,
+    pending: 3,
+    draft: 4,
+  },
   fetchBlogModerationList: jest.fn(),
   fetchWrittenStoryDetails: jest.fn(),
   postBlog: jest.fn(),
@@ -56,17 +63,14 @@ jest.mock('@/lib/api/blog-moderation', () => ({
 
 jest.mock('@/lib/api/podcasts', () => ({
   getPodcastApiItems: jest.fn(),
-}));
-
-jest.mock('@/lib/api/podcasts-browser', () => ({
   fetchPodcastEpisodesInBrowser: jest.fn(),
 }));
 
-jest.mock('@/lib/api/articles-engagement-browser', () => ({
+jest.mock('@/lib/api/articles-engagement-client', () => ({
   getArticleEngagementBrowser: jest.fn(),
 }));
 
-jest.mock('@/lib/api/blog-engagement-browser', () => ({
+jest.mock('@/lib/api/blog-engagement-client', () => ({
   getBlogEngagementBrowser: jest.fn(),
   getBlogEngagementBatchBrowser: jest.fn(),
 }));

@@ -221,8 +221,10 @@ describe("articles API client", () => {
     await expect(createArticle(sampleCreatePayload)).rejects.toMatchObject({
       status: 422,
       error_code: "VALIDATION_ERROR",
-      message: "Validation failed",
     });
+    await expect(createArticle(sampleCreatePayload)).rejects.toThrow(
+      "Validation failed",
+    );
   });
 
   it("gets article engagement counts", async () => {

@@ -4,7 +4,7 @@ import {
   PODCAST_FALLBACK_IMAGE,
   buildPodcastDetailHref,
   buildPodcastMediaUrl,
-} from '@/lib/api/podcast-config';
+} from '@/lib/api/podcasts';
 import { stripHtml, truncateText } from '@/lib/mappers/blog-to-story';
 import { firstString } from '@/lib/strings';
 import type { JourneyItem } from '@/data/journeys';

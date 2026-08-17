@@ -5,7 +5,7 @@ import {
   getPodcastApiHostname,
   getPodcastCdnHostname,
   isPodcastApiConfigured,
-} from '@/lib/api/podcast-config';
+} from '@/lib/api/podcasts';
 
 describe('podcast-config helpers', () => {
   it('reports API configured in test env', () => {

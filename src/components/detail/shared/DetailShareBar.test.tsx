@@ -6,25 +6,25 @@ import {
   getArticleEngagementBrowser,
   likeArticleBrowser,
   unlikeArticleBrowser,
-} from '@/lib/api/articles-engagement-browser';
+} from '@/lib/api/articles-engagement-client';
 import {
   addBlogLikeBrowser,
   getBlogEngagementBrowser,
   removeBlogLikeBrowser,
-} from '@/lib/api/blog-engagement-browser';
+} from '@/lib/api/blog-engagement-client';
 import { redirectToPlatformRegister } from '@/lib/auth/route-guard';
 
 jest.mock('js-cookie', () => ({
   get: jest.fn(),
 }));
 
-jest.mock('@/lib/api/articles-engagement-browser', () => ({
+jest.mock('@/lib/api/articles-engagement-client', () => ({
   likeArticleBrowser: jest.fn(),
   unlikeArticleBrowser: jest.fn(),
   getArticleEngagementBrowser: jest.fn(),
 }));
 
-jest.mock('@/lib/api/blog-engagement-browser', () => ({
+jest.mock('@/lib/api/blog-engagement-client', () => ({
   addBlogLikeBrowser: jest.fn(),
   removeBlogLikeBrowser: jest.fn(),
   getBlogEngagementBrowser: jest.fn(),

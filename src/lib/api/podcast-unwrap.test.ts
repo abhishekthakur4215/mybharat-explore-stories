@@ -1,4 +1,4 @@
-import { unwrapPodcastList } from '@/lib/api/podcast-unwrap';
+import { unwrapPodcastList } from '@/lib/api/podcasts';
 import type { PodcastApiItem } from '@/types/podcast';
 
 const sampleItem: PodcastApiItem = {

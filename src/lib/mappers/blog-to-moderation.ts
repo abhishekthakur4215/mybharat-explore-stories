@@ -1,5 +1,5 @@
-import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation-config';
-import { buildModerationReviewHref } from '@/lib/api/moderation-config';
+import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation';
+import { buildModerationReviewHref } from '@/lib/api/moderation';
 import type { MasterDistrict, MasterState } from '@/lib/api/states-districts';
 import { formatBlogDate } from '@/lib/mappers/blog-to-story';
 import { resolveBlogLocation } from '@/lib/mappers/resolve-blog-location';

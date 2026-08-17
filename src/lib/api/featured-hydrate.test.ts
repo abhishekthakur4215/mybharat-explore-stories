@@ -18,7 +18,7 @@ import {
   hydrateModerationFeaturedItems,
   moderationContentTypeToFeatured,
   parseFeaturedContentId,
-} from './featured-hydrate';
+} from './featured';
 
 const blogPlacement: FeaturedContent = {
   id: 1,

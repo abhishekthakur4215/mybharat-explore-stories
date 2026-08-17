@@ -16,7 +16,7 @@ import {
   sanitizeBlogHtml,
   sanitizeInput,
 } from '@/utils/sanitizeBlogHtml';
-import { buildCdnUrl } from '@/lib/api/blog-config';
+import { buildCdnUrl } from '@/lib/api/blogs';
 
 import styles from './story-rich-text-editor.module.css';
 

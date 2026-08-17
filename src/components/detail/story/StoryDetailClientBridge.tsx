@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { notFound } from 'next/navigation';
 
 import { DetailPageView } from '@/components/detail/DetailPageView';
-import { fetchStoryDetailFromElkInBrowser } from '@/lib/api/blogs-browser';
+import { fetchStoryDetailFromElkInBrowser } from '@/lib/api/blogs';
 import type { DetailPageContent } from '@/types/detail';
 
 type StoryDetailClientBridgeProps = {

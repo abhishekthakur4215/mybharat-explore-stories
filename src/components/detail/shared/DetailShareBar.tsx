@@ -14,12 +14,12 @@ import {
   getArticleEngagementBrowser,
   likeArticleBrowser,
   unlikeArticleBrowser,
-} from '@/lib/api/articles-engagement-browser';
+} from '@/lib/api/articles-engagement-client';
 import {
   addBlogLikeBrowser,
   getBlogEngagementBrowser,
   removeBlogLikeBrowser,
-} from '@/lib/api/blog-engagement-browser';
+} from '@/lib/api/blog-engagement-client';
 import { redirectToPlatformRegister } from '@/lib/auth/route-guard';
 import type { ArticlesApiError } from '@/types/articles';
 

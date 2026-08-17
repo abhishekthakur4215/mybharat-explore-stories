@@ -6,7 +6,7 @@ import { YUVA_API_BASE_URL } from '@/constants/constants';
 import {
   uploadArticleImageToS3,
   uploadBlogImageToS3,
-} from '@/lib/api/blog-cover-upload';
+} from '@/lib/api/blogs';
 import { compressImageForUpload } from '@/utils/compressImageForUpload';
 import { readAuthToken } from '@/lib/auth-token';
 

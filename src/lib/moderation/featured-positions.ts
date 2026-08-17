@@ -1,4 +1,4 @@
-import { FEATURED_ACTIVE_LIMIT_PER_TYPE } from '@/lib/api/featured-config';
+import { FEATURED_ACTIVE_LIMIT_PER_TYPE } from '@/lib/api/featured';
 
 export type FeaturedPositionOption = {
   value: string;

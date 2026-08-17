@@ -1,4 +1,4 @@
-import { MODERATION_PATHS } from '@/lib/api/moderation-config';
+import { MODERATION_PATHS } from '@/lib/api/moderation';
 import type {
   ModerationFiltersState,
   ModerationNavItem,

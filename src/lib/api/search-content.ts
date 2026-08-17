@@ -1,12 +1,39 @@
-import {
-  BLOG_PUBLISHED_ELK_STATUS,
-  buildSearchApiUrl,
-  isSearchApiConfigured,
-} from "@/lib/api/search-content-config";
-import { BLOG_PUBLISHED_STATUS } from "@/lib/api/blog-config";
+import { BLOG_PUBLISHED_STATUS } from "@/lib/api/blogs";
 import { resolveBlogRouteId } from "@/lib/id-crypto/route-id";
 import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 import type { BlogApiItem } from "@/types/blog";
+
+// --- Config ---
+
+/**
+ * ELK / search-api configuration (blogs platform parity).
+ * Public read — no auth token required.
+ */
+
+function trimTrailingSlash(value: string): string {
+  return value.replace(/\/$/, "");
+}
+
+export const SEARCH_API_BASE_URL = trimTrailingSlash(
+  process.env.SEARCH_API_BASE_URL ??
+    process.env.NEXT_PUBLIC_ELK_SEARCH_API_BASE_URL ??
+    process.env.NEXT_PUBLIC_ELK_API_BASE_URL ??
+    process.env.NEXT_PUBLIC_SEARCH_API_BASE_URL ??
+    "https://search-api-beta.mybharats.in",
+);
+
+export const BLOG_PUBLISHED_ELK_STATUS = 1;
+
+export function isSearchApiConfigured(): boolean {
+  return Boolean(SEARCH_API_BASE_URL?.trim());
+}
+
+export function buildSearchApiUrl(path: string): string {
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return `${SEARCH_API_BASE_URL}${normalized}`;
+}
+
+// --- Server API ---
 
 type ElkBlogRecord = {
   _source?: Record<string, unknown>;

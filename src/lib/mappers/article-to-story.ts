@@ -2,7 +2,7 @@ import { resolveArticleDateRaw } from "@/lib/datetime/ist";
 import {
   BLOG_DESCRIPTION_MAX_LENGTH,
   buildCdnUrl,
-} from "@/lib/api/blog-config";
+} from "@/lib/api/blogs";
 import {
   encodeArticleIdParam,
   resolveArticleIdParam,

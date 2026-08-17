@@ -14,6 +14,7 @@ jest.mock('@/lib/api/blog-moderation', () => ({
     rejected: 25,
     this_week: { pending: 0, approved: 10, rejected: 2 },
   }),
+  isBlogWpApiConfigured: jest.fn().mockReturnValue(true),
 }));
 
 jest.mock('@/lib/api/articles', () => ({
@@ -23,13 +24,6 @@ jest.mock('@/lib/api/articles', () => ({
     rejected: 7,
     this_week: { pending: 1, approved: 9, rejected: 4 },
   }),
-}));
-
-jest.mock('@/lib/api/blog-moderation-config', () => ({
-  isBlogWpApiConfigured: jest.fn().mockReturnValue(true),
-}));
-
-jest.mock('@/lib/api/articles-config', () => ({
   isArticlesApiConfigured: jest.fn().mockReturnValue(true),
 }));
 
@@ -79,10 +73,10 @@ describe('moderation-kpi', () => {
 
   it('returns empty KPI when no APIs are configured', async () => {
     const { isBlogWpApiConfigured } = jest.requireMock(
-      '@/lib/api/blog-moderation-config',
+      '@/lib/api/blog-moderation',
     );
     const { isArticlesApiConfigured } = jest.requireMock(
-      '@/lib/api/articles-config',
+      '@/lib/api/articles',
     );
     isBlogWpApiConfigured.mockReturnValueOnce(false);
     isArticlesApiConfigured.mockReturnValueOnce(false);
