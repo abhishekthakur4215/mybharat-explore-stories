@@ -205,10 +205,92 @@
   gap: 16px;
 }
 
-.body p {
+.body :global(p),
+.body :global(div) {
   margin: 0;
   letter-spacing: 0.5px;
   color: #091b5d;
+  min-height: 1.5em;
+}
+
+.body :global(p:empty),
+.body :global(div:empty) {
+  min-height: 1.5em;
+}
+
+.body :global(blockquote) {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--ux4g-color-primary-600, #f15b43) !important;
+  background: #fafafa !important;
+  border-radius: 0 8px 8px 0;
+  color: #424242;
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.6;
+  display: block;
+}
+
+.body :global(blockquote p),
+.body :global(blockquote div) {
+  margin: 0;
+  color: inherit;
+  font-style: inherit;
+}
+
+.body :global(ul) {
+  list-style-type: disc !important;
+  margin: 4px 0 8px 24px;
+  padding-left: 0;
+}
+
+.body :global(ol) {
+  list-style-type: decimal !important;
+  margin: 4px 0 8px 24px;
+  padding-left: 0;
+}
+
+.body :global(li) {
+  margin-bottom: 6px;
+  line-height: 1.6;
+  list-style: inherit !important;
+}
+
+.body :global(a) {
+  color: var(--ux4g-color-primary-600, #f15b43);
+  text-decoration: underline;
+}
+
+.body :global(h1),
+.body :global(span[data-heading="h1"]),
+.body :global(.heading-h1) {
+  font-size: 22px;
+  font-weight: 400;
+  margin: 12px 0 6px;
+  color: #091b5d;
+}
+
+.body :global(h2),
+.body :global(span[data-heading="h2"]),
+.body :global(.heading-h2) {
+  font-size: 20px;
+  font-weight: 400;
+  margin: 12px 0 6px;
+  color: #091b5d;
+}
+
+.body :global(h3),
+.body :global(span[data-heading="h3"]),
+.body :global(.heading-h3) {
+  font-size: 18px;
+  font-weight: 400;
+  margin: 12px 0 6px;
+  color: #091b5d;
+}
+
+.body :global(b),
+.body :global(strong) {
+  font-weight: 700 !important;
 }
 
 .bodyImageFigure {

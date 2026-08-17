@@ -15,22 +15,46 @@ import type { DetailBodyBlock, DetailPageContent } from '@/types/detail';
 export function htmlToParagraphs(html: string): string[] {
   if (!html || !html.trim()) return [];
 
-  const withBreaks = html
-    .replace(/<\/p>/gi, '\n')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/li>/gi, '\n');
+  const blocks: string[] = [];
+  const parts = html.split(/(<blockquote\b[\s\S]*?<\/blockquote>)/gi);
 
-  if (/<[a-z][\s\S]*>/i.test(html)) {
-    return withBreaks
-      .split('\n')
-      .map((p) => p.replace(/^<p\b[^>]*>/gi, '').trim())
-      .filter(Boolean);
+  for (const part of parts) {
+    if (!part || !part.trim()) continue;
+
+    if (/^<blockquote\b/i.test(part)) {
+      blocks.push(part.trim());
+      continue;
+    }
+
+    const withBreaks = part
+      .replace(/<\/p>/gi, '\n')
+      .replace(/<\/div>/gi, '\n')
+      .replace(/<\/li>/gi, '\n')
+      .replace(/<br\s*\/?>/gi, '<br>');
+
+    if (/<[a-z][\s\S]*>/i.test(part)) {
+      const rawLines = withBreaks.split('\n');
+      for (let i = 0; i < rawLines.length; i++) {
+        const line = rawLines[i].replace(/^<p\b[^>]*>/gi, '').trim();
+        if (line) {
+          blocks.push(line);
+        } else if (
+          i < rawLines.length - 1 &&
+          blocks.length > 0 &&
+          blocks[blocks.length - 1] !== '<br>'
+        ) {
+          blocks.push('<br>');
+        }
+      }
+    } else {
+      for (const line of stripHtml(withBreaks).split('\n')) {
+        const trimmed = line.trim();
+        if (trimmed) blocks.push(trimmed);
+      }
+    }
   }
 
-  return stripHtml(withBreaks)
-    .split('\n')
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
+  return blocks.length > 0 ? blocks : [html];
 }
 
 function extractImgAttr(tag: string, name: string): string {
@@ -53,7 +77,7 @@ export function htmlToBodyBlocks(html: string): DetailBodyBlock[] {
   const parts = html.split(/(<img\b[^>]*>)/gi);
 
   for (const part of parts) {
-    if (!part) continue;
+    if (!part || !part.trim()) continue;
 
     if (/^<img\b/i.test(part)) {
       const src = extractImgAttr(part, 'src').trim();
