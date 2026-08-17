@@ -43,6 +43,60 @@ function BoldIcon() {
   );
 }
 
+function ItalicIcon() {
+  return (
+    <span style={{ fontStyle: 'italic', fontWeight: 700, fontSize: 14, fontFamily: 'serif', lineHeight: 1 }}>
+      I
+    </span>
+  );
+}
+
+function TextColorIcon({ color }: { color?: string }) {
+  return (
+    <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
+      <span style={{ fontWeight: 800, fontSize: 13, fontFamily: 'sans-serif' }}>A</span>
+      <span
+        style={{
+          display: 'block',
+          width: 14,
+          height: 3,
+          backgroundColor: color || '#212121',
+          borderRadius: 1,
+          marginTop: 1,
+        }}
+      />
+    </span>
+  );
+}
+
+function HighlightIcon({ color }: { color?: string }) {
+  return (
+    <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
+      <svg viewBox="0 0 20 20" width="13" height="13" fill="none" aria-hidden="true">
+        <path
+          d="M13.5 2.5l4 4-8.5 8.5H5v-4l8.5-8.5z"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M11 5l4 4" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M3 17.5h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      <span
+        style={{
+          display: 'block',
+          width: 14,
+          height: 3,
+          backgroundColor: color || '#fef08a',
+          borderRadius: 1,
+          marginTop: 1,
+        }}
+      />
+    </span>
+  );
+}
+
 function ImageIcon() {
   return (
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
@@ -116,7 +170,6 @@ function ToolBtn({ label, active, disabled, onClick, children }: ToolBtnProps) {
       aria-pressed={active}
       disabled={disabled}
       onMouseDown={(event) => {
-        // Keep selection inside contenteditable.
         event.preventDefault();
         onClick();
       }}
@@ -137,6 +190,7 @@ function isEmptyHtml(html: string): boolean {
 
 function getPlainTextLength(html: string): number {
   return html
+    .replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, 'X')
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/<[^>]+>/g, '')
@@ -148,9 +202,29 @@ function getImageCount(html: string): number {
   return (html.match(/<img\b[^>]*>/gi) || []).length;
 }
 
+const TEXT_COLORS = [
+  { label: 'Dark', value: '#212121' },
+  { label: 'Navy', value: '#091b5d' },
+  { label: 'Orange', value: '#f15b43' },
+  { label: 'Green', value: '#16a34a' },
+  { label: 'Blue', value: '#2563eb' },
+  { label: 'Red', value: '#dc2626' },
+  { label: 'Purple', value: '#9333ea' },
+  { label: 'Gold', value: '#d97706' },
+];
+
+const HIGHLIGHT_COLORS = [
+  { label: 'Yellow', value: '#fef08a' },
+  { label: 'Orange', value: '#ffedd5' },
+  { label: 'Green', value: '#dcfce7' },
+  { label: 'Blue', value: '#dbeafe' },
+  { label: 'Pink', value: '#fce7f3' },
+  { label: 'Purple', value: '#f3e8ff' },
+];
+
 /**
  * Rich Text Editor matching the Figma UI for Story Content.
- * Features fixed top-left toolbar (H1, Bold, Image, Quote, List, Link) and structured placeholder.
+ * Features top-left formatting toolbar (P/H1/H2/H3, Bold, Italic, Text Color, Highlight, Image, Quote, List, Link).
  */
 export function StoryRichTextEditor({
   id,
@@ -172,14 +246,50 @@ export function StoryRichTextEditor({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const objectUrlsRef = useRef<Set<string>>(new Set());
   const lastHtmlRef = useRef<string>('');
+  const savedSelectionRef = useRef<Range | null>(null);
+
   const [focused, setFocused] = useState(false);
   const [uploading, setUploading] = useState(false);
+
+  const [formatMenuOpen, setFormatMenuOpen] = useState(false);
+  const formatControlRef = useRef<HTMLDivElement>(null);
+
+  const [textColorMenuOpen, setTextColorMenuOpen] = useState(false);
+  const textColorControlRef = useRef<HTMLDivElement>(null);
+  const [activeTextColor, setActiveTextColor] = useState('#212121');
+
+  const [highlightMenuOpen, setHighlightMenuOpen] = useState(false);
+  const highlightControlRef = useRef<HTMLDivElement>(null);
+  const [activeHighlightColor, setActiveHighlightColor] = useState<string | null>(null);
+
   const [active, setActive] = useState({
+    p: true,
     h1: false,
+    h2: false,
+    h3: false,
     bold: false,
+    italic: false,
     list: false,
     quote: false,
   });
+
+  // Close menus on outside click
+  useEffect(() => {
+    function onPointerDown(e: MouseEvent) {
+      const target = e.target as Node;
+      if (formatMenuOpen && formatControlRef.current && !formatControlRef.current.contains(target)) {
+        setFormatMenuOpen(false);
+      }
+      if (textColorMenuOpen && textColorControlRef.current && !textColorControlRef.current.contains(target)) {
+        setTextColorMenuOpen(false);
+      }
+      if (highlightMenuOpen && highlightControlRef.current && !highlightControlRef.current.contains(target)) {
+        setHighlightMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [formatMenuOpen, textColorMenuOpen, highlightMenuOpen]);
 
   useEffect(() => {
     try {
@@ -209,6 +319,37 @@ export function StoryRichTextEditor({
     };
   }, []);
 
+  function saveSelection() {
+    const sel = window.getSelection();
+    const editor = editorRef.current;
+    if (sel && sel.rangeCount > 0 && editor) {
+      const range = sel.getRangeAt(0);
+      if (editor.contains(range.commonAncestorContainer)) {
+        savedSelectionRef.current = range.cloneRange();
+      }
+    }
+  }
+
+  function getOrRestoreSelection(): Range | null {
+    const sel = window.getSelection();
+    const editor = editorRef.current;
+    if (sel && sel.rangeCount > 0 && editor) {
+      const range = sel.getRangeAt(0);
+      if (editor.contains(range.commonAncestorContainer)) {
+        savedSelectionRef.current = range.cloneRange();
+        return range;
+      }
+    }
+    if (savedSelectionRef.current && editor?.contains(savedSelectionRef.current.commonAncestorContainer)) {
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(savedSelectionRef.current);
+      }
+      return savedSelectionRef.current;
+    }
+    return null;
+  }
+
   function syncFromEditor() {
     const html = editorRef.current?.innerHTML ?? '';
     const sanitized = sanitizeBlogHtml(html);
@@ -220,37 +361,35 @@ export function StoryRichTextEditor({
   function insertImageAtCursor(src: string) {
     const editor = editorRef.current;
     if (!editor) return;
-    editor.focus();
 
-    const sel = window.getSelection();
-    let range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
-    if (!range || !editor.contains(range.commonAncestorContainer)) {
-      range = document.createRange();
-      range.selectNodeContents(editor);
-      range.collapse(false);
-    }
+    editor.focus();
+    const range = getOrRestoreSelection();
 
     const img = document.createElement('img');
     img.src = src;
-    img.alt = 'Story image';
-    img.style.maxWidth = '100%';
-    img.style.height = 'auto';
-    img.style.borderRadius = '6px';
-    img.style.margin = '12px 0';
-    img.style.display = 'block';
+    img.alt = 'Uploaded story image';
 
-    const nextP = document.createElement('p');
-    nextP.innerHTML = '<br>';
+    const p = document.createElement('p');
+    p.innerHTML = '<br>';
 
-    range.deleteContents();
-    range.insertNode(nextP);
-    range.insertNode(img);
+    if (!range || !editor.contains(range.commonAncestorContainer)) {
+      editor.appendChild(img);
+      editor.appendChild(p);
+    } else {
+      if (!range.collapsed) {
+        range.collapse(false);
+      }
+      range.insertNode(p);
+      range.insertNode(img);
+    }
 
+    const sel = window.getSelection();
     const newRange = document.createRange();
-    newRange.setStart(nextP, 0);
+    newRange.setStart(p, 0);
     newRange.collapse(true);
     sel?.removeAllRanges();
     sel?.addRange(newRange);
+    savedSelectionRef.current = newRange.cloneRange();
 
     syncFromEditor();
   }
@@ -275,7 +414,6 @@ export function StoryRichTextEditor({
           curr = curr.parentNode;
         }
 
-        // Case 1: Inside a blockquote -> create a normal paragraph outside the quote on Enter
         if (blockquote) {
           event.preventDefault();
           const newP = document.createElement('p');
@@ -296,7 +434,6 @@ export function StoryRichTextEditor({
           return;
         }
 
-        // Case 2: Inside a heading -> create a normal paragraph after the heading
         if (heading) {
           event.preventDefault();
           const newP = document.createElement('p');
@@ -317,7 +454,6 @@ export function StoryRichTextEditor({
           return;
         }
 
-        // Case 3: Empty list item -> exit list
         if (listItem && (!listItem.textContent?.trim() || listItem.innerHTML === '<br>')) {
           event.preventDefault();
           const list = listItem.parentElement;
@@ -347,23 +483,6 @@ export function StoryRichTextEditor({
 
       setTimeout(refreshActive, 0);
       return;
-    }
-
-    if (event.key === 'ArrowDown') {
-      const sel = window.getSelection();
-      const editor = editorRef.current;
-      if (sel && sel.rangeCount > 0 && editor) {
-        const last = editor.lastElementChild;
-        if (last && (last.tagName.toLowerCase() === 'blockquote' || last.tagName.toLowerCase() === 'img')) {
-          const range = sel.getRangeAt(0);
-          if (last.contains(range.commonAncestorContainer) && !last.nextElementSibling) {
-            const p = document.createElement('p');
-            p.innerHTML = '<br>';
-            editor.appendChild(p);
-            syncFromEditor();
-          }
-        }
-      }
     }
 
     if (!maxLength) return;
@@ -423,17 +542,85 @@ export function StoryRichTextEditor({
     syncFromEditor();
   }
 
+  function getAllBlockquotesInRange(range: Range, editor: HTMLElement): HTMLElement[] {
+    const blockquotes: HTMLElement[] = [];
+
+    function checkNode(node: Node | null) {
+      let curr = node;
+      while (curr && curr !== editor) {
+        if (
+          curr.nodeType === Node.ELEMENT_NODE &&
+          (curr as HTMLElement).tagName.toLowerCase() === 'blockquote'
+        ) {
+          const bq = curr as HTMLElement;
+          if (!blockquotes.includes(bq)) {
+            blockquotes.push(bq);
+          }
+        }
+        curr = curr.parentNode;
+      }
+    }
+
+    checkNode(range.startContainer);
+    checkNode(range.endContainer);
+    checkNode(range.commonAncestorContainer);
+
+    if (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE) {
+      (range.commonAncestorContainer as HTMLElement)
+        .querySelectorAll('blockquote')
+        .forEach((bq) => {
+          if (!blockquotes.includes(bq)) {
+            blockquotes.push(bq);
+          }
+        });
+    }
+
+    return blockquotes;
+  }
+
   function refreshActive() {
     try {
-      const formatBlock = document.queryCommandValue('formatBlock');
+      const formatBlock = document.queryCommandValue('formatBlock')?.toLowerCase();
+      const sel = window.getSelection();
+      const editor = editorRef.current;
+      let isBlockquote = formatBlock === 'blockquote';
+      let isH1 = formatBlock === 'h1';
+      let isH2 = formatBlock === 'h2';
+      let isH3 = formatBlock === 'h3';
+      let isP = !isH1 && !isH2 && !isH3 && !isBlockquote;
+
+      if (sel && sel.rangeCount > 0 && editor) {
+        const range = sel.getRangeAt(0);
+        if (editor.contains(range.commonAncestorContainer)) {
+          if (!isBlockquote) {
+            isBlockquote = getAllBlockquotesInRange(range, editor).length > 0;
+          }
+
+          let curr: Node | null = range.commonAncestorContainer;
+          while (curr && curr !== editor) {
+            if (curr.nodeType === Node.ELEMENT_NODE) {
+              const h = (curr as HTMLElement).getAttribute('data-heading');
+              if (h === 'h1') { isH1 = true; isP = false; }
+              if (h === 'h2') { isH2 = true; isP = false; }
+              if (h === 'h3') { isH3 = true; isP = false; }
+            }
+            curr = curr.parentNode;
+          }
+        }
+      }
+
       setActive({
-        h1: formatBlock === 'h1' || formatBlock === 'H1',
+        p: isP,
+        h1: isH1,
+        h2: isH2,
+        h3: isH3,
         bold: document.queryCommandState('bold'),
+        italic: document.queryCommandState('italic'),
         list: document.queryCommandState('insertUnorderedList'),
-        quote: formatBlock === 'blockquote' || formatBlock === 'BLOCKQUOTE',
+        quote: isBlockquote,
       });
     } catch {
-      // ignore when selection is outside editor
+      // ignore
     }
   }
 
@@ -443,19 +630,274 @@ export function StoryRichTextEditor({
     syncFromEditor();
   }
 
-  function applyHeading() {
-    const block = document.queryCommandValue('formatBlock');
-    const isH1 = block === 'h1' || block === 'H1';
-    run('formatBlock', isH1 ? 'p' : 'h1');
+  function isolateLineAtRange(range: Range, editor: HTMLElement): HTMLElement | null {
+    let curr: Node | null = range.commonAncestorContainer;
+    let block: HTMLElement | null = null;
+    while (curr && curr !== editor) {
+      if (
+        curr.nodeType === Node.ELEMENT_NODE &&
+        /^(p|h1|h2|h3|h4|h5|h6|div)$/i.test((curr as HTMLElement).tagName)
+      ) {
+        block = curr as HTMLElement;
+        break;
+      }
+      curr = curr.parentNode;
+    }
+
+    if (!block || block === editor) return null;
+
+    if (block.querySelectorAll('br').length > 0) {
+      const lines = block.innerHTML.split(/<br\s*\/?>/gi);
+      if (lines.length > 1) {
+        const parent = block.parentNode;
+        if (parent) {
+          const fragments: HTMLElement[] = [];
+          const tag = block.tagName.toLowerCase();
+          for (const line of lines) {
+            const el = document.createElement(tag === 'div' ? 'p' : tag);
+            el.innerHTML = line || '<br>';
+            parent.insertBefore(el, block);
+            fragments.push(el);
+          }
+          block.remove();
+
+          const selText = range.toString().trim();
+          if (selText) {
+            for (const frag of fragments) {
+              if (frag.textContent?.includes(selText)) {
+                return frag;
+              }
+            }
+          }
+          return fragments[fragments.length - 1] || null;
+        }
+      }
+    }
+
+    return block;
+  }
+
+  function applyFormat(format: 'p' | 'h1' | 'h2' | 'h3') {
+    setFormatMenuOpen(false);
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+
+    const range = getOrRestoreSelection();
+    if (!range || !editor.contains(range.commonAncestorContainer)) return;
+
+    const sizeMap = {
+      p: '14px',
+      h1: '22px',
+      h2: '20px',
+      h3: '18px',
+    };
+
+    if (!range.collapsed) {
+      let curr: Node | null = range.commonAncestorContainer;
+      let headingSpan: HTMLElement | null = null;
+      while (curr && curr !== editor) {
+        if (
+          curr.nodeType === Node.ELEMENT_NODE &&
+          (curr as HTMLElement).getAttribute('data-heading')
+        ) {
+          headingSpan = curr as HTMLElement;
+          break;
+        }
+        curr = curr.parentNode;
+      }
+
+      if (headingSpan) {
+        if (format === 'p' || headingSpan.getAttribute('data-heading') === format) {
+          const parent = headingSpan.parentNode;
+          if (parent) {
+            while (headingSpan.firstChild) {
+              parent.insertBefore(headingSpan.firstChild, headingSpan);
+            }
+            headingSpan.remove();
+          }
+        } else {
+          headingSpan.setAttribute('data-heading', format);
+          headingSpan.className = `heading-${format}`;
+          headingSpan.style.fontSize = sizeMap[format];
+        }
+      } else if (format !== 'p') {
+        const span = document.createElement('span');
+        span.setAttribute('data-heading', format);
+        span.className = `heading-${format}`;
+        span.style.fontSize = sizeMap[format];
+        span.style.lineHeight = '1.3';
+
+        const contents = range.extractContents();
+        span.appendChild(contents);
+        range.insertNode(span);
+
+        const sel = window.getSelection();
+        if (sel) {
+          const newRange = document.createRange();
+          newRange.selectNodeContents(span);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          savedSelectionRef.current = newRange.cloneRange();
+        }
+      }
+    } else {
+      const targetBlock = isolateLineAtRange(range, editor);
+      if (targetBlock) {
+        const currentTag = targetBlock.tagName.toLowerCase();
+        const newTag = currentTag === format ? 'p' : format;
+
+        const newBlock = document.createElement(newTag);
+        while (targetBlock.firstChild) {
+          newBlock.appendChild(targetBlock.firstChild);
+        }
+        targetBlock.parentNode?.replaceChild(newBlock, targetBlock);
+
+        const sel = window.getSelection();
+        if (sel) {
+          const newRange = document.createRange();
+          newRange.selectNodeContents(newBlock);
+          newRange.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          savedSelectionRef.current = newRange.cloneRange();
+        }
+      } else {
+        run('formatBlock', format);
+      }
+    }
+
+    syncFromEditor();
   }
 
   function applyQuote() {
-    const block = document.queryCommandValue('formatBlock');
-    const isQuote = block === 'blockquote' || block === 'BLOCKQUOTE';
-    run('formatBlock', isQuote ? 'p' : 'blockquote');
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+
+    const range = getOrRestoreSelection();
+    if (!range || !editor.contains(range.commonAncestorContainer)) return;
+
+    const blockquotes = getAllBlockquotesInRange(range, editor);
+
+    if (blockquotes.length > 0) {
+      for (const bq of blockquotes) {
+        const parent = bq.parentNode;
+        if (parent) {
+          while (bq.firstChild) {
+            parent.insertBefore(bq.firstChild, bq);
+          }
+          bq.remove();
+        }
+      }
+    } else {
+      let block: HTMLElement | null = null;
+      let curr: Node | null = range.commonAncestorContainer;
+      while (curr && curr !== editor) {
+        if (curr.nodeType === Node.ELEMENT_NODE && curr.parentNode === editor) {
+          block = curr as HTMLElement;
+          break;
+        }
+        curr = curr.parentNode;
+      }
+
+      if (block) {
+        const bq = document.createElement('blockquote');
+        block.parentNode?.insertBefore(bq, block);
+        bq.appendChild(block);
+      } else {
+        document.execCommand('formatBlock', false, 'blockquote');
+      }
+    }
+
+    syncFromEditor();
+  }
+
+  function applyTextColor(color: string) {
+    setTextColorMenuOpen(false);
+    setActiveTextColor(color);
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+
+    const range = getOrRestoreSelection();
+    if (!range || !editor.contains(range.commonAncestorContainer)) return;
+
+    if (!range.collapsed) {
+      const span = document.createElement('span');
+      span.setAttribute('data-text-color', color);
+      span.style.color = color;
+
+      const contents = range.extractContents();
+      span.appendChild(contents);
+      range.insertNode(span);
+
+      const sel = window.getSelection();
+      if (sel) {
+        const newRange = document.createRange();
+        newRange.selectNodeContents(span);
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+        savedSelectionRef.current = newRange.cloneRange();
+      }
+    } else {
+      document.execCommand('styleWithCSS', false, 'true');
+      document.execCommand('foreColor', false, color);
+    }
+    syncFromEditor();
+  }
+
+  function applyHighlightColor(color: string | null) {
+    setHighlightMenuOpen(false);
+    setActiveHighlightColor(color);
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+
+    const range = getOrRestoreSelection();
+    if (!range || !editor.contains(range.commonAncestorContainer)) return;
+
+    if (!color) {
+      let curr: Node | null = range.commonAncestorContainer;
+      while (curr && curr !== editor) {
+        if (curr.nodeType === Node.ELEMENT_NODE && (curr as HTMLElement).tagName.toLowerCase() === 'mark') {
+          const parent = curr.parentNode;
+          if (parent) {
+            while (curr.firstChild) {
+              parent.insertBefore(curr.firstChild, curr);
+            }
+            (curr as HTMLElement).remove();
+          }
+          break;
+        }
+        curr = curr.parentNode;
+      }
+    } else if (!range.collapsed) {
+      const mark = document.createElement('mark');
+      mark.setAttribute('data-color', color);
+      mark.style.backgroundColor = color;
+      mark.style.color = 'inherit';
+      mark.style.padding = '0 2px';
+      mark.style.borderRadius = '2px';
+
+      const contents = range.extractContents();
+      mark.appendChild(contents);
+      range.insertNode(mark);
+
+      const sel = window.getSelection();
+      if (sel) {
+        const newRange = document.createRange();
+        newRange.selectNodeContents(mark);
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+        savedSelectionRef.current = newRange.cloneRange();
+      }
+    }
+    syncFromEditor();
   }
 
   function applyLink() {
+    saveSelection();
     const url = window.prompt('Enter link URL');
     if (!url?.trim()) return;
     const safe = url.trim();
@@ -463,7 +905,43 @@ export function StoryRichTextEditor({
       window.alert('Please enter a valid http(s) URL.');
       return;
     }
-    run('createLink', safe);
+
+    const range = getOrRestoreSelection();
+    const sel = window.getSelection();
+
+    if (range && !range.collapsed) {
+      document.execCommand('createLink', false, safe);
+    } else {
+      const targetRange =
+        range ||
+        (editorRef.current &&
+          (function () {
+            const r = document.createRange();
+            r.selectNodeContents(editorRef.current);
+            r.collapse(false);
+            return r;
+          })());
+
+      if (targetRange) {
+        const link = document.createElement('a');
+        link.href = safe;
+        link.textContent = safe;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        targetRange.insertNode(link);
+
+        if (sel) {
+          const newRange = document.createRange();
+          newRange.setStartAfter(link);
+          newRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          savedSelectionRef.current = newRange.cloneRange();
+        }
+      }
+    }
+
+    syncFromEditor();
   }
 
   async function onImageSelected(file: File | null) {
@@ -496,12 +974,91 @@ export function StoryRichTextEditor({
   const currentTextLength = getPlainTextLength(value);
   const currentImageCount = getImageCount(value);
 
+  const activeFormatLabel = active.h3 ? 'H3' : active.h2 ? 'H2' : active.h1 ? 'H1' : 'P';
+
   return (
     <div className={`${styles.wrapper} ${invalid ? styles.wrapperInvalid : ''}`}>
       <div className={styles.toolbar} role="toolbar" aria-label="Text formatting">
-        <ToolBtn label="Heading 1" active={active.h1} onClick={applyHeading}>
-          <span style={{ fontWeight: 700, fontSize: 13, color: 'inherit' }}>H1</span>
-        </ToolBtn>
+        {/* Paragraph & Headings dropdown */}
+        <div ref={formatControlRef} className={styles.headingDropdownWrap}>
+          <button
+            type="button"
+            className={`${styles.toolBtn} ${
+              active.h1 || active.h2 || active.h3 ? styles.toolBtnActive : ''
+            }`}
+            aria-label="Text format options"
+            aria-haspopup="true"
+            aria-expanded={formatMenuOpen}
+            onMouseDown={(event) => {
+              event.preventDefault();
+              saveSelection();
+            }}
+            onClick={() => setFormatMenuOpen((prev) => !prev)}
+          >
+            <span style={{ fontWeight: 700, fontSize: 13, color: 'inherit' }}>
+              {activeFormatLabel}
+            </span>
+          </button>
+
+          {formatMenuOpen ? (
+            <div className={styles.headingMenu} role="menu" aria-label="Text format levels">
+              <button
+                type="button"
+                className={`${styles.headingMenuItem} ${
+                  active.p ? styles.headingMenuItemActive : ''
+                }`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  saveSelection();
+                }}
+                onClick={() => applyFormat('p')}
+              >
+                <span>Paragraph (P)</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.headingMenuItem} ${
+                  active.h1 ? styles.headingMenuItemActive : ''
+                }`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  saveSelection();
+                }}
+                onClick={() => applyFormat('h1')}
+              >
+                <span style={{ fontWeight: 700, fontSize: 14 }}>Heading 1 (H1)</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.headingMenuItem} ${
+                  active.h2 ? styles.headingMenuItemActive : ''
+                }`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  saveSelection();
+                }}
+                onClick={() => applyFormat('h2')}
+              >
+                <span style={{ fontWeight: 600, fontSize: 13 }}>Heading 2 (H2)</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.headingMenuItem} ${
+                  active.h3 ? styles.headingMenuItemActive : ''
+                }`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  saveSelection();
+                }}
+                onClick={() => applyFormat('h3')}
+              >
+                <span style={{ fontWeight: 600, fontSize: 12 }}>Heading 3 (H3)</span>
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Bold */}
         <ToolBtn
           label="Bold"
           active={active.bold}
@@ -509,16 +1066,134 @@ export function StoryRichTextEditor({
         >
           <BoldIcon />
         </ToolBtn>
+
+        {/* Italic */}
+        <ToolBtn
+          label="Italic"
+          active={active.italic}
+          onClick={() => run('italic')}
+        >
+          <ItalicIcon />
+        </ToolBtn>
+
+        {/* Text Color */}
+        <div ref={textColorControlRef} className={styles.headingDropdownWrap}>
+          <button
+            type="button"
+            className={styles.toolBtn}
+            aria-label="Text color"
+            aria-haspopup="true"
+            aria-expanded={textColorMenuOpen}
+            onMouseDown={(event) => {
+              event.preventDefault();
+              saveSelection();
+            }}
+            onClick={() => setTextColorMenuOpen((prev) => !prev)}
+          >
+            <TextColorIcon color={activeTextColor} />
+          </button>
+
+          {textColorMenuOpen ? (
+            <div className={styles.colorMenu} role="menu" aria-label="Text colors">
+              <div className={styles.colorGrid}>
+                {TEXT_COLORS.map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    title={c.label}
+                    className={styles.colorSwatch}
+                    style={{ backgroundColor: c.value }}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      saveSelection();
+                    }}
+                    onClick={() => applyTextColor(c.value)}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                className={styles.colorClearBtn}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  saveSelection();
+                }}
+                onClick={() => applyTextColor('#212121')}
+              >
+                Default Color
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Highlight / Background Color */}
+        <div ref={highlightControlRef} className={styles.headingDropdownWrap}>
+          <button
+            type="button"
+            className={styles.toolBtn}
+            aria-label="Text background highlight"
+            aria-haspopup="true"
+            aria-expanded={highlightMenuOpen}
+            onMouseDown={(event) => {
+              event.preventDefault();
+              saveSelection();
+            }}
+            onClick={() => setHighlightMenuOpen((prev) => !prev)}
+          >
+            <HighlightIcon color={activeHighlightColor || undefined} />
+          </button>
+
+          {highlightMenuOpen ? (
+            <div className={styles.colorMenu} role="menu" aria-label="Highlight colors">
+              <div className={styles.colorGrid}>
+                {HIGHLIGHT_COLORS.map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    title={c.label}
+                    className={styles.colorSwatch}
+                    style={{ backgroundColor: c.value }}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      saveSelection();
+                    }}
+                    onClick={() => applyHighlightColor(c.value)}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                className={styles.colorClearBtn}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  saveSelection();
+                }}
+                onClick={() => applyHighlightColor(null)}
+              >
+                No Highlight
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Insert Image */}
         <ToolBtn
           label="Insert image"
           disabled={Boolean((maxImages && currentImageCount >= maxImages) || uploading)}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => {
+            saveSelection();
+            fileInputRef.current?.click();
+          }}
         >
           <ImageIcon />
         </ToolBtn>
+
+        {/* Quote */}
         <ToolBtn label="Quote" active={active.quote} onClick={applyQuote}>
           <QuoteIcon />
         </ToolBtn>
+
+        {/* Bullet list */}
         <ToolBtn
           label="Bullet list"
           active={active.list}
@@ -526,9 +1201,12 @@ export function StoryRichTextEditor({
         >
           <ListIcon />
         </ToolBtn>
+
+        {/* Link */}
         <ToolBtn label="Insert link" onClick={applyLink}>
           <LinkIcon />
         </ToolBtn>
+
         <input
           ref={fileInputRef}
           className={styles.fileInput}
@@ -577,7 +1255,10 @@ export function StoryRichTextEditor({
           aria-label={ariaLabel}
           data-placeholder={placeholder}
           suppressContentEditableWarning
-          onInput={syncFromEditor}
+          onInput={() => {
+            syncFromEditor();
+            saveSelection();
+          }}
           onKeyDown={onEditorKeyDown}
           onPaste={onEditorPaste}
           onClick={(event) => {
@@ -601,6 +1282,7 @@ export function StoryRichTextEditor({
                   range.collapse(true);
                   sel.removeAllRanges();
                   sel.addRange(range);
+                  savedSelectionRef.current = range.cloneRange();
                 }
                 syncFromEditor();
               }
@@ -608,18 +1290,43 @@ export function StoryRichTextEditor({
           }}
           onFocus={() => {
             setFocused(true);
+            const editor = editorRef.current;
+            if (editor && (!editor.innerHTML || editor.innerHTML === '<br>')) {
+              editor.innerHTML = '<p><br></p>';
+              const sel = window.getSelection();
+              if (sel && editor.firstElementChild) {
+                const range = document.createRange();
+                range.setStart(editor.firstElementChild, 0);
+                range.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(range);
+              }
+            }
             refreshActive();
+            saveSelection();
           }}
           onBlur={() => {
+            saveSelection();
             setFocused(false);
             syncFromEditor();
           }}
-          onKeyUp={refreshActive}
-          onMouseUp={refreshActive}
+          onKeyUp={() => {
+            refreshActive();
+            saveSelection();
+          }}
+          onMouseUp={() => {
+            refreshActive();
+            saveSelection();
+          }}
         />
 
         {maxLength || maxImages ? (
           <div className={styles.insideEditorCounter}>
+            {maxLength && currentTextLength >= maxLength ? (
+              <span className={styles.limitReachedMessage}>
+                Limit reached
+              </span>
+            ) : null}
             {maxLength ? (
               <span
                 className={
@@ -648,4 +1355,3 @@ export function StoryRichTextEditor({
     </div>
   );
 }
-

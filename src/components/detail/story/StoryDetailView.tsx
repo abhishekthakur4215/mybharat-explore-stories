@@ -196,15 +196,13 @@ function BodyBlockImage({
   }
 
   return (
-    <Image
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
       src={trimmed}
       alt={alt}
-      width={1600}
-      height={900}
-      quality={100}
-      sizes="(max-width: 900px) 100vw, 900px"
       className={styles.bodyImage}
       onError={() => setFailed(true)}
+      loading="lazy"
     />
   );
 }
