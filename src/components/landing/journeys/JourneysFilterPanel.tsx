@@ -22,7 +22,7 @@ import {
 } from '@/lib/api/states-districts';
 import {
   listWrittenStoryCategories,
-  WRITTEN_STORY_CATEGORY_TAGS,
+  EMPTY_WRITTEN_STORY_CATEGORY_TAGS,
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
 
@@ -94,7 +94,7 @@ export function JourneysFilterPanel({
     ...JOURNEY_FILTER_CATEGORIES,
   ]);
   const [categoryTagsMap, setCategoryTagsMap] =
-    useState<WrittenStoryCategoryTagsMap>(WRITTEN_STORY_CATEGORY_TAGS);
+    useState<WrittenStoryCategoryTagsMap>(EMPTY_WRITTEN_STORY_CATEGORY_TAGS);
 
   useEffect(() => {
     if (!open) return;

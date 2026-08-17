@@ -1,6 +1,5 @@
 import {
   WRITTEN_AUTHOR_TYPE_OPTIONS,
-  WRITTEN_STORY_CATEGORIES,
   resolveWrittenAuthorTypeValue,
   type WrittenAuthorTypeValue,
 } from '@/data/written-story-form';
@@ -17,10 +16,7 @@ import type { CreateArticlePayload } from '@/types/articles';
 import type { User } from '@/types/ui/user';
 
 /** Stable category ids for current UI option lists (until master API exists). */
-export const WRITTEN_CATEGORY_IDS: Record<
-  (typeof WRITTEN_STORY_CATEGORIES)[number],
-  number
-> = {
+export const WRITTEN_CATEGORY_IDS: Record<string, number> = {
   Volunteering: 1,
   'Experiential Learning': 2,
   'Skill Development': 3,
@@ -101,10 +97,7 @@ export function mapWrittenStoryToCreateArticle(
   input: WrittenStoryArticleInput,
 ): CreateArticlePayload {
   const categoryName = input.category.trim();
-  const categoryId =
-    WRITTEN_CATEGORY_IDS[
-      categoryName as (typeof WRITTEN_STORY_CATEGORIES)[number]
-    ] ?? 0;
+  const categoryId = WRITTEN_CATEGORY_IDS[categoryName] ?? 0;
 
   const tagFields = formatArticleTagFieldsForApi(input.tags);
   const authorTypeKey = resolveWrittenAuthorTypeValue(input.authorType);

@@ -20,7 +20,6 @@ import {
 } from '@/components/admin/create/CreateNewStoryModal';
 import { ADMIN_CONTENT_TYPES, ADMIN_STATUSES } from '@/data/admin-stories';
 import type { AdminStoryRow } from '@/data/admin-stories';
-import { WRITTEN_STORY_CATEGORIES } from '@/data/written-story-form';
 import { createArticle, fetchMyArticles, getArticle } from '@/lib/api/articles';
 import {
   fetchBlogModerationList,
@@ -96,7 +95,7 @@ export function SuccessStoriesManagement() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [categoryOptions, setCategoryOptions] = useState<readonly string[]>(
-    WRITTEN_STORY_CATEGORIES,
+    [],
   );
 
   useEffect(() => {

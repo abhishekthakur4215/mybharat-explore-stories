@@ -1,7 +1,7 @@
 import { COMMON_CDN_BASE_URL } from '@/constants/constants';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
-  WRITTEN_STORY_CATEGORY_TAGS,
+  EMPTY_WRITTEN_STORY_CATEGORY_TAGS,
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
 import type { WrittenStoryCategoriesResponse } from '@/types/written-story-categories';
@@ -10,7 +10,7 @@ import type { WrittenStoryCategoriesResponse } from '@/types/written-story-categ
 
 /**
  * CDN master for Create Written Story category → tags.
- * Live (beta): `{CDN}/mybharat/assets/MYBharat_json/categories-tags.json`
+ * Live: `{COMMON_CDN_BASE_URL}/mybharat/assets/MYBharat_json/categories-tags.json`
  */
 
 const CDN_BASE = (COMMON_CDN_BASE_URL || 'https://cdn-beta.mybharats.in').replace(
@@ -18,16 +18,10 @@ const CDN_BASE = (COMMON_CDN_BASE_URL || 'https://cdn-beta.mybharats.in').replac
   '',
 );
 
-/**
- * Default CDN path under `NEXT_PUBLIC_CDN_BASE_URL`.
- * Override full URL via `NEXT_PUBLIC_WRITTEN_STORY_CATEGORIES_URL` if needed.
- */
 export const WRITTEN_STORY_CATEGORIES_PATH =
   '/mybharat/assets/MYBharat_json/categories-tags.json';
 
-export const WRITTEN_STORY_CATEGORIES_URL =
-  process.env.NEXT_PUBLIC_WRITTEN_STORY_CATEGORIES_URL ??
-  `${CDN_BASE}${WRITTEN_STORY_CATEGORIES_PATH}`;
+export const WRITTEN_STORY_CATEGORIES_URL = `${CDN_BASE}${WRITTEN_STORY_CATEGORIES_PATH}`;
 
 export const WRITTEN_STORY_CATEGORIES_REVALIDATE_SECONDS = Number(
   process.env.WRITTEN_STORY_CATEGORIES_REVALIDATE_SECONDS ?? 300,
@@ -39,7 +33,7 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-/** Normalize CDN / local JSON into category → tags map. */
+/** Normalize CDN JSON into category → tags map. */
 export function parseWrittenStoryCategories(
   payload: unknown,
 ): WrittenStoryCategoryTagsMap | null {
@@ -83,17 +77,17 @@ export async function fetchWrittenStoryCategoriesFromCdn(): Promise<WrittenStory
 }
 
 /**
- * Prefer CDN JSON; fall back to bundled master if CDN is unavailable.
+ * Fetch categories and tags map from CDN.
  */
 export async function getWrittenStoryCategoryTagsMap(): Promise<WrittenStoryCategoryTagsMap> {
   try {
     return await fetchWrittenStoryCategoriesFromCdn();
   } catch (error) {
     console.warn(
-      '[written-story-categories] CDN unavailable — using local fallback:',
+      '[written-story-categories] CDN fetch failed:',
       error,
     );
-    return { ...WRITTEN_STORY_CATEGORY_TAGS };
+    return { ...EMPTY_WRITTEN_STORY_CATEGORY_TAGS };
   }
 }
 

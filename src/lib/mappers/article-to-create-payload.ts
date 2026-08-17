@@ -1,7 +1,4 @@
-import {
-  WRITTEN_STORY_CATEGORIES,
-  resolveWrittenAuthorTypeValue,
-} from '@/data/written-story-form';
+import { resolveWrittenAuthorTypeValue } from '@/data/written-story-form';
 import { todayIstIsoDate } from '@/lib/datetime/ist';
 import type { MediaUploadFile } from '@/data/reel-media-form';
 import { BLOG_FALLBACK_IMAGE, buildCdnUrl } from '@/lib/api/blogs';
@@ -49,15 +46,7 @@ export function todayIsoDate(now = new Date()): string {
 }
 
 function resolveCategoryName(item: ArticleApiItem): string {
-  const raw = firstNonEmpty(item.category_name, item.category);
-  if (
-    WRITTEN_STORY_CATEGORIES.includes(
-      raw as (typeof WRITTEN_STORY_CATEGORIES)[number],
-    )
-  ) {
-    return raw;
-  }
-  return raw;
+  return firstNonEmpty(item.category_name, item.category);
 }
 
 function resolveAuthorTypeLabel(apiType?: string): string {
@@ -72,11 +61,7 @@ function resolveCategoryId(item: ArticleApiItem, categoryName: string): number {
   if (typeof item.category_id === 'number' && Number.isFinite(item.category_id)) {
     return Math.trunc(item.category_id);
   }
-  return (
-    WRITTEN_CATEGORY_IDS[
-      categoryName as (typeof WRITTEN_STORY_CATEGORIES)[number]
-    ] ?? 0
-  );
+  return WRITTEN_CATEGORY_IDS[categoryName] ?? 0;
 }
 
 /**
