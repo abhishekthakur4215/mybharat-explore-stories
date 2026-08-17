@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './Toast.module.css';
 
 export interface ToastProps {
@@ -18,7 +19,12 @@ export function Toast({
   autoHideDuration,
   duration = 3000,
 }: ToastProps) {
+  const [mounted, setMounted] = useState(false);
   const timeoutMs = autoHideDuration ?? duration;
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (timeoutMs <= 0) return;
@@ -28,7 +34,7 @@ export function Toast({
     return () => clearTimeout(timer);
   }, [onClose, timeoutMs]);
 
-  return (
+  const toastElement = (
     <div
       className={`${styles.toast} ${styles[type]}`}
       role="status"
@@ -109,4 +115,10 @@ export function Toast({
       )}
     </div>
   );
+
+  if (!mounted || typeof document === 'undefined') {
+    return toastElement;
+  }
+
+  return createPortal(toastElement, document.body);
 }

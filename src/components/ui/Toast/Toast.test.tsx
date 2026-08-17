@@ -23,8 +23,8 @@ describe('Toast Component', () => {
 
     expect(screen.getByText('Draft saved successfully.')).toBeInTheDocument();
     expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(container.querySelector('.progressBarTrack')).toBeInTheDocument();
-    expect(container.querySelector('.progressBar')).toBeInTheDocument();
+    expect(document.body.querySelector('.progressBarTrack')).toBeInTheDocument();
+    expect(document.body.querySelector('.progressBar')).toBeInTheDocument();
   });
 
   it('calls onClose when close button is clicked', () => {

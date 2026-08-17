@@ -63,6 +63,7 @@ import {
   RejectSubmissionPopup,
   type RejectSubmissionPayload,
 } from './RejectSubmissionPopup';
+import { Toast } from '@/components/ui/Toast/Toast';
 import styles from './moderation.module.css';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
@@ -160,6 +161,10 @@ export function ModerationQueueView({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(10);
   const [statusMessage, setStatusMessage] = useState('');
+  const [toast, setToast] = useState<{
+    message: string;
+    type?: 'success' | 'error' | 'warning' | 'info';
+  } | null>(null);
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<ModerationSubmissionRow[]>([]);
@@ -683,16 +688,17 @@ export function ModerationQueueView({
         next.delete(row.id);
         return next;
       });
-      setStatusMessage(
-        `“${row.title}” approved and moved to Approved submissions.`,
-      );
+      const msg = `“${row.title}” approved and moved to Approved submissions.`;
+      setStatusMessage(msg);
+      setToast({ message: msg, type: 'success' });
       void reloadQueues();
     } catch (error) {
-      setStatusMessage(
+      const errMsg =
         error instanceof Error
           ? error.message
-          : 'Approve failed. Please try again.',
-      );
+          : 'Approve failed. Please try again.';
+      setStatusMessage(errMsg);
+      setToast({ message: errMsg, type: 'error' });
     } finally {
       setActionBusyId(null);
     }
@@ -728,15 +734,18 @@ export function ModerationQueueView({
         next.delete(rejectRow.id);
         return next;
       });
-      setStatusMessage(`“${rejectRow.title}” rejected (${payload.reason}).`);
+      const msg = `“${rejectRow.title}” rejected (${payload.reason}).`;
+      setStatusMessage(msg);
+      setToast({ message: msg, type: 'error' });
       setRejectRow(null);
       void reloadQueues();
     } catch (error) {
-      setStatusMessage(
+      const errMsg =
         error instanceof Error
           ? error.message
-          : 'Reject failed. Please try again.',
-      );
+          : 'Reject failed. Please try again.';
+      setStatusMessage(errMsg);
+      setToast({ message: errMsg, type: 'error' });
     } finally {
       setActionBusyId(null);
     }
@@ -1221,6 +1230,14 @@ export function ModerationQueueView({
         onSubmit={handleRejectSubmit}
         submitting={Boolean(rejectRow && actionBusyId === rejectRow.id)}
       />
+
+      {toast ? (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      ) : null}
     </ModerationShell>
   );
 }

@@ -58,6 +58,10 @@ jest.mock('@/lib/api/podcast-moderation', () => ({
   changePodcastModerationStatus: jest.fn(),
 }));
 
+jest.mock('@/lib/moderation/apply-written-action', () => ({
+  applyWrittenModerationAction: jest.fn().mockResolvedValue({ ok: true }),
+}));
+
 jest.mock('@/lib/moderation/moderation-kpi', () => ({
   fetchCombinedModerationKpi: jest.fn().mockResolvedValue({
     pending: 3,
@@ -189,5 +193,38 @@ describe('ModerationQueueView', () => {
     });
     expect(starBtn.className).toMatch(/ux4g-icon-btn/);
     expect(starBtn.className).toMatch(/ux4g-icon-btn-sm/);
+  });
+
+  it('displays a success toast when a submission is approved', async () => {
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="pending"
+            title="Pending submissions"
+            subtitle="Review queue"
+            stats={[]}
+            podcastRows={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Learning Today, Leading Tomorrow'),
+      ).toBeInTheDocument();
+    });
+
+    const approveBtn = screen.getByRole('button', {
+      name: /^Approve Learning Today, Leading Tomorrow$/i,
+    });
+    approveBtn.click();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/approved and moved to Approved submissions/i),
+      ).toBeInTheDocument();
+    });
   });
 });

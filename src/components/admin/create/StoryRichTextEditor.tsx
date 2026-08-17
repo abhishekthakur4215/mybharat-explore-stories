@@ -656,11 +656,9 @@ export function StoryRichTextEditor({
 
   function onEditorPaste(event: ClipboardEvent<HTMLDivElement>) {
     const raw = event.clipboardData.getData('text/plain');
-    if (
-      !raw ||
-      containsBlockedPlainText(raw) ||
-      containsMarkupOrCodeContent(raw)
-    ) {
+    if (!raw) return;
+
+    if (containsBlockedPlainText(raw)) {
       event.preventDefault();
       return;
     }
@@ -670,6 +668,9 @@ export function StoryRichTextEditor({
       event.preventDefault();
       return;
     }
+
+    // Collapse double newlines added by browser when copying paragraphs
+    sanitized = sanitized.replace(/\r\n/g, '\n').replace(/\n{2,}/g, '\n');
 
     if (maxLength) {
       const currentLength = getPlainTextLength(editorRef.current?.innerHTML ?? '');
@@ -684,9 +685,52 @@ export function StoryRichTextEditor({
     }
 
     event.preventDefault();
-    editorRef.current?.focus();
-    document.execCommand('insertText', false, sanitized);
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.focus();
+
+    let sel = window.getSelection();
+    let range: Range | null =
+      sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)
+        ? sel.getRangeAt(0)
+        : null;
+
+    if (!range) {
+      range = restoreSelection();
+    }
+
+    if (!range) {
+      range = document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    }
+
+    try {
+      const ok = document.execCommand('insertText', false, sanitized);
+      if (!ok) {
+        throw new Error('execCommand failed');
+      }
+    } catch {
+      if (range) {
+        range.deleteContents();
+        const textNode = document.createTextNode(sanitized);
+        range.insertNode(textNode);
+        range.setStartAfter(textNode);
+        range.collapse(true);
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      }
+    }
+
     syncFromEditor();
+    saveSelection();
   }
 
   const showPlaceholder = isEmptyHtml(value) && !focused;
