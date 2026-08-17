@@ -105,5 +105,6 @@ export function mapArticleItemToDetailContent(
     imageAlt: title,
     heroMediaType: 'image',
     relatedIds: [],
+    status: item.article_status ?? item.status,
   };
 }

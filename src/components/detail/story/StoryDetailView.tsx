@@ -219,12 +219,11 @@ export function StoryDetailView({
 
   const searchParams = useSearchParams();
   const fromManagement = searchParams?.get('from') === 'management';
-  const isUnpublished =
-    content.status != null &&
-    content.status !== 1 &&
-    content.status !== '1' &&
-    String(content.status).toLowerCase() !== 'published';
-  const hideEngagement = fromManagement && isUnpublished;
+  const isPublished =
+    content.status === 1 ||
+    content.status === '1' ||
+    String(content.status ?? '').toLowerCase() === 'published';
+  const hideEngagement = fromManagement && !isPublished;
 
   const [likeCount, setLikeCount] = useState(() =>
     parseEngagementDisplay(content.likes),
@@ -463,7 +462,7 @@ export function StoryDetailView({
                     shareLabel="Share this Story"
                     likeLabel="Like this Story"
                     title={content.title}
-                    showLike={!hideEngagement}
+                    showLike={!fromManagement}
                     articleId={
                       articleEngagementOn && engagementId
                         ? engagementId

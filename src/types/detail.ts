@@ -89,6 +89,7 @@ export type DetailPageContent = {
   /** Podcast playback — from API `video_type` + `video_link` / `video_file`. */
   videoType?: 'link' | 'file';
   videoSrc?: string;
+  status?: string | number;
 };
 
 export type BreadcrumbLabels = {

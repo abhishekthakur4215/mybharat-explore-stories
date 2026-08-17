@@ -169,6 +169,7 @@ function mapBlogItemToDetailCore(
     imageAlt: title,
     heroMediaType: 'image',
     relatedIds,
+    status: item.blog_status ?? (item as unknown as { status?: string | number }).status,
   };
 }
 
