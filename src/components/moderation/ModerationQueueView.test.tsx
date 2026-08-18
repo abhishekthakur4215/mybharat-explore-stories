@@ -58,6 +58,21 @@ jest.mock('@/lib/api/podcast-moderation', () => ({
   changePodcastModerationStatus: jest.fn(),
 }));
 
+jest.mock('@/lib/api/moderation', () => ({
+  MODERATION_PATHS: {
+    pending: '/pending-submissions',
+    approved: '/approved-submissions',
+    featured: '/featured-content',
+    management: '/my-stories',
+    reviewPattern: '/review-submission/{contentType}/{id}',
+  },
+  MODERATION_FEATURED_LIMIT: 8,
+  MODERATION_REVALIDATE_SECONDS: 300,
+  buildModerationReviewHref: (contentType: string, id: string) =>
+    `/review-submission/${encodeURIComponent(contentType)}/${encodeURIComponent(id)}`,
+  getModerationPodcastRows: jest.fn().mockResolvedValue([]),
+}));
+
 jest.mock('@/lib/moderation/apply-written-action', () => ({
   applyWrittenModerationAction: jest.fn().mockResolvedValue({ ok: true }),
 }));
@@ -86,7 +101,6 @@ describe('ModerationQueueView', () => {
             title="Pending submissions"
             subtitle="Review queue"
             stats={[]}
-            podcastRows={[]}
           />
         </ModerationDecisionsProvider>
       </AppProvider>,
@@ -113,7 +127,6 @@ describe('ModerationQueueView', () => {
             title="Pending submissions"
             subtitle="Review queue"
             stats={[]}
-            podcastRows={[]}
           />
         </ModerationDecisionsProvider>
       </AppProvider>,
@@ -164,7 +177,6 @@ describe('ModerationQueueView', () => {
             title="Approved submissions"
             subtitle="Approved queue"
             stats={[]}
-            podcastRows={[]}
           />
         </ModerationDecisionsProvider>
       </AppProvider>,
@@ -204,7 +216,6 @@ describe('ModerationQueueView', () => {
             title="Pending submissions"
             subtitle="Review queue"
             stats={[]}
-            podcastRows={[]}
           />
         </ModerationDecisionsProvider>
       </AppProvider>,

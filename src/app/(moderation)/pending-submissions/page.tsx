@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 
 import { ModerationQueueView } from '@/components/moderation/ModerationQueueView';
 import { MODERATION_COPY, MODERATION_STAT_CARDS } from '@/data/moderation';
-import { getModerationPodcastRows } from '@/lib/api/moderation';
 
 export const metadata: Metadata = {
   title: 'Pending submissions',
@@ -13,9 +12,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function PendingSubmissionsPage() {
-  const podcastRows = await getModerationPodcastRows('pending');
-
+export default function PendingSubmissionsPage() {
   return (
     <main id="main-content">
       <ModerationQueueView
@@ -23,7 +20,6 @@ export default async function PendingSubmissionsPage() {
         title={MODERATION_COPY.pending.title}
         subtitle={MODERATION_COPY.pending.subtitle}
         stats={MODERATION_STAT_CARDS}
-        podcastRows={podcastRows}
       />
     </main>
   );

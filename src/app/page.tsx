@@ -1,5 +1,6 @@
-import { cookies } from 'next/headers';
+import { LandingPageClientBridge } from '@/components/landing/LandingPageClientBridge';
 
+<<<<<<< HEAD
 import { getBlogStoryCards, getCreatingChangeStoryCards } from '@/lib/api/blogs';
 import { listFeatured } from '@/lib/api/featured';
 import {
@@ -92,4 +93,8 @@ export default async function Home() {
       />
     </main>
   );
+=======
+export default function Home() {
+  return <LandingPageClientBridge />;
+>>>>>>> 5b18a7688bc2d312e9fe93e73e3073d6e73d715c
 }

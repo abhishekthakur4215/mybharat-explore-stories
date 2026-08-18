@@ -19,6 +19,7 @@ import {
   changePodcastModerationStatus,
   fetchPodcastModerationRows,
 } from '@/lib/api/podcast-moderation';
+import { getModerationPodcastRows } from '@/lib/api/moderation';
 import { dedupePodcastModerationRows } from '@/lib/mappers/podcast-to-moderation';
 import {
   countModerationFilterSelections,
@@ -75,7 +76,6 @@ type ModerationQueueViewProps = {
   title: string;
   subtitle: string;
   stats: ModerationStatCard[];
-  podcastRows: ModerationSubmissionRow[];
 };
 
 type Ux4gCheckboxProps = {
@@ -138,10 +138,10 @@ export function ModerationQueueView({
   title,
   subtitle,
   stats,
-  podcastRows,
 }: ModerationQueueViewProps) {
   const { user } = useApp();
   const { approve, disapprove } = useModerationDecisions();
+  const [podcastRows, setPodcastRows] = useState<ModerationSubmissionRow[]>([]);
   const [tab, setTab] = useState<ModerationTabId>('written');
   const [filters, setFilters] = useState<ModerationFiltersState>(
     EMPTY_MODERATION_FILTERS,
@@ -183,6 +183,27 @@ export function ModerationQueueView({
 
   const writtenQueue: WrittenModerationQueue =
     mode === 'pending' ? 'pending' : 'approved';
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const rows = await getModerationPodcastRows(writtenQueue);
+        if (!cancelled) setPodcastRows(rows);
+      } catch (error) {
+        console.error(
+          '[moderation] Public podcast rows failed:',
+          error instanceof Error ? error.message : error,
+        );
+        if (!cancelled) setPodcastRows([]);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [writtenQueue]);
 
   const apiFilters = useMemo(
     () => toWrittenModerationFilters(filters, mode),

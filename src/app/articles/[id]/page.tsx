@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { notFound } from 'next/navigation';
 
-import { DetailPageView } from '@/components/detail/DetailPageView';
+import { ArticleDetailClientBridge } from '@/components/detail/article/ArticleDetailClientBridge';
 import { getArticleDetailContent } from '@/lib/api/articles';
 import { buildArticleDetailMetadata } from '@/lib/metadata/detail-page-metadata';
 
@@ -32,8 +31,5 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ArticleDetailPage({ params }: PageProps) {
   const { id: rawId } = await params;
   const id = rawId.split('?')[0]?.split('#')[0]?.trim() ?? '';
-  const token = await readPortalToken();
-  const content = await getArticleDetailContent(id, { token });
-  if (!content) notFound();
-  return <DetailPageView content={content} />;
+  return <ArticleDetailClientBridge id={id} />;
 }

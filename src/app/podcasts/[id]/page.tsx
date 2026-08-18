@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 
-import { DetailPageView } from '@/components/detail/DetailPageView';
 import { PodcastDetailClientBridge } from '@/components/detail/podcast/PodcastDetailClientBridge';
 import {
   getAllPodcastDetailIds,
@@ -34,14 +33,5 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PodcastDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const content = await getPodcastDetailContent(id);
-
-  // SSR hit (localhost / egress OK)
-  if (content) {
-    return <DetailPageView content={content} />;
-  }
-
-  // Beta Docker often cannot reach WordPress — load detail in the browser.
-  // Do not call notFound() here or live listing cards 404.
   return <PodcastDetailClientBridge id={id} />;
 }

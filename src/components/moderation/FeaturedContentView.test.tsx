@@ -1,13 +1,30 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 
 import { FeaturedContentView } from '@/components/moderation/FeaturedContentView';
 import { AppProvider } from '@/contexts/context';
 import { ModerationDecisionsProvider } from '@/contexts/ModerationDecisionsContext';
+import { getModerationFeaturedItems } from '@/lib/api/moderation';
 import type { ModerationFeaturedItem } from '@/types/moderation';
 
 jest.mock('@/services/user.service', () => ({
   getYouthProfile: jest.fn().mockResolvedValue(null),
 }));
+
+jest.mock('@/lib/api/moderation', () => ({
+  MODERATION_PATHS: {
+    pending: '/pending-submissions',
+    approved: '/approved-submissions',
+    featured: '/featured-content',
+    management: '/my-stories',
+    reviewPattern: '/review-submission/{contentType}/{id}',
+  },
+  getModerationFeaturedItems: jest.fn(),
+}));
+
+const mockGetModerationFeaturedItems =
+  getModerationFeaturedItems as jest.MockedFunction<
+    typeof getModerationFeaturedItems
+  >;
 
 const sampleItem: ModerationFeaturedItem = {
   id: 'featured-1',
@@ -27,6 +44,36 @@ const sampleItem: ModerationFeaturedItem = {
 };
 
 describe('FeaturedContentView', () => {
+  beforeEach(() => {
+    mockGetModerationFeaturedItems.mockReset();
+  });
+
+  it('loads featured items in the browser when items prop is omitted', async () => {
+    mockGetModerationFeaturedItems.mockResolvedValue([sampleItem]);
+
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <FeaturedContentView
+            title="Homepage featured content"
+            subtitle="Manage featured content"
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    expect(screen.getByText('Loading featured content...')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('Featured Story One')).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByText('No featured items for this content type.'),
+    ).not.toBeInTheDocument();
+    expect(mockGetModerationFeaturedItems).toHaveBeenCalledTimes(1);
+  });
+
   it('hides Filters and applies UX4G classes on list wrap and row actions', () => {
     render(
       <AppProvider>
