@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 
-import { getBlogStoryCards } from '@/lib/api/blogs';
+import { getBlogStoryCards, getCreatingChangeStoryCards } from '@/lib/api/blogs';
 import { listFeatured } from '@/lib/api/featured';
 import {
   FEATURED_ACTIVE_LIMIT_PER_TYPE,
@@ -67,13 +67,19 @@ async function loadFeaturedPodcastStrip(
 
 export default async function Home() {
   const token = await readPortalToken();
-  const [blogStories, podcastEpisodes, featuredStories, featuredPodcasts] =
-    await Promise.all([
-      getBlogStoryCards(),
-      getPodcastEpisodes(),
-      loadFeaturedStoriesStrip(token),
-      loadFeaturedPodcastStrip(token),
-    ]);
+  const [
+    blogStories,
+    podcastEpisodes,
+    featuredStories,
+    featuredPodcasts,
+    changeStories,
+  ] = await Promise.all([
+    getBlogStoryCards(),
+    getPodcastEpisodes(),
+    loadFeaturedStoriesStrip(token),
+    loadFeaturedPodcastStrip(token),
+    getCreatingChangeStoryCards(),
+  ]);
 
   return (
     <main id="main-content">
@@ -82,6 +88,7 @@ export default async function Home() {
         podcastEpisodes={podcastEpisodes}
         featuredStories={featuredStories}
         featuredPodcasts={featuredPodcasts}
+        changeStories={changeStories}
       />
     </main>
   );

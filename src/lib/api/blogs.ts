@@ -2,7 +2,10 @@
  * Blog listing, CDN config, landing sections, cover uploads, and browser detail fetch.
  */
 import { BLOG_CDN_BASE_URL as SHARED_BLOG_CDN_BASE_URL, YUVA_API_BASE_URL } from '@/constants/constants';
-import { fetchBlogByIdFromSearchApi } from '@/lib/api/search-content';
+import {
+  fetchArticlesFromSearchApi,
+  fetchBlogByIdFromSearchApi,
+} from '@/lib/api/search-content';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
   encodeBlogIdParam,
@@ -12,6 +15,7 @@ import {
 } from '@/lib/id-crypto';
 import { readAuthToken } from '@/lib/auth-token';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
+import { mapArticleItemToCard } from '@/lib/mappers/article-to-story';
 import { mapBlogItemsToCards } from '@/lib/mappers/blog-to-story';
 import { getDetailByTypeAndId, getAllDetailIds } from '@/lib/detail-content';
 import { compressImageForUpload } from '@/utils/compressImageForUpload';
@@ -203,6 +207,48 @@ export async function getAllStoryDetailIds(): Promise<string[]> {
   } catch {
     return staticIds;
   }
+}
+
+/** Fetch ELK articles for Stories Creating Change section, with fallback to blogs. */
+export async function getCreatingChangeStoryCards(): Promise<BlogStoryCard[]> {
+  try {
+    const elkArticles = await fetchArticlesFromSearchApi({
+      page: 1,
+      limit: 10,
+      sort: [{ published_at: 'desc' }],
+    });
+    const cards = elkArticles
+      .map(mapArticleItemToCard)
+      .filter((card): card is BlogStoryCard => card !== null);
+    if (cards.length > 0) {
+      return cards;
+    }
+  } catch (error) {
+    console.error(
+      '[change-section] Failed to load ELK articles for Creating Change:',
+      error,
+    );
+  }
+  return getBlogStoryCards();
+}
+
+/** Split articles for the Stories Creating Change section. */
+export function distributeChangeStories(
+  stories: BlogStoryCard[],
+): {
+  changeFeatured: BlogStoryCard | undefined;
+  changeSide: ChangeStorySideCard[];
+} {
+  const { changeSide: changeSideLimit } = BLOG_SECTION_LIMITS;
+  return {
+    changeFeatured: stories[0],
+    changeSide: stories
+      .slice(1, 1 + changeSideLimit)
+      .map((story, index) => ({
+        ...story,
+        variant: SIDE_VARIANTS[index] ?? 'blue',
+      })),
+  };
 }
 
 /** Split listing data into the landing sections that consume blogs. */

@@ -80,8 +80,10 @@ export function mapArticleItemToCard(
   if (!detailId) return null;
 
   const summaryHtml = firstNonEmpty(
-    item.summary,
+    (item as unknown as { short_description?: string }).short_description,
+    (item as unknown as { shortDescription?: string }).shortDescription,
     item.article_summary,
+    item.summary,
     item.article_description,
     item.content,
   );
