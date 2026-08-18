@@ -107,13 +107,14 @@ export function validateUploadPodcastStep(
     }
 
     const shortDescription = values.shortDescription.trim();
-    if (!shortDescription) {
+    const plainShortDesc = stripHtmlText(shortDescription);
+    if (!plainShortDesc) {
       errors.shortDescription = requiredMessage('Short description');
-    } else if (plainTextContentError(shortDescription)) {
-      errors.shortDescription = plainTextContentError(shortDescription)!;
-    } else if (shortDescription.length < SHORT_DESC_MIN) {
+    } else if (containsBlockedHtmlPayload(shortDescription)) {
+      errors.shortDescription = BLOCKED_CONTENT_MSG;
+    } else if (plainShortDesc.length < SHORT_DESC_MIN) {
       errors.shortDescription = `Short description must be at least ${SHORT_DESC_MIN} characters.`;
-    } else if (shortDescription.length > SHORT_DESC_MAX) {
+    } else if (plainShortDesc.length > SHORT_DESC_MAX) {
       errors.shortDescription = `Short description must be at most ${SHORT_DESC_MAX} characters.`;
     }
 

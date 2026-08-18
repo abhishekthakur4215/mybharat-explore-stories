@@ -695,11 +695,6 @@ export async function getArticleDetailContent(
         ? Math.trunc(Number(trimmed))
         : undefined);
 
-    const engagementId =
-      articleId != null
-        ? String(articleId)
-        : String(article.id ?? trimmed).trim() || trimmed;
-
     let engagement = article.engagement;
 
     return mapArticleItemToDetailContent({
@@ -708,6 +703,22 @@ export async function getArticleDetailContent(
       engagement,
     });
   } catch (error) {
+    if (routeArticleId > 0 && !options?.token) {
+      try {
+        const { fetchArticleByIdFromSearchApi } = await import(
+          '@/lib/api/search-content'
+        );
+        const elkArticle = await fetchArticleByIdFromSearchApi(routeArticleId);
+        if (elkArticle) {
+          return mapArticleItemToDetailContent({
+            ...elkArticle,
+            article_id: routeArticleId,
+          });
+        }
+      } catch {
+        // Fall through
+      }
+    }
     console.error(`[articles] Failed to load detail for id=${trimmed}:`, error);
     return null;
   }

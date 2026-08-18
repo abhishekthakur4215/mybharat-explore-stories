@@ -11,11 +11,19 @@ import { withAppBasePath } from '@/constants/constants';
  *
  * Use this instead of `next/image` everywhere so local, beta, and prod behave the same.
  */
+const DEFAULT_FALLBACK_IMAGE = '/images/featured/story-1.jpg';
+
 function resolveSrc(src: ImageProps['src']): ImageProps['src'] {
   if (typeof src !== 'string') return src;
-  return withAppBasePath(src);
+  const trimmed = src.trim();
+  if (!trimmed) return withAppBasePath(DEFAULT_FALLBACK_IMAGE);
+  return withAppBasePath(trimmed);
 }
 
 export default function AppImage({ src, ...props }: ImageProps) {
-  return <NextImage {...props} src={resolveSrc(src)} />;
+  const finalSrc =
+    !src || (typeof src === 'string' && !src.trim())
+      ? withAppBasePath(DEFAULT_FALLBACK_IMAGE)
+      : resolveSrc(src);
+  return <NextImage {...props} src={finalSrc} />;
 }

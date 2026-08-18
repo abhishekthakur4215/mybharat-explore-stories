@@ -198,6 +198,51 @@ function getPlainTextLength(html: string): number {
     .trim().length;
 }
 
+export function truncateHtmlToPlainTextLength(html: string, maxLen: number): string {
+  if (maxLen <= 0) return '';
+  if (typeof document === 'undefined') {
+    return html.slice(0, maxLen);
+  }
+  const temp = document.createElement('div');
+  temp.innerHTML = html;
+
+  let count = 0;
+  function walk(node: Node): boolean {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent || '';
+      if (count + text.length > maxLen) {
+        const keepLen = Math.max(0, maxLen - count);
+        node.textContent = text.slice(0, keepLen);
+        count = maxLen;
+        return true;
+      }
+      count += text.length;
+      return false;
+    }
+    const children = Array.from(node.childNodes);
+    for (const child of children) {
+      if (count >= maxLen) {
+        node.removeChild(child);
+      } else {
+        const shouldStop = walk(child);
+        if (shouldStop) {
+          let next = child.nextSibling;
+          while (next) {
+            const toRemove = next;
+            next = next.nextSibling;
+            node.removeChild(toRemove);
+          }
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  walk(temp);
+  return temp.innerHTML;
+}
+
 function getImageCount(html: string): number {
   return (html.match(/<img\b[^>]*>/gi) || []).length;
 }
@@ -334,7 +379,16 @@ export function StoryRichTextEditor({
   }
 
   function syncFromEditor() {
-    const html = editorRef.current?.innerHTML ?? '';
+    let html = editorRef.current?.innerHTML ?? '';
+    if (maxLength) {
+      const currentLen = getPlainTextLength(html);
+      if (currentLen > maxLength) {
+        html = truncateHtmlToPlainTextLength(html, maxLength);
+        if (editorRef.current) {
+          editorRef.current.innerHTML = html;
+        }
+      }
+    }
     const sanitized = sanitizeBlogHtml(html);
     lastHtmlRef.current = sanitized;
     onChange(sanitized);
@@ -650,38 +704,21 @@ export function StoryRichTextEditor({
 
     const currentLength = getPlainTextLength(editorRef.current?.innerHTML ?? '');
     if (currentLength >= maxLength) {
-      event.preventDefault();
+      const sel = window.getSelection();
+      const hasSelection = sel && !sel.isCollapsed && sel.toString().length > 0;
+      if (!hasSelection) {
+        event.preventDefault();
+      }
     }
   }
 
   function onEditorPaste(event: ClipboardEvent<HTMLDivElement>) {
-    const raw = event.clipboardData.getData('text/plain');
-    if (!raw) return;
+    const rawPlain = event.clipboardData.getData('text/plain');
+    const rawHtml = event.clipboardData.getData('text/html');
 
-    if (containsBlockedPlainText(raw)) {
+    if (rawPlain && containsBlockedPlainText(rawPlain)) {
       event.preventDefault();
       return;
-    }
-
-    let sanitized = sanitizeInput(raw);
-    if (!sanitized) {
-      event.preventDefault();
-      return;
-    }
-
-    // Collapse double newlines added by browser when copying paragraphs
-    sanitized = sanitized.replace(/\r\n/g, '\n').replace(/\n{2,}/g, '\n');
-
-    if (maxLength) {
-      const currentLength = getPlainTextLength(editorRef.current?.innerHTML ?? '');
-      const available = maxLength - currentLength;
-      if (available <= 0) {
-        event.preventDefault();
-        return;
-      }
-      if (sanitized.length > available) {
-        sanitized = sanitized.slice(0, available);
-      }
     }
 
     event.preventDefault();
@@ -707,6 +744,63 @@ export function StoryRichTextEditor({
       if (sel) {
         sel.removeAllRanges();
         sel.addRange(range);
+      }
+    }
+
+    // Check if HTML clipboard has styling or rich elements
+    if (
+      rawHtml &&
+      (rawHtml.includes('<b') ||
+        rawHtml.includes('<strong') ||
+        rawHtml.includes('<i') ||
+        rawHtml.includes('<em') ||
+        rawHtml.includes('<u') ||
+        rawHtml.includes('<span') ||
+        rawHtml.includes('<p') ||
+        rawHtml.includes('<h') ||
+        rawHtml.includes('<ul') ||
+        rawHtml.includes('<ol') ||
+        rawHtml.includes('<li') ||
+        rawHtml.includes('<img') ||
+        rawHtml.includes('style='))
+    ) {
+      let sanitizedHtml = sanitizeBlogHtml(rawHtml);
+      if (sanitizedHtml) {
+        if (maxLength) {
+          const currentLength = getPlainTextLength(editor.innerHTML ?? '');
+          const available = maxLength - currentLength;
+          if (available <= 0) return;
+          const snippetLength = getPlainTextLength(sanitizedHtml);
+          if (snippetLength > available) {
+            sanitizedHtml = truncateHtmlToPlainTextLength(sanitizedHtml, available);
+          }
+        }
+
+        try {
+          const ok = document.execCommand('insertHTML', false, sanitizedHtml);
+          if (ok) {
+            syncFromEditor();
+            saveSelection();
+            return;
+          }
+        } catch {
+          // Fall through to plain text
+        }
+      }
+    }
+
+    let sanitized = sanitizeInput(rawPlain || '');
+    if (!sanitized) return;
+
+    // Collapse double newlines added by browser when copying paragraphs
+    sanitized = sanitized.replace(/\r\n/g, '\n').replace(/\n{2,}/g, '\n');
+
+    if (maxLength) {
+      const currentLength = getPlainTextLength(editor.innerHTML ?? '');
+      const available = maxLength - currentLength;
+      if (available <= 0) return;
+      if (sanitized.length > available) {
+        sanitized = sanitized.slice(0, available);
       }
     }
 

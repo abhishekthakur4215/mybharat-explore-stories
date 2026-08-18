@@ -116,7 +116,7 @@ export function containsBlockedHtmlPayload(raw: string): boolean {
   return BLOCKED_HTML_PATTERNS.some((pattern) => pattern.test(decoded));
 }
 
-/** Plain-text fields (title, description): block markup remnants and script-like copy. */
+/** Plain-text fields (title, category): block markup remnants and script-like copy. */
 export function containsBlockedPlainText(raw: string): boolean {
   if (containsBlockedHtmlPayload(raw)) return true;
   if (containsMarkupOrCodeContent(raw)) return true;
