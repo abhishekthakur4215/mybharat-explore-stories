@@ -78,6 +78,37 @@ describe('search-content API', () => {
     expect(encoded?.blog_id).toBe(sampleBlogItem.blog_id);
   });
 
+  it('fetches articles from ELK search API', async () => {
+    const { fetchArticlesFromSearchApi } = await import('./search-content');
+    const articles = await fetchArticlesFromSearchApi({
+      page: 1,
+      limit: 10,
+      sort: [{ published_at: 'desc' }],
+    });
+    expect(articles.length).toBeGreaterThan(0);
+    expect(articles[0].article_title).toBe('The Future of AI in Everyday Life');
+    expect(articles[0].summary).toContain('Artificial intelligence');
+    expect(articles[0].category_name).toBe('Innovation & Entrepreneurship');
+    expect(articles[0].author_district).toBe('Lucknow');
+    expect(articles[0].author_state).toBe('Uttar Pradesh');
+  });
+
+  it('fetches article dropdown tags and categories', async () => {
+    const {
+      fetchArticleDropdownTags,
+      fetchArticleDropdownCategories,
+    } = await import('./search-content');
+
+    const tags = await fetchArticleDropdownTags({ limit: 10, after_key: null });
+    expect(tags).toMatchObject({ statusCode: 200 });
+
+    const categories = await fetchArticleDropdownCategories({
+      limit: 10,
+      after_key: null,
+    });
+    expect(categories).toMatchObject({ statusCode: 200 });
+  });
+
   it('returns null when search API errors', async () => {
     server.use(
       rest.post('https://search-api.test/blogs', (_req, res) =>

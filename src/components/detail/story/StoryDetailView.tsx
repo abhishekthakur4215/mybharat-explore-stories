@@ -290,7 +290,7 @@ export function StoryDetailView({
       let recordedViewCount = stored?.viewCount;
       let alreadyRecorded = viewRecordedRef.current || Boolean(stored?.recorded);
 
-      if (!alreadyRecorded) {
+      if (!alreadyRecorded && !fromManagement) {
         viewRecordedRef.current = true;
         try {
           const record = articleEngagementOn

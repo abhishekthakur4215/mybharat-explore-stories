@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { LandingPage } from '@/components/landing/LandingPage';
-import { fetchBlogStoryCardsInBrowser } from '@/lib/api/blogs';
+import { fetchBlogStoryCardsInBrowser, getCreatingChangeStoryCards } from '@/lib/api/blogs';
 import {
   FEATURED_ACTIVE_LIMIT_PER_TYPE,
   FEATURED_DEFAULT_CATEGORY,
@@ -21,6 +21,7 @@ type LandingData = {
   podcastEpisodes: PodcastEpisode[];
   featuredStories: BlogStoryCard[];
   featuredPodcasts: PodcastEpisode[];
+  changeStories: BlogStoryCard[];
 };
 
 const EMPTY_LANDING_DATA: LandingData = {
@@ -28,6 +29,7 @@ const EMPTY_LANDING_DATA: LandingData = {
   podcastEpisodes: [],
   featuredStories: [],
   featuredPodcasts: [],
+  changeStories: [],
 };
 
 async function loadFeaturedStoriesStrip(token?: string): Promise<BlogStoryCard[]> {
@@ -68,15 +70,27 @@ async function loadFeaturedPodcastStrip(token?: string): Promise<PodcastEpisode[
 async function loadLandingData(): Promise<LandingData> {
   const token = readAuthToken() || undefined;
 
-  const [blogStories, podcastEpisodes, featuredStories, featuredPodcasts] =
-    await Promise.all([
-      fetchBlogStoryCardsInBrowser(),
-      fetchPodcastEpisodesInBrowser(),
-      loadFeaturedStoriesStrip(token),
-      loadFeaturedPodcastStrip(token),
-    ]);
+  const [
+    blogStories,
+    podcastEpisodes,
+    featuredStories,
+    featuredPodcasts,
+    changeStories,
+  ] = await Promise.all([
+    fetchBlogStoryCardsInBrowser(),
+    fetchPodcastEpisodesInBrowser(),
+    loadFeaturedStoriesStrip(token),
+    loadFeaturedPodcastStrip(token),
+    getCreatingChangeStoryCards(),
+  ]);
 
-  return { blogStories, podcastEpisodes, featuredStories, featuredPodcasts };
+  return {
+    blogStories,
+    podcastEpisodes,
+    featuredStories,
+    featuredPodcasts,
+    changeStories,
+  };
 }
 
 export function LandingPageClientBridge() {
@@ -109,6 +123,7 @@ export function LandingPageClientBridge() {
         podcastEpisodes={resolved.podcastEpisodes}
         featuredStories={resolved.featuredStories}
         featuredPodcasts={resolved.featuredPodcasts}
+        changeStories={resolved.changeStories}
       />
     </main>
   );

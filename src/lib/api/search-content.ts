@@ -1,6 +1,7 @@
 import { BLOG_PUBLISHED_STATUS } from "@/lib/api/blogs";
 import { resolveBlogRouteId } from "@/lib/id-crypto/route-id";
 import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
+import type { ArticleApiItem } from "@/types/articles";
 import type { BlogApiItem } from "@/types/blog";
 
 // --- Config ---
@@ -160,4 +161,239 @@ export async function fetchBlogByPublicSlug(
   const blogId = resolveBlogRouteId(slug);
   if (!blogId) return null;
   return fetchBlogByIdFromSearchApi(blogId);
+}
+
+// --- ELK Article API ---
+
+export type ElkArticleFilters = {
+  article_id?: number;
+  category_id?: number[];
+  author_state_id?: number[];
+  author_district_id?: number[];
+  tag_ids?: number[];
+  from_date?: string;
+  to_date?: string;
+};
+
+export type ElkArticleListParams = {
+  page?: number;
+  limit?: number;
+  sort?: Array<Record<string, unknown>>;
+  filters?: ElkArticleFilters;
+};
+
+export type ElkArticleRecord = {
+  _source?: Record<string, unknown>;
+};
+
+export type ElkArticleResponse = {
+  statusCode?: number;
+  total?: number;
+  records?: Array<ElkArticleRecord | Record<string, unknown>>;
+  data?: Array<Record<string, unknown>>;
+  message?: string;
+};
+
+export type ElkDropdownParams = {
+  limit?: number;
+  after_key?: string | null;
+};
+
+/** Map ELK article `_source` row → Success Stories `ArticleApiItem`. */
+export function mapElkArticleSourceToApiItem(
+  raw: Record<string, unknown>,
+): ArticleApiItem | null {
+  const articleId = optNum(raw.article_id ?? raw.id);
+  const title = String(raw.article_title ?? raw.title ?? "").trim();
+  if (!title) return null;
+
+  const categoryIdRaw = raw.category_id;
+  const categoryId =
+    categoryIdRaw === undefined || categoryIdRaw === null || categoryIdRaw === ""
+      ? undefined
+      : Number(categoryIdRaw) || undefined;
+
+  const shortDesc = String(
+    raw.short_description ??
+      raw.shortDescription ??
+      raw.article_summary ??
+      raw.summary ??
+      "",
+  ).trim();
+
+  return {
+    id: raw.id != null ? String(raw.id) : (articleId != null ? String(articleId) : undefined),
+    article_id: articleId != null ? articleId : undefined,
+    title,
+    article_title: title,
+    summary: shortDesc,
+    article_summary: shortDesc,
+    content: String(raw.article_description ?? raw.content ?? ""),
+    article_description: String(raw.article_description ?? raw.content ?? ""),
+    category: String(raw.category_name ?? raw.category ?? "").trim() || undefined,
+    category_name: String(raw.category_name ?? raw.category ?? "").trim() || undefined,
+    category_id: categoryId,
+    tag_name: String(raw.tag_name ?? "").trim() || undefined,
+    tags: Array.isArray(raw.tags) ? (raw.tags as ArticleApiItem["tags"]) : undefined,
+    author_name: String(raw.author_name ?? raw.authorName ?? "").trim() || undefined,
+    authorName: String(raw.author_name ?? raw.authorName ?? "").trim() || undefined,
+    author_user_id: optNum(raw.author_user_id) ?? undefined,
+    author_img: raw.author_img != null ? String(raw.author_img) : undefined,
+    author_bio: raw.author_bio != null ? String(raw.author_bio) : undefined,
+    author_state: raw.author_state != null ? String(raw.author_state) : (raw.state != null ? String(raw.state) : undefined),
+    author_district: raw.author_district != null ? String(raw.author_district) : (raw.district != null ? String(raw.district) : undefined),
+    author_state_id: optNum(raw.author_state_id) ?? undefined,
+    author_district_id: optNum(raw.author_district_id) ?? undefined,
+    article_upload_path: raw.article_upload_path != null ? String(raw.article_upload_path) : undefined,
+    article_cover_image: raw.article_cover_image != null ? String(raw.article_cover_image) : (raw.cover_image != null ? String(raw.cover_image) : undefined),
+    cover_image: raw.cover_image != null ? String(raw.cover_image) : (raw.article_cover_image != null ? String(raw.article_cover_image) : undefined),
+    posted_date: String(raw.posted_date ?? raw.published_at ?? raw.created_at ?? ""),
+    publishedAt: raw.published_at != null ? String(raw.published_at) : (raw.posted_date != null ? String(raw.posted_date) : undefined),
+    article_status: optNum(raw.article_status ?? raw.status) ?? 1,
+    status: raw.status != null ? (typeof raw.status === "number" ? raw.status : String(raw.status)) : 1,
+  };
+}
+
+export function isPublishedArticleItem(
+  item: ArticleApiItem | null,
+): item is ArticleApiItem {
+  if (!item) return false;
+  const statusNum =
+    typeof item.article_status === "number"
+      ? item.article_status
+      : Number(item.status);
+  const statusStr = String(item.status ?? item.article_status ?? "")
+    .toLowerCase()
+    .trim();
+
+  // Explicitly reject drafts, pending, and rejected items
+  if (
+    statusNum === 0 ||
+    statusNum === 4 ||
+    statusNum === 3 ||
+    statusNum === 2 ||
+    statusStr === "draft" ||
+    statusStr === "pending" ||
+    statusStr === "rejected"
+  ) {
+    return false;
+  }
+
+  return (
+    statusNum === 1 ||
+    statusStr === "published" ||
+    statusStr === "1" ||
+    Boolean(item.publishedAt)
+  );
+}
+
+/**
+ * Fetch published articles from ELK search API (POST /articles).
+ */
+export async function fetchArticlesFromSearchApi(
+  params?: ElkArticleListParams,
+): Promise<ArticleApiItem[]> {
+  if (!isSearchApiConfigured()) {
+    return [];
+  }
+
+  const payload = {
+    page: params?.page ?? 1,
+    limit: params?.limit ?? 10,
+    sort: params?.sort ?? [{ published_at: "desc" }],
+    ...(params?.filters ? { filters: params.filters } : {}),
+  };
+
+  try {
+    const response = await fetchWithTimeout(buildSearchApiUrl("/articles"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/plain, */*",
+      },
+      body: JSON.stringify(payload),
+      next: { revalidate: 300 },
+    });
+
+    if (!response.ok) {
+      console.error(`[search-content] POST /articles failed: ${response.status}`);
+      return [];
+    }
+
+    const body = (await response.json()) as ElkArticleResponse;
+    const records = body.records ?? body.data ?? [];
+    if (!Array.isArray(records)) return [];
+
+    const items: ArticleApiItem[] = [];
+    for (const record of records) {
+      const source =
+        record && typeof record === "object" && "_source" in record && record._source
+          ? (record._source as Record<string, unknown>)
+          : (record as Record<string, unknown>);
+      if (source && typeof source === "object") {
+        const item = mapElkArticleSourceToApiItem(source);
+        if (item && isPublishedArticleItem(item)) {
+          items.push(item);
+        }
+      }
+    }
+    return items;
+  } catch (error) {
+    console.error("[search-content] Failed to fetch articles from ELK:", error);
+    return [];
+  }
+}
+
+/**
+ * Fetch ELK article dropdown tags list (POST /articles/dropdown/tags).
+ */
+export async function fetchArticleDropdownTags(
+  params?: ElkDropdownParams,
+): Promise<unknown> {
+  if (!isSearchApiConfigured()) return [];
+  try {
+    const response = await fetchWithTimeout(
+      buildSearchApiUrl("/articles/dropdown/tags"),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          limit: params?.limit ?? 10,
+          after_key: params?.after_key ?? null,
+        }),
+        next: { revalidate: 300 },
+      },
+    );
+    if (!response.ok) return [];
+    return await response.json();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fetch ELK article dropdown categories list (POST /articles/dropdown/categories).
+ */
+export async function fetchArticleDropdownCategories(
+  params?: ElkDropdownParams,
+): Promise<unknown> {
+  if (!isSearchApiConfigured()) return [];
+  try {
+    const response = await fetchWithTimeout(
+      buildSearchApiUrl("/articles/dropdown/categories"),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          limit: params?.limit ?? 10,
+          after_key: params?.after_key ?? null,
+        }),
+        next: { revalidate: 300 },
+      },
+    );
+    if (!response.ok) return [];
+    return await response.json();
+  } catch {
+    return [];
+  }
 }

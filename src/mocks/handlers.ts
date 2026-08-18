@@ -156,6 +156,63 @@ export const handlers = [
     );
   }),
 
+  rest.post(`${SEARCH_API}/articles`, async (_req, res, ctx) => {
+    return res(
+      ctx.json({
+        statusCode: 200,
+        total: 1,
+        records: [
+          {
+            _source: {
+              article_id: 201,
+              id: 201,
+              article_title: 'The Future of AI in Everyday Life',
+              title: 'The Future of AI in Everyday Life',
+              short_description:
+                'Artificial intelligence is rapidly becoming part of everyday life, changing how we work and learn.',
+              article_summary:
+                'Artificial intelligence is rapidly becoming part of everyday life, changing how we work and learn.',
+              article_description:
+                '<p>Full body text of the article on artificial intelligence.</p>',
+              category_id: 1,
+              category_name: 'Innovation & Entrepreneurship',
+              article_cover_image: '/images/story.jpg',
+              article_upload_path: '/images/story.jpg',
+              posted_date: '2026-08-17',
+              published_at: '2026-08-17',
+              created_at: '2026-08-17',
+              article_status: 1,
+              status: 1,
+              author_name: 'Aishwarya singh',
+              author_state: 'Uttar Pradesh',
+              author_state_id: 12,
+              author_district: 'Lucknow',
+              author_district_id: 145,
+            },
+          },
+        ],
+      }),
+    );
+  }),
+
+  rest.post(`${SEARCH_API}/articles/dropdown/tags`, (_req, res, ctx) => {
+    return res(
+      ctx.json({
+        statusCode: 200,
+        data: [{ id: 1, name: 'Technology' }, { id: 2, name: 'Leadership' }],
+      }),
+    );
+  }),
+
+  rest.post(`${SEARCH_API}/articles/dropdown/categories`, (_req, res, ctx) => {
+    return res(
+      ctx.json({
+        statusCode: 200,
+        data: [{ id: 1, name: 'Innovation & Entrepreneurship' }],
+      }),
+    );
+  }),
+
   rest.get(
     `${CDN}/podcast/wp-content/uploads/podcast_listing.json`,
     (_req, res, ctx) =>

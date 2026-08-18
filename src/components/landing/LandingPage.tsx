@@ -1,4 +1,4 @@
-import { distributeBlogStories } from '@/lib/api/blogs';
+import { distributeBlogStories, distributeChangeStories } from '@/lib/api/blogs';
 import type { BlogStoryCard } from '@/types/blog';
 import type { PodcastEpisode } from '@/data/podcasts';
 
@@ -21,6 +21,8 @@ type LandingPageProps = {
   featuredStories?: BlogStoryCard[];
   /** Curated podcast strip from the featured-placement API only. */
   featuredPodcasts?: PodcastEpisode[];
+  /** Articles loaded from ELK for the Stories Creating Change section. */
+  changeStories?: BlogStoryCard[];
 };
 
 export function LandingPage({
@@ -28,9 +30,12 @@ export function LandingPage({
   podcastEpisodes,
   featuredStories = [],
   featuredPodcasts = [],
+  changeStories,
 }: LandingPageProps) {
-  const { changeFeatured, changeSide, journeys } =
-    distributeBlogStories(blogStories);
+  const { journeys } = distributeBlogStories(blogStories);
+  const changeSectionData = changeStories && changeStories.length > 0
+    ? distributeChangeStories(changeStories)
+    : distributeBlogStories(blogStories);
 
   return (
     <>
@@ -40,8 +45,8 @@ export function LandingPage({
       <CelebratingStoriesSection />
       <PodcastsSection episodes={featuredPodcasts} />
       <StoriesCreatingChangeSection
-        featured={changeFeatured}
-        sideStories={changeSide}
+        featured={changeSectionData.changeFeatured}
+        sideStories={changeSectionData.changeSide}
       />
       {SHOW_MOMENTS_SECTION ? <MomentsSection /> : null}
       <JourneysSection
