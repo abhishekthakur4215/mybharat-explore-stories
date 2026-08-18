@@ -5,6 +5,11 @@ import {
   resolveArticleIdParam,
 } from '@/lib/id-crypto';
 
+/** Admin create URL for a new written story (no edit id). */
+export function buildWrittenStoryCreateHref(): string {
+  return ADMIN_CREATE_ROUTES.written;
+}
+
 /** Admin edit URL for a WP written story (blog kind token). */
 export function buildWrittenStoryEditHref(blogId: number | string): string {
   const numeric = Number(blogId);

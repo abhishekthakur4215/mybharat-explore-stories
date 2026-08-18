@@ -4,6 +4,10 @@ import Link from 'next/link';
 
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
+import {
+  COVER_IMAGE_ACCEPT,
+  COVER_IMAGE_TYPE_LABEL,
+} from '@/data/reel-media-form';
 import { WRITTEN_STORY_TYPES } from '@/data/written-story-form';
 import {
   createSanitizedChangeHandler,
@@ -438,13 +442,13 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             inputId={ids.cover}
             files={coverFiles}
             onChange={handleCoverFilesChange}
-            accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-            hint="File type: JPG PNG · Max size: 5 MB"
+            accept={COVER_IMAGE_ACCEPT}
+            hint={`File type: ${COVER_IMAGE_TYPE_LABEL} · Max size: 5 MB`}
             dropTitle="Drop file here"
             listLabel="Uploaded cover files"
             maxSizeBytes={5 * 1024 * 1024}
             maxSizeError="Cover image must be 5 MB or smaller."
-            acceptError="Cover image must be JPG or PNG only."
+            acceptError={`Cover image must be ${COVER_IMAGE_TYPE_LABEL} only.`}
             invalid={Boolean(errors.cover)}
             externalError={errors.cover}
             uploading={coverUploading}

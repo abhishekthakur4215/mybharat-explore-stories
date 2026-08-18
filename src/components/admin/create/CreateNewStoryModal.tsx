@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -10,8 +11,10 @@ import {
 } from '@/components/icons/CommonDetailIcons';
 import {
   ADMIN_CREATE_OPTIONS,
+  type AdminCreateOption,
   type AdminCreateType,
 } from '@/data/admin-create';
+import { buildWrittenStoryCreateHref } from '@/lib/admin/edit-hrefs';
 
 import styles from './create-story-modal.module.css';
 
@@ -53,6 +56,7 @@ function TypeIcon({ type }: { type: AdminCreateType }) {
 }
 
 export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps) {
+  const router = useRouter();
   const titleId = useId();
   const backdropRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -95,6 +99,17 @@ export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps)
     return () => observer.disconnect();
   }, [open, onClose]);
 
+  function handleOptionClick(
+    event: MouseEvent<HTMLAnchorElement>,
+    option: AdminCreateOption,
+  ) {
+    onClose();
+    if (option.id !== 'written') return;
+
+    event.preventDefault();
+    router.replace(buildWrittenStoryCreateHref());
+  }
+
   if (!mounted) return null;
 
   return createPortal(
@@ -136,9 +151,14 @@ export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps)
               {ADMIN_CREATE_OPTIONS.map((option) => (
                 <li key={option.id}>
                   <Link
-                    href={option.href}
+                    href={
+                      option.id === 'written'
+                        ? buildWrittenStoryCreateHref()
+                        : option.href
+                    }
+                    prefetch={option.id === 'written' ? false : undefined}
                     className={`${styles.card} close-modal-btn`}
-                    onClick={onClose}
+                    onClick={(event) => handleOptionClick(event, option)}
                   >
                     <div className={styles.iconWrap} aria-hidden="true">
                       <TypeIcon type={option.id} />

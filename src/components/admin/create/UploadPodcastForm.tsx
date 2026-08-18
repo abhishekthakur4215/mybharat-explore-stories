@@ -11,7 +11,11 @@ import {
   createEmptyGuest,
   type PodcastGuest,
 } from '@/data/podcast-form';
-import type { MediaUploadFile } from '@/data/reel-media-form';
+import {
+  COVER_IMAGE_ACCEPT,
+  COVER_IMAGE_TYPE_LABEL,
+  type MediaUploadFile,
+} from '@/data/reel-media-form';
 import {
   createSanitizedChangeHandler,
   createSanitizedPasteHandler,
@@ -511,13 +515,13 @@ export function UploadPodcastForm() {
                     setThumbFiles(files);
                     clearFieldError('thumbnail');
                   }}
-                  accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                  hint="File type: JPG PNG · Max size: 500 KB"
+                  accept={COVER_IMAGE_ACCEPT}
+                  hint={`File type: ${COVER_IMAGE_TYPE_LABEL} · Max size: 500 KB`}
                   dropTitle="Drop file here"
                   listLabel="Uploaded thumbnail"
                   maxSizeBytes={500 * 1024}
                   maxSizeError="Thumbnail must be 500 KB or smaller."
-                  acceptError="Thumbnail must be JPG or PNG only."
+                  acceptError={`Thumbnail must be ${COVER_IMAGE_TYPE_LABEL} only.`}
                   invalid={Boolean(errors.thumbnail)}
                   externalError={errors.thumbnail}
                 />
