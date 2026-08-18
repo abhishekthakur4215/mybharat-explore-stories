@@ -47,7 +47,7 @@ export type WrittenStoryFormValues = {
 };
 
 const TITLE_MIN = 3;
-const TITLE_MAX = 200;
+const TITLE_MAX = 100;
 const ARTICLE_TITLE_MAX = 100;
 const SHORT_DESC_MIN = 20;
 const SHORT_DESC_MAX = 2000;

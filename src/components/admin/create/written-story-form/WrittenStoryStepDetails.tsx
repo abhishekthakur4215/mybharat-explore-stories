@@ -149,7 +149,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
                 if (errors.title) clearFieldError('title');
               }}
               placeholder="Enter success story title"
-              maxLength={!isBlog ? 100 : 200}
+              maxLength={100}
               required
               aria-invalid={Boolean(errors.title) || undefined}
               aria-describedby={
@@ -158,12 +158,10 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             />
             <span
               className={`${styles.insideBoxCounterInput} ${
-                title.length >= (!isBlog ? 100 : 200)
-                  ? styles.counterReached
-                  : ''
+                title.length >= 100 ? styles.counterReached : ''
               }`}
             >
-              {title.length}/{!isBlog ? 100 : 200}
+              {title.length}/100
             </span>
           </div>
           {errors.title ? (
