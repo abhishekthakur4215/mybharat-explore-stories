@@ -687,6 +687,25 @@ export async function getArticleDetailContent(
   const routeArticleId = resolveArticleRouteId(trimmed);
   const fetchKey = routeArticleId > 0 ? routeArticleId : trimmed;
 
+  // 1. Try ELK search API first when article id is resolved
+  if (routeArticleId > 0) {
+    try {
+      const { fetchArticleByIdFromSearchApi } = await import(
+        '@/lib/api/search-content'
+      );
+      const elkArticle = await fetchArticleByIdFromSearchApi(routeArticleId);
+      if (elkArticle) {
+        return mapArticleItemToDetailContent({
+          ...elkArticle,
+          article_id: routeArticleId,
+        });
+      }
+    } catch {
+      // Fall through to backend API
+    }
+  }
+
+  // 2. Fallback to primary backend API
   try {
     const article = await getArticle(fetchKey, options);
     const articleId =
@@ -703,22 +722,6 @@ export async function getArticleDetailContent(
       engagement,
     });
   } catch (error) {
-    if (routeArticleId > 0 && !options?.token) {
-      try {
-        const { fetchArticleByIdFromSearchApi } = await import(
-          '@/lib/api/search-content'
-        );
-        const elkArticle = await fetchArticleByIdFromSearchApi(routeArticleId);
-        if (elkArticle) {
-          return mapArticleItemToDetailContent({
-            ...elkArticle,
-            article_id: routeArticleId,
-          });
-        }
-      } catch {
-        // Fall through
-      }
-    }
     console.error(`[articles] Failed to load detail for id=${trimmed}:`, error);
     return null;
   }

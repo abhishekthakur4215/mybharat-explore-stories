@@ -145,11 +145,22 @@ export async function getBlogById(id: string): Promise<BlogApiItem | null> {
   const blogId = resolveBlogRouteId(id);
   if (!blogId) return null;
 
-  const blogs = await getPublishedBlogs();
-  const fromListing = blogs.find((item) => item.blog_id === blogId);
-  if (fromListing) return fromListing;
+  try {
+    const fromSearch = await fetchBlogByIdFromSearchApi(blogId);
+    if (fromSearch) return fromSearch;
+  } catch {
+    // Fall through
+  }
 
-  return fetchBlogByIdFromSearchApi(blogId);
+  try {
+    const blogs = await getPublishedBlogs();
+    const fromListing = blogs.find((item) => item.blog_id === blogId);
+    if (fromListing) return fromListing;
+  } catch {
+    // Fall through
+  }
+
+  return null;
 }
 
 export async function getBlogStoryCards(): Promise<BlogStoryCard[]> {
@@ -176,7 +187,7 @@ export async function getStoryDetailContent(
   if (!blogId) return null;
 
   try {
-    const blog = await fetchBlogByIdFromSearchApi(blogId);
+    const blog = await getBlogById(id);
     if (!blog) return null;
 
     let blogs: BlogApiItem[] = [blog];
@@ -299,7 +310,19 @@ export async function fetchStoryDetailFromElkInBrowser(
   if (!blogId) return null;
 
   const blog = await fetchBlogByIdFromSearchApi(blogId);
-  return blog ? mapBlogItemToDetailContent(blog, [blog]) : null;
+  if (blog) return mapBlogItemToDetailContent(blog, [blog]);
+
+  try {
+    const listing = await fetchBlogListing();
+    const fromListing = (listing.blogs ?? []).find(
+      (item) => item.blog_id === blogId,
+    );
+    if (fromListing) return mapBlogItemToDetailContent(fromListing, [fromListing]);
+  } catch {
+    // Fall through
+  }
+
+  return null;
 }
 
 // --- Cover image upload (Yuva presigned PUT) ---

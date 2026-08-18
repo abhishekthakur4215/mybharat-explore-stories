@@ -16,17 +16,17 @@ function trimTrailingSlash(value: string): string {
 }
 
 export function getSearchApiBaseUrl(): string {
-  if (process.env.NODE_ENV === 'test' && process.env.SEARCH_API_BASE_URL) {
-    return trimTrailingSlash(process.env.SEARCH_API_BASE_URL);
+  if (process.env.NODE_ENV === 'test') {
+    return trimTrailingSlash(
+      (
+        process.env.SEARCH_API_BASE_URL ||
+        process.env.NEXT_PUBLIC_ELK_API_BASE_URL ||
+        'https://search-api.test'
+      ).trim(),
+    );
   }
   return trimTrailingSlash(
-    (
-      process.env.NEXT_PUBLIC_ELK_API_BASE_URL ||
-      process.env.NEXT_PUBLIC_ELK_SEARCH_API_BASE_URL ||
-      process.env.NEXT_PUBLIC_SEARCH_API_BASE_URL ||
-      process.env.SEARCH_API_BASE_URL ||
-      ''
-    ).trim(),
+    (process.env.NEXT_PUBLIC_ELK_API_BASE_URL || '').trim(),
   );
 }
 
@@ -154,7 +154,7 @@ export async function fetchBlogByIdFromSearchApi(
     if (!source || typeof source !== "object") return null;
 
     const item = mapElkBlogSourceToApiItem(source);
-    return isPublishedBlogItem(item) ? item : null;
+    return item;
   } catch (error) {
     console.error(`[search-content] Failed to fetch blog id=${blogId}:`, error);
     return null;

@@ -156,7 +156,29 @@ export const handlers = [
     );
   }),
 
-  rest.post(`${SEARCH_API}/articles`, async (_req, res, ctx) => {
+  rest.post(`${SEARCH_API}/articles`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as {
+      filters?: { article_id?: number };
+    };
+    const articleId = body.filters?.article_id;
+    if (articleId === 27) {
+      return res(
+        ctx.json({
+          statusCode: 200,
+          total: 1,
+          records: [
+            {
+              _source: {
+                ...sampleArticle,
+                article_id: 27,
+                article_title: 'Encoded route article',
+                title: 'Encoded route article',
+              },
+            },
+          ],
+        }),
+      );
+    }
     return res(
       ctx.json({
         statusCode: 200,
