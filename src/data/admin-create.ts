@@ -1,3 +1,5 @@
+import { buildWrittenStoryCreateHref } from '@/lib/admin/edit-hrefs';
+
 export type AdminCreateType = 'written' | 'podcast' | 'reel' | 'media';
 
 export type AdminCreateOption = {
@@ -24,7 +26,7 @@ export const ADMIN_CREATE_OPTIONS: AdminCreateOption[] = [
     description:
       'Share inspiring journeys, achievements, and impact stories through articles.',
     actionLabel: 'Upload Written Story',
-    href: ADMIN_CREATE_ROUTES.written,
+    href: buildWrittenStoryCreateHref(),
   },
   {
     id: 'podcast',

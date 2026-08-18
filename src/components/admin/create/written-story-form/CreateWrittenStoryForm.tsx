@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 
@@ -109,7 +110,20 @@ function CreateWrittenStoryFormInner() {
 }
 
 export function CreateWrittenStoryForm() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const idParam = (searchParams.get('id') ?? '').trim();
+
+  useEffect(() => {
+    if (idParam) return;
+    if (typeof window === 'undefined') return;
+
+    const browserId = new URLSearchParams(window.location.search).get('id');
+    if (!browserId?.trim()) return;
+
+    router.replace(pathname);
+  }, [idParam, pathname, router]);
+
   return <CreateWrittenStoryFormInner key={idParam || 'create-new-written-story'} />;
 }

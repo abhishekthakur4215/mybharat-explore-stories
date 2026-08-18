@@ -14,6 +14,12 @@ export const CREATOR_TYPES = [
   'Guest Contributor',
 ] as const;
 
+/** File input `accept` for blog/article/podcast cover and thumbnail uploads. */
+export const COVER_IMAGE_ACCEPT =
+  '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';
+
+export const COVER_IMAGE_TYPE_LABEL = 'JPG, JPEG, PNG, WEBP';
+
 export type MediaUploadFile = {
   id: string;
   name: string;
