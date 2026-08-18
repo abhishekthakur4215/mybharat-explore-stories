@@ -39,10 +39,41 @@
   color: #f15b43;
   text-decoration: underline;
 }
+.rich-bubble-prose blockquote {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-left: 4px solid #f15b43;
+  background: #fafafa;
+  border-radius: 0 8px 8px 0;
+  color: #424242;
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.rich-bubble-prose blockquote p {
+  margin: 0;
+  color: inherit;
+  font-style: inherit;
+}
 .rich-bubble-prose h1,
+.rich-bubble-prose span[data-heading="h1"],
+.rich-bubble-prose .heading-h1 {
+  font-size: 22px;
+  font-weight: 400;
+  margin-bottom: 6px;
+}
 .rich-bubble-prose h2,
-.rich-bubble-prose h3 {
-  font-weight: 700;
+.rich-bubble-prose span[data-heading="h2"],
+.rich-bubble-prose .heading-h2 {
+  font-size: 20px;
+  font-weight: 400;
+  margin-bottom: 6px;
+}
+.rich-bubble-prose h3,
+.rich-bubble-prose span[data-heading="h3"],
+.rich-bubble-prose .heading-h3 {
+  font-size: 18px;
+  font-weight: 400;
   margin-bottom: 6px;
 }
 .rich-bubble-prose .is-editor-empty:first-child::before {
@@ -51,6 +82,14 @@
   pointer-events: none;
   float: left;
   height: 0;
+}
+
+.rich-bubble-prose img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 12px 0;
+  border-radius: 8px;
 }
 
 .rich-bubble-img {

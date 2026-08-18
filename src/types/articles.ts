@@ -100,6 +100,8 @@ export type ArticleApiItem = {
   updated_at?: string;
   /** Extra fields some backends may include alongside camelCase. */
   article_title?: string;
+  short_description?: string;
+  shortDescription?: string;
   article_summary?: string;
   article_description?: string;
   article_upload_path?: string;

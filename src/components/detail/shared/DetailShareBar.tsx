@@ -45,6 +45,7 @@ type DetailShareBarProps = {
    * (avoids a brief Unlike flash before liked_by_me resolves).
    */
   likeReady?: boolean;
+  showLike?: boolean;
   onEngagementChange?: (next: DetailShareEngagementChange) => void;
 };
 
@@ -99,6 +100,7 @@ export function DetailShareBar({
   blogId,
   initialLiked = false,
   likeReady = true,
+  showLike = true,
   onEngagementChange,
 }: DetailShareBarProps) {
   const [liked, setLiked] = useState(Boolean(initialLiked));
@@ -240,43 +242,47 @@ export function DetailShareBar({
           </button>
         </div>
       </div>
-      <span className={styles.shareDivider} aria-hidden="true" />
-      <div className={styles.likeGroup}>
-        <span
-          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ${styles.shareLabel}`}
-        >
-          {likeLabel}
-        </span>
-        <button
-          type="button"
-          className={`${styles.iconBtn} ${liked && likeReady ? styles.iconBtnLiked : ''}`}
-          aria-label={
-            !likeReady
-              ? 'Loading like status'
-              : liked
-                ? isBlog
-                  ? 'Unlike story'
-                  : 'Unlike article'
-                : isBlog
-                  ? 'Like story'
-                  : 'Like article'
-          }
-          aria-pressed={likeReady ? liked : undefined}
-          aria-busy={!likeReady || pending || undefined}
-          disabled={(!likeReady || pending) && Boolean(liveId)}
-          onClick={handleLike}
-        >
-          {likeReady ? (
-            liked ? (
-              <LikedIcon />
-            ) : (
-              <UnlikeIcon />
-            )
-          ) : (
-            <span className={styles.likeIconPlaceholder} aria-hidden="true" />
-          )}
-        </button>
-      </div>
+      {showLike ? (
+        <>
+          <span className={styles.shareDivider} aria-hidden="true" />
+          <div className={styles.likeGroup}>
+            <span
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ${styles.shareLabel}`}
+            >
+              {likeLabel}
+            </span>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${liked && likeReady ? styles.iconBtnLiked : ''}`}
+              aria-label={
+                !likeReady
+                  ? 'Loading like status'
+                  : liked
+                    ? isBlog
+                      ? 'Unlike story'
+                      : 'Unlike article'
+                    : isBlog
+                      ? 'Like story'
+                      : 'Like article'
+              }
+              aria-pressed={likeReady ? liked : undefined}
+              aria-busy={!likeReady || pending || undefined}
+              disabled={(!likeReady || pending) && Boolean(liveId)}
+              onClick={handleLike}
+            >
+              {likeReady ? (
+                liked ? (
+                  <LikedIcon />
+                ) : (
+                  <UnlikeIcon />
+                )
+              ) : (
+                <span className={styles.likeIconPlaceholder} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

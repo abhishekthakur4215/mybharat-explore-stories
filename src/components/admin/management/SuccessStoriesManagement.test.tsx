@@ -245,8 +245,8 @@ describe('SuccessStoriesManagement', () => {
 
     const row = screen.getByText(sampleBlog.blog_title).closest('tr');
     expect(row).not.toBeNull();
-    expect(within(row as HTMLElement).getByText('12')).toBeInTheDocument();
-    expect(within(row as HTMLElement).getByText('3')).toBeInTheDocument();
+    const dashes = within(row as HTMLElement).getAllByText('—');
+    expect(dashes.length).toBeGreaterThanOrEqual(2);
   });
 
   it('restores Article list when mounted with ?type=article', async () => {

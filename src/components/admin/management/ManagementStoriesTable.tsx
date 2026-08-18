@@ -289,10 +289,10 @@ export function ManagementStoriesTable({
                       </span>
                     </td>
                     <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
-                      {row.views}
+                      {row.status?.toLowerCase() === 'published' ? row.views : '—'}
                     </td>
                     <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
-                      {row.likes}
+                      {row.status?.toLowerCase() === 'published' ? row.likes : '—'}
                     </td>
                     <td className={styles.colActions}>
                       <div className={styles.actions}>

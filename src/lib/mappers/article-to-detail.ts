@@ -48,9 +48,14 @@ export function mapArticleItemToDetailContent(
           .map((block) => block.text)
       : htmlToParagraphs(html);
   const summaryText = stripHtml(
-    firstNonEmpty(item.summary, item.article_summary),
+    firstNonEmpty(
+      item.short_description,
+      (item as unknown as { shortDescription?: string }).shortDescription,
+      item.article_summary,
+      item.summary,
+    ),
   );
-  const intro = stripHtml(paragraphs[0] || summaryText || title);
+  const intro = summaryText || stripHtml(paragraphs[0] || title);
   const dateRaw = resolveArticleDateRaw(item);
   const tag = firstNonEmpty(
     item.category_name,
@@ -105,5 +110,6 @@ export function mapArticleItemToDetailContent(
     imageAlt: title,
     heroMediaType: 'image',
     relatedIds: [],
+    status: item.article_status ?? item.status,
   };
 }

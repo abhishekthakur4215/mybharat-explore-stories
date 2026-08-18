@@ -196,15 +196,13 @@ function BodyBlockImage({
   }
 
   return (
-    <Image
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
       src={trimmed}
       alt={alt}
-      width={1600}
-      height={900}
-      quality={100}
-      sizes="(max-width: 900px) 100vw, 900px"
       className={styles.bodyImage}
       onError={() => setFailed(true)}
+      loading="lazy"
     />
   );
 }
@@ -219,6 +217,14 @@ export function StoryDetailView({
       ? [content.tag]
       : [];
 
+  const searchParams = useSearchParams();
+  const fromManagement = searchParams?.get('from') === 'management';
+  const isPublished =
+    content.status === 1 ||
+    content.status === '1' ||
+    String(content.status ?? '').toLowerCase() === 'published';
+  const hideEngagement = fromManagement && !isPublished;
+
   const [likeCount, setLikeCount] = useState(() =>
     parseEngagementDisplay(content.likes),
   );
@@ -226,8 +232,8 @@ export function StoryDetailView({
     parseEngagementDisplay(content.views),
   );
   const [likedByMe, setLikedByMe] = useState(Boolean(content.likedByMe));
-  const articleEngagementOn = Boolean(content.enableArticleEngagement);
-  const blogEngagementOn = Boolean(content.enableBlogEngagement);
+  const articleEngagementOn = !hideEngagement && Boolean(content.enableArticleEngagement);
+  const blogEngagementOn = !hideEngagement && Boolean(content.enableBlogEngagement);
   const liveEngagementOn = articleEngagementOn || blogEngagementOn;
   /** Avoid flashing Unlike before engagement confirms liked_by_me. */
   const [likeIconReady, setLikeIconReady] = useState(
@@ -430,7 +436,7 @@ export function StoryDetailView({
                     </span>
                   </>
                 ) : null}
-                {!embedded && viewsLabel ? (
+                {!embedded && !hideEngagement && viewsLabel ? (
                   <>
                     <span className={styles.metaDivider} aria-hidden="true" />
                     <span className={styles.metaItem}>
@@ -439,7 +445,7 @@ export function StoryDetailView({
                     </span>
                   </>
                 ) : null}
-                {!embedded && likesLabel ? (
+                {!embedded && !hideEngagement && likesLabel ? (
                   <>
                     <span className={styles.metaDivider} aria-hidden="true" />
                     <span className={styles.metaItem}>
@@ -456,6 +462,7 @@ export function StoryDetailView({
                     shareLabel="Share this Story"
                     likeLabel="Like this Story"
                     title={content.title}
+                    showLike={!fromManagement}
                     articleId={
                       articleEngagementOn && engagementId
                         ? engagementId

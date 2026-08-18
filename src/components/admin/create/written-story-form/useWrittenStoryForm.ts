@@ -20,7 +20,7 @@ import {
   getWrittenStoryTagsForCategory,
   listWrittenStoryCategories,
   resolveWrittenAuthorTypeValue,
-  WRITTEN_STORY_CATEGORY_TAGS,
+  EMPTY_WRITTEN_STORY_CATEGORY_TAGS,
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
 import { createArticle, getArticle, updateArticle } from '@/lib/api/articles';
@@ -188,7 +188,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [coverUploading, setCoverUploading] = useState(false);
   const [authorBio, setAuthorBio] = useState('');
   const [categoryTagsMap, setCategoryTagsMap] =
-    useState<WrittenStoryCategoryTagsMap>(WRITTEN_STORY_CATEGORY_TAGS);
+    useState<WrittenStoryCategoryTagsMap>(EMPTY_WRITTEN_STORY_CATEGORY_TAGS);
 
   const [body, setBody] = useState('');
   const [authorName, setAuthorName] = useState('');
