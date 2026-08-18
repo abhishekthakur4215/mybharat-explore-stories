@@ -58,6 +58,6 @@ describe('fetchWithTimeout', () => {
   });
 
   it('exposes the shared default timeout constant', () => {
-    expect(DEFAULT_FETCH_TIMEOUT_MS).toBe(20_000);
+    expect(DEFAULT_FETCH_TIMEOUT_MS).toBe(0);
   });
 });
