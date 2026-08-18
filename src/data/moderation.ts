@@ -31,7 +31,7 @@ export const MODERATION_COPY = {
   },
 } as const;
 
-/** Content type tabs shown while Reels / Media moderation APIs are unavailable. */
+/** Featured content screen — all types in one tab. */
 export const MODERATION_TABS: { id: ModerationTabId; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'written', label: 'Written Stories' },
@@ -39,6 +39,13 @@ export const MODERATION_TABS: { id: ModerationTabId; label: string }[] = [
   // Temporarily hidden until their moderation APIs are ready:
   // { id: 'reel', label: 'Reels' },
   // { id: 'media', label: 'Media' },
+];
+
+/** Pending / approved queue — articles and written stories are separate tabs. */
+export const MODERATION_QUEUE_TABS: { id: ModerationTabId; label: string }[] = [
+  { id: 'article', label: 'Article' },
+  { id: 'written', label: 'Written Stories' },
+  { id: 'podcast', label: 'Podcasts' },
 ];
 
 export const MODERATION_HIDDEN_CONTENT_TYPES = ['reel', 'media'] as const;

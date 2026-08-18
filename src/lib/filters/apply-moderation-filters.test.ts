@@ -11,17 +11,19 @@ describe('matchesModerationTab', () => {
   it('matches all and specific content types', () => {
     expect(matchesModerationTab(samplePendingRow, 'all')).toBe(true);
     expect(matchesModerationTab(samplePendingRow, 'written')).toBe(true);
+    expect(matchesModerationTab(samplePendingRow, 'article')).toBe(false);
     expect(matchesModerationTab(samplePendingRow, 'podcast')).toBe(false);
   });
 
-  it('treats articles as written content for the Written Stories tab', () => {
+  it('keeps articles on the Article tab only', () => {
     const articleRow = {
       ...samplePendingRow,
       id: 'article-1',
       contentType: 'article' as const,
       typeLabel: 'Article',
     };
-    expect(matchesModerationTab(articleRow, 'written')).toBe(true);
+    expect(matchesModerationTab(articleRow, 'article')).toBe(true);
+    expect(matchesModerationTab(articleRow, 'written')).toBe(false);
     expect(matchesModerationTab(articleRow, 'all')).toBe(true);
     expect(matchesModerationTab(articleRow, 'podcast')).toBe(false);
   });
