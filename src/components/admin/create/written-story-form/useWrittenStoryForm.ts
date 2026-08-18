@@ -803,7 +803,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       );
       const sep = baseHref.includes('?') ? '&' : '?';
 
-      router.push(`${baseHref}${sep}msg=${encodeURIComponent(msg)}`);
+      router.replace(`${baseHref}${sep}msg=${encodeURIComponent(msg)}`);
       return;
     } catch (error) {
       const apiError = error as {

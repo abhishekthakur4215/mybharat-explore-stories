@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { rest } from 'msw';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import { CreateWrittenStoryForm } from '@/components/admin/create/written-story-form/CreateWrittenStoryForm';
 import { AppProvider } from '@/contexts/context';
@@ -9,10 +9,12 @@ import { samplePendingBlogItem } from '@/fixtures/blog';
 import { encodeBlogIdParam } from '@/lib/id-crypto';
 import { server } from '@/mocks/server';
 
+const mockReplace = jest.fn();
+
 jest.mock('next/navigation', () => ({
   useRouter: () => ({
     push: jest.fn(),
-    replace: jest.fn(),
+    replace: mockReplace,
     back: jest.fn(),
     prefetch: jest.fn(),
     refresh: jest.fn(),
@@ -36,6 +38,7 @@ function renderEditForm() {
 
 describe('blog edit flow', () => {
   beforeEach(() => {
+    mockReplace.mockClear();
     mockUseSearchParams.mockReturnValue(
       new URLSearchParams(
         `id=${encodeBlogIdParam(samplePendingBlogItem.blog_id)}`,
@@ -178,5 +181,73 @@ describe('blog edit flow', () => {
       ]);
       expect(updateBody?.posted_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
+  });
+});
+
+describe('create flow after edit', () => {
+  beforeEach(() => {
+    mockReplace.mockClear();
+    window.history.replaceState({}, '', '/create-written-story');
+  });
+
+  it('shows create UI when id param is cleared after edit', async () => {
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams(
+        `id=${encodeBlogIdParam(samplePendingBlogItem.blog_id)}`,
+      ),
+    );
+
+    server.use(
+      rest.post('https://wp.test/fetch-blog-details', async (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 200,
+            data: {
+              ...samplePendingBlogItem,
+              blog_cover_image: '/blogs/blog_images/cover.webp',
+              author_bio: '<p>Author bio for edit</p>',
+            },
+          }),
+        ),
+      ),
+    );
+
+    const { rerender } = renderEditForm();
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Edit Written Story/i }),
+      ).toBeInTheDocument();
+    });
+
+    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+
+    rerender(
+      <AppProvider>
+        <CreateWrittenStoryForm />
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Create Written Story/i }),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByRole('heading', { name: /Edit Written Story/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('strips stray id from browser URL when searchParams is empty', () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+    window.history.replaceState(
+      {},
+      '',
+      `/create-written-story?id=${encodeBlogIdParam(samplePendingBlogItem.blog_id)}`,
+    );
+
+    renderEditForm();
+
+    expect(mockReplace).toHaveBeenCalledWith('/create-written-story');
   });
 });

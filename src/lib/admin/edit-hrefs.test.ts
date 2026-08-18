@@ -6,11 +6,17 @@ import {
 
 import {
   buildArticleEditHref,
+  buildWrittenStoryCreateHref,
   buildWrittenStoryEditHref,
   resolveAdminWrittenStoryBlogId,
 } from './edit-hrefs';
 
 describe('edit-hrefs', () => {
+  it('builds clean written story create href without query params', () => {
+    expect(buildWrittenStoryCreateHref()).toBe(ADMIN_CREATE_ROUTES.written);
+    expect(buildWrittenStoryCreateHref()).not.toContain('?');
+  });
+
   it('builds encoded written story edit href', () => {
     expect(buildWrittenStoryEditHref(504)).toBe(
       `${ADMIN_CREATE_ROUTES.written}?id=${encodeBlogIdParam(504)}`,
