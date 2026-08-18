@@ -15,7 +15,6 @@ async function fetchYouthProfile(): Promise<unknown | null> {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-        timeout: 20_000,
       },
     );
     return res.data.data;
