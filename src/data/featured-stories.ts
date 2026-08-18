@@ -1,3 +1,5 @@
+import { getCdnAssetUrl } from '@/utils/cdn';
+
 export type FeaturedStory = {
   id: string;
   tag: string;
@@ -30,7 +32,7 @@ export const FEATURED_STORIES: FeaturedStory[] = [
     location: 'Maharashtra',
     date: '15 July, 2026',
     likes: '3.2K Likes',
-    imageSrc: '/images/featured/story-1.jpg',
+    imageSrc: getCdnAssetUrl('featured/story-1.jpg'),
     imageAlt: 'Youth volunteers working together in a community initiative',
   },
   {
@@ -43,7 +45,7 @@ export const FEATURED_STORIES: FeaturedStory[] = [
     location: 'Delhi',
     date: '22 August, 2026',
     likes: '4.5K Likes',
-    imageSrc: '/images/featured/story-2.jpg',
+    imageSrc: getCdnAssetUrl('featured/story-2.jpg'),
     imageAlt: 'Young students collaborating during an experiential learning program',
   },
   {
@@ -56,7 +58,7 @@ export const FEATURED_STORIES: FeaturedStory[] = [
     location: 'Tamil Nadu',
     date: '30 September, 2026',
     likes: '2.9K Likes',
-    imageSrc: '/images/featured/story-3.jpg',
+    imageSrc: getCdnAssetUrl('featured/story-3.jpg'),
     imageAlt: 'Youth participants at a national community event',
   },
 ];
