@@ -3,6 +3,8 @@
 import { useId, useRef, useState, type DragEvent } from 'react';
 
 import {
+  COVER_IMAGE_ACCEPT,
+  COVER_IMAGE_TYPE_LABEL,
   formatFileSize,
   type MediaUploadFile,
 } from '@/data/reel-media-form';
@@ -169,8 +171,8 @@ export function filesFromFileList(fileList: FileList | null): MediaUploadFile[] 
 export function MediaFileUploadZone({
   files,
   onChange,
-  accept = '.jpg,.jpeg,.png,image/jpeg,image/png',
-  hint = 'File type: JPG PNG Max size: 5 MB',
+  accept = COVER_IMAGE_ACCEPT,
+  hint = `File type: ${COVER_IMAGE_TYPE_LABEL} · Max size: 5 MB`,
   dropTitle = 'Drop file here',
   multiple = false,
   listLabel = 'Uploaded files',
