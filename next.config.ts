@@ -6,18 +6,11 @@ function trimTrailingSlash(value: string): string {
 }
 
 function resolveCdnBaseUrlFromEnv(): string {
-  const cdn = process.env.NEXT_PUBLIC_CDN_BASE_URL?.trim();
-  const blogCdn = process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL?.trim();
-  const value = cdn || blogCdn;
+  const value = process.env.NEXT_PUBLIC_CDN_BASE_URL?.trim();
   if (!value) {
     throw new Error('NEXT_PUBLIC_CDN_BASE_URL is not configured');
   }
   return trimTrailingSlash(value);
-}
-
-function blogCdnBaseUrl(): string {
-  const blogCdn = process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL?.trim();
-  return trimTrailingSlash(blogCdn || resolveCdnBaseUrlFromEnv());
 }
 
 function hostnameFromBaseUrl(base: string, label: string): string {
@@ -29,16 +22,8 @@ function hostnameFromBaseUrl(base: string, label: string): string {
   }
 }
 
-function getBlogCdnHostname(): string {
-  return hostnameFromBaseUrl(blogCdnBaseUrl(), 'blog CDN base URL');
-}
-
 function getCdnHostname(): string {
   return hostnameFromBaseUrl(resolveCdnBaseUrlFromEnv(), 'CDN base URL');
-}
-
-function getPodcastCdnHostname(): string {
-  return getCdnHostname();
 }
 
 /** App mount path under the platform reverse proxy (e.g. /success-stories). */
@@ -82,12 +67,12 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: getBlogCdnHostname(),
+        hostname: getCdnHostname(),
         pathname: '/blogs/**',
       },
       {
         protocol: 'https',
-        hostname: getBlogCdnHostname(),
+        hostname: getCdnHostname(),
         pathname: '/users/**',
       },
       {
@@ -102,7 +87,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: getPodcastCdnHostname(),
+        hostname: getCdnHostname(),
         pathname: '/**',
       },
       {

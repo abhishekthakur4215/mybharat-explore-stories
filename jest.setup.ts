@@ -8,8 +8,6 @@ process.env.NEXT_PUBLIC_WP_BLOG_API_BASE_URL =
   'https://wp.test/wp-json/mybharat/v1';
 process.env.NEXT_PUBLIC_WP_API_TOKEN =
   process.env.NEXT_PUBLIC_WP_API_TOKEN || 'test-wp-token';
-process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL =
-  process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL || 'https://cdn.test';
 process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL =
   process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL || 'https://podcast-api.test';
 process.env.PODCAST_API_TOKEN = process.env.PODCAST_API_TOKEN || 'test-podcast-token';

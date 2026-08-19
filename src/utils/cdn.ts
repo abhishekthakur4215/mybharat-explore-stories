@@ -5,7 +5,7 @@ const SUCCESS_STORIES_CDN_MIDDLE_PART =
 
 /**
  * Helper to construct CDN asset URLs dynamically.
- * Requires `NEXT_PUBLIC_CDN_BASE_URL` or `NEXT_PUBLIC_BLOG_CDN_BASE_URL` via `COMMON_CDN_BASE_URL`.
+ * Requires `NEXT_PUBLIC_CDN_BASE_URL` via `COMMON_CDN_BASE_URL`.
  * Always ensures the middle part `mybharat/assets/img/success-stories_images` is included.
  *
  * Example:

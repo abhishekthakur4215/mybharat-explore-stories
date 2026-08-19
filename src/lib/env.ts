@@ -15,7 +15,6 @@ export const ENV_KEYS = {
   ADMIN_USER_IDS: 'NEXT_PUBLIC_ADMIN_USER_IDS',
   BASE_URL: 'NEXT_PUBLIC_BASE_URL',
   API_BASE_URL: 'NEXT_PUBLIC_API_BASE_URL',
-  BLOG_CDN_BASE_URL: 'NEXT_PUBLIC_BLOG_CDN_BASE_URL',
   FEATURED_API_BASE_URL: 'NEXT_PUBLIC_FEATURED_API_BASE_URL',
   DIGITAL_INDIA_URL: 'NEXT_PUBLIC_DIGITAL_INDIA_URL',
   BASE_PATH: 'NEXT_PUBLIC_BASE_PATH',
@@ -69,12 +68,7 @@ export function resolveYuvaBaseUrl(): string {
 }
 
 export function resolveCdnBaseUrl(): string {
-  return trimTrailingSlash(
-    firstNonEmpty(
-      process.env.NEXT_PUBLIC_CDN_BASE_URL,
-      process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL,
-    ),
-  );
+  return trimTrailingSlash(process.env.NEXT_PUBLIC_CDN_BASE_URL ?? '');
 }
 
 /** WordPress Voices blog moderation API base (`…/wp-json/mybharat/v1`). */

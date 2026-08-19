@@ -4,7 +4,6 @@ import nextJest from 'next/jest.js';
 // Ensure Next/Jest inlines the same public env used by MSW handlers.
 process.env.NEXT_PUBLIC_WP_API_BASE_URL ??= 'https://wp.test';
 process.env.NEXT_PUBLIC_WP_API_TOKEN ??= 'test-wp-token';
-process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ??= 'https://cdn.test';
 process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL ??= 'https://podcast-api.test';
 process.env.PODCAST_API_TOKEN ??= 'test-podcast-token';
 process.env.NEXT_PUBLIC_API_BASE_URL ??= 'https://api.test';
