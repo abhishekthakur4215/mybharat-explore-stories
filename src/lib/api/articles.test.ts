@@ -23,6 +23,7 @@ jest.mock("js-cookie", () => ({
 }));
 
 const ARTICLES_API = "https://api-beta.mybharats.in/api/v1";
+const SEARCH_API = "https://search-api.test";
 
 const sampleCreatePayload = {
   article_title: "A Journey of Community Leadership",
@@ -390,6 +391,27 @@ describe("articles API client", () => {
           }),
         );
       }),
+      rest.post(
+        `${SEARCH_API}/articles`,
+        (_req, res, ctx) =>
+          res(
+            ctx.json({
+              statusCode: 200,
+              total: 1,
+              records: [
+                {
+                  _source: {
+                    article_id: 27,
+                    article_title: "Encoded route article",
+                    article_description: "<p>Body</p>",
+                    article_summary: "Summary",
+                    category_name: "Youth",
+                  },
+                },
+              ],
+            }),
+          ),
+      ),
       rest.post(
         `${ARTICLES_API}/articles/fetch-article-engagement`,
         (_req, res, ctx) =>

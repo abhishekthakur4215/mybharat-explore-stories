@@ -171,8 +171,8 @@ export const handlers = [
               _source: {
                 ...sampleArticle,
                 article_id: 27,
-                article_title: 'Encoded route article',
-                title: 'Encoded route article',
+                article_title: sampleArticle.title,
+                title: sampleArticle.title,
               },
             },
           ],
