@@ -5,13 +5,22 @@ import { withAppBasePath } from '@/constants/constants';
 /**
  * next/image wrapper that prefixes local `/…` paths with `basePath`.
  *
- * Needed because `images.unoptimized` (and some custom-loader setups) skip
- * Next’s basePath handling — so `/images/foo.jpg` 404s under `/success-stories`.
- * Remote `http(s):` / `data:` / `blob:` URLs are left unchanged.
+ * Local paths use Next’s image optimizer. Remote `http(s):` URLs are served
+ * unoptimized so the browser loads them directly — no `images.remotePatterns`
+ * entry is required for env-driven CDN hosts (`NEXT_PUBLIC_CDN_BASE_URL`).
+ *
+ * `unoptimized` (and some custom-loader setups) skip Next’s basePath handling,
+ * so local `/images/foo.jpg` is prefixed here before render.
  *
  * Use this instead of `next/image` everywhere so local, beta, and prod behave the same.
  */
 const DEFAULT_FALLBACK_IMAGE = '/images/featured/story-1.jpg';
+
+function isRemoteSrc(src: ImageProps['src']): boolean {
+  if (typeof src !== 'string') return false;
+  const trimmed = src.trim();
+  return trimmed.startsWith('http://') || trimmed.startsWith('https://');
+}
 
 function resolveSrc(src: ImageProps['src']): ImageProps['src'] {
   if (typeof src !== 'string') return src;
@@ -20,10 +29,14 @@ function resolveSrc(src: ImageProps['src']): ImageProps['src'] {
   return withAppBasePath(trimmed);
 }
 
-export default function AppImage({ src, ...props }: ImageProps) {
+export default function AppImage({ src, unoptimized, ...props }: ImageProps) {
   const finalSrc =
     !src || (typeof src === 'string' && !src.trim())
       ? withAppBasePath(DEFAULT_FALLBACK_IMAGE)
       : resolveSrc(src);
-  return <NextImage {...props} src={finalSrc} />;
+  const shouldUnoptimize = unoptimized ?? isRemoteSrc(finalSrc);
+
+  return (
+    <NextImage {...props} src={finalSrc} unoptimized={shouldUnoptimize} />
+  );
 }
