@@ -92,7 +92,7 @@ export default function Header() {
     {
       key: "youth",
       name: "Youth",
-      href: `${YOUTH_PUBLIC_PROFILE_URL}/youth-public-profile`,
+      href: YOUTH_PUBLIC_PROFILE_URL,
     },
     {
       name: "Quiz & Challenges",

@@ -6,7 +6,6 @@
 export const ENV_KEYS = {
   YUVA_BASE_URL: 'NEXT_PUBLIC_YUVA_BASE_URL',
   ELK_API_BASE_URL: 'NEXT_PUBLIC_ELK_API_BASE_URL',
-  YOUTH_PUBLIC_PROFILE_URL: 'NEXT_PUBLIC_YOUTH_PUBLIC_PROFILE_URL',
   CDN_BASE_URL: 'NEXT_PUBLIC_CDN_BASE_URL',
   ARTICLE_API_BASE_URL: 'NEXT_PUBLIC_ARTICLE_API_BASE_URL',
   PODCAST_API_BASE_URL: 'NEXT_PUBLIC_PODCAST_API_BASE_URL',
@@ -20,6 +19,20 @@ export const ENV_KEYS = {
   /** Legacy alias — prefer NEXT_PUBLIC_WP_BLOG_API_BASE_URL. */
   WORDPRESS_BASE_URL: 'NEXT_PUBLIC_WORDPRESS_BASE_URL',
 } as const;
+
+/** Server-only keys listed in `.env.example`. */
+export const SERVER_ENV_KEYS = {
+  BLOG_MODERATION_PAGE_SIZE: 'BLOG_MODERATION_PAGE_SIZE',
+  BLOG_MODERATION_MAX_PAGES: 'BLOG_MODERATION_MAX_PAGES',
+  BLOG_MODERATION_REVALIDATE_SECONDS: 'BLOG_MODERATION_REVALIDATE_SECONDS',
+  MODERATION_FEATURED_LIMIT: 'MODERATION_FEATURED_LIMIT',
+  MODERATION_REVALIDATE_SECONDS: 'MODERATION_REVALIDATE_SECONDS',
+} as const;
+
+export const DOCUMENTED_ENV_KEYS = [
+  ...Object.values(ENV_KEYS),
+  ...Object.values(SERVER_ENV_KEYS),
+] as const;
 
 const WP_JSON_MYBHARAT_V1 = '/wp-json/mybharat/v1';
 
@@ -63,6 +76,38 @@ export function resolvePlatformBaseUrl(): string {
       process.env.NEXT_PUBLIC_YUVA_BASE_URL,
     ),
   );
+}
+
+/** Default Yuva host for header Youth link when env points at localhost. */
+export const DEFAULT_YUVA_ORIGIN = 'https://yuva-beta.mybharats.in';
+
+/** Youth public profile path on the Yuva host. */
+export const YOUTH_PUBLIC_PROFILE_PATH = '/ypp/youth-public-profile';
+
+/** Canonical Youth nav link (header). */
+export const DEFAULT_YOUTH_PUBLIC_PROFILE_URL = `${DEFAULT_YUVA_ORIGIN}${YOUTH_PUBLIC_PROFILE_PATH}`;
+
+function isLocalYuvaHost(url: string): boolean {
+  if (!url) return true;
+  try {
+    const host = new URL(url).hostname;
+    return host === 'localhost' || host === '127.0.0.1';
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Youth public profile link for header nav.
+ * Uses yuva-beta when NEXT_PUBLIC_YUVA_BASE_URL is localhost (local dev).
+ */
+export function resolveYouthPublicProfileUrl(): string {
+  const yuva = trimTrailingSlash(
+    process.env.NEXT_PUBLIC_YUVA_BASE_URL ?? '',
+  );
+  const origin =
+    yuva && !isLocalYuvaHost(yuva) ? yuva : DEFAULT_YUVA_ORIGIN;
+  return `${origin}${YOUTH_PUBLIC_PROFILE_PATH}`;
 }
 
 /**

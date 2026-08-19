@@ -3,6 +3,7 @@ import {
   resolveArticleApiBaseUrl,
   resolveFeaturedApiBaseUrl,
   resolvePlatformBaseUrl,
+  resolveYouthPublicProfileUrl,
 } from '@/lib/env';
 
 function trimTrailingSlash(value: string): string {
@@ -94,9 +95,7 @@ export function buildCdnAssetUrl(path: string): string {
   return `${CDN_BASE_URL}${normalized}`;
 }
 
-export const YOUTH_PUBLIC_PROFILE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_YOUTH_PUBLIC_PROFILE_URL ?? PLATFORM_BASE_URL,
-);
+export const YOUTH_PUBLIC_PROFILE_URL = resolveYouthPublicProfileUrl();
 
 export function buildAppApiUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;

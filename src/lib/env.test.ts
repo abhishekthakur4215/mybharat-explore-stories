@@ -4,6 +4,7 @@ import {
   resolveBlogWpApiBase,
   resolveFeaturedApiBaseUrl,
   resolvePlatformBaseUrl,
+  resolveYouthPublicProfileUrl,
 } from '@/lib/env';
 
 describe('env resolution', () => {
@@ -36,6 +37,20 @@ describe('env resolution', () => {
     );
     expect(resolveFeaturedApiBaseUrl()).toBe(
       'https://api-beta.mybharats.in/api',
+    );
+  });
+
+  it('uses yuva-beta youth profile link when yuva env is localhost', () => {
+    process.env.NEXT_PUBLIC_YUVA_BASE_URL = 'http://localhost:3000/';
+    expect(resolveYouthPublicProfileUrl()).toBe(
+      'https://yuva-beta.mybharats.in/ypp/youth-public-profile',
+    );
+  });
+
+  it('derives youth public profile url from remote yuva base', () => {
+    process.env.NEXT_PUBLIC_YUVA_BASE_URL = 'https://yuva-beta.mybharats.in';
+    expect(resolveYouthPublicProfileUrl()).toBe(
+      'https://yuva-beta.mybharats.in/ypp/youth-public-profile',
     );
   });
 
