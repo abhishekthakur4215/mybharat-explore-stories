@@ -125,7 +125,7 @@ export async function fetchBlogByIdFromSearchApi(
         Accept: "application/json, text/plain, */*",
       },
       body: JSON.stringify(payload),
-      cache: "no-store",
+      next: { revalidate: 300 },
     });
 
     if (!response.ok) {
