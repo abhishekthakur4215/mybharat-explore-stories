@@ -54,8 +54,10 @@ newtemp/
 # Install dependencies
 npm install
 
-# Create the runtime environment file
+# Create the runtime environment file (Next.js reads `.env` from repo root)
 cp .env.example .env
+# Or copy from `.env/.env` if you maintain env there:
+# cp .env/.env .env
 
 # Run development server
 npm run dev

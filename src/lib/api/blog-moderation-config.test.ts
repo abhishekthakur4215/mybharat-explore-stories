@@ -12,6 +12,7 @@ describe('blog-moderation WP config', () => {
     process.env = { ...originalEnv };
     delete process.env.WP_API_BASE_URL;
     delete process.env.NEXT_PUBLIC_WP_API_BASE_URL;
+    delete process.env.NEXT_PUBLIC_WP_BLOG_API_BASE_URL;
     delete process.env.NEXT_PUBLIC_WORDPRESS_BASE_URL;
   });
 
@@ -23,6 +24,17 @@ describe('blog-moderation WP config', () => {
     expect(BLOG_MODERATION_STATUS.pending).toBe(3);
     expect(BLOG_MODERATION_STATUS.published).toBe(1);
     expect(BLOG_MODERATION_STATUS.rejected).toBe(2);
+  });
+
+  it('derives API base from NEXT_PUBLIC_WP_BLOG_API_BASE_URL host', () => {
+    process.env.NEXT_PUBLIC_WP_BLOG_API_BASE_URL = 'https://ws-beta.mybharats.in';
+
+    expect(resolveBlogWpApiBase()).toBe(
+      'https://ws-beta.mybharats.in/wp-json/mybharat/v1',
+    );
+    expect(buildBlogWpUrl('/fetch-blog-engagement')).toBe(
+      'https://ws-beta.mybharats.in/wp-json/mybharat/v1/fetch-blog-engagement',
+    );
   });
 
   it('prefers NEXT_PUBLIC_WP_API_BASE_URL over wrong platform WORDPRESS host', () => {
@@ -65,7 +77,7 @@ describe('blog-moderation WP config', () => {
   it('throws when WP API base is not configured', () => {
     expect(isBlogWpApiConfigured()).toBe(false);
     expect(() => buildBlogWpUrl('/fetch-blog-list')).toThrow(
-      /NEXT_PUBLIC_WP_API_BASE_URL|not configured/i,
+      /NEXT_PUBLIC_WP_BLOG_API_BASE_URL|not configured/i,
     );
   });
 });

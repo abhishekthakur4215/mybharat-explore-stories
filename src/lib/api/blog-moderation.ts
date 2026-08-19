@@ -9,35 +9,12 @@
 
 // --- Config (env, URLs, constants) ---
 
-const WP_JSON_MYBHARAT_V1 = '/wp-json/mybharat/v1';
+import {
+  BLOG_WP_API_ENV_HINT,
+  resolveBlogWpApiBase,
+} from '@/lib/env';
 
-function firstNonEmpty(...values: Array<string | undefined>): string {
-  for (const value of values) {
-    const trimmed = value?.trim();
-    if (trimmed) return trimmed;
-  }
-  return '';
-}
-
-function deriveBlogWpApiFromWordpressHost(): string {
-  const host = (process.env.NEXT_PUBLIC_WORDPRESS_BASE_URL ?? '').trim().replace(/\/$/, '');
-  if (!host) return '';
-  return host.endsWith(WP_JSON_MYBHARAT_V1)
-    ? host
-    : `${host}${WP_JSON_MYBHARAT_V1}`;
-}
-
-/**
- * Resolve WordPress Voices API base at call time (runtime-safe for server fetches).
- * Never falls back to platform `NEXT_PUBLIC_BASE_URL` or `NEXT_PUBLIC_API_BASE_URL`.
- */
-export function resolveBlogWpApiBase(): string {
-  return firstNonEmpty(
-    process.env.WP_API_BASE_URL,
-    process.env.NEXT_PUBLIC_WP_API_BASE_URL,
-    deriveBlogWpApiFromWordpressHost(),
-  ).replace(/\/$/, '');
-}
+export { resolveBlogWpApiBase } from '@/lib/env';
 
 /**
  * Dev-only WP token fallback when cookie `token` is unavailable (localhost).
@@ -96,9 +73,7 @@ export function isBlogWpApiConfigured(): boolean {
 export function buildBlogWpUrl(path: string): string {
   const base = resolveBlogWpApiBase();
   if (!base) {
-    throw new Error(
-      'NEXT_PUBLIC_WP_API_BASE_URL is not configured',
-    );
+    throw new Error(`${BLOG_WP_API_ENV_HINT} is not configured`);
   }
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return `${base}${normalized}`;

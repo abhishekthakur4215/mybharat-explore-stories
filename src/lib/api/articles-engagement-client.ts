@@ -4,6 +4,7 @@
  */
 import { ARTICLE_API_BASE_URL } from '@/constants/constants';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
+import { TENANT_ID } from '@/lib/env';
 import type {
   ArticleEngagement,
   ArticleLikeMutation,
@@ -11,12 +12,9 @@ import type {
   ArticleViewRecord,
 } from '@/types/articles';
 
-const ARTICLES_API_BASE =
-  ARTICLE_API_BASE_URL || 'https://api-beta.mybharats.in/api/v1';
+const ARTICLES_API_BASE = ARTICLE_API_BASE_URL;
 
-const ARTICLES_TENANT_ID = (
-  process.env.NEXT_PUBLIC_TENANT_ID ?? 'MYB00001'
-).trim();
+const ARTICLES_TENANT_ID = TENANT_ID;
 
 function buildArticlesUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;

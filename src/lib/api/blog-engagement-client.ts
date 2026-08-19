@@ -1,5 +1,5 @@
 /**
- * Client-only blog engagement — calls WordPress directly via NEXT_PUBLIC_WP_API_BASE_URL.
+ * Client-only blog engagement — calls WordPress directly via NEXT_PUBLIC_WP_BLOG_API_BASE_URL.
  * Do not use from server components or API routes.
  */
 import {
@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/blog-moderation';
 import { normalizeBlogEngagement } from '@/lib/api/blog-engagement-normalize';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
+import { BLOG_WP_API_ENV_HINT, resolveBlogWpApiBase } from '@/lib/env';
 import type {
   BlogApiError,
   BlogEngagement,
@@ -16,7 +17,7 @@ import type {
 } from '@/types/blog';
 
 function clientBlogWpBase(): string {
-  return (process.env.NEXT_PUBLIC_WP_API_BASE_URL ?? '').trim().replace(/\/$/, '');
+  return resolveBlogWpApiBase();
 }
 
 function toClientError(
@@ -66,7 +67,7 @@ async function wpEngagementFetch<T>(
 ): Promise<T> {
   const base = clientBlogWpBase();
   if (!base) {
-    throw toClientError('NEXT_PUBLIC_WP_API_BASE_URL is not configured.', 503);
+    throw toClientError(`${BLOG_WP_API_ENV_HINT} is not configured.`, 503);
   }
 
   const token = readAuthToken(undefined, BLOG_WP_API_TOKEN);
