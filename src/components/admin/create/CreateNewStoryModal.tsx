@@ -99,15 +99,8 @@ export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps)
     return () => observer.disconnect();
   }, [open, onClose]);
 
-  function handleOptionClick(
-    event: MouseEvent<HTMLAnchorElement>,
-    option: AdminCreateOption,
-  ) {
+  function handleOptionClick() {
     onClose();
-    if (option.id !== 'written') return;
-
-    event.preventDefault();
-    router.replace(buildWrittenStoryCreateHref());
   }
 
   if (!mounted) return null;
@@ -151,14 +144,10 @@ export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps)
               {ADMIN_CREATE_OPTIONS.map((option) => (
                 <li key={option.id}>
                   <Link
-                    href={
-                      option.id === 'written'
-                        ? buildWrittenStoryCreateHref()
-                        : option.href
-                    }
-                    prefetch={option.id === 'written' ? false : undefined}
+                    href={option.href}
+                    prefetch={false}
                     className={`${styles.card} close-modal-btn`}
-                    onClick={(event) => handleOptionClick(event, option)}
+                    onClick={handleOptionClick}
                   >
                     <div className={styles.iconWrap} aria-hidden="true">
                       <TypeIcon type={option.id} />

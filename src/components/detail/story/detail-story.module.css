@@ -139,15 +139,18 @@
   position: relative;
   width: 100%;
   max-width: 1152px;
-  aspect-ratio: 1055 / 539;
+  height: clamp(280px, 45vw, 400px);
   margin: 0 auto 40px;
   overflow: hidden;
   border-radius: 16px;
   background: #f3ebe3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .heroImageEl {
-  object-fit: cover;
+  object-fit: contain;
   object-position: center center;
 }
 
