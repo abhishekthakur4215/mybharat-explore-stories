@@ -9,11 +9,9 @@ import {
   COVER_IMAGE_TYPE_LABEL,
 } from '@/data/reel-media-form';
 import { WRITTEN_STORY_TYPES } from '@/data/written-story-form';
-import {
-  createSanitizedChangeHandler,
-  createSanitizedPasteHandler,
-} from '@/lib/form/sanitizedTextHandlers';
+import { sanitizeInput } from '@/utils/sanitizeBlogHtml';
 
+import { FormattedShortDescriptionInput } from './FormattedShortDescriptionInput';
 import { MediaFileUploadZone } from '../MediaFileUploadZone';
 import { StoryRichTextEditor } from '../StoryRichTextEditor';
 import styles from '../written-story.module.css';
@@ -82,9 +80,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
 
       <div className={styles.fields}>
         <div className={styles.field}>
-          <span
-            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
-          >
+          <span className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}>
             Select Story Type
             <span className={styles.required}>*</span>
           </span>
@@ -148,15 +144,12 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
               id={ids.title}
               className="ux4g-input-input"
               value={title}
-              onChange={createSanitizedChangeHandler(setTitle, {
-                getValue: () => title,
-                onClearError: () => clearFieldError('title'),
-              })}
-              onPaste={createSanitizedPasteHandler(title, setTitle, {
-                onClearError: () => clearFieldError('title'),
-              })}
+              onChange={(e) => {
+                setTitle(sanitizeInput(e.target.value));
+                if (errors.title) clearFieldError('title');
+              }}
               placeholder="Enter success story title"
-              maxLength={!isBlog ? 100 : 200}
+              maxLength={100}
               required
               aria-invalid={Boolean(errors.title) || undefined}
               aria-describedby={
@@ -165,12 +158,10 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             />
             <span
               className={`${styles.insideBoxCounterInput} ${
-                title.length >= (!isBlog ? 100 : 200)
-                  ? styles.counterReached
-                  : ''
+                title.length >= 100 ? styles.counterReached : ''
               }`}
             >
-              {title.length}/{!isBlog ? 100 : 200}
+              {title.length}/100
             </span>
           </div>
           {errors.title ? (
@@ -193,46 +184,23 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
               Short Description
               <span className={styles.required}>*</span>
             </label>
-            <div
-              className={`ux4g-textarea ux4g-textarea-sm ${styles.textareaShell} ${
-                errors.shortDescription ? 'ux4g-textarea-error' : ''
-              }`}
-            >
-              <textarea
-                id={ids.shortDesc}
-                className="ux4g-textarea-input"
-                value={shortDescription}
-                onChange={createSanitizedChangeHandler(setShortDescription, {
-                  getValue: () => shortDescription,
-                  onClearError: () => clearFieldError('shortDescription'),
-                })}
-                onPaste={createSanitizedPasteHandler(
-                  shortDescription,
-                  setShortDescription,
-                  {
-                    onClearError: () => clearFieldError('shortDescription'),
-                  },
-                )}
-                placeholder="Write a short summary about this story"
-                maxLength={250}
-                required
-                aria-invalid={Boolean(errors.shortDescription) || undefined}
-                aria-describedby={
-                  errors.shortDescription
-                    ? `${ids.shortDesc}-error`
-                    : undefined
-                }
-              />
-              <span
-                className={`${styles.insideBoxCounterTextarea} ${
-                  shortDescription.length >= 250
-                    ? styles.counterReached
-                    : ''
-                }`}
-              >
-                {shortDescription.length}/250
-              </span>
-            </div>
+            <FormattedShortDescriptionInput
+              id={ids.shortDesc}
+              value={shortDescription}
+              onChange={(html) => {
+                setShortDescription(html);
+                if (errors.shortDescription) clearFieldError('shortDescription');
+              }}
+              placeholder="Write a short summary about this story"
+              maxLength={250}
+              required
+              invalid={Boolean(errors.shortDescription)}
+              describedBy={
+                errors.shortDescription
+                  ? `${ids.shortDesc}-error`
+                  : undefined
+              }
+            />
             {errors.shortDescription ? (
               <p
                 id={`${ids.shortDesc}-error`}
@@ -477,6 +445,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
               placeholderVariant="plain"
               placeholder="Short author bio..."
               ariaLabel="Author bio"
+              maxLength={500}
             />
             {errors.authorBio ? (
               <p

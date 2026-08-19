@@ -47,7 +47,7 @@ export function WrittenStoryStepContent({ form }: WrittenStoryStepContentProps) 
           >
             {!isBlog
               ? 'Share the complete journey. Limit: 1000 characters and 5 images.'
-              : 'Share the complete journey, experience and impact created.'}
+              : 'Share the complete journey, experience and impact created. Limit: 5000 characters.'}
           </p>
         </div>
       </div>
@@ -71,7 +71,7 @@ export function WrittenStoryStepContent({ form }: WrittenStoryStepContentProps) 
               clearFieldError('body');
             }}
             required
-            maxLength={!isBlog ? 1000 : undefined}
+            maxLength={!isBlog ? 1000 : 5000}
             maxImages={!isBlog ? 5 : undefined}
             uploadImage={isBlog ? uploadBlogImageToS3 : uploadArticleImageToS3}
             invalid={Boolean(errors.body)}
