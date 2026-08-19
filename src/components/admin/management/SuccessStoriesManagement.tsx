@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
   useEffect,
@@ -11,6 +10,7 @@ import {
   useState,
 } from 'react';
 
+import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
 import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
 import { Toast } from '@/components/ui/Toast/Toast';
@@ -30,10 +30,25 @@ import { getPodcastApiItems } from '@/lib/api/podcasts';
 import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts';
 import {
   adminContentTypeToQueryParam,
-  queryParamToAdminContentType,
+  isMyStoriesTypeParam,
+  readCachedMyStoriesTypeParam,
+  resolveMyStoriesContentType,
+  resolveMyStoriesTypeParam,
+  writeCachedMyStoriesTypeParam,
 } from '@/lib/admin/my-stories-type';
+import {
+  buildMyStoriesListCacheKey,
+  clearMyStoriesListCacheStale,
+  invalidateMyStoriesListCache,
+  isMyStoriesListCacheStale,
+  readMyStoriesListCache,
+  writeMyStoriesListCache,
+} from '@/lib/admin/my-stories-list-cache';
 import { enrichAdminStoryRowsWithEngagement } from '@/lib/admin/admin-row-engagement';
-import { getWrittenStoryCategoryNames } from '@/lib/api/written-story-categories';
+import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
+import {
+  replaceBrowserSearchParams,
+} from '@/lib/url/replace-browser-url';
 import {
   adminStatusToArticleStatus,
   mapArticleToAdminStoryRow,
@@ -67,11 +82,9 @@ import styles from './admin-management.module.css';
 export function SuccessStoriesManagement() {
   const { user } = useApp();
   const authorUserId = user?.userId != null ? String(user.userId) : '';
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const typeFromUrl = searchParams.get('type');
-  const contentTypeFromUrl = queryParamToAdminContentType(typeFromUrl);
+  const contentTypeFromUrl = resolveMyStoriesContentType(typeFromUrl);
 
   const titleId = useId();
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -80,6 +93,10 @@ export function SuccessStoriesManagement() {
   const [filters, setFilters] = useState<FiltersState>(() =>
     createEmptyFilters(contentTypeFromUrl),
   );
+  const managementTypeParam = useMemo(() => {
+    const fromTab = adminContentTypeToQueryParam(filters.contentType[0] ?? '');
+    return fromTab ?? resolveMyStoriesTypeParam(typeFromUrl);
+  }, [filters.contentType, typeFromUrl]);
   const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(10);
@@ -100,7 +117,8 @@ export function SuccessStoriesManagement() {
 
   useEffect(() => {
     let cancelled = false;
-    void getWrittenStoryCategoryNames().then((names) => {
+    void getWrittenStoryCategoryTagsMap().then((map) => {
+      const names = Object.keys(map);
       if (!cancelled && names.length > 0) {
         setCategoryOptions(names);
       }
@@ -109,6 +127,20 @@ export function SuccessStoriesManagement() {
       cancelled = true;
     };
   }, []);
+
+  /** Sync URL with session tab cache when `type` is missing. */
+  useEffect(() => {
+    if (isMyStoriesTypeParam(typeFromUrl)) {
+      writeCachedMyStoriesTypeParam(typeFromUrl);
+      return;
+    }
+    const cached = readCachedMyStoriesTypeParam();
+    if (cached) {
+      replaceBrowserSearchParams((params) => {
+        params.set('type', cached);
+      });
+    }
+  }, [typeFromUrl]);
 
   /** Keep Content Type in sync when returning via breadcrumb / browser back. */
   useEffect(() => {
@@ -121,19 +153,24 @@ export function SuccessStoriesManagement() {
   const msgFromUrl = searchParams.get('msg') || searchParams.get('message');
   useEffect(() => {
     if (msgFromUrl) {
+      invalidateMyStoriesListCache(managementTypeParam);
       setActionMessage(decodeURIComponent(msgFromUrl));
-      if (typeof window !== 'undefined') {
-        const newUrl = new URL(window.location.href);
-        newUrl.searchParams.delete('msg');
-        newUrl.searchParams.delete('message');
-        window.history.replaceState(
-          {},
-          '',
-          newUrl.pathname + (newUrl.search ? newUrl.search : ''),
-        );
-      }
+      replaceBrowserSearchParams((params) => {
+        params.delete('msg');
+        params.delete('message');
+      });
     }
-  }, [msgFromUrl]);
+  }, [msgFromUrl, managementTypeParam]);
+
+  const listCacheFilters = useMemo(
+    () => ({
+      category: filters.category,
+      status: filters.status,
+      dateFrom: filters.dateFrom,
+      dateTo: filters.dateTo,
+    }),
+    [filters.category, filters.status, filters.dateFrom, filters.dateTo],
+  );
 
   const includeArticles = shouldIncludeArticles(filters);
   const includeWritten = shouldIncludeWrittenStories(filters);
@@ -149,6 +186,24 @@ export function SuccessStoriesManagement() {
     setListError(null);
     setBlogRows([]);
     setPodcastRows([]);
+
+    const cacheKey = buildMyStoriesListCacheKey({
+      type: 'article',
+      page: currentPage,
+      pageSize,
+      filters: listCacheFilters,
+      authorUserId,
+    });
+
+    if (!isMyStoriesListCacheStale('article')) {
+      const cached = readMyStoriesListCache(cacheKey);
+      if (cached) {
+        setArticleRows(cached.rows);
+        setListTotal(cached.listTotal);
+        setListLoading(false);
+        return;
+      }
+    }
 
     try {
       const categoryName =
@@ -166,6 +221,11 @@ export function SuccessStoriesManagement() {
       const enriched = await enrichAdminStoryRowsWithEngagement(rows);
       setArticleRows(enriched);
       setListTotal(result.meta.total);
+      writeMyStoriesListCache(cacheKey, {
+        rows: enriched,
+        listTotal: result.meta.total,
+      });
+      clearMyStoriesListCacheStale('article');
     } catch (error) {
       setArticleRows([]);
       setListTotal(0);
@@ -181,6 +241,8 @@ export function SuccessStoriesManagement() {
     filters.status,
     currentPage,
     pageSize,
+    listCacheFilters,
+    authorUserId,
   ]);
 
   const loadBlogs = useCallback(async () => {
@@ -199,6 +261,24 @@ export function SuccessStoriesManagement() {
     setListError(null);
     setArticleRows([]);
     setPodcastRows([]);
+
+    const cacheKey = buildMyStoriesListCacheKey({
+      type: 'written',
+      page: currentPage,
+      pageSize,
+      filters: listCacheFilters,
+      authorUserId,
+    });
+
+    if (!isMyStoriesListCacheStale('written')) {
+      const cached = readMyStoriesListCache(cacheKey);
+      if (cached) {
+        setBlogRows(cached.rows);
+        setListTotal(cached.listTotal);
+        setListLoading(false);
+        return;
+      }
+    }
 
     try {
       const categoryName =
@@ -222,6 +302,11 @@ export function SuccessStoriesManagement() {
       const enriched = await enrichAdminStoryRowsWithEngagement(rows);
       setBlogRows(enriched);
       setListTotal(result.total);
+      writeMyStoriesListCache(cacheKey, {
+        rows: enriched,
+        listTotal: result.total,
+      });
+      clearMyStoriesListCacheStale('written');
     } catch (error) {
       setBlogRows([]);
       setListTotal(0);
@@ -240,6 +325,7 @@ export function SuccessStoriesManagement() {
     filters.status,
     currentPage,
     pageSize,
+    listCacheFilters,
   ]);
 
   const loadPodcasts = useCallback(async () => {
@@ -252,6 +338,24 @@ export function SuccessStoriesManagement() {
     setListError(null);
     setArticleRows([]);
     setBlogRows([]);
+
+    const cacheKey = buildMyStoriesListCacheKey({
+      type: 'podcast',
+      page: 1,
+      pageSize,
+      filters: listCacheFilters,
+      authorUserId,
+    });
+
+    if (!isMyStoriesListCacheStale('podcast')) {
+      const cached = readMyStoriesListCache(cacheKey);
+      if (cached) {
+        setPodcastRows(cached.rows);
+        setListTotal(cached.listTotal);
+        setListLoading(false);
+        return;
+      }
+    }
 
     try {
       let rows: AdminStoryRow[] = [];
@@ -269,6 +373,11 @@ export function SuccessStoriesManagement() {
 
       setPodcastRows(rows);
       setListTotal(rows.length);
+      writeMyStoriesListCache(cacheKey, {
+        rows,
+        listTotal: rows.length,
+      });
+      clearMyStoriesListCacheStale('podcast');
     } catch (error) {
       setPodcastRows([]);
       setListTotal(0);
@@ -278,7 +387,7 @@ export function SuccessStoriesManagement() {
     } finally {
       setListLoading(false);
     }
-  }, [includePodcast]);
+  }, [includePodcast, pageSize, listCacheFilters, authorUserId]);
 
   useEffect(() => {
     void loadArticles();
@@ -350,6 +459,7 @@ export function SuccessStoriesManagement() {
         });
         await createArticle(payload);
         setActionMessage(`Draft copy created for “${payload.article_title}”.`);
+        invalidateMyStoriesListCache('article');
         await loadArticles();
         return;
       }
@@ -375,6 +485,7 @@ export function SuccessStoriesManagement() {
       });
       await postBlog(payload);
       setActionMessage(`Draft copy created for “${payload.blog_title}”.`);
+      invalidateMyStoriesListCache('written');
       await loadBlogs();
     } catch (error) {
       setActionError(
@@ -429,14 +540,16 @@ export function SuccessStoriesManagement() {
         !(filters.contentType.length === 1 && filters.contentType[0] === value)
       ) {
         const typeParam = adminContentTypeToQueryParam(value);
-        const params = new URLSearchParams(searchParams.toString());
         if (typeParam) {
-          params.set('type', typeParam);
-        } else {
-          params.delete('type');
+          writeCachedMyStoriesTypeParam(typeParam);
         }
-        const query = params.toString();
-        router.replace(query ? `${pathname}?${query}` : pathname);
+        replaceBrowserSearchParams((params) => {
+          if (typeParam) {
+            params.set('type', typeParam);
+          } else {
+            params.delete('type');
+          }
+        });
         setCurrentPage(1);
       }
       return;
@@ -465,9 +578,12 @@ export function SuccessStoriesManagement() {
           className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
           aria-label="Breadcrumb"
         >
-          <Link href={SUCCESS_STORIES_HOME_HREF} className="ux4g-text-primary">
+          <ReturnNavLink
+            href={SUCCESS_STORIES_HOME_HREF}
+            className="ux4g-text-primary"
+          >
             Success Stories
-          </Link>
+          </ReturnNavLink>
           <span aria-hidden="true">/</span>
           <span className={styles.breadcrumbCurrent}>My Stories</span>
         </nav>
@@ -543,6 +659,7 @@ export function SuccessStoriesManagement() {
           <CreateNewStoryModal
             open={createModalOpen}
             onClose={() => setCreateModalOpen(false)}
+            managementTypeParam={managementTypeParam}
           />
 
           {actionMessage ? (

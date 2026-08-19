@@ -1,5 +1,4 @@
-import Link from 'next/link';
-
+import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
 import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
 import styles from '@/components/detail/shared/detail.module.css';
 
@@ -11,12 +10,12 @@ export default function SuccessStoriesNotFound() {
         <p className={styles.notFoundText}>
           The success story you are looking for does not exist or may have been moved.
         </p>
-        <Link
+        <ReturnNavLink
           href={SUCCESS_STORIES_HOME_HREF}
           className="ux4g-btn ux4g-btn-primary ux4g-btn-md"
         >
           Back to Success Stories
-        </Link>
+        </ReturnNavLink>
       </div>
     </div>
   );

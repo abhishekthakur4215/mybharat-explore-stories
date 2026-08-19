@@ -40,6 +40,8 @@ export default function Header() {
   /** Main MY Bharat site homepage from `NEXT_PUBLIC_BASE_URL`. */
   const siteHomeHref = PLATFORM_HOME_URL;
   const SiteHomeTag = /^https?:\/\//i.test(siteHomeHref) ? "a" : Link;
+  const siteHomeLinkProps =
+    SiteHomeTag === Link ? { prefetch: false as const } : {};
 
   /** Controls the right-hand mobile drawer and its dimmed backdrop. */
   const [menuOpen, setMenuOpen] = useState(false);
@@ -334,6 +336,7 @@ export default function Header() {
           <div className="ux4g-navbar-wrap site-chrome-inner header-bar">
             <SiteHomeTag
               href={siteHomeHref}
+              {...siteHomeLinkProps}
               className="ux4g-d-flex ux4g-ai-center ux4g-inline-gap-s header-logo-link"
             >
               <img
@@ -462,6 +465,7 @@ export default function Header() {
               <div className="logo">
                 <SiteHomeTag
                   href={siteHomeHref}
+                  {...siteHomeLinkProps}
                   onClick={() => setMenuOpen(false)}
                 >
                   <img

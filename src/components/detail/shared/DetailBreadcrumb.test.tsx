@@ -6,6 +6,13 @@ import type { DetailPageContent } from '@/types/detail';
 
 jest.mock('next/navigation', () => ({
   useSearchParams: jest.fn(() => new URLSearchParams()),
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    prefetch: jest.fn(),
+    refresh: jest.fn(),
+  }),
 }));
 
 const mockUseSearchParams = useSearchParams as jest.Mock;

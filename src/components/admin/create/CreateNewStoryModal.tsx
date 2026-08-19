@@ -14,7 +14,15 @@ import {
   type AdminCreateOption,
   type AdminCreateType,
 } from '@/data/admin-create';
-import { buildWrittenStoryCreateHref } from '@/lib/admin/edit-hrefs';
+import {
+  buildPodcastUploadHref,
+  buildWrittenStoryCreateHref,
+} from '@/lib/admin/edit-hrefs';
+import {
+  buildMyStoriesManagementHref,
+  type MyStoriesTypeParam,
+} from '@/lib/admin/my-stories-type';
+import { markReturnParent } from '@/lib/navigation/return-nav';
 
 import styles from './create-story-modal.module.css';
 
@@ -23,6 +31,7 @@ const CREATE_STORY_MODAL_ID = 'create-new-story-modal';
 type CreateNewStoryModalProps = {
   open: boolean;
   onClose: () => void;
+  managementTypeParam: MyStoriesTypeParam;
 };
 
 function TypeIcon({ type }: { type: AdminCreateType }) {
@@ -55,7 +64,11 @@ function TypeIcon({ type }: { type: AdminCreateType }) {
   }
 }
 
-export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps) {
+export function CreateNewStoryModal({
+  open,
+  onClose,
+  managementTypeParam,
+}: CreateNewStoryModalProps) {
   const router = useRouter();
   const titleId = useId();
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -104,10 +117,13 @@ export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps)
     option: AdminCreateOption,
   ) {
     onClose();
-    if (option.id !== 'written') return;
+    const parentHref = buildMyStoriesManagementHref(managementTypeParam);
+    markReturnParent(parentHref);
 
-    event.preventDefault();
-    router.replace(buildWrittenStoryCreateHref());
+    if (option.id === 'written') {
+      event.preventDefault();
+      router.push(buildWrittenStoryCreateHref(managementTypeParam));
+    }
   }
 
   if (!mounted) return null;
@@ -153,10 +169,12 @@ export function CreateNewStoryModal({ open, onClose }: CreateNewStoryModalProps)
                   <Link
                     href={
                       option.id === 'written'
-                        ? buildWrittenStoryCreateHref()
-                        : option.href
+                        ? buildWrittenStoryCreateHref(managementTypeParam)
+                        : option.id === 'podcast'
+                          ? buildPodcastUploadHref(managementTypeParam)
+                          : option.href
                     }
-                    prefetch={option.id === 'written' ? false : undefined}
+                    prefetch={false}
                     className={`${styles.card} close-modal-btn`}
                     onClick={(event) => handleOptionClick(event, option)}
                   >

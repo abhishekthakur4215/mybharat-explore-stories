@@ -248,6 +248,23 @@ describe('create flow after edit', () => {
 
     renderEditForm();
 
-    expect(mockReplace).toHaveBeenCalledWith('/create-written-story');
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe('/create-written-story');
+    expect(window.location.search).toBe('');
+  });
+
+  it('defaults create story type to Blog when opened with type=written', async () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams('type=written'));
+
+    renderEditForm();
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Create Written Story/i }),
+      ).toBeInTheDocument();
+    });
+
+    const blogRadio = screen.getByRole('radio', { name: /^Blog$/i });
+    expect(blogRadio).toHaveAttribute('checked');
   });
 });

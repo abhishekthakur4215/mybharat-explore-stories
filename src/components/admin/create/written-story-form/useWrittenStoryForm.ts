@@ -14,7 +14,12 @@ import {
 } from 'react';
 
 import { useApp } from '@/contexts/context';
-import { resolveMyStoriesHrefForWrittenForm } from '@/lib/admin/my-stories-type';
+import { invalidateMyStoriesListCache } from '@/lib/admin/my-stories-list-cache';
+import {
+  resolveMyStoriesHrefForWrittenForm,
+  resolveMyStoriesTypeParam,
+  writeCachedMyStoriesTypeParam,
+} from '@/lib/admin/my-stories-type';
 import type { MediaUploadFile } from '@/data/reel-media-form';
 import {
   getWrittenStoryTagsForCategory,
@@ -127,10 +132,20 @@ function useStrictEditTarget(): {
   return { editTarget: null, invalidToken: true };
 }
 
+function resolveInitialStoryType(
+  editTarget: EditTarget | null,
+  managementTypeParam: ReturnType<typeof resolveMyStoriesTypeParam>,
+): string {
+  if (editTarget?.kind === 'blog') return 'Blog';
+  if (editTarget?.kind === 'article') return 'Article';
+  return managementTypeParam === 'written' ? 'Blog' : 'Article';
+}
+
 export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const router = useRouter();
   const searchParams = useSearchParams();
   const typeFromUrl = searchParams.get('type');
+  const managementTypeParam = resolveMyStoriesTypeParam(typeFromUrl);
   const { editTarget, invalidToken } = useStrictEditTarget();
   const editBlogId =
     editTarget?.kind === 'blog' ? String(editTarget.id) : '';
@@ -143,7 +158,9 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [errors, setErrors] = useState<WrittenStoryErrors>({});
-  const [submitting, setSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitting = isSavingDraft || isSubmitting;
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -164,8 +181,8 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     return false;
   }, [storyStatus, hasSubmitted]);
 
-  const [storyType, setStoryTypeState] = useState(
-    editTarget?.kind === 'blog' ? 'Blog' : 'Article',
+  const [storyType, setStoryTypeState] = useState(() =>
+    resolveInitialStoryType(editTarget, managementTypeParam),
   );
   const [title, setTitleState] = useState('');
   const [shortDescription, setShortDescriptionState] = useState('');
@@ -367,7 +384,8 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       setLoadError(null);
       setStep(1);
       setErrors({});
-      setSubmitting(false);
+      setIsSavingDraft(false);
+      setIsSubmitting(false);
       setSubmitError(null);
       setDraftSaved(false);
       setArticleUploadPath('');
@@ -735,7 +753,11 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     setErrors({});
     setSubmitError(null);
     setDraftSaved(false);
-    setSubmitting(true);
+    if (status === BLOG_MODERATION_STATUS.draft) {
+      setIsSavingDraft(true);
+    } else {
+      setIsSubmitting(true);
+    }
 
     try {
       if (isBlog) {
@@ -809,6 +831,10 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
             ? 'Blog submitted for review successfully.'
             : 'Article submitted for review successfully.';
 
+      const returnType = isBlog ? 'written' : 'article';
+      writeCachedMyStoriesTypeParam(returnType);
+      invalidateMyStoriesListCache(returnType);
+
       const sep = myStoriesHref.includes('?') ? '&' : '?';
 
       router.replace(`${myStoriesHref}${sep}msg=${encodeURIComponent(msg)}`);
@@ -843,7 +869,8 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
           : base;
       setSubmitError(message);
     } finally {
-      setSubmitting(false);
+      setIsSavingDraft(false);
+      setIsSubmitting(false);
     }
   }
 
@@ -856,6 +883,8 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     loadingArticle,
     loadError,
     submitting,
+    isSavingDraft,
+    isSubmitting,
     submitError,
     draftSaved,
     isDraftDisabled,

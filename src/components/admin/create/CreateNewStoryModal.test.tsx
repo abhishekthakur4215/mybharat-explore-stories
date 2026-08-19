@@ -1,0 +1,53 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { CreateNewStoryModal } from '@/components/admin/create/CreateNewStoryModal';
+
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: mockPush,
+    replace: mockReplace,
+    back: jest.fn(),
+    prefetch: jest.fn(),
+    refresh: jest.fn(),
+  }),
+}));
+
+jest.mock('@/lib/navigation/return-nav', () => ({
+  markReturnParent: jest.fn(),
+}));
+
+const { markReturnParent } = jest.requireMock('@/lib/navigation/return-nav') as {
+  markReturnParent: jest.Mock;
+};
+
+describe('CreateNewStoryModal', () => {
+  beforeEach(() => {
+    mockPush.mockClear();
+    mockReplace.mockClear();
+    markReturnParent.mockClear();
+  });
+
+  it('pushes to create written story and marks my-stories as return parent', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <CreateNewStoryModal
+        open
+        onClose={jest.fn()}
+        managementTypeParam="article"
+      />,
+    );
+
+    await user.click(
+      screen.getByRole('link', { name: /Written Story/i }),
+    );
+
+    expect(markReturnParent).toHaveBeenCalledWith('/my-stories?type=article');
+    expect(mockPush).toHaveBeenCalledWith('/create-written-story?type=article');
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+});

@@ -49,6 +49,8 @@ export type WrittenStoryFormMeta = {
   loadingArticle: boolean;
   loadError: string | null;
   submitting: boolean;
+  isSavingDraft: boolean;
+  isSubmitting: boolean;
   submitError: string | null;
   draftSaved: boolean;
   isDraftDisabled: boolean;

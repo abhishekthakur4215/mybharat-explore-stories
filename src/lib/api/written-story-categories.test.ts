@@ -2,9 +2,22 @@ import {
   listWrittenStoryTagsForCategories,
   listWrittenStoryTagsFromMap,
   parseWrittenStoryCategories,
+  getWrittenStoryCategoryTagsMap,
+  resetWrittenStoryCategoriesCacheForTests,
 } from '@/lib/api/written-story-categories';
 
+jest.mock('@/lib/fetch-with-timeout', () => ({
+  fetchWithTimeout: jest.fn(),
+}));
+
+const mockFetchWithTimeout = jest.requireMock('@/lib/fetch-with-timeout')
+  .fetchWithTimeout as jest.Mock;
+
 describe('written-story-categories', () => {
+  beforeEach(() => {
+    resetWrittenStoryCategoriesCacheForTests();
+    mockFetchWithTimeout.mockReset();
+  });
   it('parses CDN-style category → tags JSON', () => {
     const map = parseWrittenStoryCategories({
       version: 1,
@@ -54,5 +67,21 @@ describe('written-story-categories', () => {
         [],
       ),
     ).toEqual([]);
+  });
+
+  it('dedupes CDN fetches via in-memory cache', async () => {
+    mockFetchWithTimeout.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        categories: [{ name: 'Volunteering', tags: ['NYV'] }],
+      }),
+    });
+
+    const first = await getWrittenStoryCategoryTagsMap();
+    const second = await getWrittenStoryCategoryTagsMap();
+
+    expect(first).toEqual({ Volunteering: ['NYV'] });
+    expect(second).toEqual(first);
+    expect(mockFetchWithTimeout).toHaveBeenCalledTimes(1);
   });
 });

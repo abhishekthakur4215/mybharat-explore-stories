@@ -3,6 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { useSearchParams } from 'next/navigation';
 
 import { SuccessStoriesManagement } from '@/components/admin/management/SuccessStoriesManagement';
+import { MY_STORIES_TYPE_STORAGE_KEY } from '@/constants/constants';
+import {
+  buildMyStoriesListCacheKey,
+  resetMyStoriesListCacheForTests,
+  writeMyStoriesListCache,
+} from '@/lib/admin/my-stories-list-cache';
 import {
   createArticle,
   fetchMyArticles,
@@ -18,8 +24,17 @@ import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts';
 import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
 import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-client';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
+import { mapBlogsToAdminStoryRows } from '@/lib/mappers/blog-to-admin-row';
+import { mapArticleToAdminStoryRow } from '@/lib/mappers/article-to-admin-row';
 
 const mockReplace = jest.fn();
+const mockReplaceBrowserSearchParams = jest.fn();
+
+jest.mock('@/lib/url/replace-browser-url', () => ({
+  replaceBrowserSearchParams: (...args: unknown[]) =>
+    mockReplaceBrowserSearchParams(...args),
+  replaceBrowserUrl: jest.fn(),
+}));
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -178,7 +193,10 @@ async function selectContentType(label: string) {
 
 describe('SuccessStoriesManagement', () => {
   beforeEach(() => {
+    sessionStorage.clear();
+    resetMyStoriesListCacheForTests();
     mockReplace.mockClear();
+    mockReplaceBrowserSearchParams.mockClear();
     mockUseSearchParams.mockReturnValue(new URLSearchParams());
     mockFetchMyArticles.mockResolvedValue({
       data: [sampleArticle, samplePendingArticle],
@@ -276,7 +294,14 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
     });
 
-    expect(mockReplace).toHaveBeenCalledWith('/my-stories?type=article');
+    expect(mockReplaceBrowserSearchParams).toHaveBeenCalled();
+    const tabMutator = mockReplaceBrowserSearchParams.mock.calls.at(-1)?.[0] as
+      | ((params: URLSearchParams) => void)
+      | undefined;
+    const tabParams = new URLSearchParams();
+    tabMutator?.(tabParams);
+    expect(tabParams.get('type')).toBe('article');
+    expect(mockReplace).not.toHaveBeenCalled();
     expect(mockFetchMyArticles).toHaveBeenCalledTimes(1);
     expect(mockFetchMyArticles).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -514,5 +539,80 @@ describe('SuccessStoriesManagement', () => {
       'href',
       '/podcasts/my-journey?from=management&type=podcast',
     );
+  });
+
+  it('syncs URL from session tab cache when type param is missing', async () => {
+    sessionStorage.setItem(MY_STORIES_TYPE_STORAGE_KEY, 'article');
+    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(mockReplaceBrowserSearchParams).toHaveBeenCalled();
+    });
+    const syncMutator = mockReplaceBrowserSearchParams.mock.calls[0][0] as
+      (params: URLSearchParams) => void;
+    const syncParams = new URLSearchParams();
+    syncMutator(syncParams);
+    expect(syncParams.get('type')).toBe('article');
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('skips blog list fetch when a valid cache snapshot exists', async () => {
+    const blogRows = mapBlogsToAdminStoryRows([sampleBlog]);
+    writeMyStoriesListCache(
+      buildMyStoriesListCacheKey({
+        type: 'written',
+        page: 1,
+        pageSize: 10,
+        filters: {
+          category: [],
+          status: [],
+          dateFrom: '',
+          dateTo: '',
+        },
+        authorUserId: '42',
+      }),
+      { rows: blogRows, listTotal: 1 },
+    );
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
+    expect(mockGetBlogEngagementBatchBrowser).not.toHaveBeenCalled();
+  });
+
+  it('refetches articles when msg param invalidates cache', async () => {
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('type=article&msg=Saved'),
+    );
+    const articleRow = mapArticleToAdminStoryRow(sampleArticle);
+    if (!articleRow) throw new Error('expected article row');
+
+    writeMyStoriesListCache(
+      buildMyStoriesListCacheKey({
+        type: 'article',
+        page: 1,
+        pageSize: 10,
+        filters: {
+          category: [],
+          status: [],
+          dateFrom: '',
+          dateTo: '',
+        },
+        authorUserId: '42',
+      }),
+      { rows: [articleRow], listTotal: 1 },
+    );
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(mockFetchMyArticles).toHaveBeenCalled();
+    });
   });
 });

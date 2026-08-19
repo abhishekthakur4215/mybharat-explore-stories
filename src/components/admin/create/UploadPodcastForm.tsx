@@ -1,12 +1,10 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { Toast } from '@/components/ui/Toast/Toast';
-import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
-import { buildMyStoriesManagementHref } from '@/lib/admin/my-stories-type';
 import {
   PODCAST_CATEGORIES,
   createEmptyGuest,
@@ -26,14 +24,16 @@ import {
   type UploadPodcastField,
 } from '@/lib/validation/upload-podcast';
 import { sanitizeInput } from '@/utils/sanitizeBlogHtml';
+import {
+  buildMyStoriesManagementHref,
+  isMyStoriesTypeParam,
+} from '@/lib/admin/my-stories-type';
 
 import { FormattedShortDescriptionInput } from './written-story-form/FormattedShortDescriptionInput';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
 import { StoryRichTextEditor } from './StoryRichTextEditor';
 import { ValidatedDateInput } from './ValidatedDateInput';
 import styles from './written-story.module.css';
-
-const MY_STORIES_HREF = buildMyStoriesManagementHref('podcast');
 
 type Step = 1 | 2 | 3;
 
@@ -105,6 +105,11 @@ function revokePreview(url?: string) {
 
 export function UploadPodcastForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlType = searchParams.get('type');
+  const myStoriesHref = buildMyStoriesManagementHref(
+    isMyStoriesTypeParam(urlType) ? urlType : 'podcast',
+  );
   const formId = useId();
   const ids = {
     title: `${formId}-title`,
@@ -286,7 +291,7 @@ export function UploadPodcastForm() {
     }
 
     setErrors({});
-    router.push(MY_STORIES_HREF);
+    router.push(myStoriesHref);
   }
 
   const [draftSaved, setDraftSaved] = useState(false);
@@ -309,12 +314,9 @@ export function UploadPodcastForm() {
           className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
           aria-label="Breadcrumb"
         >
-          <Link
-            href={MY_STORIES_HREF}
-            className="ux4g-text-primary"
-          >
+          <ReturnNavLink href={myStoriesHref} className="ux4g-text-primary">
             My Stories
-          </Link>
+          </ReturnNavLink>
           <span aria-hidden="true">/</span>
           <span className={styles.breadcrumbCurrent}>Upload Podcast</span>
         </nav>
@@ -514,12 +516,12 @@ export function UploadPodcastForm() {
             </div>
 
             <div className={styles.actions}>
-              <Link
-                href={MY_STORIES_HREF}
+              <ReturnNavLink
+                href={myStoriesHref}
                 className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
               >
                 ← Back
-              </Link>
+              </ReturnNavLink>
               <button
                 type="button"
                 className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`}

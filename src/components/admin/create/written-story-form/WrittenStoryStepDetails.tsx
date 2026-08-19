@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
 
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import {
@@ -461,12 +461,12 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
       </div>
 
       <div className={styles.actions}>
-        <Link
+        <ReturnNavLink
           href={myStoriesHref}
           className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
         >
           ← Back
-        </Link>
+        </ReturnNavLink>
         <button
           type="button"
           className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`}

@@ -1,15 +1,16 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 
-import styles from '../written-story.module.css';
+import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
+import { replaceBrowserSearchParams } from '@/lib/url/replace-browser-url';
 
 import { useWrittenStoryForm } from './useWrittenStoryForm';
 import { WrittenStoryStepAuthor } from './WrittenStoryStepAuthor';
 import { WrittenStoryStepContent } from './WrittenStoryStepContent';
 import { WrittenStoryStepDetails } from './WrittenStoryStepDetails';
+import styles from '../written-story.module.css';
 
 function CreateWrittenStoryFormInner() {
   const form = useWrittenStoryForm();
@@ -27,12 +28,12 @@ function CreateWrittenStoryFormInner() {
         <p className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.subtitle}`}>
           Open the story again from My Stories to get a valid edit link.
         </p>
-        <Link
+        <ReturnNavLink
           href={myStoriesHref}
           className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
         >
           ← Back to My Stories
-        </Link>
+        </ReturnNavLink>
       </div>
     );
   }
@@ -56,12 +57,12 @@ function CreateWrittenStoryFormInner() {
         >
           {loadError}
         </p>
-        <Link
+        <ReturnNavLink
           href={myStoriesHref}
           className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
         >
           ← Back to My Stories
-        </Link>
+        </ReturnNavLink>
       </div>
     );
   }
@@ -73,12 +74,9 @@ function CreateWrittenStoryFormInner() {
           className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
           aria-label="Breadcrumb"
         >
-          <Link
-            href={myStoriesHref}
-            className="ux4g-text-primary"
-          >
+          <ReturnNavLink href={myStoriesHref} className="ux4g-text-primary">
             My Stories
-          </Link>
+          </ReturnNavLink>
           <span aria-hidden="true">/</span>
           <span className={styles.breadcrumbCurrent}>
             {isEditMode ? 'Edit Written Story' : 'Create Written Story'}
@@ -109,8 +107,6 @@ function CreateWrittenStoryFormInner() {
 }
 
 export function CreateWrittenStoryForm() {
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const idParam = (searchParams.get('id') ?? '').trim();
 
@@ -121,8 +117,10 @@ export function CreateWrittenStoryForm() {
     const browserId = new URLSearchParams(window.location.search).get('id');
     if (!browserId?.trim()) return;
 
-    router.replace(pathname);
-  }, [idParam, pathname, router]);
+    replaceBrowserSearchParams((params) => {
+      params.delete('id');
+    });
+  }, [idParam]);
 
   return <CreateWrittenStoryFormInner key={idParam || 'create-new-written-story'} />;
 }

@@ -5,8 +5,10 @@ import Cookies from 'js-cookie';
 import { useRouter } from 'next/navigation';
 
 import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
+import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
 import { HERO_CONTENT } from '@/data/hero';
 import { redirectToPlatformRegister } from '@/lib/auth/route-guard';
+import { markReturnParent } from '@/lib/navigation/return-nav';
 
 import styles from './hero.module.css';
 
@@ -28,6 +30,7 @@ export function HeroShareCta({ className }: HeroShareCtaProps) {
       redirectToPlatformRegister();
       return;
     }
+    markReturnParent(SUCCESS_STORIES_HOME_HREF);
     router.push(HERO_CONTENT.secondaryCtaHref);
   }
 
