@@ -51,6 +51,7 @@ function StoryDetailBackLink() {
   return (
     <Link
       href={`${SUCCESS_STORIES_HOME_HREF}${hash ?? ''}`}
+      prefetch={false}
       replace
       className={styles.backLink}
     >

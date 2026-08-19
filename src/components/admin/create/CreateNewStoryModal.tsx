@@ -167,7 +167,7 @@ export function CreateNewStoryModal({
                           ? buildPodcastUploadHref(managementTypeParam)
                           : option.href
                     }
-                    prefetch={option.id === 'written' ? false : undefined}
+                    prefetch={false}
                     className={`${styles.card} close-modal-btn`}
                     onClick={(event) => handleOptionClick(event, option)}
                   >

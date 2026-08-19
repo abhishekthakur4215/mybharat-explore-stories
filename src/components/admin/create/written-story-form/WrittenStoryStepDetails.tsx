@@ -463,6 +463,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
       <div className={styles.actions}>
         <Link
           href={myStoriesManagementHref}
+          prefetch={false}
           className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
         >
           ← Back

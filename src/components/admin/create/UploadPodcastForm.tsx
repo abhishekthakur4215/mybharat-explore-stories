@@ -315,6 +315,7 @@ export function UploadPodcastForm() {
         >
           <Link
             href={myStoriesHref}
+            prefetch={false}
             className="ux4g-text-primary"
           >
             My Stories
@@ -520,6 +521,7 @@ export function UploadPodcastForm() {
             <div className={styles.actions}>
               <Link
                 href={myStoriesHref}
+                prefetch={false}
                 className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
               >
                 ← Back

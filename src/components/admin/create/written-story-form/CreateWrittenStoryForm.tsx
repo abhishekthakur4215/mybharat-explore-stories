@@ -27,6 +27,7 @@ function CreateWrittenStoryFormInner() {
         </p>
         <Link
           href={myStoriesManagementHref}
+          prefetch={false}
           className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
         >
           ← Back to My Stories
@@ -56,6 +57,7 @@ function CreateWrittenStoryFormInner() {
         </p>
         <Link
           href={myStoriesManagementHref}
+          prefetch={false}
           className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
         >
           ← Back to My Stories
@@ -73,6 +75,7 @@ function CreateWrittenStoryFormInner() {
         >
           <Link
             href={myStoriesManagementHref}
+            prefetch={false}
             className="ux4g-text-primary"
           >
             My Stories

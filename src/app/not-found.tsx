@@ -13,6 +13,7 @@ export default function SuccessStoriesNotFound() {
         </p>
         <Link
           href={SUCCESS_STORIES_HOME_HREF}
+          prefetch={false}
           className="ux4g-btn ux4g-btn-primary ux4g-btn-md"
         >
           Back to Success Stories

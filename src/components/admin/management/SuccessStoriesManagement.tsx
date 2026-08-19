@@ -578,7 +578,7 @@ export function SuccessStoriesManagement() {
           className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
           aria-label="Breadcrumb"
         >
-          <Link href={SUCCESS_STORIES_HOME_HREF} className="ux4g-text-primary">
+          <Link href={SUCCESS_STORIES_HOME_HREF} prefetch={false} className="ux4g-text-primary">
             Success Stories
           </Link>
           <span aria-hidden="true">/</span>

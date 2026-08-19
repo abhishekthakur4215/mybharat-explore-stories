@@ -64,6 +64,7 @@ function DetailBreadcrumbNav({ crumbs }: { crumbs: Crumb[] }) {
             ) : (
               <Link
                 href={crumb.href}
+                prefetch={false}
                 className={`ux4g-breadcrumb-link ${styles.breadcrumbLink}`}
               >
                 {crumb.label}

@@ -1,11 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 
 import { Toast } from '@/components/ui/Toast/Toast';
-import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
+import {
+  buildMyStoriesManagementHref,
+  resolveMyStoriesTypeParam,
+} from '@/lib/admin/my-stories-type';
 import {
   CREATOR_TYPES,
   REEL_MEDIA_CATEGORIES,
@@ -55,6 +58,10 @@ function toggleCategory(list: string[], value: string): string[] {
 
 export function UploadMediaForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const myStoriesHref = buildMyStoriesManagementHref(
+    resolveMyStoriesTypeParam(searchParams.get('type')),
+  );
   const ids = {
     title: useId(),
     description: useId(),
@@ -166,7 +173,7 @@ export function UploadMediaForm() {
   }
 
   function onPublish() {
-    router.push(ADMIN_CREATE_ROUTES.management);
+    router.push(myStoriesHref);
   }
 
   const [draftSaved, setDraftSaved] = useState(false);
@@ -180,7 +187,7 @@ export function UploadMediaForm() {
     <div className={styles.page}>
       <div className={styles.inner}>
         <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link href={ADMIN_CREATE_ROUTES.management}>
+          <Link href={myStoriesHref} prefetch={false}>
             My Stories
           </Link>
           <span aria-hidden="true">/</span>
@@ -279,7 +286,8 @@ export function UploadMediaForm() {
 
             <div className={styles.actions}>
               <Link
-                href={ADMIN_CREATE_ROUTES.management}
+                href={myStoriesHref}
+                prefetch={false}
                 className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
               >
                 ← Back
