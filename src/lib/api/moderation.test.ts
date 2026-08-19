@@ -2,7 +2,6 @@ import {
   getModerationApprovedRows,
   getModerationFeaturedItems,
   getModerationPendingRows,
-  getModerationPodcastRows,
   getModerationReviewContent,
   getModerationStats,
   getModerationSubmissionMeta,
@@ -41,18 +40,9 @@ describe('moderation SSR helpers', () => {
     expect(stats.length).toBeGreaterThan(0);
   });
 
-  it('loads podcast moderation rows from public feed', async () => {
-    const approved = await getModerationPodcastRows('approved');
-    expect(Array.isArray(approved)).toBe(true);
-    const pending = await getModerationPodcastRows('pending');
-    expect(Array.isArray(pending)).toBe(true);
-  });
-
-  it('resolves review content by type', async () => {
+  it('resolves written review content by type', async () => {
     await expect(getModerationReviewContent('written', '101')).resolves.not.toBeNull();
-    await expect(
-      getModerationReviewContent('podcast', 'bridging-cultures'),
-    ).resolves.toBeTruthy();
+    await expect(getModerationReviewContent('podcast', 'bridging-cultures')).resolves.toBeNull();
     await expect(getModerationReviewContent('other', '1')).resolves.toBeNull();
   });
 });

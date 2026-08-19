@@ -7,8 +7,41 @@ const WP = 'https://wp.test';
 const CDN = 'https://cdn.test';
 const API = 'https://api.test';
 const PODCAST_API = 'https://podcast-api.test';
-const FEATURED_API = 'https://api-beta.mybharats.in/api';
-const ARTICLES_API = 'https://api-beta.mybharats.in/api/v1';
+
+function trimTrailingSlash(value: string): string {
+  return value.replace(/\/$/, '');
+}
+
+function resolveMockArticlesApiBase(): string {
+  const raw = trimTrailingSlash(
+    process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL?.trim() || 'https://api.test',
+  );
+  if (/\/api\/v1$/i.test(raw)) return raw;
+  return `${raw}/api/v1`;
+}
+
+function resolveMockFeaturedApiBase(): string {
+  const explicit = trimTrailingSlash(
+    process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL?.trim() || '',
+  );
+  if (explicit) return explicit;
+
+  const articleRaw = trimTrailingSlash(
+    process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL?.trim() || '',
+  );
+  if (articleRaw) {
+    if (/\/api\/v1$/i.test(articleRaw)) return articleRaw.replace(/\/v1$/i, '');
+    if (/\/api$/i.test(articleRaw)) return articleRaw;
+    return `${articleRaw}/api`;
+  }
+
+  return trimTrailingSlash(
+    process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || 'https://api.test',
+  );
+}
+
+const FEATURED_API = resolveMockFeaturedApiBase();
+const ARTICLES_API = resolveMockArticlesApiBase();
 const SEARCH_API = 'https://search-api.test';
 
 const blogListingBody = {
@@ -235,15 +268,6 @@ export const handlers = [
     );
   }),
 
-  rest.get(
-    `${CDN}/podcast/wp-content/uploads/podcast_listing.json`,
-    (_req, res, ctx) =>
-      res(
-        ctx.json({
-          podcasts: [samplePodcastItem],
-        }),
-      ),
-  ),
 
   rest.post(`${WP}/fetch-blog-kpi`, (_req, res, ctx) =>
     res(
@@ -427,11 +451,31 @@ export const handlers = [
     (_req, res, ctx) => res(ctx.json({ success: true })),
   ),
 
+  rest.post(`${PODCAST_API}/wp-json/mybmoduleauth/v1/getauth`, (_req, res, ctx) =>
+    res(ctx.json({ success: true, status_code: 200 })),
+  ),
+
+  rest.post(`${PODCAST_API}/wp-json/mybpm/v1/create-podcast`, (_req, res, ctx) =>
+    res(ctx.json({ success: true, data: samplePodcastItem })),
+  ),
+
+  rest.post(
+    `${PODCAST_API}/wp-json/mybpm/v1/get-image-presigned-url`,
+    (_req, res, ctx) =>
+      res(
+        ctx.json({
+          success: true,
+          upload_url: 'https://upload.test/thumb',
+          file_url: 'https://cdn.test/thumb.jpg',
+        }),
+      ),
+  ),
+
   rest.post(`${PODCAST_API}/wp-admin/admin-ajax.php`, (_req, res, ctx) =>
     res(
       ctx.set('Content-Type', 'text/html'),
       ctx.body(`
-        <div data-vid="abc123" data-slug="bridging-cultures"></div>
+        <div data-vid="abc123" data-slug="bridging-cultures" data-post-id="201"></div>
         <h1 class="episode-title"><a href="/podcasts/bridging-cultures">Bridging Cultures Through Art</a></h1>
         <div class="publish-date">15 July 2026</div>
         <div class="publish_content">An episode about community art. View More</div>

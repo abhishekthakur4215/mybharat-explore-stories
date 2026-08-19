@@ -11,8 +11,7 @@ import type {
   ArticleViewRecord,
 } from '@/types/articles';
 
-const ARTICLES_API_BASE =
-  ARTICLE_API_BASE_URL || 'https://api-beta.mybharats.in/api/v1';
+const ARTICLES_API_BASE = ARTICLE_API_BASE_URL;
 
 const ARTICLES_TENANT_ID = (
   process.env.NEXT_PUBLIC_TENANT_ID ?? 'MYB00001'

@@ -5,12 +5,11 @@ const SUCCESS_STORIES_CDN_MIDDLE_PART =
 
 /**
  * Helper to construct CDN asset URLs dynamically.
- * Reads `process.env.NEXT_PUBLIC_CDN_BASE_URL` from environment (defaults to `https://cdn-beta.mybharats.in`).
+ * Requires `NEXT_PUBLIC_CDN_BASE_URL` or `NEXT_PUBLIC_BLOG_CDN_BASE_URL` via `COMMON_CDN_BASE_URL`.
  * Always ensures the middle part `mybharat/assets/img/success-stories_images` is included.
  *
  * Example:
  * `getCdnAssetUrl('common/view-icon.svg')` or `getCdnAssetUrl('/images/common/view-icon.svg')`
- * -> `https://cdn-beta.mybharats.in/mybharat/assets/img/success-stories_images/common/view-icon.svg`
  */
 export function getCdnAssetUrl(relativePath: string): string {
   if (!relativePath) return '';

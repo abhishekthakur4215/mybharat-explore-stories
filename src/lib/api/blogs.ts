@@ -25,7 +25,7 @@ import type { DetailPageContent } from '@/types/detail';
 
 // --- Config (env, URLs, constants) ---
 
-const BLOG_CDN_BASE_RAW = SHARED_BLOG_CDN_BASE_URL || 'https://cdn-beta.mybharats.in';
+const BLOG_CDN_BASE_RAW = SHARED_BLOG_CDN_BASE_URL;
 
 export const BLOG_CDN_BASE = BLOG_CDN_BASE_RAW.replace(/\/$/, '');
 
@@ -78,7 +78,7 @@ export function getBlogCdnHostname(): string {
   try {
     return new URL(BLOG_CDN_BASE).hostname;
   } catch {
-    return 'cdn-beta.mybharats.in';
+    throw new Error(`Invalid blog CDN base URL: ${BLOG_CDN_BASE}`);
   }
 }
 

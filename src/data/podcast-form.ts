@@ -14,6 +14,8 @@ export type PodcastGuest = {
   imageName?: string;
   /** Local object URL for thumbnail preview */
   imagePreviewUrl?: string;
+  /** Local file for presigned upload on publish */
+  imageFile?: File;
 };
 
 export function createEmptyGuest(id?: string): PodcastGuest {

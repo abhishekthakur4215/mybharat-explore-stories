@@ -11,11 +11,6 @@ import {
   encodeBlogIdParam,
 } from '@/lib/id-crypto';
 import { getStoryDetailContent } from '@/lib/api/blogs';
-import {
-  getPodcastApiItems,
-  getPodcastDetailContent,
-} from '@/lib/api/podcasts';
-import { mapPodcastsToModerationRows } from '@/lib/mappers/podcast-to-moderation';
 import type { DetailPageContent } from '@/types/detail';
 import type {
   ModerationFeaturedItem,
@@ -90,28 +85,6 @@ export async function getModerationApprovedRows(): Promise<
   return [];
 }
 
-/**
- * Uses the same API source as the landing-page podcast carousel.
- * Public feed items are published/approved; pending items appear only when
- * an authenticated/CDN payload explicitly exposes a pending status.
- */
-export async function getModerationPodcastRows(
-  queue: 'pending' | 'approved',
-): Promise<ModerationSubmissionRow[]> {
-  try {
-    const items = await getPodcastApiItems();
-    return mapPodcastsToModerationRows(items).filter(
-      (row) => row.queue === queue,
-    );
-  } catch (error) {
-    console.error(
-      `[moderation] Failed to load ${queue} podcasts:`,
-      error instanceof Error ? error.message : error,
-    );
-    return [];
-  }
-}
-
 export async function getModerationSubmissionMeta(
   _contentType: string,
   _id: string,
@@ -158,9 +131,6 @@ export async function getModerationReviewContent(
 ): Promise<DetailPageContent | null> {
   if (contentType === 'written') {
     return getStoryDetailContent(id);
-  }
-  if (contentType === 'podcast') {
-    return getPodcastDetailContent(id);
   }
   return null;
 }

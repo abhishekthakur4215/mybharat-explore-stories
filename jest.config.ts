@@ -5,10 +5,11 @@ import nextJest from 'next/jest.js';
 process.env.NEXT_PUBLIC_WP_API_BASE_URL ??= 'https://wp.test';
 process.env.NEXT_PUBLIC_WP_API_TOKEN ??= 'test-wp-token';
 process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ??= 'https://cdn.test';
-process.env.NEXT_PUBLIC_PODCAST_CDN_BASE_URL ??= 'https://cdn.test';
 process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL ??= 'https://podcast-api.test';
 process.env.PODCAST_API_TOKEN ??= 'test-podcast-token';
 process.env.NEXT_PUBLIC_API_BASE_URL ??= 'https://api.test';
+process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL ??= 'https://api.test';
+process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ??= 'https://api.test/api';
 process.env.NEXT_PUBLIC_CDN_BASE_URL ??= 'https://cdn.test';
 process.env.NEXT_PUBLIC_YUVA_BASE_URL ??= 'https://yuva.test';
 

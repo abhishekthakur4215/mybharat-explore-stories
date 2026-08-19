@@ -36,8 +36,7 @@ import type { ModerationKpiCounts, ModerationSubmissionRow } from "@/types/moder
 
 // --- Config ---
 
-export const ARTICLES_API_BASE =
-  ARTICLE_API_BASE_URL || 'https://api-beta.mybharats.in/api/v1';
+export const ARTICLES_API_BASE = ARTICLE_API_BASE_URL;
 
 export const ARTICLES_TENANT_ID = (
   process.env.NEXT_PUBLIC_TENANT_ID ?? 'MYB00001'

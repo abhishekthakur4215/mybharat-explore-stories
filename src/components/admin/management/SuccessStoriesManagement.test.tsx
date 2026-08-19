@@ -19,8 +19,7 @@ import {
   fetchWrittenStoryDetails,
   postBlog,
 } from '@/lib/api/blog-moderation';
-import { getPodcastApiItems } from '@/lib/api/podcasts';
-import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts';
+import { fetchPodcastEpisodes } from '@/lib/api/podcasts';
 import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
 import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-client';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
@@ -77,8 +76,7 @@ jest.mock('@/lib/api/blog-moderation', () => ({
 }));
 
 jest.mock('@/lib/api/podcasts', () => ({
-  getPodcastApiItems: jest.fn(),
-  fetchPodcastEpisodesInBrowser: jest.fn(),
+  fetchPodcastEpisodes: jest.fn(),
 }));
 
 jest.mock('@/lib/api/articles-engagement-client', () => ({
@@ -103,13 +101,9 @@ const mockFetchWrittenStoryDetails =
     typeof fetchWrittenStoryDetails
   >;
 const mockPostBlog = postBlog as jest.MockedFunction<typeof postBlog>;
-const mockGetPodcastApiItems = getPodcastApiItems as jest.MockedFunction<
-  typeof getPodcastApiItems
+const mockFetchPodcastEpisodes = fetchPodcastEpisodes as jest.MockedFunction<
+  typeof fetchPodcastEpisodes
 >;
-const mockFetchPodcastEpisodesInBrowser =
-  fetchPodcastEpisodesInBrowser as jest.MockedFunction<
-    typeof fetchPodcastEpisodesInBrowser
-  >;
 const mockGetArticleEngagementBrowser =
   getArticleEngagementBrowser as jest.MockedFunction<
     typeof getArticleEngagementBrowser
@@ -206,8 +200,7 @@ describe('SuccessStoriesManagement', () => {
       blogs: [sampleBlog],
       total: 1,
     });
-    mockGetPodcastApiItems.mockResolvedValue([samplePodcast]);
-    mockFetchPodcastEpisodesInBrowser.mockResolvedValue([]);
+    mockFetchPodcastEpisodes.mockResolvedValue([]);
     mockGetArticle.mockResolvedValue(sampleArticle);
     mockCreateArticle.mockResolvedValue({ id: 'new-draft' });
     mockFetchWrittenStoryDetails.mockResolvedValue({
@@ -258,7 +251,7 @@ describe('SuccessStoriesManagement', () => {
       sampleBlog.blog_id,
     ]);
     expect(mockFetchMyArticles).not.toHaveBeenCalled();
-    expect(mockGetPodcastApiItems).not.toHaveBeenCalled();
+    expect(mockFetchPodcastEpisodes).not.toHaveBeenCalled();
     expect(screen.queryByText(sampleArticle.title)).not.toBeInTheDocument();
 
     const row = screen.getByText(sampleBlog.blog_title).closest('tr');
@@ -310,7 +303,7 @@ describe('SuccessStoriesManagement', () => {
       }),
     );
     expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
-    expect(mockGetPodcastApiItems).not.toHaveBeenCalled();
+    expect(mockFetchPodcastEpisodes).not.toHaveBeenCalled();
     expect(screen.queryByText(sampleBlog.blog_title)).not.toBeInTheDocument();
   });
 
@@ -513,6 +506,24 @@ describe('SuccessStoriesManagement', () => {
   });
 
   it('loads live podcasts and shows them when Content Type is Podcast', async () => {
+    mockFetchPodcastEpisodes.mockResolvedValue([
+      {
+        id: samplePodcast.slug,
+        episode: 'Ep 1',
+        tags: samplePodcast.categories,
+        title: samplePodcast.title,
+        description: 'Podcast description',
+        summaryTitle: samplePodcast.title,
+        duration: '18m Watch',
+        likes: `${samplePodcast.likes} Likes`,
+        views: `${samplePodcast.views} Views`,
+        date: '15 Jul, 2026',
+        imageSrc: '/images/podcasts/podcast-1.jpg',
+        imageAlt: samplePodcast.title,
+        href: `/podcasts/${samplePodcast.slug}`,
+      },
+    ]);
+
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
@@ -528,7 +539,7 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(samplePodcast.title)).toBeInTheDocument();
     });
 
-    expect(mockGetPodcastApiItems).toHaveBeenCalled();
+    expect(mockFetchPodcastEpisodes).toHaveBeenCalled();
     expect(mockFetchMyArticles).not.toHaveBeenCalled();
     expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
 

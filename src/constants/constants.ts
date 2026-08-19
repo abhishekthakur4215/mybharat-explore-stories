@@ -2,6 +2,17 @@ function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, '');
 }
 
+function requireOneOfEnv(
+  keys: string[],
+  label = keys.join(' or '),
+): string {
+  for (const key of keys) {
+    const value = process.env[key]?.trim();
+    if (value) return trimTrailingSlash(value);
+  }
+  throw new Error(`${label} is not configured`);
+}
+
 /** Main MY Bharat platform origin for auth redirects and external nav links. */
 export const PLATFORM_BASE_URL = trimTrailingSlash(
   process.env.NEXT_PUBLIC_BASE_URL ?? '',
@@ -13,10 +24,9 @@ export const APP_API_BASE_URL = trimTrailingSlash(
 );
 
 /** Shared CDN origin for header/footer assets and other common media. */
-export const COMMON_CDN_BASE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_CDN_BASE_URL ??
-    process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ??
-    'https://cdn-beta.mybharats.in',
+export const COMMON_CDN_BASE_URL = requireOneOfEnv(
+  ['NEXT_PUBLIC_CDN_BASE_URL', 'NEXT_PUBLIC_BLOG_CDN_BASE_URL'],
+  'NEXT_PUBLIC_CDN_BASE_URL or NEXT_PUBLIC_BLOG_CDN_BASE_URL',
 );
 
 /** Blog CDN origin used by listing JSON and blog-hosted media. */
@@ -24,16 +34,9 @@ export const BLOG_CDN_BASE_URL = trimTrailingSlash(
   process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ?? COMMON_CDN_BASE_URL,
 );
 
-/** Podcast API origin for public podcast endpoints (AJAX / REST). */
+/** Podcast API origin for public podcast endpoints (AJAX / REST). Env only. */
 export const PODCAST_API_BASE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL ??
-    // Never fall back to YUVA/platform host — different service from podcast WP.
-    'https://wp-podcasts.mybharats.in',
-);
-
-/** Podcast CDN origin for podcast media and listing JSON. */
-export const PODCAST_CDN_BASE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_PODCAST_CDN_BASE_URL ?? COMMON_CDN_BASE_URL,
+  process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL ?? '',
 );
 
 /**
@@ -66,8 +69,7 @@ export const FEATURED_API_BASE_URL = resolveFeaturedApiBaseUrl();
 
 /**
  * Articles API origin from `NEXT_PUBLIC_ARTICLE_API_BASE_URL`.
- * Accepts either the host (`https://api-beta.mybharats.in`) or a full
- * `/api/v1` base; host-only values get `/api/v1` appended.
+ * Accepts either the host or a full `/api/v1` base; host-only values get `/api/v1` appended.
  */
 function resolveArticleApiBaseUrl(): string {
   const raw = trimTrailingSlash(

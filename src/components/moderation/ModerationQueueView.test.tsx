@@ -70,7 +70,6 @@ jest.mock('@/lib/api/moderation', () => ({
   MODERATION_REVALIDATE_SECONDS: 300,
   buildModerationReviewHref: (contentType: string, id: string) =>
     `/review-submission/${encodeURIComponent(contentType)}/${encodeURIComponent(id)}`,
-  getModerationPodcastRows: jest.fn().mockResolvedValue([]),
 }));
 
 jest.mock('@/lib/moderation/apply-written-action', () => ({

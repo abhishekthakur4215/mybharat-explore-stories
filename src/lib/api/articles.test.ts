@@ -22,7 +22,7 @@ jest.mock("js-cookie", () => ({
   ),
 }));
 
-const ARTICLES_API = "https://api-beta.mybharats.in/api/v1";
+const ARTICLES_API = 'https://api.test/api/v1';
 
 const sampleCreatePayload = {
   article_title: "A Journey of Community Leadership",

@@ -4,18 +4,13 @@ import { useEffect, useState } from 'react';
 import { notFound } from 'next/navigation';
 
 import { DetailPageView } from '@/components/detail/DetailPageView';
-import { fetchPodcastDetailInBrowser } from '@/lib/api/podcasts';
+import { fetchPodcastDetail } from '@/lib/api/podcasts';
 import type { DetailPageContent } from '@/types/detail';
 
 type PodcastDetailClientBridgeProps = {
   id: string;
 };
 
-/**
- * When Docker SSR cannot reach WordPress, `getPodcastDetailContent` is null and
- * used to call `notFound()` (404). This bridge loads the same public SEO + AJAX
- * APIs from the browser (CORS *) so live listing cards open correctly on beta.
- */
 export function PodcastDetailClientBridge({
   id,
 }: PodcastDetailClientBridgeProps) {
@@ -29,13 +24,17 @@ export function PodcastDetailClientBridge({
 
     void (async () => {
       try {
-        const detail = await fetchPodcastDetailInBrowser(id);
+        const detail = await fetchPodcastDetail(id);
         if (cancelled) return;
-        if (detail) setContent(detail);
-        else setFailed(true);
+        if (detail) {
+          setContent(detail);
+          document.title = detail.title;
+        } else {
+          setFailed(true);
+        }
       } catch (error) {
         console.warn(
-          '[podcasts] Browser detail fetch failed:',
+          '[podcasts] Detail fetch failed:',
           error instanceof Error ? error.message : error,
         );
         if (!cancelled) setFailed(true);

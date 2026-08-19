@@ -16,7 +16,7 @@ jest.mock('js-cookie', () => ({
   ),
 }));
 
-const ARTICLES_API = 'https://api-beta.mybharats.in/api/v1';
+const ARTICLES_API = 'https://api.test/api/v1';
 
 describe('article-moderation', () => {
   it('maps pending article rows from the articles API', async () => {

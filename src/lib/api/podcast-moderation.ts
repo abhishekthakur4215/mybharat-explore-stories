@@ -1,14 +1,7 @@
 'use client';
 
-import {
-  PODCAST_MODERATION_PAGE_SIZE,
-  PODCAST_MODERATION_STATUS,
-  PODCAST_REST,
-  buildPodcastRestUrl,
-} from '@/lib/api/podcasts';
-import { unwrapPodcastList } from '@/lib/api/podcasts';
+import { buildPodcastRestUrl, unwrapPodcastList, PODCAST_MODERATION_PAGE_SIZE, PODCAST_MODERATION_STATUS, PODCAST_REST } from '@/lib/api/podcast-config';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
-import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
   dedupePodcastModerationRows,
   mapPodcastToModerationRow,
@@ -20,6 +13,8 @@ import { firstString } from '@/lib/strings';
 import type { PodcastApiItem } from '@/types/podcast';
 import type { DetailPageContent } from '@/types/detail';
 import type { ModerationSubmissionRow } from '@/types/moderation';
+
+export { PODCAST_MODERATION_PAGE_SIZE, PODCAST_MODERATION_STATUS } from '@/lib/api/podcast-config';
 
 export type PodcastModerationQueue = 'pending' | 'approved';
 
@@ -73,7 +68,7 @@ async function requestPodcastJson(
   }
 
   const method = options.method ?? 'GET';
-  const response = await fetchWithTimeout(buildPodcastRestUrl(path, options.query), {
+  const response = await fetch(buildPodcastRestUrl(path, options.query), {
     method,
     cache: 'no-store',
     headers: {
@@ -127,10 +122,6 @@ function collectKeys(item: PodcastApiItem): string[] {
   return keys;
 }
 
-/**
- * Fetch active + inactive + draft once, then place each podcast in exactly one
- * queue: active wins → approved; otherwise inactive/draft → pending.
- */
 async function loadExclusivePodcastQueues(options?: {
   token?: string;
   pageSize?: number;
@@ -178,7 +169,6 @@ async function loadExclusivePodcastQueues(options?: {
   ] as const) {
     for (const item of items) {
       const keys = collectKeys(item);
-      // Already published/active → approved only, never pending.
       if (keys.some((key) => approvedKeys.has(key))) continue;
       if (keys.some((key) => pendingKeys.has(key))) continue;
       for (const key of keys) pendingKeys.add(key);

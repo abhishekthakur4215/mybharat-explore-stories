@@ -13,10 +13,7 @@ import type { WrittenStoryCategoriesResponse } from '@/types/written-story-categ
  * Live: `{COMMON_CDN_BASE_URL}/mybharat/assets/MYBharat_json/categories-tags.json`
  */
 
-const CDN_BASE = (COMMON_CDN_BASE_URL || 'https://cdn-beta.mybharats.in').replace(
-  /\/$/,
-  '',
-);
+const CDN_BASE = COMMON_CDN_BASE_URL.replace(/\/$/, '');
 
 export const WRITTEN_STORY_CATEGORIES_PATH =
   '/mybharat/assets/MYBharat_json/categories-tags.json';

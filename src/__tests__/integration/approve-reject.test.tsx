@@ -10,7 +10,7 @@ import { samplePendingRow } from '@/fixtures/moderation';
 import { server } from '@/mocks/server';
 import type { ModerationSubmissionRow } from '@/types/moderation';
 
-const ARTICLES_API = 'https://api-beta.mybharats.in/api/v1';
+const ARTICLES_API = 'https://api.test/api/v1';
 
 const samplePendingArticleRow: ModerationSubmissionRow = {
   id: 'article-101',

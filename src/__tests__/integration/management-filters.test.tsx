@@ -49,8 +49,7 @@ jest.mock('@/lib/api/blog-moderation', () => ({
 }));
 
 jest.mock('@/lib/api/podcasts', () => ({
-  getPodcastApiItems: jest.fn().mockResolvedValue([]),
-  fetchPodcastEpisodesInBrowser: jest.fn().mockResolvedValue([]),
+  fetchPodcastEpisodes: jest.fn().mockResolvedValue([]),
 }));
 
 jest.mock('@/lib/api/articles-engagement-client', () => ({
@@ -64,6 +63,7 @@ jest.mock('@/lib/api/blog-engagement-client', () => ({
 
 jest.mock('@/lib/api/written-story-categories', () => ({
   getWrittenStoryCategoryNames: jest.fn().mockResolvedValue([]),
+  getWrittenStoryCategoryTagsMap: jest.fn().mockResolvedValue({}),
 }));
 
 const mockUseSearchParams = useSearchParams as jest.Mock;

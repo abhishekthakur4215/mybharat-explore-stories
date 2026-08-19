@@ -5,53 +5,45 @@ function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, '');
 }
 
+function requireOneOfEnv(keys: string[], label: string): string {
+  for (const key of keys) {
+    const value = process.env[key]?.trim();
+    if (value) return trimTrailingSlash(value);
+  }
+  throw new Error(`${label} is not configured`);
+}
+
 function commonCdnBaseUrl(): string {
-  return trimTrailingSlash(
-    process.env.NEXT_PUBLIC_CDN_BASE_URL ??
-      process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ??
-      'https://cdn-beta.mybharats.in',
+  return requireOneOfEnv(
+    ['NEXT_PUBLIC_CDN_BASE_URL', 'NEXT_PUBLIC_BLOG_CDN_BASE_URL'],
+    'NEXT_PUBLIC_CDN_BASE_URL or NEXT_PUBLIC_BLOG_CDN_BASE_URL',
   );
 }
 
 function blogCdnBaseUrl(): string {
-  return trimTrailingSlash(
-    process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ?? commonCdnBaseUrl(),
-  );
+  const blogCdn = process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL?.trim();
+  return trimTrailingSlash(blogCdn || commonCdnBaseUrl());
 }
 
-function podcastCdnBaseUrl(): string {
-  return trimTrailingSlash(
-    process.env.NEXT_PUBLIC_PODCAST_CDN_BASE_URL ?? commonCdnBaseUrl(),
-  );
+function hostnameFromBaseUrl(base: string, label: string): string {
+  try {
+    const normalized = base.startsWith('http') ? base : `https://${base}`;
+    return new URL(normalized).hostname;
+  } catch {
+    throw new Error(`Invalid ${label}: ${base}`);
+  }
 }
 
 function getBlogCdnHostname(): string {
-  const base = blogCdnBaseUrl() || 'https://cdn-beta.mybharats.in';
-
-  try {
-    return new URL(base).hostname;
-  } catch {
-    return 'cdn-beta.mybharats.in';
-  }
+  return hostnameFromBaseUrl(blogCdnBaseUrl(), 'blog CDN base URL');
 }
 
 function getCdnHostname(): string {
-  const base = commonCdnBaseUrl() || 'https://cdn-beta.mybharats.in';
-  try {
-    return new URL(base.startsWith('http') ? base : `https://${base}`).hostname;
-  } catch {
-    return 'cdn-beta.mybharats.in';
-  }
+  return hostnameFromBaseUrl(commonCdnBaseUrl(), 'CDN base URL');
 }
 
 function getPodcastCdnHostname(): string {
-  const base =
-    podcastCdnBaseUrl() || commonCdnBaseUrl() || 'https://cdn-beta.mybharats.in';
-  try {
-    return new URL(base.startsWith('http') ? base : `https://${base}`).hostname;
-  } catch {
-    return 'cdn-beta.mybharats.in';
-  }
+  return getCdnHostname();
 }
 
 /** App mount path under the platform reverse proxy (e.g. /success-stories). */

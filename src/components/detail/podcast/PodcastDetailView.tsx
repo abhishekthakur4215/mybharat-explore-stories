@@ -8,6 +8,7 @@ import {
 import type { DetailPageContent } from '@/types/detail';
 
 import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
+import { DetailPodcastEngagement } from './DetailPodcastEngagement';
 import { DetailPodcastPlayer } from './DetailPodcastPlayer';
 import { DetailPodcastRelated } from './DetailPodcastRelated';
 import { DetailPodcastShareBar } from './DetailPodcastShareBar';
@@ -230,6 +231,8 @@ export function PodcastDetailView({
               </div>
             </div>
           </article>
+
+          {embedded ? null : <DetailPodcastEngagement content={content} />}
 
           {embedded ? null : <DetailPodcastRelated content={content} />}
         </div>

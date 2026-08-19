@@ -12,7 +12,7 @@ import { firstNonEmpty } from '@/lib/strings';
 import { ARTICLE_MODERATION_STATUS } from '@/lib/mappers/article-to-moderation';
 import { getPublishedBlogs } from '@/lib/api/blogs';
 import { buildModerationReviewHref } from '@/lib/api/moderation';
-import { getPodcastApiItems } from '@/lib/api/podcasts';
+import { fetchPodcastListing } from '@/lib/api/podcasts';
 import { mapArticleToModerationRow, resolveArticleFeaturedId } from '@/lib/mappers/article-to-moderation';
 import { mapArticleItemToCard } from '@/lib/mappers/article-to-story';
 import { mapBlogItemToCard, formatBlogDate } from '@/lib/mappers/blog-to-story';
@@ -861,7 +861,7 @@ export async function hydrateFeaturedPodcastEpisodes(
 
   let items: PodcastApiItem[] = [];
   try {
-    items = await getPodcastApiItems();
+    items = await fetchPodcastListing();
   } catch (error) {
     console.error('[featured] Failed to load podcasts for hydration:', error);
     return [];
@@ -902,7 +902,7 @@ export async function hydrateModerationFeaturedItems(
 
   const [blogs, podcasts, articles] = await Promise.all([
     getPublishedBlogs().catch(() => [] as BlogApiItem[]),
-    getPodcastApiItems().catch(() => [] as PodcastApiItem[]),
+    fetchPodcastListing().catch(() => [] as PodcastApiItem[]),
     articleContentIds.length > 0
       ? fetchArticlesByContentIds(articleContentIds, options?.token)
       : Promise.resolve([] as ArticleApiItem[]),

@@ -89,6 +89,10 @@ export type DetailPageContent = {
   /** Podcast playback — from API `video_type` + `video_link` / `video_file`. */
   videoType?: 'link' | 'file';
   videoSrc?: string;
+  /** Numeric WP post id for podcast comment/view AJAX. */
+  engagementPostId?: string | number;
+  /** When true, detail chrome loads comments and increments views via podcast AJAX. */
+  enablePodcastEngagement?: boolean;
   status?: string | number;
 };
 

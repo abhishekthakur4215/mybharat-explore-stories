@@ -4,7 +4,7 @@ import {
   PODCAST_FALLBACK_IMAGE,
   buildPodcastDetailHref,
   buildPodcastMediaUrl,
-} from '@/lib/api/podcasts';
+} from '@/lib/api/podcast-config';
 import { stripHtml, truncateText } from '@/lib/mappers/blog-to-story';
 import { firstString } from '@/lib/strings';
 import type { JourneyItem } from '@/data/journeys';
@@ -319,5 +319,7 @@ export function mapPodcastItemToDetailContent(
     relatedItems: relatedItems.length ? relatedItems : undefined,
     videoType,
     videoSrc,
+    enablePodcastEngagement: Boolean(item.post_id ?? item.id),
+    engagementPostId: item.post_id ?? item.id,
   };
 }

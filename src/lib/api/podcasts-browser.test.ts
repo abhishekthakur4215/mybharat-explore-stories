@@ -1,8 +1,7 @@
 import { PODCAST_EPISODES } from '@/data/podcasts';
 import {
-  fetchPodcastDetailInBrowser,
-  fetchPodcastEpisodesInBrowser,
-  isStaticPodcastFallback,
+  fetchPodcastDetail,
+  fetchPodcastEpisodes,
 } from '@/lib/api/podcasts';
 
 const AJAX_HTML = [
@@ -15,33 +14,20 @@ const AJAX_HTML = [
   '<div class="views">1,200 Views</div>',
 ].join('');
 
-describe('podcasts-browser', () => {
+describe('podcasts client fetch', () => {
   const originalFetch = global.fetch;
 
   afterEach(() => {
     global.fetch = originalFetch;
   });
 
-  it('detects static fallback episodes', () => {
-    expect(isStaticPodcastFallback(PODCAST_EPISODES)).toBe(true);
-    expect(isStaticPodcastFallback([])).toBe(true);
-    expect(
-      isStaticPodcastFallback([
-        {
-          ...PODCAST_EPISODES[0],
-          id: 'live-episode',
-        },
-      ]),
-    ).toBe(false);
-  });
-
-  it('fetches and maps podcast episodes from browser AJAX', async () => {
+  it('fetches and maps podcast episodes from client AJAX', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       text: async () => AJAX_HTML,
     });
 
-    const episodes = await fetchPodcastEpisodesInBrowser(5);
+    const episodes = await fetchPodcastEpisodes(5);
 
     expect(episodes).toHaveLength(1);
     expect(episodes[0]?.title).toBe('Youth Voices');
@@ -55,21 +41,29 @@ describe('podcasts-browser', () => {
       text: async () => 'error',
     });
 
-    await expect(fetchPodcastEpisodesInBrowser()).rejects.toThrow(
-      /Podcast AJAX failed/i,
+    const episodes = await fetchPodcastEpisodes();
+    expect(episodes.every((ep) => PODCAST_EPISODES.some((s) => s.id === ep.id))).toBe(
+      true,
     );
   });
 
-  it('loads podcast detail from SEO endpoint with listing enrichment', async () => {
+  it('loads podcast detail from SEO with listing enrichment', async () => {
+    const jsonHeaders = {
+      get: (name: string) =>
+        name.toLowerCase() === 'content-type' ? 'application/json' : null,
+    };
+
     global.fetch = jest
       .fn()
       .mockResolvedValueOnce({
         ok: true,
+        headers: jsonHeaders,
         json: async () => ({
           data: {
             id: 99,
             title: 'Youth Voices',
             slug: 'ep-1',
+            post_id: 99,
             video_link: 'https://www.youtube.com/watch?v=abc12345678',
           },
         }),
@@ -79,29 +73,20 @@ describe('podcasts-browser', () => {
         text: async () => AJAX_HTML,
       });
 
-    const detail = await fetchPodcastDetailInBrowser('ep-1');
+    const detail = await fetchPodcastDetail('ep-1');
 
     expect(detail).not.toBeNull();
     expect(detail?.title).toBe('Youth Voices');
     expect(detail?.id).toBe('ep-1');
   });
 
-  it('returns null when SEO endpoint fails', async () => {
+  it('returns null when detail APIs fail', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
       status: 404,
       json: async () => ({}),
     });
 
-    await expect(fetchPodcastDetailInBrowser('missing')).resolves.toBeNull();
-  });
-
-  it('returns null when SEO payload has no title', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ data: { slug: 'ep-1' } }),
-    });
-
-    await expect(fetchPodcastDetailInBrowser('ep-1')).resolves.toBeNull();
+    await expect(fetchPodcastDetail('missing')).resolves.toBeNull();
   });
 });

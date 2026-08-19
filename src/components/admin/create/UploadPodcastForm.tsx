@@ -16,6 +16,7 @@ import {
   type MediaUploadFile,
 } from '@/data/reel-media-form';
 import { sanitizeUrlFieldValue } from '@/lib/form/sanitizedTextHandlers';
+import { sanitizeInput } from '@/utils/sanitizeBlogHtml';
 import {
   firstUploadPodcastErrorField,
   validatePodcastGuestFields,
@@ -23,7 +24,7 @@ import {
   type UploadPodcastErrors,
   type UploadPodcastField,
 } from '@/lib/validation/upload-podcast';
-import { sanitizeInput } from '@/utils/sanitizeBlogHtml';
+import { publishPodcastFromForm } from '@/lib/api/podcast-write';
 import {
   buildMyStoriesManagementHref,
   resolveMyStoriesTypeParam,
@@ -224,12 +225,14 @@ export function UploadPodcastForm() {
             ...guest,
             imageName: undefined,
             imagePreviewUrl: undefined,
+            imageFile: undefined,
           };
         }
         return {
           ...guest,
           imageName: file.name,
           imagePreviewUrl: URL.createObjectURL(file),
+          imageFile: file,
         };
       }),
     );
@@ -268,7 +271,11 @@ export function UploadPodcastForm() {
     if (step < 3) setStep((prev) => (prev + 1) as Step);
   }
 
-  function onPublish() {
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState('');
+
+  async function onPublish() {
     const values = getValues();
     const nextErrors = {
       ...validateUploadPodcastStep(1, values, 'publish'),
@@ -290,10 +297,33 @@ export function UploadPodcastForm() {
     }
 
     setErrors({});
-    router.push(myStoriesHref);
-  }
+    setPublishError('');
+    setPublishing(true);
 
-  const [draftSaved, setDraftSaved] = useState(false);
+    try {
+      await publishPodcastFromForm({
+        title,
+        shortDescription,
+        aboutHtml: about,
+        podcastLink,
+        publishDate,
+        thumbnailFile: thumbFiles[0]?.file,
+        guests: guests.map((guest) => ({
+          name: guest.name,
+          designation: guest.designation,
+          location: guest.location,
+          imageFile: guest.imageFile,
+        })),
+      });
+      router.push(myStoriesHref);
+    } catch (error) {
+      setPublishError(
+        error instanceof Error ? error.message : 'Failed to publish podcast.',
+      );
+    } finally {
+      setPublishing(false);
+    }
+  }
 
   function onSaveDraft(event?: FormEvent) {
     event?.preventDefault();
@@ -874,9 +904,10 @@ export function UploadPodcastForm() {
                 <button
                   type="button"
                   className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`}
-                  onClick={onPublish}
+                  onClick={() => void onPublish()}
+                  disabled={publishing}
                 >
-                  Publish
+                  {publishing ? 'Publishing…' : 'Publish'}
                 </button>
               </div>
             </div>
@@ -888,6 +919,13 @@ export function UploadPodcastForm() {
           message="Draft saved successfully."
           duration={3000}
           onClose={() => setDraftSaved(false)}
+        />
+      ) : null}
+      {publishError ? (
+        <Toast
+          message={publishError}
+          duration={5000}
+          onClose={() => setPublishError('')}
         />
       ) : null}
     </div>

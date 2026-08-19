@@ -19,8 +19,6 @@ import {
   changePodcastModerationStatus,
   fetchPodcastModerationRows,
 } from '@/lib/api/podcast-moderation';
-import { getModerationPodcastRows } from '@/lib/api/moderation';
-import { dedupePodcastModerationRows } from '@/lib/mappers/podcast-to-moderation';
 import {
   countModerationFilterSelections,
   matchesModerationFilters,
@@ -141,7 +139,6 @@ export function ModerationQueueView({
 }: ModerationQueueViewProps) {
   const { user } = useApp();
   const { approve, disapprove } = useModerationDecisions();
-  const [podcastRows, setPodcastRows] = useState<ModerationSubmissionRow[]>([]);
   const [tab, setTab] = useState<ModerationTabId>('article');
   const [filters, setFilters] = useState<ModerationFiltersState>(
     EMPTY_MODERATION_FILTERS,
@@ -184,27 +181,6 @@ export function ModerationQueueView({
   const writtenQueue: WrittenModerationQueue =
     mode === 'pending' ? 'pending' : 'approved';
 
-  useEffect(() => {
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        const rows = await getModerationPodcastRows(writtenQueue);
-        if (!cancelled) setPodcastRows(rows);
-      } catch (error) {
-        console.error(
-          '[moderation] Public podcast rows failed:',
-          error instanceof Error ? error.message : error,
-        );
-        if (!cancelled) setPodcastRows([]);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [writtenQueue]);
-
   const apiFilters = useMemo(
     () => toWrittenModerationFilters(filters, mode),
     [filters, mode],
@@ -243,40 +219,11 @@ export function ModerationQueueView({
       setStatusMessage('');
       try {
         const authRows = await fetchPodcastModerationRows(writtenQueue);
-        let resolvedRows = authRows;
-
-        if (writtenQueue === 'approved') {
-          // Keep older public/published podcasts + auth actives, deduped.
-          resolvedRows = dedupePodcastModerationRows([
-            ...authRows,
-            ...podcastRows,
-          ]);
-        } else {
-          // Pending only. Drop anything that also exists on approved/public.
-          const approvedKeys = new Set(
-            podcastRows.flatMap((row) =>
-              [row.id, row.sourceId, row.title.trim().toLowerCase()].filter(
-                Boolean,
-              ) as string[],
-            ),
-          );
-          resolvedRows = authRows.filter((row) => {
-            const keys = [
-              row.id,
-              row.sourceId,
-              row.title.trim().toLowerCase(),
-            ];
-            return !keys.some((key) => key && approvedKeys.has(key));
-          });
-        }
-
-        setRows(resolvedRows);
-        setTotalItems(resolvedRows.length);
+        setRows(authRows);
+        setTotalItems(authRows.length);
       } catch (error) {
-        const fallbackRows =
-          writtenQueue === 'approved' ? podcastRows : [];
-        setRows(fallbackRows);
-        setTotalItems(fallbackRows.length);
+        setRows([]);
+        setTotalItems(0);
         setStatusMessage(
           error instanceof Error
             ? error.message
@@ -415,7 +362,6 @@ export function ModerationQueueView({
     currentPage,
     pageSize,
     tab,
-    podcastRows,
   ]);
 
   const reloadQueues = useCallback(async () => {

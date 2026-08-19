@@ -18,7 +18,7 @@ jest.mock('js-cookie', () => ({
   ),
 }));
 
-const FEATURED_API = 'https://api-beta.mybharats.in/api';
+const FEATURED_API = 'https://api.test/api';
 const FEATURED_V1 = `${FEATURED_API}/success-stories/v1`;
 
 describe('featured API client', () => {

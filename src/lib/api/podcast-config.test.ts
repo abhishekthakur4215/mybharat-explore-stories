@@ -5,13 +5,15 @@ import {
   getPodcastApiHostname,
   getPodcastCdnHostname,
   isPodcastApiConfigured,
-} from '@/lib/api/podcasts';
+  resolvePodcastApiBase,
+} from '@/lib/api/podcast-config';
 
 describe('podcast-config helpers', () => {
   it('reports API configured in test env', () => {
     expect(isPodcastApiConfigured()).toBe(true);
     expect(getPodcastCdnHostname().length).toBeGreaterThan(0);
     expect(getPodcastApiHostname()).toBeTruthy();
+    expect(resolvePodcastApiBase()).toContain('podcast-api.test');
   });
 
   it('builds media, detail, and REST urls', () => {

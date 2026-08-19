@@ -132,8 +132,7 @@ function shouldMockCms(url: string): boolean {
     url.includes('update-blog') ||
     url.includes('ws-beta.mybharats.in') ||
     url.includes('podcast_listing') ||
-    url.includes('wp-podcasts.mybharats.in') ||
-    url.includes('cdn-wp.mybharats.in') ||
+    url.includes('wp-beta.mybharats.in') ||
     url.includes('cdn-beta.mybharats.in')
   );
 }

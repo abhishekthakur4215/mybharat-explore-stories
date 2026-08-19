@@ -20,7 +20,7 @@ import {
   changePodcastModerationStatus,
   fetchPodcastModerationDetail,
 } from '@/lib/api/podcast-moderation';
-import { getPodcastDetailContent } from '@/lib/api/podcasts';
+import { fetchPodcastDetail } from '@/lib/api/podcasts';
 import { mapArticleItemToDetailContent } from '@/lib/mappers/article-to-detail';
 import {
   mapArticleToModerationRow,
@@ -186,7 +186,7 @@ function ReviewSubmissionViewInner({
             return;
           }
 
-          const podcast = await getPodcastDetailContent(id);
+          const podcast = await fetchPodcastDetail(id);
           if (cancelled) return;
           if (!podcast) {
             throw new Error('Podcast details not found for this submission.');
