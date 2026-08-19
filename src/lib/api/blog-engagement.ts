@@ -2,6 +2,7 @@
  * Server-side blog engagement client (tests and legacy server callers only).
  * UI code must use blog-engagement-client.ts — direct browser calls to WordPress.
  */
+import { BLOG_WP_API_ENV_HINT } from '@/lib/env';
 import {
   BLOG_MODERATION_REST,
   BLOG_WP_API_TOKEN,
@@ -94,10 +95,7 @@ async function blogEngagementRequest(
   init: BlogEngagementFetchInit,
 ): Promise<unknown> {
   if (!isBlogWpApiConfigured()) {
-    throw toBlogApiError(
-      'NEXT_PUBLIC_WP_API_BASE_URL is not configured.',
-      503,
-    );
+    throw toBlogApiError(`${BLOG_WP_API_ENV_HINT} is not configured.`, 503);
   }
 
   const token = resolveBlogToken(init.token);

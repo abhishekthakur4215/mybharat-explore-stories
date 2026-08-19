@@ -27,7 +27,7 @@ import {
 import { publishPodcastFromForm } from '@/lib/api/podcast-write';
 import {
   buildMyStoriesManagementHref,
-  resolveMyStoriesTypeParam,
+  isMyStoriesTypeParam,
 } from '@/lib/admin/my-stories-type';
 
 import { FormattedShortDescriptionInput } from './written-story-form/FormattedShortDescriptionInput';
@@ -107,8 +107,9 @@ function revokePreview(url?: string) {
 export function UploadPodcastForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const urlType = searchParams.get('type');
   const myStoriesHref = buildMyStoriesManagementHref(
-    resolveMyStoriesTypeParam(searchParams.get('type')),
+    isMyStoriesTypeParam(urlType) ? urlType : 'podcast',
   );
   const formId = useId();
   const ids = {

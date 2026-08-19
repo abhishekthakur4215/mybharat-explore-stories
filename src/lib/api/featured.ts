@@ -654,6 +654,18 @@ async function getPublishedArticles(
   token?: string,
   neededIds?: Set<number>,
 ): Promise<ArticleApiItem[]> {
+  try {
+    const { fetchArticlesFromSearchApi } = await import(
+      '@/lib/api/search-content'
+    );
+    const searchArticles = await fetchArticlesFromSearchApi({ limit: 50 });
+    if (searchArticles.length > 0) {
+      return searchArticles;
+    }
+  } catch {
+    // Fall back to backend listArticles
+  }
+
   const all: ArticleApiItem[] = [];
   const foundIds = new Set<number>();
   let page = 1;
@@ -698,9 +710,15 @@ async function fetchArticlesByContentIds(
   const unique = [...new Set(contentIds.filter((id) => Number.isFinite(id) && id > 0))];
   if (unique.length === 0) return [];
 
+  const { fetchArticleByIdFromSearchApi } = await import(
+    '@/lib/api/search-content'
+  );
+
   const results = await Promise.all(
     unique.map(async (id) => {
       try {
+        const fromSearch = await fetchArticleByIdFromSearchApi(id);
+        if (fromSearch) return fromSearch;
         return await getArticle(id, { token });
       } catch {
         return null;

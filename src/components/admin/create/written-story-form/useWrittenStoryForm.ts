@@ -16,7 +16,7 @@ import {
 import { useApp } from '@/contexts/context';
 import { invalidateMyStoriesListCache } from '@/lib/admin/my-stories-list-cache';
 import {
-  buildMyStoriesManagementHref,
+  resolveMyStoriesHrefForWrittenForm,
   resolveMyStoriesTypeParam,
   writeCachedMyStoriesTypeParam,
 } from '@/lib/admin/my-stories-type';
@@ -144,8 +144,8 @@ function resolveInitialStoryType(
 export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const managementTypeParam = resolveMyStoriesTypeParam(searchParams.get('type'));
-  const myStoriesManagementHref = buildMyStoriesManagementHref(managementTypeParam);
+  const typeFromUrl = searchParams.get('type');
+  const managementTypeParam = resolveMyStoriesTypeParam(typeFromUrl);
   const { editTarget, invalidToken } = useStrictEditTarget();
   const editBlogId =
     editTarget?.kind === 'blog' ? String(editTarget.id) : '';
@@ -217,6 +217,15 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [publishDate, setPublishDate] = useState(() => todayIsoDate());
 
   const isBlog = storyType === 'Blog';
+  const myStoriesHref = useMemo(
+    () =>
+      resolveMyStoriesHrefForWrittenForm({
+        typeFromUrl,
+        editTargetKind: editTarget?.kind ?? null,
+        storyTypeLabel: storyType,
+      }),
+    [typeFromUrl, editTarget?.kind, storyType],
+  );
   const [masterStates, setMasterStates] = useState<MasterState[]>([]);
   const [statesLoading, setStatesLoading] = useState(true);
   const [masterDistricts, setMasterDistricts] = useState<MasterDistrict[]>([]);
@@ -826,10 +835,9 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       writeCachedMyStoriesTypeParam(returnType);
       invalidateMyStoriesListCache(returnType);
 
-      const baseHref = buildMyStoriesManagementHref(returnType);
-      const sep = baseHref.includes('?') ? '&' : '?';
+      const sep = myStoriesHref.includes('?') ? '&' : '?';
 
-      router.replace(`${baseHref}${sep}msg=${encodeURIComponent(msg)}`);
+      router.replace(`${myStoriesHref}${sep}msg=${encodeURIComponent(msg)}`);
       return;
     } catch (error) {
       const apiError = error as {
@@ -871,6 +879,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     isEditMode,
     invalidToken,
     isBlog,
+    myStoriesHref,
     loadingArticle,
     loadError,
     submitting,
@@ -889,7 +898,6 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     districtOptions,
     categoryTagOptions,
     tagsTriggerLabel,
-    myStoriesManagementHref,
     storyType,
     setStoryType,
     title,

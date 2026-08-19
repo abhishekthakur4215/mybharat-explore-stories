@@ -2,8 +2,10 @@ import '@testing-library/jest-dom';
 
 import { server } from '@/mocks/server';
 
-process.env.NEXT_PUBLIC_WP_API_BASE_URL =
-  process.env.NEXT_PUBLIC_WP_API_BASE_URL || 'https://wp.test';
+process.env.NEXT_PUBLIC_WP_BLOG_API_BASE_URL =
+  process.env.NEXT_PUBLIC_WP_BLOG_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_WP_API_BASE_URL ||
+  'https://wp.test/wp-json/mybharat/v1';
 process.env.NEXT_PUBLIC_WP_API_TOKEN =
   process.env.NEXT_PUBLIC_WP_API_TOKEN || 'test-wp-token';
 process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL =
@@ -21,7 +23,7 @@ process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL =
 process.env.NEXT_PUBLIC_CDN_BASE_URL =
   process.env.NEXT_PUBLIC_CDN_BASE_URL || 'https://cdn.test';
 process.env.NEXT_PUBLIC_TENANT_ID =
-  process.env.NEXT_PUBLIC_TENANT_ID || 'MYB00001';
+  process.env.NEXT_PUBLIC_TENANT_ID || 'MYB0001';
 process.env.NEXT_PUBLIC_YUVA_BASE_URL =
   process.env.NEXT_PUBLIC_YUVA_BASE_URL || 'https://yuva.test';
 process.env.SEARCH_API_BASE_URL =

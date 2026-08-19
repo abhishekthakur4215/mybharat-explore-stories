@@ -1,6 +1,7 @@
 import { BLOG_PUBLISHED_STATUS } from "@/lib/api/blogs";
 import { resolveBlogRouteId } from "@/lib/id-crypto/route-id";
 import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
+import { resolveSearchApiBaseUrl } from "@/lib/env";
 import type { ArticleApiItem } from "@/types/articles";
 import type { BlogApiItem } from "@/types/blog";
 
@@ -11,21 +12,8 @@ import type { BlogApiItem } from "@/types/blog";
  * Public read — no auth token required.
  */
 
-function trimTrailingSlash(value: string): string {
-  return value.replace(/\/$/, "");
-}
-
 export function getSearchApiBaseUrl(): string {
-  if (process.env.NODE_ENV === 'test' && process.env.SEARCH_API_BASE_URL) {
-    return trimTrailingSlash(process.env.SEARCH_API_BASE_URL);
-  }
-  return trimTrailingSlash(
-    (
-      process.env.NEXT_PUBLIC_ELK_API_BASE_URL ||
-      process.env.SEARCH_API_BASE_URL ||
-      ''
-    ).trim(),
-  );
+  return resolveSearchApiBaseUrl();
 }
 
 export const SEARCH_API_BASE_URL = getSearchApiBaseUrl();

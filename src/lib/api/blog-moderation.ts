@@ -9,35 +9,12 @@
 
 // --- Config (env, URLs, constants) ---
 
-const WP_JSON_MYBHARAT_V1 = '/wp-json/mybharat/v1';
+import {
+  BLOG_WP_API_ENV_HINT,
+  resolveBlogWpApiBase,
+} from '@/lib/env';
 
-function firstNonEmpty(...values: Array<string | undefined>): string {
-  for (const value of values) {
-    const trimmed = value?.trim();
-    if (trimmed) return trimmed;
-  }
-  return '';
-}
-
-function deriveBlogWpApiFromWordpressHost(): string {
-  const host = (process.env.NEXT_PUBLIC_WORDPRESS_BASE_URL ?? '').trim().replace(/\/$/, '');
-  if (!host) return '';
-  return host.endsWith(WP_JSON_MYBHARAT_V1)
-    ? host
-    : `${host}${WP_JSON_MYBHARAT_V1}`;
-}
-
-/**
- * Resolve WordPress Voices API base at call time (runtime-safe for server fetches).
- * Never falls back to platform `NEXT_PUBLIC_BASE_URL` or `NEXT_PUBLIC_API_BASE_URL`.
- */
-export function resolveBlogWpApiBase(): string {
-  return firstNonEmpty(
-    process.env.WP_API_BASE_URL,
-    process.env.NEXT_PUBLIC_WP_API_BASE_URL,
-    deriveBlogWpApiFromWordpressHost(),
-  ).replace(/\/$/, '');
-}
+export { resolveBlogWpApiBase } from '@/lib/env';
 
 /**
  * Dev-only WP token fallback when cookie `token` is unavailable (localhost).
@@ -48,19 +25,13 @@ export const BLOG_WP_API_TOKEN =
     ? ''
     : process.env.NEXT_PUBLIC_WP_API_TOKEN?.trim() || '';
 
-export const BLOG_MODERATION_REVALIDATE_SECONDS = Number(
-  process.env.BLOG_MODERATION_REVALIDATE_SECONDS ?? 60,
-);
+export const BLOG_MODERATION_REVALIDATE_SECONDS = 60;
 
 /** Default page size for fetch-blog-list (`offset` field = page size in WP API). */
-export const BLOG_MODERATION_PAGE_SIZE = Number(
-  process.env.BLOG_MODERATION_PAGE_SIZE ?? 100,
-);
+export const BLOG_MODERATION_PAGE_SIZE = 100;
 
 /** Safety cap when paging through large moderation lists. */
-export const BLOG_MODERATION_MAX_PAGES = Number(
-  process.env.BLOG_MODERATION_MAX_PAGES ?? 50,
-);
+export const BLOG_MODERATION_MAX_PAGES = 50;
 
 export const BLOG_MODERATION_REST = {
   fetchBlogList: '/fetch-blog-list',
@@ -96,9 +67,7 @@ export function isBlogWpApiConfigured(): boolean {
 export function buildBlogWpUrl(path: string): string {
   const base = resolveBlogWpApiBase();
   if (!base) {
-    throw new Error(
-      'NEXT_PUBLIC_WP_API_BASE_URL is not configured',
-    );
+    throw new Error(`${BLOG_WP_API_ENV_HINT} is not configured`);
   }
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return `${base}${normalized}`;

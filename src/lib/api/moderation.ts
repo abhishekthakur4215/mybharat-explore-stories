@@ -34,13 +34,9 @@ export const MODERATION_PATHS = {
   reviewPattern: '/review-submission/{contentType}/{id}',
 } as const;
 
-export const MODERATION_FEATURED_LIMIT = Number(
-  process.env.MODERATION_FEATURED_LIMIT ?? 8,
-);
+export const MODERATION_FEATURED_LIMIT = 8;
 
-export const MODERATION_REVALIDATE_SECONDS = Number(
-  process.env.MODERATION_REVALIDATE_SECONDS ?? 300,
-);
+export const MODERATION_REVALIDATE_SECONDS = 300;
 
 function moderationReviewIdSegment(contentType: string, id: string): string {
   const trimmed = id.trim();

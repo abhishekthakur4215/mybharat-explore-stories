@@ -110,12 +110,12 @@ export function canEditStoryRow(row: AdminStoryRow): boolean {
 function articleEditHref(row: AdminStoryRow): string {
   const id =
     row.articleId != null ? String(row.articleId) : (row.id?.trim() ?? '');
-  return buildArticleEditHref(id);
+  return buildArticleEditHref(id, 'article');
 }
 
 function writtenStoryEditHref(row: AdminStoryRow): string {
   const blogId = resolveAdminWrittenStoryBlogId(row.id?.trim() ?? '');
-  return buildWrittenStoryEditHref(blogId);
+  return buildWrittenStoryEditHref(blogId, 'written');
 }
 
 export function storyEditHref(row: AdminStoryRow): string | null {

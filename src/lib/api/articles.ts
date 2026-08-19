@@ -4,6 +4,7 @@
  * (engagement / view POST allow missing Bearer — x-tenant-id only).
  */
 import { ARTICLE_API_BASE_URL } from '@/constants/constants';
+import { TENANT_ID } from '@/lib/env';
 import {
   authHeadersFromToken,
   readAuthToken,
@@ -38,9 +39,7 @@ import type { ModerationKpiCounts, ModerationSubmissionRow } from "@/types/moder
 
 export const ARTICLES_API_BASE = ARTICLE_API_BASE_URL;
 
-export const ARTICLES_TENANT_ID = (
-  process.env.NEXT_PUBLIC_TENANT_ID ?? 'MYB00001'
-).trim();
+export const ARTICLES_TENANT_ID = TENANT_ID;
 
 export const ARTICLES_DEFAULT_PAGE_SIZE = 20;
 export const ARTICLES_MAX_PAGE_SIZE = 100;

@@ -28,6 +28,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
     isEditMode,
     isBlog,
     storyType,
+    myStoriesHref,
     setStoryType,
     title,
     setTitle,
@@ -51,7 +52,6 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
     setTags,
     setTagsMenuOpen,
     goNext,
-    myStoriesManagementHref,
   } = form;
 
   return (
@@ -462,7 +462,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
 
       <div className={styles.actions}>
         <ReturnNavLink
-          href={myStoriesManagementHref}
+          href={myStoriesHref}
           className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
         >
           ← Back

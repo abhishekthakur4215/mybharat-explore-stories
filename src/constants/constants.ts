@@ -1,3 +1,11 @@
+import {
+  resolveAppApiBaseUrl,
+  resolveArticleApiBaseUrl,
+  resolveFeaturedApiBaseUrl,
+  resolvePlatformBaseUrl,
+  resolveYouthPublicProfileUrl,
+} from '@/lib/env';
+
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, '');
 }
@@ -14,14 +22,10 @@ function requireOneOfEnv(
 }
 
 /** Main MY Bharat platform origin for auth redirects and external nav links. */
-export const PLATFORM_BASE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_BASE_URL ?? '',
-);
+export const PLATFORM_BASE_URL = resolvePlatformBaseUrl();
 
 /** Client API origin for youth profile and auth-related calls. */
-export const APP_API_BASE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? '',
-);
+export const APP_API_BASE_URL = resolveAppApiBaseUrl();
 
 /** Shared CDN origin for header/footer assets and other common media. */
 export const COMMON_CDN_BASE_URL = requireOneOfEnv(
@@ -39,47 +43,10 @@ export const PODCAST_API_BASE_URL = trimTrailingSlash(
   process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL ?? '',
 );
 
-/**
- * Success Stories featured-placement API (`…/api/success-stories/v1/*`).
- * Prefers `NEXT_PUBLIC_FEATURED_API_BASE_URL`, else derives `/api` from
- * `NEXT_PUBLIC_ARTICLE_API_BASE_URL` (host or `/api`/`/api/v1`), else
- * `NEXT_PUBLIC_API_BASE_URL`.
- */
-function resolveFeaturedApiBaseUrl(): string {
-  const explicit = trimTrailingSlash(
-    (process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ?? '').trim(),
-  );
-  if (explicit) return explicit;
-
-  const articleRaw = trimTrailingSlash(
-    (process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL ?? '').trim(),
-  );
-  if (articleRaw) {
-    if (/\/api\/v1$/i.test(articleRaw)) {
-      return articleRaw.replace(/\/v1$/i, '');
-    }
-    if (/\/api$/i.test(articleRaw)) return articleRaw;
-    return `${articleRaw}/api`;
-  }
-
-  return trimTrailingSlash(process.env.NEXT_PUBLIC_API_BASE_URL ?? '');
-}
-
+/** Success Stories featured-placement API (`…/api/success-stories/v1/*`). */
 export const FEATURED_API_BASE_URL = resolveFeaturedApiBaseUrl();
 
-/**
- * Articles API origin from `NEXT_PUBLIC_ARTICLE_API_BASE_URL`.
- * Accepts either the host or a full `/api/v1` base; host-only values get `/api/v1` appended.
- */
-function resolveArticleApiBaseUrl(): string {
-  const raw = trimTrailingSlash(
-    (process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL ?? '').trim(),
-  );
-  if (!raw) return '';
-  if (/\/api\/v1$/i.test(raw)) return raw;
-  return `${raw}/api/v1`;
-}
-
+/** Articles API origin from `NEXT_PUBLIC_ARTICLE_API_BASE_URL`. */
 export const ARTICLE_API_BASE_URL = resolveArticleApiBaseUrl();
 
 /** Platform origin for auth redirects and external nav links (no trailing slash). */
@@ -131,9 +98,7 @@ export function buildCdnAssetUrl(path: string): string {
   return `${CDN_BASE_URL}${normalized}`;
 }
 
-export const YOUTH_PUBLIC_PROFILE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_YOUTH_PUBLIC_PROFILE_URL ?? PLATFORM_BASE_URL,
-);
+export const YOUTH_PUBLIC_PROFILE_URL = resolveYouthPublicProfileUrl();
 
 export function buildAppApiUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;

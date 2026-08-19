@@ -14,7 +14,8 @@ import styles from '../written-story.module.css';
 
 function CreateWrittenStoryFormInner() {
   const form = useWrittenStoryForm();
-  const { step, isEditMode, invalidToken, loadingArticle, loadError, myStoriesManagementHref } = form;
+  const { step, isEditMode, invalidToken, loadingArticle, loadError, myStoriesHref } =
+    form;
 
   if (invalidToken) {
     return (
@@ -28,7 +29,7 @@ function CreateWrittenStoryFormInner() {
           Open the story again from My Stories to get a valid edit link.
         </p>
         <ReturnNavLink
-          href={myStoriesManagementHref}
+          href={myStoriesHref}
           className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
         >
           ← Back to My Stories
@@ -57,7 +58,7 @@ function CreateWrittenStoryFormInner() {
           {loadError}
         </p>
         <ReturnNavLink
-          href={myStoriesManagementHref}
+          href={myStoriesHref}
           className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
         >
           ← Back to My Stories
@@ -73,10 +74,7 @@ function CreateWrittenStoryFormInner() {
           className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
           aria-label="Breadcrumb"
         >
-          <ReturnNavLink
-            href={myStoriesManagementHref}
-            className="ux4g-text-primary"
-          >
+          <ReturnNavLink href={myStoriesHref} className="ux4g-text-primary">
             My Stories
           </ReturnNavLink>
           <span aria-hidden="true">/</span>
