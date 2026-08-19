@@ -25,19 +25,13 @@ export const BLOG_WP_API_TOKEN =
     ? ''
     : process.env.NEXT_PUBLIC_WP_API_TOKEN?.trim() || '';
 
-export const BLOG_MODERATION_REVALIDATE_SECONDS = Number(
-  process.env.BLOG_MODERATION_REVALIDATE_SECONDS ?? 60,
-);
+export const BLOG_MODERATION_REVALIDATE_SECONDS = 60;
 
 /** Default page size for fetch-blog-list (`offset` field = page size in WP API). */
-export const BLOG_MODERATION_PAGE_SIZE = Number(
-  process.env.BLOG_MODERATION_PAGE_SIZE ?? 100,
-);
+export const BLOG_MODERATION_PAGE_SIZE = 100;
 
 /** Safety cap when paging through large moderation lists. */
-export const BLOG_MODERATION_MAX_PAGES = Number(
-  process.env.BLOG_MODERATION_MAX_PAGES ?? 50,
-);
+export const BLOG_MODERATION_MAX_PAGES = 50;
 
 export const BLOG_MODERATION_REST = {
   fetchBlogList: '/fetch-blog-list',
