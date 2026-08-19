@@ -17,10 +17,8 @@ export function matchesModerationTab(
   tab: ModerationTabId,
 ): boolean {
   if (tab === 'all') return true;
-  // Articles are written content from the Articles API — show under Written Stories.
-  if (tab === 'written') {
-    return row.contentType === 'written' || row.contentType === 'article';
-  }
+  if (tab === 'article') return row.contentType === 'article';
+  if (tab === 'written') return row.contentType === 'written';
   return row.contentType === tab;
 }
 

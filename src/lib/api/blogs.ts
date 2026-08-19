@@ -19,6 +19,7 @@ import { mapArticleItemToCard } from '@/lib/mappers/article-to-story';
 import { mapBlogItemsToCards } from '@/lib/mappers/blog-to-story';
 import { getDetailByTypeAndId, getAllDetailIds } from '@/lib/detail-content';
 import { compressImageForUpload } from '@/utils/compressImageForUpload';
+import { getCdnAssetUrl } from '@/utils/cdn';
 import type { BlogApiItem, BlogListingResponse, BlogStoryCard, ChangeStorySideCard } from '@/types/blog';
 import type { DetailPageContent } from '@/types/detail';
 
@@ -45,7 +46,8 @@ export const DEFAULT_BLOG_TAG = 'Blog';
 
 export const BLOG_DESCRIPTION_MAX_LENGTH = 100;
 
-export const BLOG_FALLBACK_IMAGE = '/images/featured/story-1.jpg';
+/** Default cover when API omits `blog_cover_image` — Success Stories CDN assets. */
+export const BLOG_FALLBACK_IMAGE = getCdnAssetUrl('featured/story-1.jpg');
 
 /** How many cards each landing section consumes from the listing. */
 export const BLOG_SECTION_LIMITS = {

@@ -1,11 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { Toast } from '@/components/ui/Toast/Toast';
-import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
   PODCAST_CATEGORIES,
   createEmptyGuest,
@@ -25,6 +24,10 @@ import {
   type UploadPodcastField,
 } from '@/lib/validation/upload-podcast';
 import { sanitizeInput } from '@/utils/sanitizeBlogHtml';
+import {
+  buildMyStoriesManagementHref,
+  resolveMyStoriesTypeParam,
+} from '@/lib/admin/my-stories-type';
 
 import { FormattedShortDescriptionInput } from './written-story-form/FormattedShortDescriptionInput';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
@@ -102,6 +105,10 @@ function revokePreview(url?: string) {
 
 export function UploadPodcastForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const myStoriesHref = buildMyStoriesManagementHref(
+    resolveMyStoriesTypeParam(searchParams.get('type')),
+  );
   const formId = useId();
   const ids = {
     title: `${formId}-title`,
@@ -283,7 +290,7 @@ export function UploadPodcastForm() {
     }
 
     setErrors({});
-    router.push(ADMIN_CREATE_ROUTES.management);
+    router.push(myStoriesHref);
   }
 
   const [draftSaved, setDraftSaved] = useState(false);
@@ -307,7 +314,7 @@ export function UploadPodcastForm() {
           aria-label="Breadcrumb"
         >
           <Link
-            href={ADMIN_CREATE_ROUTES.management}
+            href={myStoriesHref}
             className="ux4g-text-primary"
           >
             My Stories
@@ -512,7 +519,7 @@ export function UploadPodcastForm() {
 
             <div className={styles.actions}>
               <Link
-                href={ADMIN_CREATE_ROUTES.management}
+                href={myStoriesHref}
                 className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
               >
                 ← Back

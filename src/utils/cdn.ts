@@ -1,4 +1,5 @@
-const DEFAULT_CDN_BASE_URL = 'https://cdn-beta.mybharats.in';
+import { COMMON_CDN_BASE_URL } from '@/constants/constants';
+
 const SUCCESS_STORIES_CDN_MIDDLE_PART =
   'mybharat/assets/img/success-stories_images';
 
@@ -20,9 +21,8 @@ export function getCdnAssetUrl(relativePath: string): string {
     return relativePath;
   }
 
-  const rawBase =
-    process.env.NEXT_PUBLIC_CDN_BASE_URL || DEFAULT_CDN_BASE_URL;
-  const baseUrl = rawBase.replace(/\/+$/, '');
+  const baseUrl = COMMON_CDN_BASE_URL.replace(/\/+$/, '');
+  if (!baseUrl) return relativePath;
   let cleanPath = relativePath.replace(/^\/+/, '');
 
   if (cleanPath.startsWith('images/')) {

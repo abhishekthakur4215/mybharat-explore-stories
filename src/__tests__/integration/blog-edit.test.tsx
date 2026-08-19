@@ -250,4 +250,19 @@ describe('create flow after edit', () => {
 
     expect(mockReplace).toHaveBeenCalledWith('/create-written-story');
   });
+
+  it('defaults create story type to Blog when opened with type=written', async () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams('type=written'));
+
+    renderEditForm();
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Create Written Story/i }),
+      ).toBeInTheDocument();
+    });
+
+    const blogRadio = screen.getByRole('radio', { name: /^Blog$/i });
+    expect(blogRadio).toHaveAttribute('checked');
+  });
 });

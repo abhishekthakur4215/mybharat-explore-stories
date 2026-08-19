@@ -25,6 +25,9 @@ type LandingPageProps = {
   changeStories?: BlogStoryCard[];
 };
 
+/** Featured strip shows up to 3 curated episodes; live listing fills the gap. */
+const PODCAST_STRIP_FALLBACK_LIMIT = 3;
+
 export function LandingPage({
   blogStories,
   podcastEpisodes,
@@ -36,6 +39,10 @@ export function LandingPage({
   const changeSectionData = changeStories && changeStories.length > 0
     ? distributeChangeStories(changeStories)
     : distributeBlogStories(blogStories);
+  const podcastStripEpisodes =
+    featuredPodcasts.length > 0
+      ? featuredPodcasts
+      : podcastEpisodes.slice(0, PODCAST_STRIP_FALLBACK_LIMIT);
 
   return (
     <>
@@ -43,7 +50,7 @@ export function LandingPage({
       <HeroSection />
       <FeaturedStoriesSection stories={featuredStories} />
       <CelebratingStoriesSection />
-      <PodcastsSection episodes={featuredPodcasts} />
+      <PodcastsSection episodes={podcastStripEpisodes} />
       <StoriesCreatingChangeSection
         featured={changeSectionData.changeFeatured}
         sideStories={changeSectionData.changeSide}

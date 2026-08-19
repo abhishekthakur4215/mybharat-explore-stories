@@ -29,6 +29,8 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
     stateOptions,
     districtOptions,
     submitting,
+    isSavingDraft,
+    isSubmitting,
     submitError,
     draftSaved,
     isDraftDisabled,
@@ -315,7 +317,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
               disabled={submitting}
               aria-disabled={isDraftDisabled || undefined}
             >
-              {submitting ? 'Saving…' : 'Save as Draft'}
+              {isSavingDraft ? 'Saving…' : 'Save as Draft'}
             </button>
           </span>
           <button
@@ -324,7 +326,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
             onClick={onPublish}
             disabled={submitting}
           >
-            {submitting ? 'Submitting…' : 'Submit'}
+            {isSubmitting ? 'Submitting…' : 'Submit'}
           </button>
         </div>
       </div>

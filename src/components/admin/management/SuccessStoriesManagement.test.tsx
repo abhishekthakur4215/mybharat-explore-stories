@@ -3,6 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { useSearchParams } from 'next/navigation';
 
 import { SuccessStoriesManagement } from '@/components/admin/management/SuccessStoriesManagement';
+import { MY_STORIES_TYPE_STORAGE_KEY } from '@/constants/constants';
+import {
+  buildMyStoriesListCacheKey,
+  resetMyStoriesListCacheForTests,
+  writeMyStoriesListCache,
+} from '@/lib/admin/my-stories-list-cache';
 import {
   createArticle,
   fetchMyArticles,
@@ -18,6 +24,8 @@ import { fetchPodcastEpisodesInBrowser } from '@/lib/api/podcasts';
 import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
 import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-client';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
+import { mapBlogsToAdminStoryRows } from '@/lib/mappers/blog-to-admin-row';
+import { mapArticleToAdminStoryRow } from '@/lib/mappers/article-to-admin-row';
 
 const mockReplace = jest.fn();
 
@@ -178,6 +186,8 @@ async function selectContentType(label: string) {
 
 describe('SuccessStoriesManagement', () => {
   beforeEach(() => {
+    sessionStorage.clear();
+    resetMyStoriesListCacheForTests();
     mockReplace.mockClear();
     mockUseSearchParams.mockReturnValue(new URLSearchParams());
     mockFetchMyArticles.mockResolvedValue({
@@ -340,7 +350,7 @@ describe('SuccessStoriesManagement', () => {
     });
     expect(blogEdit).toHaveAttribute(
       'href',
-      `/create-written-story?id=${encodeBlogIdParam(sampleBlog.blog_id)}`,
+      `/create-written-story?id=${encodeBlogIdParam(sampleBlog.blog_id)}&type=written`,
     );
 
     const blogDuplicate = screen.getByRole('button', {
@@ -365,7 +375,7 @@ describe('SuccessStoriesManagement', () => {
     });
     expect(pendingEdit).toHaveAttribute(
       'href',
-      `/create-written-story?id=${encodeArticleIdParam(samplePendingArticle.article_id)}`,
+      `/create-written-story?id=${encodeArticleIdParam(samplePendingArticle.article_id)}&type=article`,
     );
 
     const articleDuplicate = screen.getByRole('button', {
@@ -514,5 +524,74 @@ describe('SuccessStoriesManagement', () => {
       'href',
       '/podcasts/my-journey?from=management&type=podcast',
     );
+  });
+
+  it('syncs URL from session tab cache when type param is missing', async () => {
+    sessionStorage.setItem(MY_STORIES_TYPE_STORAGE_KEY, 'article');
+    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/my-stories?type=article');
+    });
+  });
+
+  it('skips blog list fetch when a valid cache snapshot exists', async () => {
+    const blogRows = mapBlogsToAdminStoryRows([sampleBlog]);
+    writeMyStoriesListCache(
+      buildMyStoriesListCacheKey({
+        type: 'written',
+        page: 1,
+        pageSize: 10,
+        filters: {
+          category: [],
+          status: [],
+          dateFrom: '',
+          dateTo: '',
+        },
+        authorUserId: '42',
+      }),
+      { rows: blogRows, listTotal: 1 },
+    );
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
+    expect(mockGetBlogEngagementBatchBrowser).not.toHaveBeenCalled();
+  });
+
+  it('refetches articles when msg param invalidates cache', async () => {
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('type=article&msg=Saved'),
+    );
+    const articleRow = mapArticleToAdminStoryRow(sampleArticle);
+    if (!articleRow) throw new Error('expected article row');
+
+    writeMyStoriesListCache(
+      buildMyStoriesListCacheKey({
+        type: 'article',
+        page: 1,
+        pageSize: 10,
+        filters: {
+          category: [],
+          status: [],
+          dateFrom: '',
+          dateTo: '',
+        },
+        authorUserId: '42',
+      }),
+      { rows: [articleRow], listTotal: 1 },
+    );
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(mockFetchMyArticles).toHaveBeenCalled();
+    });
   });
 });

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
-import { EMPTY_MODERATION_FILTERS, MODERATION_TABS } from '@/data/moderation';
+import { EMPTY_MODERATION_FILTERS, MODERATION_QUEUE_TABS } from '@/data/moderation';
 import { fetchArticleModerationRows } from '@/lib/api/articles';
 import { isArticlesApiConfigured } from '@/lib/api/articles';
 import {
@@ -142,7 +142,7 @@ export function ModerationQueueView({
   const { user } = useApp();
   const { approve, disapprove } = useModerationDecisions();
   const [podcastRows, setPodcastRows] = useState<ModerationSubmissionRow[]>([]);
-  const [tab, setTab] = useState<ModerationTabId>('written');
+  const [tab, setTab] = useState<ModerationTabId>('article');
   const [filters, setFilters] = useState<ModerationFiltersState>(
     EMPTY_MODERATION_FILTERS,
   );
@@ -291,36 +291,29 @@ export function ModerationQueueView({
     const blogConfigured = isBlogWpApiConfigured();
     const articlesConfigured = isArticlesApiConfigured();
 
-    if (!blogConfigured && !articlesConfigured) {
-      setStatusMessage(
-        'Moderation APIs are not configured. Cannot load the submissions list.',
-      );
-      setRows([]);
-      setTotalItems(0);
-      setLoading(false);
-      return;
-    }
+    if (tab === 'article') {
+      if (!articlesConfigured) {
+        setStatusMessage(
+          'Articles API is not configured. Cannot load the article submissions list.',
+        );
+        setRows([]);
+        setTotalItems(0);
+        setLoading(false);
+        return;
+      }
 
-    setLoading(true);
-    setStatusMessage('');
+      setLoading(true);
+      setStatusMessage('');
 
-    try {
-      // Virtual order: articles → WP blogs → podcasts (All only).
-      // Articles API: pending → article_status 3, approved → article_status 1.
-      const articleQueue =
-        writtenQueue === 'approved' ? 'approved' : 'pending';
-      const articleApiPageSize = 20;
-      const rangeStart = (currentPage - 1) * pageSize;
-      const rangeEnd = rangeStart + pageSize;
-
-      let articleRows: ModerationSubmissionRow[] = [];
-      let articleTotal = 0;
-
-      if (articlesConfigured) {
-        // Request the articles API page that covers this virtual range
-        // (`{ page, offset: 20, article_status: 3|1 }`).
+      try {
+        const articleQueue =
+          writtenQueue === 'approved' ? 'approved' : 'pending';
+        const articleApiPageSize = 20;
+        const rangeStart = (currentPage - 1) * pageSize;
+        const rangeEnd = rangeStart + pageSize;
         const articleApiPage =
           Math.floor(rangeStart / articleApiPageSize) + 1;
+
         const articleResult = await fetchArticleModerationRows({
           queue: articleQueue,
           page: articleApiPage,
@@ -329,18 +322,15 @@ export function ModerationQueueView({
           category: apiFilters.category,
           authorName: apiFilters.userName,
           mbpId: apiFilters.mbpId,
-        }).catch(() => ({
-          rows: [] as ModerationSubmissionRow[],
-          total: 0,
-        }));
+        });
 
-        articleTotal = articleResult.total;
+        let articleRows = articleResult.rows;
+        let articleTotal = articleResult.total;
         const apiStart = (articleApiPage - 1) * articleApiPageSize;
         const sliceStart = Math.max(0, rangeStart - apiStart);
         const sliceEnd = Math.max(sliceStart, rangeEnd - apiStart);
         articleRows = articleResult.rows.slice(sliceStart, sliceEnd);
 
-        // If UI page spans a second articles API page, fetch it too.
         const needsNextApiPage =
           rangeEnd > apiStart + articleApiPageSize &&
           rangeStart < articleTotal;
@@ -353,10 +343,7 @@ export function ModerationQueueView({
             category: apiFilters.category,
             authorName: apiFilters.userName,
             mbpId: apiFilters.mbpId,
-          }).catch(() => ({
-            rows: [] as ModerationSubmissionRow[],
-            total: articleTotal,
-          }));
+          });
           const nextStart = articleApiPage * articleApiPageSize;
           const nextSliceStart = Math.max(0, rangeStart - nextStart);
           const nextSliceEnd = Math.max(
@@ -369,107 +356,58 @@ export function ModerationQueueView({
           ];
           articleTotal = nextResult.total || articleTotal;
         }
+
+        setRows(articleRows);
+        setTotalItems(articleTotal);
+      } catch (error) {
+        setRows([]);
+        setTotalItems(0);
+        setStatusMessage(
+          error instanceof Error
+            ? error.message
+            : 'Failed to load article submissions.',
+        );
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (tab === 'written') {
+      if (!blogConfigured) {
+        setStatusMessage(
+          'Blog moderation API is not configured. Cannot load written story submissions.',
+        );
+        setRows([]);
+        setTotalItems(0);
+        setLoading(false);
+        return;
       }
 
-      const podcastTotal = tab === 'all' ? podcastRows.length : 0;
+      setLoading(true);
+      setStatusMessage('');
 
-      const pageRows: ModerationSubmissionRow[] = [];
-
-      // Segment 1 — articles (already sliced to this virtual page)
-      if (rangeStart < articleTotal) {
-        pageRows.push(...articleRows);
-      }
-
-      // Segment 2 — WP blogs (server-paginated; map virtual index → blog page(s))
-      const blogVirtualStart = articleTotal;
-      const blogSlotsNeeded = Math.max(
-        0,
-        rangeEnd - Math.max(rangeStart, blogVirtualStart),
-      );
-      let blogTotal = 0;
-
-      if (blogConfigured && blogSlotsNeeded > 0) {
-        let blogCursor = Math.max(0, rangeStart - blogVirtualStart);
-        let blogRemaining = blogSlotsNeeded;
-
-        // A UI page can start mid–WP-page and spill into the next one
-        // (e.g. need 10 blogs starting at index 5 → WP page 1 items 5–9 + page 2 items 0–4).
-        while (blogRemaining > 0) {
-          const blogPage = Math.floor(blogCursor / pageSize) + 1;
-          const offsetInPage = blogCursor % pageSize;
-          const blogResult = await fetchWrittenModerationRows({
-            queue: writtenQueue,
-            filters: apiFilters,
-            page: blogPage,
-            pageSize,
-          });
-          blogTotal = blogResult.total;
-
-          if (
-            blogResult.rows.length === 0 ||
-            offsetInPage >= blogResult.rows.length
-          ) {
-            break;
-          }
-
-          const chunk = blogResult.rows.slice(
-            offsetInPage,
-            offsetInPage + blogRemaining,
-          );
-          if (chunk.length === 0) break;
-
-          pageRows.push(...chunk);
-          blogRemaining -= chunk.length;
-          blogCursor += chunk.length;
-
-          if (blogCursor >= blogTotal) break;
-          // Last item of this WP page — continue loop for the next page.
-          if (offsetInPage + chunk.length < pageSize) break;
-        }
-      } else if (blogConfigured) {
-        // Still need blog total for pagination even when this page is articles-only.
+      try {
         const blogResult = await fetchWrittenModerationRows({
           queue: writtenQueue,
           filters: apiFilters,
-          page: 1,
-          pageSize: 1,
+          page: currentPage,
+          pageSize,
         });
-        blogTotal = blogResult.total;
+        setRows(blogResult.rows);
+        setTotalItems(blogResult.total);
+      } catch (error) {
+        setRows([]);
+        setTotalItems(0);
+        setStatusMessage(
+          error instanceof Error
+            ? error.message
+            : 'Failed to load written story submissions.',
+        );
+      } finally {
+        setLoading(false);
       }
-
-      // Segment 3 — podcasts (All tab)
-      if (tab === 'all' && podcastTotal > 0) {
-        const podcastVirtualStart = articleTotal + blogTotal;
-        if (rangeEnd > podcastVirtualStart) {
-          const podcastIndexStart = Math.max(
-            0,
-            rangeStart - podcastVirtualStart,
-          );
-          const podcastSlots = Math.max(
-            0,
-            rangeEnd - Math.max(rangeStart, podcastVirtualStart),
-          );
-          pageRows.push(
-            ...podcastRows.slice(
-              podcastIndexStart,
-              podcastIndexStart + podcastSlots,
-            ),
-          );
-        }
-      }
-
-      setRows(pageRows);
-      setTotalItems(articleTotal + blogTotal + podcastTotal);
-    } catch (error) {
-      setRows([]);
-      setTotalItems(0);
-      setStatusMessage(
-        error instanceof Error
-          ? error.message
-          : 'Failed to load moderation list.',
-      );
-    } finally {
-      setLoading(false);
+      return;
     }
   }, [
     writtenQueue,
@@ -813,7 +751,7 @@ export function ModerationQueueView({
           <div className={styles.toolbar}>
             <div className={styles.tabsScroll}>
               <div className={styles.tabs} role="tablist" aria-label="Content type">
-                {MODERATION_TABS.map((item) => (
+                {MODERATION_QUEUE_TABS.map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -976,14 +914,20 @@ export function ModerationQueueView({
                         {loading
                           ? tab === 'podcast'
                             ? 'Loading Podcasts of Young India…'
-                            : 'Loading from WordPress fetch-blog-list…'
+                            : tab === 'article'
+                              ? 'Loading article submissions…'
+                              : 'Loading written story submissions…'
                           : statusMessage
                             ? statusMessage
                             : tab === 'podcast'
                               ? mode === 'pending'
                                 ? 'No pending podcasts in the moderation queue.'
                                 : 'No approved podcasts are available.'
-                              : 'No submissions match the selected filters.'}
+                              : tab === 'article'
+                                ? mode === 'pending'
+                                  ? 'No pending articles match the selected filters.'
+                                  : 'No approved articles match the selected filters.'
+                                : 'No written story submissions match the selected filters.'}
                       </td>
                     </tr>
                   ) : (

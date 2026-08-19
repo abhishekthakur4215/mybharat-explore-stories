@@ -99,6 +99,7 @@ export type ModerationFiltersState = {
 
 export type ModerationTabId =
   | 'all'
+  | 'article'
   | 'written'
   | 'podcast'
   | 'reel'

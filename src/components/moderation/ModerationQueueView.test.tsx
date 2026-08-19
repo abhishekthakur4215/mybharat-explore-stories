@@ -109,6 +109,7 @@ describe('ModerationQueueView', () => {
     expect(
       screen.getByRole('heading', { name: /Pending submissions/i }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Article' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Written Stories' })).toBeInTheDocument();
 
     await waitFor(() => {

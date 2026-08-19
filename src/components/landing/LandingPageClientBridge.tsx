@@ -67,6 +67,15 @@ async function loadFeaturedPodcastStrip(token?: string): Promise<PodcastEpisode[
   }
 }
 
+async function loadPodcastEpisodes(): Promise<PodcastEpisode[]> {
+  try {
+    return await fetchPodcastEpisodesInBrowser();
+  } catch (error) {
+    console.error('[home] Podcast listing failed:', error);
+    return [];
+  }
+}
+
 async function loadLandingData(): Promise<LandingData> {
   const token = readAuthToken() || undefined;
 
@@ -78,7 +87,7 @@ async function loadLandingData(): Promise<LandingData> {
     changeStories,
   ] = await Promise.all([
     fetchBlogStoryCardsInBrowser(),
-    fetchPodcastEpisodesInBrowser(),
+    loadPodcastEpisodes(),
     loadFeaturedStoriesStrip(token),
     loadFeaturedPodcastStrip(token),
     getCreatingChangeStoryCards(),

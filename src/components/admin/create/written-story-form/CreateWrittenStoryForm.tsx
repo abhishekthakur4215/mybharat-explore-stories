@@ -4,18 +4,15 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 
-import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
-
-import styles from '../written-story.module.css';
-
 import { useWrittenStoryForm } from './useWrittenStoryForm';
 import { WrittenStoryStepAuthor } from './WrittenStoryStepAuthor';
 import { WrittenStoryStepContent } from './WrittenStoryStepContent';
 import { WrittenStoryStepDetails } from './WrittenStoryStepDetails';
+import styles from '../written-story.module.css';
 
 function CreateWrittenStoryFormInner() {
   const form = useWrittenStoryForm();
-  const { step, isEditMode, invalidToken, loadingArticle, loadError } = form;
+  const { step, isEditMode, invalidToken, loadingArticle, loadError, myStoriesManagementHref } = form;
 
   if (invalidToken) {
     return (
@@ -29,7 +26,7 @@ function CreateWrittenStoryFormInner() {
           Open the story again from My Stories to get a valid edit link.
         </p>
         <Link
-          href={ADMIN_CREATE_ROUTES.management}
+          href={myStoriesManagementHref}
           className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
         >
           ← Back to My Stories
@@ -58,7 +55,7 @@ function CreateWrittenStoryFormInner() {
           {loadError}
         </p>
         <Link
-          href={ADMIN_CREATE_ROUTES.management}
+          href={myStoriesManagementHref}
           className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
         >
           ← Back to My Stories
@@ -75,7 +72,7 @@ function CreateWrittenStoryFormInner() {
           aria-label="Breadcrumb"
         >
           <Link
-            href={ADMIN_CREATE_ROUTES.management}
+            href={myStoriesManagementHref}
             className="ux4g-text-primary"
           >
             My Stories
