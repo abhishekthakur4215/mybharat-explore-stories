@@ -1,122 +1,23 @@
-import type { NextConfig } from 'next';
+import type { NextConfig } from "next";
 
-/** Self-contained — do not import from `src/` (missing in production Docker images). */
-function trimTrailingSlash(value: string): string {
-  return value.replace(/\/$/, '');
-}
-
-function resolveCdnBaseUrlFromEnv(): string {
-  const value = process.env.NEXT_PUBLIC_CDN_BASE_URL?.trim();
-  if (!value) {
-    throw new Error('NEXT_PUBLIC_CDN_BASE_URL is not configured');
-  }
-  return trimTrailingSlash(value);
-}
-
-function hostnameFromBaseUrl(base: string, label: string): string {
-  try {
-    const normalized = base.startsWith('http') ? base : `https://${base}`;
-    return new URL(normalized).hostname;
-  } catch {
-    throw new Error(`Invalid ${label}: ${base}`);
-  }
-}
-
-function getCdnHostname(): string {
-  return hostnameFromBaseUrl(resolveCdnBaseUrlFromEnv(), 'CDN base URL');
-}
-
-/** App mount path under the platform reverse proxy (e.g. /success-stories). */
-const appBasePath =
-  trimTrailingSlash(
-    process.env.NEXT_PUBLIC_BASE_PATH ?? '/success-stories',
-  ) || '/success-stories';
+const appBasePath = "/success-stories";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   basePath: appBasePath,
-  assetPrefix: appBasePath,
-  async headers() {
+  trailingSlash: true,
+  env: {
+    NEXT_PUBLIC_BASE_PATH: appBasePath,
+  },
+  async redirects() {
     return [
       {
-        source: '/:path*',
-        headers: [
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'X-Frame-Options', value: 'DENY' },
-          {
-            key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
-          },
-        ],
+        source: "/",
+        destination: appBasePath,
+        basePath: false,
+        permanent: false,
       },
     ];
-  },
-  images: {
-    /**
-     * Serve public/CDN URLs as-is (no `/_next/image` optimizer).
-     * Local paths get `basePath` via `AppImage` + `withAppBasePath` — required because
-     * unoptimized skips Next’s basePath prefix (otherwise `/images/...` → 404 under
-     * `/success-stories`). No runtime `loaderFile` (Docker often omits extra root files).
-     */
-    unoptimized: true,
-    localPatterns: [
-      // AppImage may pass either raw `/images/...` or basePath-prefixed paths
-      { pathname: '/images/**' },
-      { pathname: `${appBasePath}/images/**` },
-    ],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: getCdnHostname(),
-        pathname: '/blogs/**',
-      },
-      {
-        protocol: 'https',
-        hostname: getCdnHostname(),
-        pathname: '/users/**',
-      },
-      {
-        protocol: 'https',
-        hostname: getCdnHostname(),
-        pathname: '/mybharat/**',
-      },
-      {
-        protocol: 'https',
-        hostname: getCdnHostname(),
-        pathname: '/users/**',
-      },
-      {
-        protocol: 'https',
-        hostname: getCdnHostname(),
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'img.youtube.com',
-        pathname: '/vi/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'i.ytimg.com',
-        pathname: '/**',
-      },
-      // Author / uploaded media on AWS S3 (e.g. digisevek.s3.ap-south-2.amazonaws.com)
-      {
-        protocol: 'https',
-        hostname: '**.amazonaws.com',
-        pathname: '/users/**',
-      },
-      {
-        protocol: 'https',
-        hostname: '**.amazonaws.com',
-        pathname: '/blogs/**',
-      },
-      {
-        protocol: 'https',
-        hostname: '**.amazonaws.com',
-        pathname: '/**',
-      },
-    ],
   },
 };
 
