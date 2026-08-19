@@ -1,24 +1,16 @@
 import {
   resolveAppApiBaseUrl,
   resolveArticleApiBaseUrl,
+  resolveCdnBaseUrl,
   resolveFeaturedApiBaseUrl,
   resolvePlatformBaseUrl,
+  resolvePodcastApiBaseUrl,
+  resolveYuvaBaseUrl,
   resolveYouthPublicProfileUrl,
 } from '@/lib/env';
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, '');
-}
-
-function requireOneOfEnv(
-  keys: string[],
-  label = keys.join(' or '),
-): string {
-  for (const key of keys) {
-    const value = process.env[key]?.trim();
-    if (value) return trimTrailingSlash(value);
-  }
-  throw new Error(`${label} is not configured`);
 }
 
 /** Main MY Bharat platform origin for auth redirects and external nav links. */
@@ -27,25 +19,16 @@ export const PLATFORM_BASE_URL = resolvePlatformBaseUrl();
 /** Client API origin for youth profile and auth-related calls. */
 export const APP_API_BASE_URL = resolveAppApiBaseUrl();
 
-/** Default CDN origin when environment variables are not set. */
-export const DEFAULT_CDN_BASE_URL = 'https://cdn-beta.mybharats.in';
-
 /** Shared CDN origin for header/footer assets and other common media. */
-export const COMMON_CDN_BASE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_CDN_BASE_URL?.trim() ||
-    process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL?.trim() ||
-    DEFAULT_CDN_BASE_URL,
-);
+export const COMMON_CDN_BASE_URL = resolveCdnBaseUrl();
 
 /** Blog CDN origin used by listing JSON and blog-hosted media. */
 export const BLOG_CDN_BASE_URL = trimTrailingSlash(
   process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL?.trim() || COMMON_CDN_BASE_URL,
 );
 
-/** Podcast API origin for public podcast endpoints (AJAX / REST). Env only. */
-export const PODCAST_API_BASE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL ?? '',
-);
+/** Podcast API origin for public podcast endpoints (AJAX / REST). */
+export const PODCAST_API_BASE_URL = resolvePodcastApiBaseUrl();
 
 /** Success Stories featured-placement API (`…/api/success-stories/v1/*`). */
 export const FEATURED_API_BASE_URL = resolveFeaturedApiBaseUrl();
@@ -83,9 +66,7 @@ export const cdnUrl = CDN_BASE_URL;
  * Yuva platform API host for tasks such as file presigned URLs.
  * Do not confuse with `PLATFORM_BASE_URL` (auth redirects / local Next origin).
  */
-export const YUVA_API_BASE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_YUVA_BASE_URL ?? '',
-);
+export const YUVA_API_BASE_URL = resolveYuvaBaseUrl();
 
 /** @deprecated Misnamed — historically pointed at podcast API. Prefer `YUVA_API_BASE_URL`. */
 export const yuvaBaseUrl = PODCAST_API_BASE_URL;
@@ -116,7 +97,7 @@ export const YOUTH_PROFILE_API_URL = buildAppApiUrl(YOUTH_PROFILE_API_PATH);
 
 /** Official Digital India portal (footer “Powered by” logo link). */
 export const DIGITAL_INDIA_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_DIGITAL_INDIA_URL ?? 'https://www.digitalindia.gov.in',
+  process.env.NEXT_PUBLIC_DIGITAL_INDIA_URL ?? '',
 );
 
 

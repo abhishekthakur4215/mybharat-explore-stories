@@ -1,6 +1,7 @@
 /**
  * Central environment variable resolution.
- * Matches the project's `.env` file (see `.env.example`).
+ * All service URLs come from `.env` — no hardcoded hosts in application code.
+ * See `.env.example`.
  */
 
 export const ENV_KEYS = {
@@ -14,17 +15,34 @@ export const ENV_KEYS = {
   ADMIN_USER_IDS: 'NEXT_PUBLIC_ADMIN_USER_IDS',
   BASE_URL: 'NEXT_PUBLIC_BASE_URL',
   API_BASE_URL: 'NEXT_PUBLIC_API_BASE_URL',
+  BLOG_CDN_BASE_URL: 'NEXT_PUBLIC_BLOG_CDN_BASE_URL',
+  FEATURED_API_BASE_URL: 'NEXT_PUBLIC_FEATURED_API_BASE_URL',
+  DIGITAL_INDIA_URL: 'NEXT_PUBLIC_DIGITAL_INDIA_URL',
+  BASE_PATH: 'NEXT_PUBLIC_BASE_PATH',
   /** Legacy alias — prefer NEXT_PUBLIC_WP_BLOG_API_BASE_URL. */
   WP_API_BASE_URL: 'NEXT_PUBLIC_WP_API_BASE_URL',
   /** Legacy alias — prefer NEXT_PUBLIC_WP_BLOG_API_BASE_URL. */
   WORDPRESS_BASE_URL: 'NEXT_PUBLIC_WORDPRESS_BASE_URL',
 } as const;
 
-export const DOCUMENTED_ENV_KEYS = Object.values(ENV_KEYS);
+/** Keys required in `.env.example`. */
+export const DOCUMENTED_ENV_KEYS = [
+  ENV_KEYS.YUVA_BASE_URL,
+  ENV_KEYS.ELK_API_BASE_URL,
+  ENV_KEYS.CDN_BASE_URL,
+  ENV_KEYS.ARTICLE_API_BASE_URL,
+  ENV_KEYS.PODCAST_API_BASE_URL,
+  ENV_KEYS.WP_BLOG_API_BASE_URL,
+  ENV_KEYS.TENANT_ID,
+  ENV_KEYS.ADMIN_USER_IDS,
+] as const;
 
 const WP_JSON_MYBHARAT_V1 = '/wp-json/mybharat/v1';
 
 export const BLOG_WP_API_ENV_HINT = `Set ${ENV_KEYS.WP_BLOG_API_BASE_URL} in .env`;
+
+/** Youth public profile path on the Yuva host. */
+export const YOUTH_PUBLIC_PROFILE_PATH = '/ypp/youth-public-profile';
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, '');
@@ -44,6 +62,19 @@ function deriveBlogWpApiFromHost(hostRaw: string): string {
   return host.endsWith(WP_JSON_MYBHARAT_V1)
     ? host
     : `${host}${WP_JSON_MYBHARAT_V1}`;
+}
+
+export function resolveYuvaBaseUrl(): string {
+  return trimTrailingSlash(process.env.NEXT_PUBLIC_YUVA_BASE_URL ?? '');
+}
+
+export function resolveCdnBaseUrl(): string {
+  return trimTrailingSlash(
+    firstNonEmpty(
+      process.env.NEXT_PUBLIC_CDN_BASE_URL,
+      process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL,
+    ),
+  );
 }
 
 /** WordPress Voices blog moderation API base (`…/wp-json/mybharat/v1`). */
@@ -66,36 +97,15 @@ export function resolvePlatformBaseUrl(): string {
   );
 }
 
-/** Default Yuva host for header Youth link when env points at localhost. */
-export const DEFAULT_YUVA_ORIGIN = 'https://yuva-beta.mybharats.in';
-
-/** Youth public profile path on the Yuva host. */
-export const YOUTH_PUBLIC_PROFILE_PATH = '/ypp/youth-public-profile';
-
-/** Canonical Youth nav link (header). */
-export const DEFAULT_YOUTH_PUBLIC_PROFILE_URL = `${DEFAULT_YUVA_ORIGIN}${YOUTH_PUBLIC_PROFILE_PATH}`;
-
-function isLocalYuvaHost(url: string): boolean {
-  if (!url) return true;
-  try {
-    const host = new URL(url).hostname;
-    return host === 'localhost' || host === '127.0.0.1';
-  } catch {
-    return true;
-  }
+/** Youth public profile link for header nav. */
+export function resolveYouthPublicProfileUrl(): string {
+  const yuva = resolveYuvaBaseUrl();
+  if (!yuva) return YOUTH_PUBLIC_PROFILE_PATH;
+  return `${yuva}${YOUTH_PUBLIC_PROFILE_PATH}`;
 }
 
-/**
- * Youth public profile link for header nav.
- * Uses yuva-beta when NEXT_PUBLIC_YUVA_BASE_URL is localhost (local dev).
- */
-export function resolveYouthPublicProfileUrl(): string {
-  const yuva = trimTrailingSlash(
-    process.env.NEXT_PUBLIC_YUVA_BASE_URL ?? '',
-  );
-  const origin =
-    yuva && !isLocalYuvaHost(yuva) ? yuva : DEFAULT_YUVA_ORIGIN;
-  return `${origin}${YOUTH_PUBLIC_PROFILE_PATH}`;
+export function resolvePodcastApiBaseUrl(): string {
+  return trimTrailingSlash(process.env.NEXT_PUBLIC_PODCAST_API_BASE_URL ?? '');
 }
 
 /**
@@ -160,5 +170,5 @@ export function resolveSearchApiBaseUrl(): string {
 }
 
 export const TENANT_ID = (
-  process.env.NEXT_PUBLIC_TENANT_ID ?? 'MYB0001'
+  process.env.NEXT_PUBLIC_TENANT_ID ?? ''
 ).trim();

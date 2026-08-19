@@ -5,24 +5,19 @@ function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, '');
 }
 
-function requireOneOfEnv(keys: string[], label: string): string {
-  for (const key of keys) {
-    const value = process.env[key]?.trim();
-    if (value) return trimTrailingSlash(value);
+function resolveCdnBaseUrlFromEnv(): string {
+  const cdn = process.env.NEXT_PUBLIC_CDN_BASE_URL?.trim();
+  const blogCdn = process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL?.trim();
+  const value = cdn || blogCdn;
+  if (!value) {
+    throw new Error('NEXT_PUBLIC_CDN_BASE_URL is not configured');
   }
-  throw new Error(`${label} is not configured`);
-}
-
-function commonCdnBaseUrl(): string {
-  return requireOneOfEnv(
-    ['NEXT_PUBLIC_CDN_BASE_URL', 'NEXT_PUBLIC_BLOG_CDN_BASE_URL'],
-    'NEXT_PUBLIC_CDN_BASE_URL or NEXT_PUBLIC_BLOG_CDN_BASE_URL',
-  );
+  return trimTrailingSlash(value);
 }
 
 function blogCdnBaseUrl(): string {
   const blogCdn = process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL?.trim();
-  return trimTrailingSlash(blogCdn || commonCdnBaseUrl());
+  return trimTrailingSlash(blogCdn || resolveCdnBaseUrlFromEnv());
 }
 
 function hostnameFromBaseUrl(base: string, label: string): string {
@@ -39,7 +34,7 @@ function getBlogCdnHostname(): string {
 }
 
 function getCdnHostname(): string {
-  return hostnameFromBaseUrl(commonCdnBaseUrl(), 'CDN base URL');
+  return hostnameFromBaseUrl(resolveCdnBaseUrlFromEnv(), 'CDN base URL');
 }
 
 function getPodcastCdnHostname(): string {

@@ -10,6 +10,7 @@ import {
   resolvePlatformBaseUrl,
   resolveSearchApiBaseUrl,
   resolveYouthPublicProfileUrl,
+  YOUTH_PUBLIC_PROFILE_PATH,
 } from '@/lib/env';
 
 function parseEnvExample(filePath: string): Record<string, string> {
@@ -58,26 +59,25 @@ describe('.env.example parity', () => {
     delete process.env.SEARCH_API_BASE_URL;
     delete process.env.NEXT_PUBLIC_BASE_URL;
     delete process.env.NEXT_PUBLIC_API_BASE_URL;
-    delete process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL;
     delete process.env.NEXT_PUBLIC_WP_API_BASE_URL;
     delete process.env.WP_API_BASE_URL;
+    delete process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL;
 
-    expect(resolvePlatformBaseUrl()).toBe('http://localhost:3000');
+    const yuva = example.NEXT_PUBLIC_YUVA_BASE_URL.replace(/\/$/, '');
+    const article = example.NEXT_PUBLIC_ARTICLE_API_BASE_URL.replace(/\/$/, '');
+
+    expect(resolvePlatformBaseUrl()).toBe(yuva);
     expect(resolveYouthPublicProfileUrl()).toBe(
-      'https://yuva-beta.mybharats.in/ypp/youth-public-profile',
+      `${yuva}${YOUTH_PUBLIC_PROFILE_PATH}`,
     );
-    expect(resolveAppApiBaseUrl()).toBe('https://api-beta.mybharats.in/api');
-    expect(resolveArticleApiBaseUrl()).toBe(
-      'https://api-beta.mybharats.in/api/v1',
-    );
-    expect(resolveFeaturedApiBaseUrl()).toBe(
-      'https://api-beta.mybharats.in/api',
-    );
+    expect(resolveAppApiBaseUrl()).toBe(`${article}/api`);
+    expect(resolveArticleApiBaseUrl()).toBe(`${article}/api/v1`);
+    expect(resolveFeaturedApiBaseUrl()).toBe(`${article}/api`);
     expect(resolveSearchApiBaseUrl()).toBe(
-      'https://search-api-beta.mybharats.in',
+      example.NEXT_PUBLIC_ELK_API_BASE_URL.replace(/\/$/, ''),
     );
     expect(resolveBlogWpApiBase()).toBe(
-      'https://ws-beta.mybharats.in/wp-json/mybharat/v1',
+      `${example.NEXT_PUBLIC_WP_BLOG_API_BASE_URL.replace(/\/$/, '')}/wp-json/mybharat/v1`,
     );
   });
 });

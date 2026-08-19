@@ -4,7 +4,9 @@ import {
   resolveBlogWpApiBase,
   resolveFeaturedApiBaseUrl,
   resolvePlatformBaseUrl,
+  resolveSearchApiBaseUrl,
   resolveYouthPublicProfileUrl,
+  YOUTH_PUBLIC_PROFILE_PATH,
 } from '@/lib/env';
 
 describe('env resolution', () => {
@@ -30,39 +32,30 @@ describe('env resolution', () => {
 
   it('derives app api base from article host', () => {
     process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL =
-      'https://api-beta.mybharats.in';
-    expect(resolveAppApiBaseUrl()).toBe('https://api-beta.mybharats.in/api');
+      'https://api.example.test';
+    expect(resolveAppApiBaseUrl()).toBe('https://api.example.test/api');
     expect(resolveArticleApiBaseUrl()).toBe(
-      'https://api-beta.mybharats.in/api/v1',
+      'https://api.example.test/api/v1',
     );
-    expect(resolveFeaturedApiBaseUrl()).toBe(
-      'https://api-beta.mybharats.in/api',
-    );
+    expect(resolveFeaturedApiBaseUrl()).toBe('https://api.example.test/api');
   });
 
-  it('uses yuva-beta youth profile link when yuva env is localhost', () => {
-    process.env.NEXT_PUBLIC_YUVA_BASE_URL = 'http://localhost:3000/';
+  it('derives youth public profile url from yuva base', () => {
+    process.env.NEXT_PUBLIC_YUVA_BASE_URL = 'https://yuva.example.test';
     expect(resolveYouthPublicProfileUrl()).toBe(
-      'https://yuva-beta.mybharats.in/ypp/youth-public-profile',
-    );
-  });
-
-  it('derives youth public profile url from remote yuva base', () => {
-    process.env.NEXT_PUBLIC_YUVA_BASE_URL = 'https://yuva-beta.mybharats.in';
-    expect(resolveYouthPublicProfileUrl()).toBe(
-      'https://yuva-beta.mybharats.in/ypp/youth-public-profile',
+      `https://yuva.example.test${YOUTH_PUBLIC_PROFILE_PATH}`,
     );
   });
 
   it('derives platform base from yuva when base url unset', () => {
-    process.env.NEXT_PUBLIC_YUVA_BASE_URL = 'https://yuva-beta.mybharats.in';
-    expect(resolvePlatformBaseUrl()).toBe('https://yuva-beta.mybharats.in');
+    process.env.NEXT_PUBLIC_YUVA_BASE_URL = 'https://yuva.example.test';
+    expect(resolvePlatformBaseUrl()).toBe('https://yuva.example.test');
   });
 
   it('derives blog wp api from NEXT_PUBLIC_WP_BLOG_API_BASE_URL host', () => {
-    process.env.NEXT_PUBLIC_WP_BLOG_API_BASE_URL = 'https://ws-beta.mybharats.in';
+    process.env.NEXT_PUBLIC_WP_BLOG_API_BASE_URL = 'https://ws.example.test';
     expect(resolveBlogWpApiBase()).toBe(
-      'https://ws-beta.mybharats.in/wp-json/mybharat/v1',
+      'https://ws.example.test/wp-json/mybharat/v1',
     );
   });
 

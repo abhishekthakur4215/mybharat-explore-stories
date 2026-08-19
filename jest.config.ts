@@ -11,6 +11,7 @@ process.env.NEXT_PUBLIC_API_BASE_URL ??= 'https://api.test';
 process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL ??= 'https://api.test';
 process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ??= 'https://api.test/api';
 process.env.NEXT_PUBLIC_CDN_BASE_URL ??= 'https://cdn.test';
+process.env.NEXT_PUBLIC_ELK_API_BASE_URL ??= 'https://search-api.test';
 process.env.NEXT_PUBLIC_YUVA_BASE_URL ??= 'https://yuva.test';
 
 const createJestConfig = nextJest({

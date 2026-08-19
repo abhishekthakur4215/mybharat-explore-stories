@@ -20,6 +20,8 @@ process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL =
 // Featured derives from ARTICLE_API_BASE_URL + /api unless explicitly overridden.
 process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL =
   process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL || 'https://api.test/api';
+process.env.NEXT_PUBLIC_ELK_API_BASE_URL =
+  process.env.NEXT_PUBLIC_ELK_API_BASE_URL || 'https://search-api.test';
 process.env.NEXT_PUBLIC_CDN_BASE_URL =
   process.env.NEXT_PUBLIC_CDN_BASE_URL || 'https://cdn.test';
 process.env.NEXT_PUBLIC_TENANT_ID =
