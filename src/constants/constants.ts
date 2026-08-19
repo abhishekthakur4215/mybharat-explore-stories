@@ -213,6 +213,9 @@ export const BLOG_LIST_FOCUS_BLOG_ID_KEY = "blog_list_focus_blog_id";
 /** After returning from article detail → landing: scroll to card (`#article-{token}`). */
 export const ARTICLE_LIST_FOCUS_ARTICLE_ID_KEY = "article_list_focus_article_id";
 
+/** Last My Stories Content Type tab (`article` | `written` | `podcast`). */
+export const MY_STORIES_TYPE_STORAGE_KEY = "my_stories_content_type";
+
 /** Default author avatars on CDN (`NEXT_PUBLIC_CDN_BASE_URL` + path). */
 export const DEFAULT_AUTHOR_AVATAR_FEMALE_PATH =
   "/mybharat/assets/img/yuva_landing/img_default_female.svg";

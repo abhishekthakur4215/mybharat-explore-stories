@@ -6,26 +6,35 @@ import {
 
 import {
   buildArticleEditHref,
+  buildPodcastUploadHref,
   buildWrittenStoryCreateHref,
   buildWrittenStoryEditHref,
   resolveAdminWrittenStoryBlogId,
 } from './edit-hrefs';
 
 describe('edit-hrefs', () => {
-  it('builds clean written story create href without query params', () => {
+  it('builds written story create href with optional type', () => {
     expect(buildWrittenStoryCreateHref()).toBe(ADMIN_CREATE_ROUTES.written);
-    expect(buildWrittenStoryCreateHref()).not.toContain('?');
-  });
-
-  it('builds encoded written story edit href', () => {
-    expect(buildWrittenStoryEditHref(504)).toBe(
-      `${ADMIN_CREATE_ROUTES.written}?id=${encodeBlogIdParam(504)}`,
+    expect(buildWrittenStoryCreateHref('article')).toBe(
+      `${ADMIN_CREATE_ROUTES.written}?type=article`,
     );
   });
 
-  it('builds encoded article edit href', () => {
+  it('builds encoded written story edit href with type', () => {
+    expect(buildWrittenStoryEditHref(504)).toBe(
+      `${ADMIN_CREATE_ROUTES.written}?id=${encodeBlogIdParam(504)}&type=written`,
+    );
+  });
+
+  it('builds encoded article edit href with type', () => {
     expect(buildArticleEditHref(42)).toBe(
-      `${ADMIN_CREATE_ROUTES.written}?id=${encodeArticleIdParam(42)}`,
+      `${ADMIN_CREATE_ROUTES.written}?id=${encodeArticleIdParam(42)}&type=article`,
+    );
+  });
+
+  it('builds podcast upload href with type', () => {
+    expect(buildPodcastUploadHref()).toBe(
+      `${ADMIN_CREATE_ROUTES.podcast}?type=podcast`,
     );
   });
 
