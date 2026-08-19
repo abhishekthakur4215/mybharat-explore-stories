@@ -27,6 +27,10 @@ export const WRITTEN_STORY_CATEGORIES_REVALIDATE_SECONDS = Number(
   process.env.WRITTEN_STORY_CATEGORIES_REVALIDATE_SECONDS ?? 300,
 );
 
+let cachedCategoryTagsMap: WrittenStoryCategoryTagsMap | null = null;
+let inflightCategoryTagsMap: Promise<WrittenStoryCategoryTagsMap> | null =
+  null;
+
 // --- Server API ---
 
 function isNonEmptyString(value: unknown): value is string {
@@ -80,15 +84,37 @@ export async function fetchWrittenStoryCategoriesFromCdn(): Promise<WrittenStory
  * Fetch categories and tags map from CDN.
  */
 export async function getWrittenStoryCategoryTagsMap(): Promise<WrittenStoryCategoryTagsMap> {
-  try {
-    return await fetchWrittenStoryCategoriesFromCdn();
-  } catch (error) {
-    console.warn(
-      '[written-story-categories] CDN fetch failed:',
-      error,
-    );
-    return { ...EMPTY_WRITTEN_STORY_CATEGORY_TAGS };
+  if (cachedCategoryTagsMap) {
+    return cachedCategoryTagsMap;
   }
+
+  if (!inflightCategoryTagsMap) {
+    inflightCategoryTagsMap = fetchWrittenStoryCategoriesFromCdn()
+      .then((map) => {
+        cachedCategoryTagsMap = map;
+        return map;
+      })
+      .catch((error) => {
+        console.warn(
+          '[written-story-categories] CDN fetch failed:',
+          error,
+        );
+        const fallback = { ...EMPTY_WRITTEN_STORY_CATEGORY_TAGS };
+        cachedCategoryTagsMap = fallback;
+        return fallback;
+      })
+      .finally(() => {
+        inflightCategoryTagsMap = null;
+      });
+  }
+
+  return inflightCategoryTagsMap;
+}
+
+/** Test-only: clear in-memory category cache between test cases. */
+export function resetWrittenStoryCategoriesCacheForTests(): void {
+  cachedCategoryTagsMap = null;
+  inflightCategoryTagsMap = null;
 }
 
 /** Category names only (e.g. My Stories filter dropdown). */

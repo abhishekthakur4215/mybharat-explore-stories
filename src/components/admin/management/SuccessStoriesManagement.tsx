@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
   useEffect,
@@ -45,7 +45,10 @@ import {
   writeMyStoriesListCache,
 } from '@/lib/admin/my-stories-list-cache';
 import { enrichAdminStoryRowsWithEngagement } from '@/lib/admin/admin-row-engagement';
-import { getWrittenStoryCategoryNames } from '@/lib/api/written-story-categories';
+import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
+import {
+  replaceBrowserSearchParams,
+} from '@/lib/url/replace-browser-url';
 import {
   adminStatusToArticleStatus,
   mapArticleToAdminStoryRow,
@@ -79,12 +82,9 @@ import styles from './admin-management.module.css';
 export function SuccessStoriesManagement() {
   const { user } = useApp();
   const authorUserId = user?.userId != null ? String(user.userId) : '';
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const typeFromUrl = searchParams.get('type');
   const contentTypeFromUrl = resolveMyStoriesContentType(typeFromUrl);
-  const managementTypeParam = resolveMyStoriesTypeParam(typeFromUrl);
 
   const titleId = useId();
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -93,6 +93,10 @@ export function SuccessStoriesManagement() {
   const [filters, setFilters] = useState<FiltersState>(() =>
     createEmptyFilters(contentTypeFromUrl),
   );
+  const managementTypeParam = useMemo(() => {
+    const fromTab = adminContentTypeToQueryParam(filters.contentType[0] ?? '');
+    return fromTab ?? resolveMyStoriesTypeParam(typeFromUrl);
+  }, [filters.contentType, typeFromUrl]);
   const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(10);
@@ -113,7 +117,8 @@ export function SuccessStoriesManagement() {
 
   useEffect(() => {
     let cancelled = false;
-    void getWrittenStoryCategoryNames().then((names) => {
+    void getWrittenStoryCategoryTagsMap().then((map) => {
+      const names = Object.keys(map);
       if (!cancelled && names.length > 0) {
         setCategoryOptions(names);
       }
@@ -131,9 +136,11 @@ export function SuccessStoriesManagement() {
     }
     const cached = readCachedMyStoriesTypeParam();
     if (cached) {
-      router.replace(`${pathname}?type=${cached}`);
+      replaceBrowserSearchParams((params) => {
+        params.set('type', cached);
+      });
     }
-  }, [typeFromUrl, pathname, router]);
+  }, [typeFromUrl]);
 
   /** Keep Content Type in sync when returning via breadcrumb / browser back. */
   useEffect(() => {
@@ -148,16 +155,10 @@ export function SuccessStoriesManagement() {
     if (msgFromUrl) {
       invalidateMyStoriesListCache(managementTypeParam);
       setActionMessage(decodeURIComponent(msgFromUrl));
-      if (typeof window !== 'undefined') {
-        const newUrl = new URL(window.location.href);
-        newUrl.searchParams.delete('msg');
-        newUrl.searchParams.delete('message');
-        window.history.replaceState(
-          {},
-          '',
-          newUrl.pathname + (newUrl.search ? newUrl.search : ''),
-        );
-      }
+      replaceBrowserSearchParams((params) => {
+        params.delete('msg');
+        params.delete('message');
+      });
     }
   }, [msgFromUrl, managementTypeParam]);
 
@@ -542,14 +543,13 @@ export function SuccessStoriesManagement() {
         if (typeParam) {
           writeCachedMyStoriesTypeParam(typeParam);
         }
-        const params = new URLSearchParams(searchParams.toString());
-        if (typeParam) {
-          params.set('type', typeParam);
-        } else {
-          params.delete('type');
-        }
-        const query = params.toString();
-        router.replace(query ? `${pathname}?${query}` : pathname);
+        replaceBrowserSearchParams((params) => {
+          if (typeParam) {
+            params.set('type', typeParam);
+          } else {
+            params.delete('type');
+          }
+        });
         setCurrentPage(1);
       }
       return;

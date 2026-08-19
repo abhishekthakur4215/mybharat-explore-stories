@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
+
+import { replaceBrowserSearchParams } from '@/lib/url/replace-browser-url';
 
 import { useWrittenStoryForm } from './useWrittenStoryForm';
 import { WrittenStoryStepAuthor } from './WrittenStoryStepAuthor';
@@ -110,8 +112,6 @@ function CreateWrittenStoryFormInner() {
 }
 
 export function CreateWrittenStoryForm() {
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const idParam = (searchParams.get('id') ?? '').trim();
 
@@ -122,8 +122,10 @@ export function CreateWrittenStoryForm() {
     const browserId = new URLSearchParams(window.location.search).get('id');
     if (!browserId?.trim()) return;
 
-    router.replace(pathname);
-  }, [idParam, pathname, router]);
+    replaceBrowserSearchParams((params) => {
+      params.delete('id');
+    });
+  }, [idParam]);
 
   return <CreateWrittenStoryFormInner key={idParam || 'create-new-written-story'} />;
 }

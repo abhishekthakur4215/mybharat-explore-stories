@@ -248,7 +248,9 @@ describe('create flow after edit', () => {
 
     renderEditForm();
 
-    expect(mockReplace).toHaveBeenCalledWith('/create-written-story');
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe('/create-written-story');
+    expect(window.location.search).toBe('');
   });
 
   it('defaults create story type to Blog when opened with type=written', async () => {

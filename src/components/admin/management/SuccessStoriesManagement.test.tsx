@@ -28,6 +28,13 @@ import { mapBlogsToAdminStoryRows } from '@/lib/mappers/blog-to-admin-row';
 import { mapArticleToAdminStoryRow } from '@/lib/mappers/article-to-admin-row';
 
 const mockReplace = jest.fn();
+const mockReplaceBrowserSearchParams = jest.fn();
+
+jest.mock('@/lib/url/replace-browser-url', () => ({
+  replaceBrowserSearchParams: (...args: unknown[]) =>
+    mockReplaceBrowserSearchParams(...args),
+  replaceBrowserUrl: jest.fn(),
+}));
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -189,6 +196,7 @@ describe('SuccessStoriesManagement', () => {
     sessionStorage.clear();
     resetMyStoriesListCacheForTests();
     mockReplace.mockClear();
+    mockReplaceBrowserSearchParams.mockClear();
     mockUseSearchParams.mockReturnValue(new URLSearchParams());
     mockFetchMyArticles.mockResolvedValue({
       data: [sampleArticle, samplePendingArticle],
@@ -286,7 +294,14 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
     });
 
-    expect(mockReplace).toHaveBeenCalledWith('/my-stories?type=article');
+    expect(mockReplaceBrowserSearchParams).toHaveBeenCalled();
+    const tabMutator = mockReplaceBrowserSearchParams.mock.calls.at(-1)?.[0] as
+      | ((params: URLSearchParams) => void)
+      | undefined;
+    const tabParams = new URLSearchParams();
+    tabMutator?.(tabParams);
+    expect(tabParams.get('type')).toBe('article');
+    expect(mockReplace).not.toHaveBeenCalled();
     expect(mockFetchMyArticles).toHaveBeenCalledTimes(1);
     expect(mockFetchMyArticles).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -533,8 +548,14 @@ describe('SuccessStoriesManagement', () => {
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith('/my-stories?type=article');
+      expect(mockReplaceBrowserSearchParams).toHaveBeenCalled();
     });
+    const syncMutator = mockReplaceBrowserSearchParams.mock.calls[0][0] as
+      (params: URLSearchParams) => void;
+    const syncParams = new URLSearchParams();
+    syncMutator(syncParams);
+    expect(syncParams.get('type')).toBe('article');
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('skips blog list fetch when a valid cache snapshot exists', async () => {
