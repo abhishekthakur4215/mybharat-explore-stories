@@ -340,7 +340,7 @@ describe('SuccessStoriesManagement', () => {
     });
     expect(blogEdit).toHaveAttribute(
       'href',
-      `/create-written-story?id=${encodeBlogIdParam(sampleBlog.blog_id)}`,
+      `/create-written-story?id=${encodeBlogIdParam(sampleBlog.blog_id)}&type=written`,
     );
 
     const blogDuplicate = screen.getByRole('button', {
@@ -365,7 +365,7 @@ describe('SuccessStoriesManagement', () => {
     });
     expect(pendingEdit).toHaveAttribute(
       'href',
-      `/create-written-story?id=${encodeArticleIdParam(samplePendingArticle.article_id)}`,
+      `/create-written-story?id=${encodeArticleIdParam(samplePendingArticle.article_id)}&type=article`,
     );
 
     const articleDuplicate = screen.getByRole('button', {

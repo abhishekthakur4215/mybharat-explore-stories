@@ -3,7 +3,6 @@
 import Link from 'next/link';
 
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
-import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 import {
   COVER_IMAGE_ACCEPT,
   COVER_IMAGE_TYPE_LABEL,
@@ -29,6 +28,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
     isEditMode,
     isBlog,
     storyType,
+    myStoriesHref,
     setStoryType,
     title,
     setTitle,
@@ -462,7 +462,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
 
       <div className={styles.actions}>
         <Link
-          href={ADMIN_CREATE_ROUTES.management}
+          href={myStoriesHref}
           className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
         >
           ← Back

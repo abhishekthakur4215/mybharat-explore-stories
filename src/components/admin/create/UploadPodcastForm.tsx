@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { Toast } from '@/components/ui/Toast/Toast';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
+import { buildMyStoriesManagementHref } from '@/lib/admin/my-stories-type';
 import {
   PODCAST_CATEGORIES,
   createEmptyGuest,
@@ -31,6 +32,8 @@ import { MediaFileUploadZone } from './MediaFileUploadZone';
 import { StoryRichTextEditor } from './StoryRichTextEditor';
 import { ValidatedDateInput } from './ValidatedDateInput';
 import styles from './written-story.module.css';
+
+const MY_STORIES_HREF = buildMyStoriesManagementHref('podcast');
 
 type Step = 1 | 2 | 3;
 
@@ -283,7 +286,7 @@ export function UploadPodcastForm() {
     }
 
     setErrors({});
-    router.push(ADMIN_CREATE_ROUTES.management);
+    router.push(MY_STORIES_HREF);
   }
 
   const [draftSaved, setDraftSaved] = useState(false);
@@ -307,7 +310,7 @@ export function UploadPodcastForm() {
           aria-label="Breadcrumb"
         >
           <Link
-            href={ADMIN_CREATE_ROUTES.management}
+            href={MY_STORIES_HREF}
             className="ux4g-text-primary"
           >
             My Stories
@@ -512,7 +515,7 @@ export function UploadPodcastForm() {
 
             <div className={styles.actions}>
               <Link
-                href={ADMIN_CREATE_ROUTES.management}
+                href={MY_STORIES_HREF}
                 className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
               >
                 ← Back

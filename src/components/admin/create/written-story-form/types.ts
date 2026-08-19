@@ -44,6 +44,8 @@ export type WrittenStoryFormMeta = {
   isEditMode: boolean;
   invalidToken: boolean;
   isBlog: boolean;
+  /** Filtered My Stories list href (`?type=article|written`). */
+  myStoriesHref: string;
   loadingArticle: boolean;
   loadError: string | null;
   submitting: boolean;

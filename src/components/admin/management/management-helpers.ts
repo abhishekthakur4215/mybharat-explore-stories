@@ -1,5 +1,9 @@
 import type { AdminStoryRow } from '@/data/admin-stories';
 import {
+  adminContentTypeToQueryParam,
+  appendMyStoriesTypeToHref,
+} from '@/lib/admin/my-stories-type';
+import {
   buildArticleEditHref,
   buildWrittenStoryEditHref,
   resolveAdminWrittenStoryBlogId,
@@ -119,7 +123,10 @@ function writtenStoryEditHref(row: AdminStoryRow): string {
 }
 
 export function storyEditHref(row: AdminStoryRow): string | null {
-  if (row.type === 'Article') return articleEditHref(row);
-  if (row.type === 'Written Story') return writtenStoryEditHref(row);
-  return null;
+  const typeParam = adminContentTypeToQueryParam(row.type);
+  let href: string | null = null;
+  if (row.type === 'Article') href = articleEditHref(row);
+  if (row.type === 'Written Story') href = writtenStoryEditHref(row);
+  if (!href || !typeParam) return href;
+  return appendMyStoriesTypeToHref(href, typeParam);
 }

@@ -14,7 +14,7 @@ import {
 } from 'react';
 
 import { useApp } from '@/contexts/context';
-import { buildMyStoriesManagementHref } from '@/lib/admin/my-stories-type';
+import { resolveMyStoriesHrefForWrittenForm } from '@/lib/admin/my-stories-type';
 import type { MediaUploadFile } from '@/data/reel-media-form';
 import {
   getWrittenStoryTagsForCategory,
@@ -129,6 +129,8 @@ function useStrictEditTarget(): {
 
 export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const typeFromUrl = searchParams.get('type');
   const { editTarget, invalidToken } = useStrictEditTarget();
   const editBlogId =
     editTarget?.kind === 'blog' ? String(editTarget.id) : '';
@@ -198,6 +200,15 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [publishDate, setPublishDate] = useState(() => todayIsoDate());
 
   const isBlog = storyType === 'Blog';
+  const myStoriesHref = useMemo(
+    () =>
+      resolveMyStoriesHrefForWrittenForm({
+        typeFromUrl,
+        editTargetKind: editTarget?.kind ?? null,
+        storyTypeLabel: storyType,
+      }),
+    [typeFromUrl, editTarget?.kind, storyType],
+  );
   const [masterStates, setMasterStates] = useState<MasterState[]>([]);
   const [statesLoading, setStatesLoading] = useState(true);
   const [masterDistricts, setMasterDistricts] = useState<MasterDistrict[]>([]);
@@ -798,12 +809,9 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
             ? 'Blog submitted for review successfully.'
             : 'Article submitted for review successfully.';
 
-      const baseHref = buildMyStoriesManagementHref(
-        isBlog ? 'written' : 'article',
-      );
-      const sep = baseHref.includes('?') ? '&' : '?';
+      const sep = myStoriesHref.includes('?') ? '&' : '?';
 
-      router.replace(`${baseHref}${sep}msg=${encodeURIComponent(msg)}`);
+      router.replace(`${myStoriesHref}${sep}msg=${encodeURIComponent(msg)}`);
       return;
     } catch (error) {
       const apiError = error as {
@@ -844,6 +852,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     isEditMode,
     invalidToken,
     isBlog,
+    myStoriesHref,
     loadingArticle,
     loadError,
     submitting,
