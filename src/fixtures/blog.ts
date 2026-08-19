@@ -3,7 +3,8 @@ import type { BlogApiItem } from '@/types/blog';
 export const sampleBlogItem: BlogApiItem = {
   blog_id: 101,
   blog_title: 'Learning Today, Leading Tomorrow',
-  blog_description: '<p>A volunteer journey across India with enough text.</p>',
+  blog_description:
+    '<p>A volunteer journey across India with enough text to showcase youth leadership and community transformation in real time across different states and rural villages, empowering citizens through digital initiatives.</p>',
   category_id: 1,
   category_name: 'Volunteering',
   blog_cover_image: '/images/story.jpg',

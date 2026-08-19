@@ -32,6 +32,7 @@ type StoryRichTextEditorProps = {
   placeholder?: string;
   maxLength?: number;
   maxImages?: number;
+  allowImages?: boolean;
   uploadImage?: (file: File) => Promise<string>;
 };
 
@@ -279,6 +280,7 @@ export function StoryRichTextEditor({
   placeholder = 'Write your story…',
   maxLength,
   maxImages,
+  allowImages = true,
   uploadImage,
 }: StoryRichTextEditorProps) {
   const autoId = useId();
@@ -765,6 +767,9 @@ export function StoryRichTextEditor({
         rawHtml.includes('style='))
     ) {
       let sanitizedHtml = sanitizeBlogHtml(rawHtml);
+      if (!allowImages) {
+        sanitizedHtml = sanitizedHtml.replace(/<img\b[^>]*>/gi, '');
+      }
       if (sanitizedHtml) {
         if (maxLength) {
           const currentLength = getPlainTextLength(editor.innerHTML ?? '');
@@ -1024,16 +1029,18 @@ export function StoryRichTextEditor({
         </div>
 
         {/* Insert Image */}
-        <ToolBtn
-          label="Insert image"
-          disabled={Boolean((maxImages && currentImageCount >= maxImages) || uploading)}
-          onClick={() => {
-            saveSelection();
-            fileInputRef.current?.click();
-          }}
-        >
-          <ImageIcon />
-        </ToolBtn>
+        {allowImages ? (
+          <ToolBtn
+            label="Insert image"
+            disabled={Boolean((maxImages && currentImageCount >= maxImages) || uploading)}
+            onClick={() => {
+              saveSelection();
+              fileInputRef.current?.click();
+            }}
+          >
+            <ImageIcon />
+          </ToolBtn>
+        ) : null}
 
         {/* Quote */}
         <ToolBtn label="Quote" active={active.quote} onClick={applyQuote}>
@@ -1054,16 +1061,18 @@ export function StoryRichTextEditor({
           <LinkIcon />
         </ToolBtn>
 
-        <input
-          ref={fileInputRef}
-          className={styles.fileInput}
-          type="file"
-          accept="image/*"
-          onChange={(event) => {
-            void onImageSelected(event.target.files?.[0] ?? null);
-            event.target.value = '';
-          }}
-        />
+        {allowImages ? (
+          <input
+            ref={fileInputRef}
+            className={styles.fileInput}
+            type="file"
+            accept="image/*"
+            onChange={(event) => {
+              void onImageSelected(event.target.files?.[0] ?? null);
+              event.target.value = '';
+            }}
+          />
+        ) : null}
       </div>
 
       <div className={styles.editorArea}>
@@ -1167,7 +1176,7 @@ export function StoryRichTextEditor({
           }}
         />
 
-        {maxLength || maxImages ? (
+        {maxLength || (allowImages && maxImages) ? (
           <div className={styles.insideEditorCounter}>
             {maxLength && currentTextLength >= maxLength ? (
               <span className={styles.limitReachedMessage}>
@@ -1185,7 +1194,7 @@ export function StoryRichTextEditor({
                 {currentTextLength}/{maxLength}
               </span>
             ) : null}
-            {maxImages ? (
+            {allowImages && maxImages ? (
               <span
                 className={
                   currentImageCount >= maxImages

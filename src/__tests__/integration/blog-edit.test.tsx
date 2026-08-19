@@ -117,7 +117,7 @@ describe('blog edit flow', () => {
               author_state_id: '8',
               author_city_id: '200',
               blog_description:
-                '<p>Body content that is long enough to pass written story validation on publish.</p>',
+                '<p>Body content that is long enough to pass written story validation on publish with comprehensive details, background context, community engagement notes, and youth participant reflections across all stages.</p>',
             },
           }),
         ),

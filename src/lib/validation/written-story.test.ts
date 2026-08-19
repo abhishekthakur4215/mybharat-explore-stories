@@ -29,7 +29,7 @@ const validBlog: WrittenStoryFormValues = {
   tagCount: 0,
   coverCount: 1,
   authorBioHtml: '',
-  bodyHtml: `<p>${'B'.repeat(50)}</p>`,
+  bodyHtml: `<p>${'B'.repeat(210)}</p>`,
   authorName: 'Author',
   authorType: '',
   state: 'Delhi',

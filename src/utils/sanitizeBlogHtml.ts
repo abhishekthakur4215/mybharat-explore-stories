@@ -224,7 +224,6 @@ export const BLOG_HTML_PURIFY_CONFIG: DomPurifyConfig = {
     'target',
     'rel',
     'class',
-    'style',
     'src',
     'alt',
     'title',

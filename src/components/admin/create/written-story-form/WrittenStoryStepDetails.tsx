@@ -97,6 +97,10 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
                 <label
                   key={type}
                   className={`ux4g-radio ux4g-radio-md ${styles.radioLabel}`}
+                  onClick={() => {
+                    if (!isEditMode) setStoryType(type);
+                  }}
+                  style={{ cursor: isEditMode ? 'default' : 'pointer' }}
                 >
                   <input
                     type="radio"
@@ -110,7 +114,10 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
                   <span className="ux4g-radio-control">
                     <span className="ux4g-radiomark" />
                   </span>
-                  <span className="ux4g-radio-label ux4g-text ux4g-fs-14">
+                  <span
+                    className="ux4g-radio-label ux4g-text ux4g-fs-14"
+                    style={{ cursor: isEditMode ? 'default' : 'pointer', userSelect: 'none' }}
+                  >
                     {type}
                   </span>
                 </label>
@@ -446,6 +453,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
               placeholder="Short author bio..."
               ariaLabel="Author bio"
               maxLength={500}
+              allowImages={false}
             />
             {errors.authorBio ? (
               <p
