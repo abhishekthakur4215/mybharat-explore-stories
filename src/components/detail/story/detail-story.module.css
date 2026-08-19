@@ -139,7 +139,8 @@
   position: relative;
   width: 100%;
   max-width: 1152px;
-  height: clamp(280px, 45vw, 400px);
+  aspect-ratio: 16 / 9;
+  max-height: 540px;
   margin: 0 auto 40px;
   overflow: hidden;
   border-radius: 16px;
