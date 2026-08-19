@@ -18,7 +18,11 @@ import {
   buildPodcastUploadHref,
   buildWrittenStoryCreateHref,
 } from '@/lib/admin/edit-hrefs';
-import type { MyStoriesTypeParam } from '@/lib/admin/my-stories-type';
+import {
+  buildMyStoriesManagementHref,
+  type MyStoriesTypeParam,
+} from '@/lib/admin/my-stories-type';
+import { markReturnParent } from '@/lib/navigation/return-nav';
 
 import styles from './create-story-modal.module.css';
 
@@ -113,10 +117,13 @@ export function CreateNewStoryModal({
     option: AdminCreateOption,
   ) {
     onClose();
-    if (option.id !== 'written') return;
+    const parentHref = buildMyStoriesManagementHref(managementTypeParam);
+    markReturnParent(parentHref);
 
-    event.preventDefault();
-    router.replace(buildWrittenStoryCreateHref(managementTypeParam));
+    if (option.id === 'written') {
+      event.preventDefault();
+      router.push(buildWrittenStoryCreateHref(managementTypeParam));
+    }
   }
 
   if (!mounted) return null;

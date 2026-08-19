@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -11,6 +10,7 @@ import {
   useState,
 } from 'react';
 
+import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
 import { SUCCESS_STORIES_HOME_HREF } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
 import { Toast } from '@/components/ui/Toast/Toast';
@@ -578,9 +578,12 @@ export function SuccessStoriesManagement() {
           className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
           aria-label="Breadcrumb"
         >
-          <Link href={SUCCESS_STORIES_HOME_HREF} prefetch={false} className="ux4g-text-primary">
+          <ReturnNavLink
+            href={SUCCESS_STORIES_HOME_HREF}
+            className="ux4g-text-primary"
+          >
             Success Stories
-          </Link>
+          </ReturnNavLink>
           <span aria-hidden="true">/</span>
           <span className={styles.breadcrumbCurrent}>My Stories</span>
         </nav>

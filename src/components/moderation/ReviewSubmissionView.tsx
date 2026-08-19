@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
@@ -363,7 +363,7 @@ function ReviewSubmissionViewInner({
   return (
     <ModerationShell withPageBg>
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-        <Link href={parentPath} prefetch={false}>{parentLabel}</Link>
+        <ReturnNavLink href={parentPath}>{parentLabel}</ReturnNavLink>
         <span aria-hidden="true">/</span>
         <span>{isPendingReview ? 'Review Submission' : 'View Submission'}</span>
       </nav>
@@ -445,9 +445,9 @@ function ReviewSubmissionViewInner({
           </div>
         ) : (
           <div className={styles.storyDetailsActions}>
-            <Link href={parentPath} prefetch={false} className={styles.reviewBackLink}>
+            <ReturnNavLink href={parentPath} className={styles.reviewBackLink}>
               Back to {parentLabel}
-            </Link>
+            </ReturnNavLink>
           </div>
         )}
       </section>

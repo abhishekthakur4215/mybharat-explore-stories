@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 
+import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
 import { replaceBrowserSearchParams } from '@/lib/url/replace-browser-url';
 
 import { useWrittenStoryForm } from './useWrittenStoryForm';
@@ -27,13 +27,12 @@ function CreateWrittenStoryFormInner() {
         <p className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.subtitle}`}>
           Open the story again from My Stories to get a valid edit link.
         </p>
-        <Link
+        <ReturnNavLink
           href={myStoriesManagementHref}
-          prefetch={false}
           className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
         >
           ← Back to My Stories
-        </Link>
+        </ReturnNavLink>
       </div>
     );
   }
@@ -57,13 +56,12 @@ function CreateWrittenStoryFormInner() {
         >
           {loadError}
         </p>
-        <Link
+        <ReturnNavLink
           href={myStoriesManagementHref}
-          prefetch={false}
           className="ux4g-btn ux4g-btn-secondary ux4g-btn-md"
         >
           ← Back to My Stories
-        </Link>
+        </ReturnNavLink>
       </div>
     );
   }
@@ -75,13 +73,12 @@ function CreateWrittenStoryFormInner() {
           className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
           aria-label="Breadcrumb"
         >
-          <Link
+          <ReturnNavLink
             href={myStoriesManagementHref}
-            prefetch={false}
             className="ux4g-text-primary"
           >
             My Stories
-          </Link>
+          </ReturnNavLink>
           <span aria-hidden="true">/</span>
           <span className={styles.breadcrumbCurrent}>
             {isEditMode ? 'Edit Written Story' : 'Create Written Story'}

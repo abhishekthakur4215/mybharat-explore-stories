@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 
@@ -62,13 +62,12 @@ function DetailBreadcrumbNav({ crumbs }: { crumbs: Crumb[] }) {
                 {crumb.label}
               </span>
             ) : (
-              <Link
+              <ReturnNavLink
                 href={crumb.href}
-                prefetch={false}
                 className={`ux4g-breadcrumb-link ${styles.breadcrumbLink}`}
               >
                 {crumb.label}
-              </Link>
+              </ReturnNavLink>
             )}
           </li>
         ))}

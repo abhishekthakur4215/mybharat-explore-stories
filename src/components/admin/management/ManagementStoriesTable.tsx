@@ -5,7 +5,12 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 
 import type { AdminStoryRow } from '@/data/admin-stories';
+import {
+  adminContentTypeToQueryParam,
+  buildMyStoriesManagementHref,
+} from '@/lib/admin/my-stories-type';
 import { buildAdminStoryViewHref } from '@/lib/mappers/article-to-admin-row';
+import { markReturnParent } from '@/lib/navigation/return-nav';
 
 import {
   canEditStoryRow,
@@ -251,6 +256,9 @@ export function ManagementStoriesTable({
             ) : (
               rows.map((row, index) => {
                 const viewHref = buildAdminStoryViewHref(row);
+                const typeParam = adminContentTypeToQueryParam(row.type);
+                const parentHref = buildMyStoriesManagementHref(typeParam);
+                const markParentReturn = () => markReturnParent(parentHref);
                 const srNo = (safePage - 1) * pageSize + index + 1;
                 return (
                   <tr key={row.id}>
@@ -303,6 +311,7 @@ export function ManagementStoriesTable({
                               prefetch={false}
                               className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
                               aria-label={`View ${row.title}`}
+                              onClick={markParentReturn}
                             >
                               <ViewIcon />
                             </Link>
@@ -358,6 +367,7 @@ export function ManagementStoriesTable({
                               prefetch={false}
                               className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
                               aria-label={`Edit ${row.title}`}
+                              onClick={markParentReturn}
                             >
                               <EditIcon />
                             </Link>

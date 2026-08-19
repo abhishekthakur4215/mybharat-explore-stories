@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 
@@ -187,9 +187,9 @@ export function UploadMediaForm() {
     <div className={styles.page}>
       <div className={styles.inner}>
         <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link href={myStoriesHref} prefetch={false}>
+          <ReturnNavLink href={myStoriesHref}>
             My Stories
-          </Link>
+          </ReturnNavLink>
           <span aria-hidden="true">/</span>
           <span className={styles.breadcrumbCurrent}>Upload Media</span>
         </nav>
@@ -285,13 +285,12 @@ export function UploadMediaForm() {
             </div>
 
             <div className={styles.actions}>
-              <Link
+              <ReturnNavLink
                 href={myStoriesHref}
-                prefetch={false}
                 className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
               >
                 ← Back
-              </Link>
+              </ReturnNavLink>
               <button type="button" className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`} onClick={goNext}>
                 Next
               </button>
