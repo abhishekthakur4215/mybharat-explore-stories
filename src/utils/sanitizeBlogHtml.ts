@@ -249,6 +249,86 @@ export function sanitizeBlogHtml(html: string): string {
   return repairBlogRichHtmlFromDataAttrs(cleaned);
 }
 
+export const PASTED_HTML_PURIFY_CONFIG: DomPurifyConfig = {
+  ALLOWED_TAGS: [
+    'p',
+    'br',
+    'strong',
+    'b',
+    'em',
+    'i',
+    'u',
+    's',
+    'strike',
+    'a',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'ul',
+    'ol',
+    'li',
+    'blockquote',
+    'img',
+  ],
+  ALLOWED_ATTR: ['href', 'target', 'rel', 'src', 'alt', 'title'],
+  ALLOWED_URI_REGEXP: BLOG_HTML_ALLOWED_URI_REGEXP,
+};
+
+export function sanitizePastedHtml(
+  rawHtml: string,
+  options?: { allowHeadings?: boolean; allowImages?: boolean },
+): string {
+  const decoded = decodeHtmlEntitiesForSanitize(rawHtml);
+  if (typeof window === 'undefined') {
+    return decoded.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  let cleaned = DOMPurify.sanitize(decoded, PASTED_HTML_PURIFY_CONFIG);
+
+  if (typeof document !== 'undefined' && cleaned) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = cleaned;
+
+    // Strip font tags if any remain
+    tpl.content.querySelectorAll('font').forEach((font) => {
+      const parent = font.parentNode;
+      if (parent) {
+        while (font.firstChild) parent.insertBefore(font.firstChild, font);
+        font.remove();
+      }
+    });
+
+    // If headings not allowed (e.g. short description), convert h1-h6 to p
+    if (options?.allowHeadings === false) {
+      tpl.content.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((h) => {
+        const p = document.createElement('p');
+        while (h.firstChild) p.appendChild(h.firstChild);
+        h.parentNode?.replaceChild(p, h);
+      });
+    }
+
+    // If images not allowed, remove img
+    if (options?.allowImages === false) {
+      tpl.content.querySelectorAll('img').forEach((img) => img.remove());
+    }
+
+    // Remove or unwrap spans so no style/color wrappers remain
+    tpl.content.querySelectorAll('span').forEach((span) => {
+      const parent = span.parentNode;
+      if (parent) {
+        while (span.firstChild) parent.insertBefore(span.firstChild, span);
+        span.remove();
+      }
+    });
+
+    cleaned = tpl.innerHTML;
+  }
+
+  return stripDisallowedUriAttrs(cleaned);
+}
+
 /** Plain-text / textarea inputs: strip markup and common XSS vectors before state/API. */
 export function sanitizeInput(raw: string): string {
   let s = String(raw ?? '').replace(/\0/g, '');

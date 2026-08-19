@@ -27,15 +27,19 @@ export const PLATFORM_BASE_URL = resolvePlatformBaseUrl();
 /** Client API origin for youth profile and auth-related calls. */
 export const APP_API_BASE_URL = resolveAppApiBaseUrl();
 
+/** Default CDN origin when environment variables are not set. */
+export const DEFAULT_CDN_BASE_URL = 'https://cdn-beta.mybharats.in';
+
 /** Shared CDN origin for header/footer assets and other common media. */
-export const COMMON_CDN_BASE_URL = requireOneOfEnv(
-  ['NEXT_PUBLIC_CDN_BASE_URL', 'NEXT_PUBLIC_BLOG_CDN_BASE_URL'],
-  'NEXT_PUBLIC_CDN_BASE_URL or NEXT_PUBLIC_BLOG_CDN_BASE_URL',
+export const COMMON_CDN_BASE_URL = trimTrailingSlash(
+  process.env.NEXT_PUBLIC_CDN_BASE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL?.trim() ||
+    DEFAULT_CDN_BASE_URL,
 );
 
 /** Blog CDN origin used by listing JSON and blog-hosted media. */
 export const BLOG_CDN_BASE_URL = trimTrailingSlash(
-  process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL ?? COMMON_CDN_BASE_URL,
+  process.env.NEXT_PUBLIC_BLOG_CDN_BASE_URL?.trim() || COMMON_CDN_BASE_URL,
 );
 
 /** Podcast API origin for public podcast endpoints (AJAX / REST). Env only. */

@@ -364,6 +364,18 @@
   height: auto;
 }
 
+.textareaShell :global(.ux4g-textarea-input) p,
+.textareaShell :global(.ux4g-textarea-input) div,
+.textareaShell :global(.ux4g-textarea-input) h1,
+.textareaShell :global(.ux4g-textarea-input) h2,
+.textareaShell :global(.ux4g-textarea-input) h3,
+.textareaShell :global(.ux4g-textarea-input) h4,
+.textareaShell :global(.ux4g-textarea-input) h5,
+.textareaShell :global(.ux4g-textarea-input) h6 {
+  margin: 0;
+  padding: 0;
+}
+
 .chipRow {
   display: flex;
   flex-wrap: wrap;

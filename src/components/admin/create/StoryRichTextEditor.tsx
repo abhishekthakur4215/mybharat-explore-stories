@@ -15,6 +15,7 @@ import {
   containsMarkupOrCodeContent,
   sanitizeBlogHtml,
   sanitizeInput,
+  sanitizePastedHtml,
 } from '@/utils/sanitizeBlogHtml';
 import { buildCdnUrl } from '@/lib/api/blogs';
 
@@ -766,10 +767,10 @@ export function StoryRichTextEditor({
         rawHtml.includes('<img') ||
         rawHtml.includes('style='))
     ) {
-      let sanitizedHtml = sanitizeBlogHtml(rawHtml);
-      if (!allowImages) {
-        sanitizedHtml = sanitizedHtml.replace(/<img\b[^>]*>/gi, '');
-      }
+      let sanitizedHtml = sanitizePastedHtml(rawHtml, {
+        allowImages,
+        allowHeadings: true,
+      });
       if (sanitizedHtml) {
         if (maxLength) {
           const currentLength = getPlainTextLength(editor.innerHTML ?? '');

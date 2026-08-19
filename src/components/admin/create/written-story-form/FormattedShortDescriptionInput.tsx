@@ -13,6 +13,7 @@ import {
   containsBlockedPlainText,
   sanitizeBlogHtml,
   sanitizeInput,
+  sanitizePastedHtml,
 } from '@/utils/sanitizeBlogHtml';
 import { truncateHtmlToPlainTextLength } from '../StoryRichTextEditor';
 import styles from '../written-story.module.css';
@@ -167,9 +168,17 @@ export function FormattedShortDescriptionInput({
         rawHtml.includes('<em') ||
         rawHtml.includes('<u') ||
         rawHtml.includes('<span') ||
+        rawHtml.includes('<p') ||
+        rawHtml.includes('<h') ||
         rawHtml.includes('style='))
     ) {
-      let sanitizedHtml = sanitizeBlogHtml(rawHtml);
+      let sanitizedHtml = sanitizePastedHtml(rawHtml, {
+        allowHeadings: false,
+        allowImages: false,
+      }).trim();
+      sanitizedHtml = sanitizedHtml
+        .replace(/^(?:<p>\s*(?:<br\s*\/?>)?\s*<\/p>|<br\s*\/?>|\s)+/gi, '')
+        .replace(/(?:<p>\s*(?:<br\s*\/?>)?\s*<\/p>|<br\s*\/?>|\s)+$/gi, '');
       if (singleLine) {
         sanitizedHtml = sanitizedHtml.replace(/<\/?(?:p|div|br)[^>]*>/gi, ' ');
       }
