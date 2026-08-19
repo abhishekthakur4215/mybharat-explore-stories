@@ -15,23 +15,32 @@ function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, "");
 }
 
-export const SEARCH_API_BASE_URL = trimTrailingSlash(
-  process.env.SEARCH_API_BASE_URL ??
-    process.env.NEXT_PUBLIC_ELK_SEARCH_API_BASE_URL ??
-    process.env.NEXT_PUBLIC_ELK_API_BASE_URL ??
-    process.env.NEXT_PUBLIC_SEARCH_API_BASE_URL ??
-    "https://search-api-beta.mybharats.in",
-);
+export function getSearchApiBaseUrl(): string {
+  if (process.env.NODE_ENV === 'test') {
+    return trimTrailingSlash(
+      (
+        process.env.SEARCH_API_BASE_URL ||
+        process.env.NEXT_PUBLIC_ELK_API_BASE_URL ||
+        'https://search-api.test'
+      ).trim(),
+    );
+  }
+  return trimTrailingSlash(
+    (process.env.NEXT_PUBLIC_ELK_API_BASE_URL || '').trim(),
+  );
+}
+
+export const SEARCH_API_BASE_URL = getSearchApiBaseUrl();
 
 export const BLOG_PUBLISHED_ELK_STATUS = 1;
 
 export function isSearchApiConfigured(): boolean {
-  return Boolean(SEARCH_API_BASE_URL?.trim());
+  return Boolean(getSearchApiBaseUrl());
 }
 
 export function buildSearchApiUrl(path: string): string {
-  const normalized = path.startsWith("/") ? path : `/${path}`;
-  return `${SEARCH_API_BASE_URL}${normalized}`;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${getSearchApiBaseUrl()}${normalized}`;
 }
 
 // --- Server API ---
@@ -145,7 +154,7 @@ export async function fetchBlogByIdFromSearchApi(
     if (!source || typeof source !== "object") return null;
 
     const item = mapElkBlogSourceToApiItem(source);
-    return isPublishedBlogItem(item) ? item : null;
+    return item;
   } catch (error) {
     console.error(`[search-content] Failed to fetch blog id=${blogId}:`, error);
     return null;
@@ -342,6 +351,25 @@ export async function fetchArticlesFromSearchApi(
     console.error("[search-content] Failed to fetch articles from ELK:", error);
     return [];
   }
+}
+
+/**
+ * Fetch a single published article from ELK search API by article_id.
+ */
+export async function fetchArticleByIdFromSearchApi(
+  articleId: number,
+): Promise<ArticleApiItem | null> {
+  if (!isSearchApiConfigured() || !Number.isFinite(articleId) || articleId <= 0) {
+    return null;
+  }
+
+  const items = await fetchArticlesFromSearchApi({
+    page: 1,
+    limit: 1,
+    filters: { article_id: Math.trunc(articleId) },
+  });
+
+  return items[0] ?? null;
 }
 
 /**

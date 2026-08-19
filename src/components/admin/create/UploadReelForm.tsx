@@ -26,6 +26,7 @@ import {
   type MasterState,
 } from '@/lib/api/states-districts';
 
+import { FormattedShortDescriptionInput } from './written-story-form/FormattedShortDescriptionInput';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
 import styles from './written-story.module.css';
 
@@ -294,14 +295,15 @@ export function UploadReelForm() {
                   Reel Description
                   <span className={styles.required}>*</span>
                 </label>
-                <textarea
+                <FormattedShortDescriptionInput
                   id={ids.description}
-                  className={styles.textarea}
+                  showCounter={false}
                   value={description}
-                  onChange={(event) => setDescription(event.target.value)}
+                  onChange={setDescription}
                   placeholder="Write a short description about this reel"
                   maxLength={2000}
                   required
+                  ariaLabel="Reel Description"
                 />
               </div>
 
@@ -574,13 +576,15 @@ export function UploadReelForm() {
                 >
                   Creator Name
                 </label>
-                <input
+                <FormattedShortDescriptionInput
                   id={ids.publishCreatorName}
-                  className={styles.input}
+                  singleLine
+                  showCounter={false}
                   value={creatorName}
-                  onChange={(event) => setCreatorName(event.target.value)}
+                  onChange={setCreatorName}
                   placeholder="Enter creator name"
                   maxLength={120}
+                  ariaLabel="Creator Name"
                 />
               </div>
 

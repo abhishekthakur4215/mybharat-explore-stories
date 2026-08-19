@@ -16,12 +16,7 @@ import {
   COVER_IMAGE_TYPE_LABEL,
   type MediaUploadFile,
 } from '@/data/reel-media-form';
-import {
-  createSanitizedChangeHandler,
-  createSanitizedPasteHandler,
-  resolvePlainTextFieldValue,
-  sanitizeUrlFieldValue,
-} from '@/lib/form/sanitizedTextHandlers';
+import { sanitizeUrlFieldValue } from '@/lib/form/sanitizedTextHandlers';
 import {
   firstUploadPodcastErrorField,
   validatePodcastGuestFields,
@@ -29,7 +24,9 @@ import {
   type UploadPodcastErrors,
   type UploadPodcastField,
 } from '@/lib/validation/upload-podcast';
+import { sanitizeInput } from '@/utils/sanitizeBlogHtml';
 
+import { FormattedShortDescriptionInput } from './written-story-form/FormattedShortDescriptionInput';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
 import { StoryRichTextEditor } from './StoryRichTextEditor';
 import { ValidatedDateInput } from './ValidatedDateInput';
@@ -375,13 +372,10 @@ export function UploadPodcastForm() {
                     id={ids.title}
                     className="ux4g-input-input"
                     value={title}
-                    onChange={createSanitizedChangeHandler(setTitle, {
-                      getValue: () => title,
-                      onClearError: () => clearFieldError('title'),
-                    })}
-                    onPaste={createSanitizedPasteHandler(title, setTitle, {
-                      onClearError: () => clearFieldError('title'),
-                    })}
+                    onChange={(event) => {
+                      setTitle(sanitizeInput(event.target.value));
+                      clearFieldError('title');
+                    }}
                     placeholder="Enter podcast title"
                     maxLength={200}
                     required
@@ -410,37 +404,25 @@ export function UploadPodcastForm() {
                   Short Description
                   <span className={styles.required}>*</span>
                 </label>
-                <div
-                  className={`ux4g-textarea ux4g-textarea-sm ${styles.textareaShell} ${
-                    errors.shortDescription ? 'ux4g-textarea-error' : ''
-                  }`}
-                >
-                  <textarea
-                    id={ids.shortDesc}
-                    className="ux4g-textarea-input"
-                    value={shortDescription}
-                    onChange={createSanitizedChangeHandler(setShortDescription, {
-                      getValue: () => shortDescription,
-                      onClearError: () => clearFieldError('shortDescription'),
-                    })}
-                    onPaste={createSanitizedPasteHandler(
-                      shortDescription,
-                      setShortDescription,
-                      {
-                        onClearError: () => clearFieldError('shortDescription'),
-                      },
-                    )}
-                    placeholder="Write a short introduction about this podcast"
-                    maxLength={2000}
-                    required
-                    aria-invalid={Boolean(errors.shortDescription) || undefined}
-                    aria-describedby={
-                      errors.shortDescription
-                        ? `${ids.shortDesc}-error`
-                        : undefined
-                    }
-                  />
-                </div>
+                <FormattedShortDescriptionInput
+                  id={ids.shortDesc}
+                  value={shortDescription}
+                  onChange={(html) => {
+                    setShortDescription(html);
+                    clearFieldError('shortDescription');
+                  }}
+                  placeholder="Write a short introduction about this podcast"
+                  maxLength={2000}
+                  required
+                  invalid={Boolean(errors.shortDescription)}
+                  describedBy={
+                    errors.shortDescription
+                      ? `${ids.shortDesc}-error`
+                      : undefined
+                  }
+                  ariaLabel="Short Description"
+                  showCounter={false}
+                />
                 {errors.shortDescription ? (
                   <p
                     id={`${ids.shortDesc}-error`}
@@ -593,13 +575,6 @@ export function UploadPodcastForm() {
                       setPodcastLink(sanitizeUrlFieldValue(event.target.value));
                       clearFieldError('podcastLink');
                     }}
-                    onPaste={createSanitizedPasteHandler(
-                      podcastLink,
-                      (value) => {
-                        setPodcastLink(sanitizeUrlFieldValue(value));
-                        clearFieldError('podcastLink');
-                      },
-                    )}
                     placeholder="Paste podcast link"
                     required
                     aria-invalid={Boolean(errors.podcastLink) || undefined}
@@ -639,32 +614,20 @@ export function UploadPodcastForm() {
                           >
                             Guest Name
                           </label>
-                          <div className="ux4g-input">
-                            <input
-                              id={`${guest.id}-name`}
-                              className="ux4g-input-input"
-                              value={guest.name}
-                              onChange={(event) =>
-                                setGuests((prev) =>
-                                  updateGuest(prev, guest.id, {
-                                    name: resolvePlainTextFieldValue(
-                                      event.target.value,
-                                      guest.name,
-                                    ),
-                                  }),
-                                )
-                              }
-                              onPaste={createSanitizedPasteHandler(
-                                guest.name,
-                                (value) =>
-                                  setGuests((prev) =>
-                                    updateGuest(prev, guest.id, { name: value }),
-                                  ),
-                              )}
-                              placeholder="Enter guest name"
-                              maxLength={120}
-                            />
-                          </div>
+                          <FormattedShortDescriptionInput
+                            id={`${guest.id}-name`}
+                            singleLine
+                            showCounter={false}
+                            value={guest.name}
+                            onChange={(value) =>
+                              setGuests((prev) =>
+                                updateGuest(prev, guest.id, { name: value }),
+                              )
+                            }
+                            placeholder="Enter guest name"
+                            maxLength={120}
+                            ariaLabel="Guest Name"
+                          />
                         </div>
 
                         <div className={styles.guestField}>
@@ -674,34 +637,20 @@ export function UploadPodcastForm() {
                           >
                             Location
                           </label>
-                          <div className="ux4g-input">
-                            <input
-                              id={`${guest.id}-location`}
-                              className="ux4g-input-input"
-                              value={guest.location}
-                              onChange={(event) =>
-                                setGuests((prev) =>
-                                  updateGuest(prev, guest.id, {
-                                    location: resolvePlainTextFieldValue(
-                                      event.target.value,
-                                      guest.location,
-                                    ),
-                                  }),
-                                )
-                              }
-                              onPaste={createSanitizedPasteHandler(
-                                guest.location,
-                                (value) =>
-                                  setGuests((prev) =>
-                                    updateGuest(prev, guest.id, {
-                                      location: value,
-                                    }),
-                                  ),
-                              )}
-                              placeholder="Enter location"
-                              maxLength={120}
-                            />
-                          </div>
+                          <FormattedShortDescriptionInput
+                            id={`${guest.id}-location`}
+                            singleLine
+                            showCounter={false}
+                            value={guest.location}
+                            onChange={(value) =>
+                              setGuests((prev) =>
+                                updateGuest(prev, guest.id, { location: value }),
+                              )
+                            }
+                            placeholder="Enter location"
+                            maxLength={120}
+                            ariaLabel="Location"
+                          />
                         </div>
 
                         <div className={styles.guestField}>
@@ -711,34 +660,20 @@ export function UploadPodcastForm() {
                           >
                             Designation
                           </label>
-                          <div className="ux4g-input">
-                            <input
-                              id={`${guest.id}-designation`}
-                              className="ux4g-input-input"
-                              value={guest.designation}
-                              onChange={(event) =>
-                                setGuests((prev) =>
-                                  updateGuest(prev, guest.id, {
-                                    designation: resolvePlainTextFieldValue(
-                                      event.target.value,
-                                      guest.designation,
-                                    ),
-                                  }),
-                                )
-                              }
-                              onPaste={createSanitizedPasteHandler(
-                                guest.designation,
-                                (value) =>
-                                  setGuests((prev) =>
-                                    updateGuest(prev, guest.id, {
-                                      designation: value,
-                                    }),
-                                  ),
-                              )}
-                              placeholder="Enter designation"
-                              maxLength={120}
-                            />
-                          </div>
+                          <FormattedShortDescriptionInput
+                            id={`${guest.id}-designation`}
+                            singleLine
+                            showCounter={false}
+                            value={guest.designation}
+                            onChange={(value) =>
+                              setGuests((prev) =>
+                                updateGuest(prev, guest.id, { designation: value }),
+                              )
+                            }
+                            placeholder="Enter designation"
+                            maxLength={120}
+                            ariaLabel="Designation"
+                          />
                         </div>
 
                         <div className={styles.guestField}>

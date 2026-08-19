@@ -47,13 +47,14 @@ export type WrittenStoryFormValues = {
 };
 
 const TITLE_MIN = 3;
-const TITLE_MAX = 200;
+const TITLE_MAX = 100;
 const ARTICLE_TITLE_MAX = 100;
 const SHORT_DESC_MIN = 20;
 const SHORT_DESC_MAX = 2000;
 const ARTICLE_SHORT_DESC_MAX = 250;
 const BODY_MIN = 40;
 const ARTICLE_BODY_MAX = 1000;
+const BLOG_BODY_MAX = 5000;
 const ARTICLE_MAX_IMAGES = 5;
 const AUTHOR_MAX = 120;
 const AUTHOR_BIO_MAX = 500;
@@ -111,13 +112,14 @@ export function validateWrittenStoryStep(
 
     if (!isBlog) {
       const shortDescription = values.shortDescription.trim();
-      if (!shortDescription) {
+      const plainShortDesc = stripHtmlText(shortDescription);
+      if (!plainShortDesc) {
         errors.shortDescription = requiredMessage('Short description');
-      } else if (plainTextContentError(shortDescription)) {
-        errors.shortDescription = plainTextContentError(shortDescription)!;
-      } else if (shortDescription.length < SHORT_DESC_MIN) {
+      } else if (containsBlockedHtmlPayload(shortDescription)) {
+        errors.shortDescription = BLOCKED_CONTENT_MSG;
+      } else if (plainShortDesc.length < SHORT_DESC_MIN) {
         errors.shortDescription = `Short description must be at least ${SHORT_DESC_MIN} characters.`;
-      } else if (shortDescription.length > maxShortDesc) {
+      } else if (plainShortDesc.length > maxShortDesc) {
         errors.shortDescription = `Short description must be at most ${maxShortDesc} characters.`;
       }
 
@@ -157,6 +159,8 @@ export function validateWrittenStoryStep(
       errors.body = `${bodyLabel} must be at least ${BODY_MIN} characters.`;
     } else if (isArticle && bodyText.length > ARTICLE_BODY_MAX) {
       errors.body = `${bodyLabel} must be at most ${ARTICLE_BODY_MAX} characters.`;
+    } else if (isBlog && bodyText.length > BLOG_BODY_MAX) {
+      errors.body = `${bodyLabel} must be at most ${BLOG_BODY_MAX} characters.`;
     } else if (isArticle && bodyImageCount > ARTICLE_MAX_IMAGES) {
       errors.body = `Maximum ${ARTICLE_MAX_IMAGES} images are allowed in the story description.`;
     }

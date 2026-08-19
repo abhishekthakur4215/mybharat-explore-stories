@@ -687,6 +687,25 @@ export async function getArticleDetailContent(
   const routeArticleId = resolveArticleRouteId(trimmed);
   const fetchKey = routeArticleId > 0 ? routeArticleId : trimmed;
 
+  // 1. Try ELK search API first when article id is resolved
+  if (routeArticleId > 0) {
+    try {
+      const { fetchArticleByIdFromSearchApi } = await import(
+        '@/lib/api/search-content'
+      );
+      const elkArticle = await fetchArticleByIdFromSearchApi(routeArticleId);
+      if (elkArticle) {
+        return mapArticleItemToDetailContent({
+          ...elkArticle,
+          article_id: routeArticleId,
+        });
+      }
+    } catch {
+      // Fall through to backend API
+    }
+  }
+
+  // 2. Fallback to primary backend API
   try {
     const article = await getArticle(fetchKey, options);
     const articleId =
@@ -694,11 +713,6 @@ export async function getArticleDetailContent(
       (Number.isFinite(Number(trimmed)) && Number(trimmed) > 0
         ? Math.trunc(Number(trimmed))
         : undefined);
-
-    const engagementId =
-      articleId != null
-        ? String(articleId)
-        : String(article.id ?? trimmed).trim() || trimmed;
 
     let engagement = article.engagement;
 

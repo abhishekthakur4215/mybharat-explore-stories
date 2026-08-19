@@ -28,6 +28,8 @@ process.env.NEXT_PUBLIC_YUVA_BASE_URL =
   process.env.NEXT_PUBLIC_YUVA_BASE_URL || 'https://yuva.test';
 process.env.SEARCH_API_BASE_URL =
   process.env.SEARCH_API_BASE_URL || 'https://search-api.test';
+process.env.NEXT_PUBLIC_ELK_API_BASE_URL =
+  process.env.NEXT_PUBLIC_ELK_API_BASE_URL || 'https://search-api.test';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({
