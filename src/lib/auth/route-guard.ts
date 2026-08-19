@@ -3,6 +3,8 @@
  * Keep platform redirect logic in one place to match admin/moderation layouts.
  */
 
+import { resolvePlatformBaseUrl } from '@/lib/env';
+
 export function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, '');
 }
@@ -17,15 +19,20 @@ export function isLocalOrUnsetBaseUrl(url: string): boolean {
   }
 }
 
+/** Resolved platform origin (NEXT_PUBLIC_BASE_URL → NEXT_PUBLIC_YUVA_BASE_URL). */
+export function getPlatformBaseUrl(): string {
+  return resolvePlatformBaseUrl();
+}
+
 /** Platform login/register path (same as blog Write a Blog flow). */
 export const YUVA_REGISTER_PATH = '/yuva_register';
 
 /**
- * Login/register URL from platform base (`NEXT_PUBLIC_BASE_URL`).
- * Prefer this over hardcoding the host.
+ * Login/register URL from platform base.
+ * Defaults to resolvePlatformBaseUrl() (`.env.example`: NEXT_PUBLIC_YUVA_BASE_URL).
  */
 export function buildPlatformRegisterUrl(
-  platformBaseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? '',
+  platformBaseUrl = getPlatformBaseUrl(),
 ): string {
   const base = trimTrailingSlash(platformBaseUrl);
   const path = YUVA_REGISTER_PATH;
@@ -34,7 +41,7 @@ export function buildPlatformRegisterUrl(
 
 /** Client redirect to platform login/register when the user is not signed in. */
 export function redirectToPlatformRegister(
-  platformBaseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? '',
+  platformBaseUrl = getPlatformBaseUrl(),
 ): void {
   if (typeof window === 'undefined') return;
   window.location.assign(buildPlatformRegisterUrl(platformBaseUrl));
