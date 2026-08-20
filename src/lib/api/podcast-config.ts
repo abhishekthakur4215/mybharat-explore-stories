@@ -1,4 +1,5 @@
 import { COMMON_CDN_BASE_URL } from '@/constants/constants';
+import { resolveYuvaBaseUrl } from '@/lib/env';
 import type { PodcastApiItem, PodcastListingResponse } from '@/types/podcast';
 
 /** WordPress podcast plugin host — env only, no hardcoded fallback. */
@@ -18,6 +19,11 @@ export const PODCAST_CDN_BASE = COMMON_CDN_BASE_URL;
 
 export const PODCAST_SECTION_LIMIT = Number(
   process.env.PODCAST_SECTION_LIMIT ?? 6,
+);
+
+/** Max admin-ajax pages when loading the full public podcast catalog. */
+export const PODCAST_LIST_MAX_PAGES = Number(
+  process.env.PODCAST_LIST_MAX_PAGES ?? 50,
 );
 
 export const PODCAST_FALLBACK_IMAGE = '/images/podcasts/podcast-1.jpg';
@@ -170,9 +176,187 @@ function decodeHtmlEntities(text: string): string {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&nbsp;/g, ' ')
+    .replace(/&hellip;/gi, '…')
+    .replace(/&#8230;/g, '…')
+    .replace(/&#038;/g, '&')
     .replace(/&#(\d+);/g, (_, code: string) =>
       String.fromCharCode(Number(code)),
     );
+}
+
+/**
+ * Listing cards often prefix categories as `A | B | C Sentence…`.
+ * Keep multi-word tags like "Youth & Opportunities" intact.
+ */
+export function extractTagsFromDescription(raw: string): {
+  tags: string[];
+  description: string;
+} {
+  const text = decodeHtmlEntities(raw).replace(/\s+/g, ' ').trim();
+  if (!text || !text.includes('|')) return { tags: [], description: text };
+
+  const sentenceMatch = text.match(
+    /^(.+?)\s+((?:This video|In this episode|Through real|A heartwarming|An inspiring|The video|Watch till)\b[\s\S]*)$/i,
+  );
+  if (!sentenceMatch) return { tags: [], description: text };
+
+  const tags = sentenceMatch[1]
+    .split('|')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (tags.length < 2) return { tags: [], description: text };
+
+  return { tags, description: sentenceMatch[2].trim() };
+}
+
+/** Public Yuva host for HTML detail scrape (`NEXT_PUBLIC_YUVA_BASE_URL`); falls back to podcast API base. */
+export function resolvePodcastPagesBase(): string {
+  const yuva = resolveYuvaBaseUrl();
+  if (yuva) return yuva;
+  return resolvePodcastApiBase();
+}
+
+function stripTags(html: string): string {
+  return decodeHtmlEntities(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+}
+
+/**
+ * Parse WordPress public podcast detail HTML (`/pages/podcasts/{slug}`).
+ * Used when `get-podcast-detail-seo` is unavailable on the API host.
+ */
+export function parsePodcastDetailHtml(
+  html: string,
+  slug: string,
+): PodcastApiItem | null {
+  if (!html || html.length < 200) return null;
+
+  const titleMatch =
+    html.match(
+      /<h1[^>]*class="[^"]*episode-title[^"]*"[^>]*>\s*([\s\S]*?)\s*<\/h1>/i,
+    ) ??
+    html.match(/<h1[^>]*>\s*([\s\S]*?)\s*<\/h1>/i);
+  const title = titleMatch ? stripTags(titleMatch[1]) : '';
+  if (!title) return null;
+
+  const episodeMatch = html.match(/>\s*EPISODE\s+(\d+)\s*</i);
+  const viewsMatch = html.match(/([\d,]+)\s*Views?/i);
+
+  const categoryBlock = html.match(
+    /Episode Description[\s\S]{0,400}?<p>\s*<p>([^<]+)<\/p>/i,
+  );
+  let tags: string[] | undefined;
+  if (categoryBlock?.[1]?.includes('|')) {
+    tags = categoryBlock[1]
+      .split('|')
+      .map((part) => decodeHtmlEntities(part).trim())
+      .filter(Boolean);
+  }
+
+  const descSection = html.match(
+    /Episode Description[\s\S]*?(?:<!--\s*Interviewer|interview-box|<footer)/i,
+  );
+  let description = '';
+  if (descSection) {
+    const paragraphs = [...descSection[0].matchAll(/<p>([\s\S]*?)<\/p>/gi)]
+      .map((match) => stripTags(match[1]))
+      .filter((text) => text && !text.includes('|') && !/^episode description$/i.test(text));
+    description = paragraphs.join('\n\n');
+  }
+
+  if (!description) {
+    const metaDesc = html.match(
+      /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i,
+    );
+    description = metaDesc ? decodeHtmlEntities(metaDesc[1]) : '';
+  }
+
+  const guestBlock = html.match(
+    /<h3[^>]*>\s*GUEST\s*<\/h3>([\s\S]*?)(?:<h3[^>]*>\s*INTERVIEWER\s*<\/h3>|$)/i,
+  );
+  const guests: NonNullable<PodcastApiItem['guests']> = [];
+  if (guestBlock) {
+    const thumbMatch = guestBlock[1].match(
+      /<img[^>]+(?:class="[^"]*avatar[^"]*"[^>]+src=["']([^"']+)["']|src=["']([^"']+)["'][^>]+class="[^"]*avatar[^"]*")/i,
+    );
+    const thumb = thumbMatch?.[1] || thumbMatch?.[2];
+    const strong = guestBlock[1].match(
+      /<strong>([^<]+)<\/strong>\s*([^<]*)/i,
+    );
+    if (strong) {
+      const name = decodeHtmlEntities(strong[1]).trim();
+      const rest = stripTags(strong[2]).replace(/^,\s*/, '').trim();
+      const commaIndex = rest.indexOf(',');
+      if (commaIndex === -1) {
+        guests.push({
+          name,
+          designation: rest || 'Guest',
+          thumb: thumb || undefined,
+        });
+      } else {
+        guests.push({
+          name,
+          designation: rest.slice(0, commaIndex).trim() || 'Guest',
+          intro: rest.slice(commaIndex + 1).trim() || undefined,
+          thumb: thumb || undefined,
+        });
+      }
+    }
+  }
+
+  const interviewerBlock = html.match(
+    /<h3[^>]*>\s*INTERVIEWER\s*<\/h3>([\s\S]*?)(?:<footer|<\/body|$)/i,
+  );
+  let interviewer_name: string | undefined;
+  let interviewer_designation: string | undefined;
+  let interviewer_thumb: string | undefined;
+  if (interviewerBlock) {
+    const thumbMatch = interviewerBlock[1].match(
+      /<img[^>]+(?:class="[^"]*avatar[^"]*"[^>]+src=["']([^"']+)["']|src=["']([^"']+)["'][^>]+class="[^"]*avatar[^"]*")/i,
+    );
+    interviewer_thumb = thumbMatch?.[1] || thumbMatch?.[2] || undefined;
+    const strong = interviewerBlock[1].match(
+      /<strong>([^<]+)<\/strong>\s*([^<]*)/i,
+    );
+    if (strong) {
+      interviewer_name = decodeHtmlEntities(strong[1]).trim();
+      interviewer_designation = stripTags(strong[2]) || undefined;
+    }
+  }
+
+  const youtubeMatch =
+    html.match(/youtube\.com\/embed\/([\w-]{11})/i) ??
+    html.match(/img\.youtube\.com\/vi\/([\w-]{11})/i) ??
+    html.match(/data-vid=["']([\w-]{11})["']/i);
+
+  const publishDateMatch =
+    html.match(/<div class="publish-date"[^>]*>\s*([\s\S]*?)\s*<\/div>/i) ??
+    html.match(/<strong>\s*Published:\s*<\/strong>\s*([^<]+)/i);
+  const publish_date = publishDateMatch
+    ? decodeHtmlEntities(
+        publishDateMatch[1].replace(/<[^>]+>/g, '').trim(),
+      )
+    : undefined;
+
+  return {
+    slug,
+    title,
+    description: description || undefined,
+    tags,
+    episode: episodeMatch?.[1],
+    views: viewsMatch?.[1]?.replace(/,/g, ''),
+    publish_date,
+    guests: guests.length ? guests : undefined,
+    interviewer_name,
+    interviewer_designation,
+    interviewer_thumb,
+    thumbnail: youtubeMatch
+      ? `https://img.youtube.com/vi/${youtubeMatch[1]}/maxresdefault.jpg`
+      : undefined,
+    video_type: youtubeMatch ? 'youtube' : undefined,
+    video_link: youtubeMatch
+      ? `https://www.youtube.com/watch?v=${youtubeMatch[1]}`
+      : undefined,
+  };
 }
 
 /** Parse public admin-ajax HTML cards from `mybpm_load_more_podcast`. */
@@ -214,18 +398,25 @@ export function parsePodcastAjaxHtml(html: string): PodcastApiItem[] {
     const viewsMatch = chunk.match(
       /<div class="views"[^>]*>\s*([\d,]+)\s*Views?/i,
     );
+    const episodeMatch = chunk.match(
+      /(?:episode|ep)\s*[#:]?\s*(\d+)/i,
+    );
 
     const youtubeMeta = videoBySlug.get(slug);
     const youtubeId = youtubeMeta?.videoId;
+    const rawDescription = descMatch
+      ? decodeHtmlEntities(descMatch[1].replace(/<[^>]+>/g, '').trim())
+      : '';
+    const { tags, description } = extractTagsFromDescription(rawDescription);
 
     items.push({
       slug,
       title,
       post_id: youtubeMeta?.postId,
       podcast_id: youtubeMeta?.postId,
-      description: descMatch
-        ? decodeHtmlEntities(descMatch[1].replace(/<[^>]+>/g, '').trim())
-        : undefined,
+      description: description || rawDescription || undefined,
+      tags: tags.length ? tags : undefined,
+      episode: episodeMatch?.[1],
       thumbnail: youtubeId
         ? `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`
         : undefined,

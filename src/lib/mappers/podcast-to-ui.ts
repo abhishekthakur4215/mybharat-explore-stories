@@ -46,6 +46,25 @@ export function formatPodcastDate(raw: string): string {
   }).format(date);
 }
 
+export function resolvePodcastPublishDateRaw(item: PodcastApiItem): string {
+  return firstString(
+    item.publish_date,
+    item.posted_date,
+    item.post_date,
+    item.published_date,
+    item.published_at,
+    item.date,
+  );
+}
+
+function formatInterviewerAuthor(item: PodcastApiItem): string {
+  const name = item.interviewer_name?.trim();
+  const designation = item.interviewer_designation?.trim();
+  if (name && designation) return `${name}, ${designation}`;
+  if (name) return name;
+  return 'MY Bharat Podcast';
+}
+
 function formatCount(value: string | number | undefined, unit: string): string {
   if (value === undefined || value === null || value === '') return '';
   const text = String(value).trim();
@@ -54,22 +73,81 @@ function formatCount(value: string | number | undefined, unit: string): string {
   return `${text} ${unit}`;
 }
 
-function formatEpisode(item: PodcastApiItem, index: number): string {
+function formatEpisodeLabel(
+  item: PodcastApiItem,
+  fallbackIndex?: number,
+): string | undefined {
   const raw = firstString(item.episode, item.episode_number);
-  if (!raw) return `Ep ${index + 1}`;
-  if (/^ep\b/i.test(raw)) return raw;
-  return `Ep ${raw}`;
+  if (raw) {
+    if (/^ep\b/i.test(raw)) return raw;
+    return `Ep ${raw}`;
+  }
+  if (fallbackIndex === undefined) return undefined;
+  return `Ep ${fallbackIndex + 1}`;
+}
+
+function normalizePlainText(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function resolvePodcastDescriptions(item: PodcastApiItem): {
+  shortDescription: string;
+  bodyParagraphs: string[];
+} {
+  const fullHtml = firstString(
+    item.post_content,
+    item.content,
+    item.description,
+  );
+  let shortDescription = stripHtml(
+    firstString(item.short_description, item.shortDescription, item.excerpt),
+  ).trim();
+  let bodySource = fullHtml;
+
+  if (!shortDescription && fullHtml.includes('\n\n')) {
+    const [first, ...rest] = stripHtml(fullHtml).split(/\n\n+/);
+    const restText = rest.join('\n\n').trim();
+    if (restText && first.trim().length <= 350) {
+      shortDescription = first.trim();
+      bodySource = restText;
+    }
+  }
+
+  const bodyParagraphs = stripHtml(bodySource)
+    .split(/\n+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const bodyPlain = bodyParagraphs.join(' ');
+
+  if (
+    shortDescription &&
+    bodyPlain &&
+    normalizePlainText(shortDescription) === normalizePlainText(bodyPlain)
+  ) {
+    shortDescription = '';
+  }
+
+  return { shortDescription, bodyParagraphs };
 }
 
 function mapGuest(guest: PodcastApiGuest): PodcastGuest | null {
   const name = guest.name?.trim();
   if (!name) return null;
 
+  const designation = guest.designation?.trim();
+  const intro = guest.intro?.trim();
+  const location = guest.location?.trim();
+  const roleParts = [designation, intro].filter(Boolean);
+  const thumb = guest.thumb?.trim();
+
   return {
     name,
-    role: guest.designation?.trim() || 'Guest',
-    location: guest.location?.trim() || undefined,
-    imageSrc: buildPodcastMediaUrl(guest.thumb ?? '', PODCAST_FALLBACK_IMAGE),
+    role: roleParts.length ? roleParts.join(', ') : 'Guest',
+    location:
+      location && location !== designation && location !== intro
+        ? location
+        : undefined,
+    imageSrc: thumb ? buildPodcastMediaUrl(thumb) : undefined,
     imageAlt: name,
   };
 }
@@ -196,7 +274,7 @@ export function mapPodcastItemToEpisode(
 
   return {
     id,
-    episode: formatEpisode(item, index),
+    episode: formatEpisodeLabel(item, index),
     tags: item.tags?.length
       ? item.tags
       : item.categories?.length
@@ -208,9 +286,7 @@ export function mapPodcastItemToEpisode(
     duration,
     likes: likes || '',
     views: formatCount(item.views, 'Views') || '',
-    date: formatPodcastDate(
-      firstString(item.publish_date, item.posted_date, item.date),
-    ),
+    date: formatPodcastDate(resolvePodcastPublishDateRaw(item)),
     imageSrc: buildPodcastMediaUrl(
       firstString(item.thumbnail, item.featured_image, item.image),
       PODCAST_FALLBACK_IMAGE,
@@ -255,6 +331,23 @@ export function podcastEpisodesToJourneyItems(
   return episodes.map(podcastEpisodeToJourneyItem);
 }
 
+/** Featured episodes first, then the rest — deduped by id. */
+export function mergePodcastEpisodes(
+  featured: PodcastEpisode[],
+  episodes: PodcastEpisode[],
+): PodcastEpisode[] {
+  const merged: PodcastEpisode[] = [];
+  const seen = new Set<string>();
+
+  for (const episode of [...featured, ...episodes]) {
+    if (seen.has(episode.id)) continue;
+    seen.add(episode.id);
+    merged.push(episode);
+  }
+
+  return merged;
+}
+
 export function mapPodcastItemToDetailContent(
   item: PodcastApiItem,
   relatedIds: string[] = [],
@@ -264,21 +357,11 @@ export function mapPodcastItemToDetailContent(
   const title = firstString(item.title, item.post_title);
   if (!id || !title) return null;
 
-  const descriptionHtml = firstString(
-    item.description,
-    item.post_content,
-    item.content,
-    item.excerpt,
-  );
-  const plainDescription = stripHtml(descriptionHtml);
-  const body = stripHtml(descriptionHtml)
-    .split(/\n+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const paragraphs = body.length
-    ? body
-    : plainDescription
-      ? [plainDescription]
+  const { shortDescription, bodyParagraphs } = resolvePodcastDescriptions(item);
+  const paragraphs = bodyParagraphs.length
+    ? bodyParagraphs
+    : shortDescription
+      ? [shortDescription]
       : [title];
 
   const { videoSrc, videoType } = resolvePodcastVideo(item);
@@ -287,10 +370,24 @@ export function mapPodcastItemToDetailContent(
     .map(mapGuest)
     .filter((guest): guest is PodcastGuest => guest !== null);
 
-  const author = firstString(item.interviewer_name, 'MY Bharat Podcast');
-  const date = formatPodcastDate(
-    firstString(item.publish_date, item.posted_date, item.date),
+  const interviewerName = item.interviewer_name?.trim();
+  const interviewerThumb = firstString(
+    item.interviewer_thumb,
+    item.interviewer_image,
   );
+  const interviewer: PodcastGuest | undefined = interviewerName
+    ? {
+        name: interviewerName,
+        role: item.interviewer_designation?.trim() || 'Interviewer',
+        imageSrc: interviewerThumb
+          ? buildPodcastMediaUrl(interviewerThumb)
+          : undefined,
+        imageAlt: interviewerName,
+      }
+    : undefined;
+
+  const author = formatInterviewerAuthor(item);
+  const date = formatPodcastDate(resolvePodcastPublishDateRaw(item));
 
   return {
     id,
@@ -298,8 +395,8 @@ export function mapPodcastItemToDetailContent(
     tag: 'Podcast',
     tags: item.tags?.length ? item.tags : item.categories,
     title,
-    description: plainDescription || title,
-    summaryTitle: title,
+    description: shortDescription,
+    summaryTitle: 'About The Episode',
     body: paragraphs,
     author,
     location: item.interviewer_designation?.trim() || 'India',
@@ -307,8 +404,9 @@ export function mapPodcastItemToDetailContent(
     likes: formatCount(item.likes, 'Likes') || '',
     views: formatCount(item.views, 'Views') || undefined,
     duration: item.duration?.trim() || undefined,
-    episode: formatEpisode(item, 0),
+    episode: formatEpisodeLabel(item),
     guests: guests.length ? guests : undefined,
+    interviewer,
     imageSrc: buildPodcastMediaUrl(
       firstString(item.thumbnail, item.featured_image, item.image),
       PODCAST_FALLBACK_IMAGE,

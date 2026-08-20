@@ -1,10 +1,7 @@
 import Image from '@/components/ui/AppImage';
 
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
-import {
-  UnlikeIcon,
-  ListenTypeIcon,
-} from '@/components/icons/CommonDetailIcons';
+import { UnlikeIcon } from '@/components/icons/CommonDetailIcons';
 import type { DetailPageContent } from '@/types/detail';
 
 import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
@@ -55,6 +52,14 @@ function EyeIcon() {
   );
 }
 
+function formatEpisodeBadge(episode?: string): string | null {
+  if (!episode?.trim()) return null;
+  const trimmed = episode.trim();
+  if (/^episode\b/i.test(trimmed)) return trimmed.toUpperCase();
+  const number = trimmed.replace(/^ep\b\.?\s*/i, '');
+  return `EPISODE ${number}`;
+}
+
 export function PodcastDetailView({
   content,
   embedded = false,
@@ -67,6 +72,8 @@ export function PodcastDetailView({
     likesRaw && likesRaw !== '—' && !/^—\s*Likes$/i.test(likesRaw)
       ? formatCountLabel(likesRaw, 'Likes')
       : '';
+  const episodeBadge = formatEpisodeBadge(content.episode);
+  const hasPeople = Boolean(content.guests?.length || content.interviewer);
 
   return (
     <div className={embedded ? `ux4g-container-fluid ${styles.page} ${styles.pageEmbedded}` : `ux4g-container-fluid ${styles.page}`}>
@@ -92,13 +99,10 @@ export function PodcastDetailView({
 
               <div className={styles.heroContent}>
                 <div className={styles.heroTop}>
+                  {episodeBadge ? (
+                    <span className={styles.episodeBadge}>{episodeBadge}</span>
+                  ) : null}
                   <div className={styles.tags}>
-                    <span
-                      className={`ux4g-tag-outline-neutral ux4g-bg-neutral-elevated ${styles.tag} ${styles.typeTag}`}
-                    >
-                      <ListenTypeIcon size={16} />
-                      Podcast
-                    </span>
                     {tags.map((tag) => (
                       <span
                         key={tag}
@@ -114,21 +118,27 @@ export function PodcastDetailView({
                   >
                     {content.title}
                   </h1>
-                  <p
-                    className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.description}`}
-                  >
-                    {content.description}
-                  </p>
+                  {content.description?.trim() ? (
+                    <p
+                      className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.description}`}
+                    >
+                      {content.description}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className={styles.heroBottom}>
                   <div className={styles.metaRow}>
                     <span className={styles.metaAuthor}>{content.author}</span>
-                    <span className={styles.metaDivider} aria-hidden="true" />
-                    <span className={styles.metaItem}>
-                      <CalendarIcon />
-                      {content.date}
-                    </span>
+                    {content.date?.trim() ? (
+                      <>
+                        <span className={styles.metaDivider} aria-hidden="true" />
+                        <span className={styles.metaItem}>
+                          <CalendarIcon />
+                          {content.date}
+                        </span>
+                      </>
+                    ) : null}
                     {durationLabel ? (
                       <>
                         <span className={styles.metaDivider} aria-hidden="true" />
@@ -169,55 +179,13 @@ export function PodcastDetailView({
               <DetailPodcastPlayer content={content} />
             </div>
 
-            {content.guests?.length ? (
-              <aside className={styles.guestsPanel} aria-labelledby="podcast-guests-heading">
-                <h2
-                  id="podcast-guests-heading"
-                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.guestsTitle}`}
-                >
-                  Guests
-                </h2>
-                <ul className={styles.guestsList}>
-                  {content.guests.map((guest) => (
-                    <li key={`${guest.name}-${guest.location ?? guest.role}`} className={styles.guestItem}>
-                      <div className={`ux4g-avatar ux4g-avatar-xl ${styles.guestAvatar}`}>
-                        <Image
-                          src={guest.imageSrc}
-                          alt={guest.imageAlt}
-                          fill
-                          sizes="64px"
-                          className={styles.guestAvatarImage}
-                        />
-                      </div>
-                      <div className={styles.guestInfo}>
-                        <p
-                          className={`ux4g-text ux4g-fs-16 ux4g-fw-semibold ux4g-lh-20 ${styles.guestName}`}
-                        >
-                          {guest.location
-                            ? `${guest.name}, ${guest.location}`
-                            : guest.name}
-                        </p>
-                        <p
-                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.guestRole}`}
-                        >
-                          {guest.role}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </aside>
-            ) : null}
-
             <div className={`ux4g-card ${styles.summaryBox}`}>
               <div className={`ux4g-card-body ${styles.summaryInner}`}>
-                {content.summaryTitle ? (
-                  <h2
-                    className={`ux4g-card-title ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.summaryTitle}`}
-                  >
-                    {content.summaryTitle}
-                  </h2>
-                ) : null}
+                <h2
+                  className={`ux4g-card-title ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.summaryTitle}`}
+                >
+                  {content.summaryTitle || 'About The Episode'}
+                </h2>
                 <div className={styles.summaryBody}>
                   {content.body.map((paragraph, index) => (
                     <p
@@ -230,6 +198,90 @@ export function PodcastDetailView({
                 </div>
               </div>
             </div>
+
+            {hasPeople ? (
+              <aside className={styles.peoplePanel} aria-label="Podcast guests and interviewer">
+                {content.guests?.length ? (
+                  <div className={styles.peopleGroup}>
+                    <h2
+                      id="podcast-guests-heading"
+                      className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.guestsTitle}`}
+                    >
+                      Guests
+                    </h2>
+                    <ul className={styles.guestsList} aria-labelledby="podcast-guests-heading">
+                      {content.guests.map((guest) => (
+                        <li key={`${guest.name}-${guest.location ?? guest.role}`} className={styles.guestItem}>
+                          {guest.imageSrc ? (
+                            <div className={`ux4g-avatar ux4g-avatar-xl ${styles.guestAvatar}`}>
+                              <Image
+                                src={guest.imageSrc}
+                                alt={guest.imageAlt}
+                                fill
+                                sizes="64px"
+                                className={styles.guestAvatarImage}
+                              />
+                            </div>
+                          ) : null}
+                          <div className={styles.guestInfo}>
+                            <p
+                              className={`ux4g-text ux4g-fs-16 ux4g-fw-semibold ux4g-lh-20 ${styles.guestName}`}
+                            >
+                              {guest.location
+                                ? `${guest.name} , ${guest.location}`
+                                : guest.name}
+                            </p>
+                            <p
+                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.guestRole}`}
+                            >
+                              {guest.role}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {content.interviewer ? (
+                  <div className={styles.peopleGroup}>
+                    <h2
+                      id="podcast-interviewer-heading"
+                      className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.guestsTitle}`}
+                    >
+                      Interviewer
+                    </h2>
+                    <ul className={styles.guestsList} aria-labelledby="podcast-interviewer-heading">
+                      <li className={styles.guestItem}>
+                        {content.interviewer.imageSrc ? (
+                          <div className={`ux4g-avatar ux4g-avatar-xl ${styles.guestAvatar}`}>
+                            <Image
+                              src={content.interviewer.imageSrc}
+                              alt={content.interviewer.imageAlt}
+                              fill
+                              sizes="64px"
+                              className={styles.guestAvatarImage}
+                            />
+                          </div>
+                        ) : null}
+                        <div className={styles.guestInfo}>
+                          <p
+                            className={`ux4g-text ux4g-fs-16 ux4g-fw-semibold ux4g-lh-20 ${styles.guestName}`}
+                          >
+                            {content.interviewer.name}
+                          </p>
+                          <p
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.guestRole}`}
+                          >
+                            {content.interviewer.role}
+                          </p>
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                ) : null}
+              </aside>
+            ) : null}
           </article>
 
           {embedded ? null : <DetailPodcastEngagement content={content} />}

@@ -21,6 +21,8 @@ export type PodcastApiItem = {
   title?: string;
   post_title?: string;
   description?: string;
+  short_description?: string;
+  shortDescription?: string;
   post_content?: string;
   content?: string;
   excerpt?: string;
@@ -29,12 +31,17 @@ export type PodcastApiItem = {
   image?: string;
   publish_date?: string;
   posted_date?: string;
+  post_date?: string;
+  published_date?: string;
+  published_at?: string;
   date?: string;
   video_type?: string;
   video_link?: string;
   video_file?: string;
   interviewer_name?: string;
   interviewer_designation?: string;
+  interviewer_thumb?: string;
+  interviewer_image?: string;
   guests?: PodcastApiGuest[];
   views?: number | string;
   likes?: number | string;
