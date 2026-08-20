@@ -45,7 +45,7 @@ async function loadFeaturedStoriesStrip(token?: string): Promise<BlogStoryCard[]
     );
     return hydrateFeaturedStoryCards(placements, { token });
   } catch (error) {
-    console.error('[home] Featured stories strip failed:', error);
+    console.warn('[home] Featured stories strip fallback to default:', error);
     return [];
   }
 }
@@ -62,7 +62,7 @@ async function loadFeaturedPodcastStrip(token?: string): Promise<PodcastEpisode[
     );
     return hydrateFeaturedPodcastEpisodes(placements);
   } catch (error) {
-    console.error('[home] Featured podcast strip failed:', error);
+    console.warn('[home] Featured podcast strip fallback to default:', error);
     return [];
   }
 }
