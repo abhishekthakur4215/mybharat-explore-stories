@@ -248,7 +248,7 @@ export function resolvePodcastVideo(item: PodcastApiItem): {
 
 export function mapPodcastItemToEpisode(
   item: PodcastApiItem,
-  index = 0,
+  _index = 0,
 ): PodcastEpisode | null {
   const id = resolvePodcastId(item);
   const title = firstString(item.title, item.post_title);
@@ -274,7 +274,7 @@ export function mapPodcastItemToEpisode(
 
   return {
     id,
-    episode: formatEpisodeLabel(item, index),
+    episode: formatEpisodeLabel(item) ?? '',
     tags: item.tags?.length
       ? item.tags
       : item.categories?.length

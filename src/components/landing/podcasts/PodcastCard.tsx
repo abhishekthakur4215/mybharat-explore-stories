@@ -122,7 +122,9 @@ function CardInner({ podcast, isActive }: { podcast: PodcastEpisode; isActive: b
       <div className={styles.cardOverlay} aria-hidden="true" />
 
       <div className={styles.cardTopRow}>
-        <span className={styles.epBadge}>{podcast.episode}</span>
+        {podcast.episode?.trim() ? (
+          <span className={styles.epBadge}>{podcast.episode}</span>
+        ) : null}
         <h3 className={styles.cardTitle}>{podcast.title}</h3>
       </div>
 

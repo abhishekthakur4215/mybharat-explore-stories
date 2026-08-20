@@ -211,9 +211,11 @@ export function PodcastsSection({
                         className={styles.mobileImage}
                       />
                       <div className={styles.mobileOverlay} aria-hidden="true" />
-                      <span className={styles.mobileEpBadge}>
-                        {podcast.episode}
-                      </span>
+                      {podcast.episode?.trim() ? (
+                        <span className={styles.mobileEpBadge}>
+                          {podcast.episode}
+                        </span>
+                      ) : null}
                       <span className={styles.mobilePlay} aria-hidden="true">
                         <YouTubePlayIcon width={56} height={39} />
                       </span>
