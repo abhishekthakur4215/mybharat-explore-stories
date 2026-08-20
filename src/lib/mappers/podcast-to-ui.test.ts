@@ -3,6 +3,7 @@ import {
   formatPodcastDate,
   mapPodcastItemToDetailContent,
   mapPodcastItemToEpisode,
+  mergePodcastEpisodes,
   resolvePodcastId,
   resolvePodcastVideo,
 } from '@/lib/mappers/podcast-to-ui';
@@ -67,5 +68,73 @@ describe('podcast-to-ui', () => {
       likes: 42,
     });
     expect(detail?.likes).toMatch(/42/);
+  });
+
+  it('maps interviewer and about-episode summary from API fields', () => {
+    const detail = mapPodcastItemToDetailContent({
+      slug: 'with-people',
+      title: 'Youth Voices',
+      description: 'Episode body.',
+      episode: 9,
+      interviewer_name: 'Aarav',
+      interviewer_designation: 'CTO',
+      guests: [
+        {
+          name: 'Aryan',
+          designation: 'Dev',
+          intro: 'Test data',
+        },
+      ],
+    });
+
+    expect(detail?.episode).toMatch(/9/);
+    expect(detail?.summaryTitle).toBe('About The Episode');
+    expect(detail?.interviewer).toMatchObject({
+      name: 'Aarav',
+      role: 'CTO',
+    });
+    expect(detail?.author).toBe('Aarav, CTO');
+    expect(detail?.guests?.[0]).toMatchObject({
+      name: 'Aryan',
+      role: 'Dev, Test data',
+    });
+    expect(detail?.guests?.[0]?.imageSrc).toBeUndefined();
+    expect(detail?.interviewer?.imageSrc).toBeUndefined();
+  });
+
+  it('uses short description in hero only when distinct from body', () => {
+    const withShort = mapPodcastItemToDetailContent({
+      slug: 'with-short',
+      title: 'Episode',
+      short_description: 'Quick teaser for the episode.',
+      description: 'Full episode body with more detail.',
+    });
+    expect(withShort?.description).toBe('Quick teaser for the episode.');
+    expect(withShort?.body.join(' ')).toMatch(/Full episode body/);
+
+    const duplicateOnly = mapPodcastItemToDetailContent({
+      slug: 'full-only',
+      title: 'Episode',
+      description: 'This video brings an insightful and engaging discussion.',
+    });
+    expect(duplicateOnly?.description).toBe('');
+    expect(duplicateOnly?.body[0]).toMatch(/This video brings/);
+  });
+
+  it('merges featured and catalog episodes with featured first', () => {
+    const featured = [
+      { id: 'b', title: 'Featured B' },
+      { id: 'a', title: 'Featured A duplicate' },
+    ] as Parameters<typeof mergePodcastEpisodes>[0];
+    const catalog = [
+      { id: 'a', title: 'Catalog A' },
+      { id: 'c', title: 'Catalog C' },
+    ] as Parameters<typeof mergePodcastEpisodes>[1];
+
+    expect(mergePodcastEpisodes(featured, catalog).map((item) => item.id)).toEqual([
+      'b',
+      'a',
+      'c',
+    ]);
   });
 });

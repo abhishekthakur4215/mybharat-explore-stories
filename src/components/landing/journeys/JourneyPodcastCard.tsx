@@ -71,10 +71,12 @@ export function JourneyPodcastCard({ story, href }: JourneyPodcastCardProps) {
 
         <div className={styles.podcastFooter}>
           <span className={styles.podcastAuthor}>{story.author}</span>
-          <span className={styles.podcastMetaItem}>
-            <CalendarIcon />
-            {story.date}
-          </span>
+          {story.date?.trim() ? (
+            <span className={styles.podcastMetaItem}>
+              <CalendarIcon />
+              {story.date}
+            </span>
+          ) : null}
           {story.duration ? (
             <span className={styles.podcastMetaItem}>
               <PlaySmallIcon />

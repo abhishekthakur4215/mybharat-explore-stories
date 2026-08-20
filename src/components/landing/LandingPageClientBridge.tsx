@@ -11,7 +11,7 @@ import {
   hydrateFeaturedStoryCards,
   listFeatured,
 } from '@/lib/api/featured';
-import { fetchPodcastEpisodes } from '@/lib/api/podcasts';
+import { fetchAllPodcastEpisodes } from '@/lib/api/podcasts';
 import { readAuthToken } from '@/lib/auth-token';
 import type { PodcastEpisode } from '@/data/podcasts';
 import type { BlogStoryCard } from '@/types/blog';
@@ -69,7 +69,7 @@ async function loadFeaturedPodcastStrip(token?: string): Promise<PodcastEpisode[
 
 async function loadPodcastEpisodes(): Promise<PodcastEpisode[]> {
   try {
-    return await fetchPodcastEpisodes();
+    return await fetchAllPodcastEpisodes();
   } catch (error) {
     console.error('[home] Podcast listing failed:', error);
     return [];
