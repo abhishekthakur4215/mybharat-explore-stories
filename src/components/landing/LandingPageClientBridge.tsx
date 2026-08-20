@@ -11,7 +11,7 @@ import {
   hydrateFeaturedStoryCards,
   listFeatured,
 } from '@/lib/api/featured';
-import { fetchAllPodcastListing } from '@/lib/api/podcasts';
+import { fetchPodcastListing } from '@/lib/api/podcasts';
 import { mapPodcastItemsToEpisodes } from '@/lib/mappers/podcast-to-ui';
 import { readAuthToken } from '@/lib/auth-token';
 import type { PodcastEpisode } from '@/data/podcasts';
@@ -78,7 +78,9 @@ async function loadLandingData(): Promise<LandingData> {
   const [blogStories, podcastItems, featuredStories, changeStories] =
     await Promise.all([
       fetchBlogStoryCardsInBrowser(),
-      fetchAllPodcastListing().catch((error) => {
+      // One admin-ajax page — enough for carousel + Journeys first page.
+      // Full catalog walk belongs on dedicated listing, not every home load.
+      fetchPodcastListing().catch((error) => {
         console.error('[home] Podcast listing failed:', error);
         return [] as PodcastApiItem[];
       }),
