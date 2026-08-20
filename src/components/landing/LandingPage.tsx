@@ -1,7 +1,7 @@
 import { distributeBlogStories, distributeChangeStories } from '@/lib/api/blogs';
+import { mergePodcastEpisodes } from '@/lib/mappers/podcast-to-ui';
 import type { BlogStoryCard } from '@/types/blog';
 import type { PodcastEpisode } from '@/data/podcasts';
-
 import { CelebratingStoriesSection } from '@/components/landing/celebrating-stories/CelebratingStoriesSection';
 import { FeaturedStoriesSection } from '@/components/landing/featured-stories/FeaturedStoriesSection';
 import { HeroSection } from '@/components/landing/hero/HeroSection';
@@ -25,8 +25,8 @@ type LandingPageProps = {
   changeStories?: BlogStoryCard[];
 };
 
-/** Featured strip shows up to 3 curated episodes; live listing fills the gap. */
-const PODCAST_STRIP_FALLBACK_LIMIT = 3;
+/** Featured strip / carousel shows up to 3 episodes for now. */
+const PODCAST_STRIP_LIMIT = 3;
 
 export function LandingPage({
   blogStories,
@@ -39,10 +39,10 @@ export function LandingPage({
   const changeSectionData = changeStories && changeStories.length > 0
     ? distributeChangeStories(changeStories)
     : distributeBlogStories(blogStories);
-  const podcastStripEpisodes =
-    featuredPodcasts.length > 0
-      ? featuredPodcasts
-      : podcastEpisodes.slice(0, PODCAST_STRIP_FALLBACK_LIMIT);
+  const podcastStripEpisodes = mergePodcastEpisodes(
+    featuredPodcasts,
+    podcastEpisodes,
+  ).slice(0, PODCAST_STRIP_LIMIT);
 
   return (
     <>

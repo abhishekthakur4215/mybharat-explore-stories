@@ -8,7 +8,8 @@ export type PodcastGuest = {
   name: string;
   role: string;
   location?: string;
-  imageSrc: string;
+  /** Guest/interviewer photo — omit when API has no thumb. */
+  imageSrc?: string;
   imageAlt: string;
 };
 
@@ -79,6 +80,8 @@ export type DetailPageContent = {
   views?: string;
   episode?: string;
   guests?: PodcastGuest[];
+  /** Podcast interviewer (API `interviewer_name` / designation). */
+  interviewer?: PodcastGuest;
   imageSrc: string;
   imageAlt: string;
   heroMediaType: DetailHeroMediaType;

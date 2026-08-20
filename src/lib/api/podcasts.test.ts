@@ -7,6 +7,7 @@ import {
   fetchPodcastBySlug,
   fetchPodcastDetail,
   fetchPodcastEpisodes,
+  fetchAllPodcastListing,
   fetchPodcastListing,
 } from './podcasts';
 import { parsePodcastAjaxHtml } from './podcast-config';
@@ -28,6 +29,12 @@ describe('podcasts API', () => {
 
   it('loads listing from admin-ajax', async () => {
     const items = await fetchPodcastListing();
+    expect(items.length).toBeGreaterThan(0);
+    expect(items[0]?.slug).toBe('bridging-cultures');
+  });
+
+  it('walks admin-ajax pages for the full catalog', async () => {
+    const items = await fetchAllPodcastListing();
     expect(items.length).toBeGreaterThan(0);
     expect(items[0]?.slug).toBe('bridging-cultures');
   });
@@ -65,6 +72,31 @@ describe('podcasts API', () => {
 
     const detail = await fetchPodcastDetail('bridging-cultures');
     expect(detail?.title).toBeTruthy();
+  });
+
+  it('falls back to full AJAX listing when SEO REST is unavailable', async () => {
+    server.use(
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/get-podcast-detail-seo',
+        (_req, res, ctx) =>
+          res(
+            ctx.status(404),
+            ctx.json({
+              code: 'rest_no_route',
+              message: 'No route was found matching the URL and request method.',
+            }),
+          ),
+      ),
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/get-podcast',
+        (_req, res, ctx) =>
+          res(ctx.status(404), ctx.json({ code: 'rest_no_route' })),
+      ),
+    );
+
+    const detail = await fetchPodcastDetail('bridging-cultures');
+    expect(detail?.title).toBe('Bridging Cultures Through Art');
+    expect(detail?.summaryTitle).toBe('About The Episode');
   });
 
   it('returns null for detail ids missing from APIs', async () => {

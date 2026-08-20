@@ -2,12 +2,15 @@
 
 import {
   PODCAST_AJAX_ACTIONS,
+  PODCAST_LIST_MAX_PAGES,
   PODCAST_REST,
   PODCAST_SECTION_LIMIT,
   buildPodcastRestUrl,
   isPodcastApiConfigured,
   parsePodcastAjaxHtml,
+  parsePodcastDetailHtml,
   resolvePodcastApiBase,
+  resolvePodcastPagesBase,
   unwrapPodcastPayload,
 } from '@/lib/api/podcast-config';
 import {
@@ -95,31 +98,43 @@ export async function fetchPodcastListing(options?: {
     page: options?.page ?? 1,
     month: options?.month,
   });
-  const limit = options?.limit ?? PODCAST_SECTION_LIMIT;
-  return parsePodcastAjaxHtml(html).slice(0, limit);
+  const limit = options?.limit;
+  const items = parsePodcastAjaxHtml(html);
+  return limit === undefined ? items : items.slice(0, limit);
 }
 
-export async function fetchPodcastBySlug(
-  slug: string,
-): Promise<PodcastApiItem | null> {
-  const url = buildPodcastRestUrl(PODCAST_REST.getPodcastSeo, {
-    podcast_id: slug,
-  });
-  const payload = await fetchPodcastJson(url);
-  return unwrapPodcastPayload(payload);
-}
+/** Walk admin-ajax pages until empty so Journeys can paginate the full catalog. */
+export async function fetchAllPodcastListing(options?: {
+  month?: string;
+  maxPages?: number;
+}): Promise<PodcastApiItem[]> {
+  if (!isPodcastApiConfigured()) return [];
 
-export async function fetchPodcastByEncodedId(
-  encodedId: string,
-): Promise<PodcastApiItem | null> {
-  const url = buildPodcastRestUrl(PODCAST_REST.getPodcast, {
-    encoded_id: encodedId,
-    podcast_id: encodedId,
-    podcast_key: encodedId,
-    post_id: encodedId,
-  });
-  const payload = await fetchPodcastJson(url);
-  return unwrapPodcastPayload(payload);
+  const maxPages = options?.maxPages ?? PODCAST_LIST_MAX_PAGES;
+  const all: PodcastApiItem[] = [];
+  const seen = new Set<string>();
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    const html = await fetchPodcastAjaxHtml(PODCAST_AJAX_ACTIONS.loadMore, {
+      page,
+      month: options?.month,
+    });
+    const batch = parsePodcastAjaxHtml(html);
+    if (batch.length === 0) break;
+
+    let added = 0;
+    for (const item of batch) {
+      const id = resolvePodcastId(item);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      all.push(item);
+      added += 1;
+    }
+
+    if (added === 0) break;
+  }
+
+  return all;
 }
 
 function findPodcastInList(
@@ -143,10 +158,27 @@ function enrichPodcastItem(
   listMatch: PodcastApiItem | null,
   routeId: string,
 ): PodcastApiItem {
+  // Prefer detail/SEO fields over truncated AJAX listing cards.
   return {
     ...(listMatch ?? {}),
     ...item,
-    slug: item.slug || item.post_name || routeId,
+    slug: item.slug || item.post_name || listMatch?.slug || routeId,
+    title: item.title || item.post_title || listMatch?.title,
+    description:
+      item.description ||
+      item.post_content ||
+      item.content ||
+      listMatch?.description,
+    tags: item.tags?.length
+      ? item.tags
+      : item.categories?.length
+        ? item.categories
+        : listMatch?.tags,
+    episode: item.episode ?? item.episode_number ?? listMatch?.episode,
+    guests: item.guests?.length ? item.guests : listMatch?.guests,
+    interviewer_name: item.interviewer_name || listMatch?.interviewer_name,
+    interviewer_designation:
+      item.interviewer_designation || listMatch?.interviewer_designation,
     video_link: item.video_link || listMatch?.video_link,
     video_file: item.video_file || listMatch?.video_file,
     video_type: item.video_type || listMatch?.video_type,
@@ -155,6 +187,16 @@ function enrichPodcastItem(
       item.featured_image ||
       listMatch?.thumbnail ||
       listMatch?.featured_image,
+    views: item.views ?? listMatch?.views,
+    likes: item.likes ?? listMatch?.likes,
+    publish_date:
+      item.publish_date ||
+      item.posted_date ||
+      item.post_date ||
+      item.published_date ||
+      item.published_at ||
+      item.date ||
+      listMatch?.publish_date,
     post_id: item.post_id ?? listMatch?.post_id ?? item.id,
   };
 }
@@ -178,12 +220,69 @@ function mapListingItemToDetail(
   );
 }
 
+/**
+ * MD #11 — `GET {NEXT_PUBLIC_PODCAST_API_BASE_URL}/wp-json/mybpm/v1/get-podcast-detail-seo?podcast_id={slug}`
+ */
+export async function fetchPodcastBySlug(
+  slug: string,
+): Promise<PodcastApiItem | null> {
+  const url = buildPodcastRestUrl(PODCAST_REST.getPodcastSeo, {
+    podcast_id: slug,
+  });
+  const payload = await fetchPodcastJson(url);
+  return unwrapPodcastPayload(payload);
+}
+
+export async function fetchPodcastByEncodedId(
+  encodedId: string,
+): Promise<PodcastApiItem | null> {
+  const url = buildPodcastRestUrl(PODCAST_REST.getPodcast, {
+    encoded_id: encodedId,
+    podcast_id: encodedId,
+    podcast_key: encodedId,
+    post_id: encodedId,
+  });
+  const payload = await fetchPodcastJson(url);
+  return unwrapPodcastPayload(payload);
+}
+
+/** Public WP detail HTML when SEO REST is not registered on the API host. */
+async function fetchPodcastDetailFromPagesHtml(
+  slug: string,
+): Promise<PodcastApiItem | null> {
+  const bases = [
+    resolvePodcastPagesBase(),
+    resolvePodcastApiBase(),
+  ].filter((base, index, all) => base && all.indexOf(base) === index);
+
+  for (const base of bases) {
+    const url = `${base}/pages/podcasts/${encodeURIComponent(slug)}`;
+    try {
+      const response = await fetch(url, {
+        cache: 'no-store',
+        headers: { Accept: 'text/html,*/*' },
+      });
+      if (!response.ok) continue;
+      const html = await response.text();
+      const parsed = parsePodcastDetailHtml(html, slug);
+      if (parsed?.title) return parsed;
+    } catch {
+      // try next base
+    }
+  }
+
+  return null;
+}
+
 async function fetchPodcastDetailItem(id: string): Promise<PodcastApiItem | null> {
   try {
     const bySlug = await fetchPodcastBySlug(id);
     if (bySlug && (bySlug.title || bySlug.post_title)) return bySlug;
-  } catch {
-    // not found / 400
+  } catch (error) {
+    console.warn(
+      `[podcasts] SEO detail failed for slug=${id}:`,
+      error instanceof Error ? error.message : error,
+    );
   }
 
   try {
@@ -193,10 +292,23 @@ async function fetchPodcastDetailItem(id: string): Promise<PodcastApiItem | null
     // not found / 400
   }
 
+  try {
+    const fromHtml = await fetchPodcastDetailFromPagesHtml(id);
+    if (fromHtml?.title) return fromHtml;
+  } catch (error) {
+    console.warn(
+      `[podcasts] Pages HTML detail failed for slug=${id}:`,
+      error instanceof Error ? error.message : error,
+    );
+  }
+
   return null;
 }
 
-/** Detail page content (MD #11 + #4, enriched from listing). */
+/**
+ * Detail page: SEO REST (env base) → pages HTML → AJAX listing fallback.
+ * Episode / full description / guests come from SEO or pages HTML — never invent episode from list index.
+ */
 export async function fetchPodcastDetail(
   id: string,
 ): Promise<DetailPageContent | null> {
@@ -204,16 +316,27 @@ export async function fetchPodcastDetail(
 
   try {
     const item = await fetchPodcastDetailItem(id);
-    if (!item) return null;
-
-    const list = await fetchPodcastListing().catch(() => [] as PodcastApiItem[]);
+    const list = await fetchAllPodcastListing().catch(
+      () => [] as PodcastApiItem[],
+    );
     const listMatch = findPodcastInList(list, id);
-    const enriched = enrichPodcastItem(item, listMatch, id);
-    return mapListingItemToDetail(enriched, list);
+
+    const resolved = item ?? listMatch;
+    if (!resolved) return null;
+
+    const enriched = enrichPodcastItem(resolved, listMatch, id);
+    return mapListingItemToDetail(enriched, list.length ? list : [enriched]);
   } catch (error) {
     console.error(`[podcasts] Failed to load detail for id=${id}:`, error);
     return null;
   }
+}
+
+function staticPodcastEpisodesFallback(): PodcastEpisode[] {
+  return PODCAST_EPISODES.map((episode) => ({
+    ...episode,
+    href: episode.href ?? `/podcasts/${episode.id}`,
+  }));
 }
 
 /** Homepage / carousel episodes with static design fallback. */
@@ -231,8 +354,21 @@ export async function fetchPodcastEpisodes(
     );
   }
 
-  return PODCAST_EPISODES.map((episode) => ({
-    ...episode,
-    href: episode.href ?? `/podcasts/${episode.id}`,
-  }));
+  return staticPodcastEpisodesFallback();
+}
+
+/** Full catalog for Journeys › Podcasts tab (paginated client-side). */
+export async function fetchAllPodcastEpisodes(): Promise<PodcastEpisode[]> {
+  try {
+    const items = await fetchAllPodcastListing();
+    const mapped = mapPodcastItemsToEpisodes(items);
+    if (mapped.length) return mapped;
+  } catch (error) {
+    console.warn(
+      '[podcasts] Full listing failed:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+
+  return staticPodcastEpisodesFallback();
 }

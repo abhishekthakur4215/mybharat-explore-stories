@@ -78,11 +78,15 @@ export function DetailPodcastEpisodeCard({ story, href }: DetailPodcastEpisodeCa
 
         <div className={styles.episodeMeta}>
           <span className={styles.episodeMetaAuthor}>{story.author}</span>
-          <span className={styles.episodeMetaDivider} aria-hidden="true" />
-          <span className={styles.episodeMetaItem}>
-            <CalendarIcon />
-            {story.date}
-          </span>
+          {story.date?.trim() ? (
+            <>
+              <span className={styles.episodeMetaDivider} aria-hidden="true" />
+              <span className={styles.episodeMetaItem}>
+                <CalendarIcon />
+                {story.date}
+              </span>
+            </>
+          ) : null}
           {story.duration ? (
             <>
               <span className={styles.episodeMetaDivider} aria-hidden="true" />
