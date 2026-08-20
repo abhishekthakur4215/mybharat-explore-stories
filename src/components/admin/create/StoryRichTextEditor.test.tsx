@@ -17,4 +17,13 @@ describe('StoryRichTextEditor', () => {
     expect(container.querySelector('.rich-editor-toolbar-pill')).toBeNull();
     expect(screen.queryByLabelText('Toggle formatting toolbar')).not.toBeInTheDocument();
   });
+
+  it('renders native text color input like blogs', () => {
+    render(<StoryRichTextEditor value="" onChange={() => {}} />);
+
+    const colorInput = screen.getByLabelText('Text color');
+    expect(colorInput).toBeInTheDocument();
+    expect(colorInput).toHaveAttribute('type', 'color');
+    expect(colorInput).toHaveValue('#212121');
+  });
 });

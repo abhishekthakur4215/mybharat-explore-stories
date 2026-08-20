@@ -33,7 +33,6 @@ import {
   normalizeRichEditorHtmlWithDomPurify,
 } from '@/utils/sanitizeBlogHtml';
 
-import { RgbColorPicker } from './RgbColorPicker';
 import styles from './story-rich-text-editor.module.css';
 
 type StoryRichTextEditorProps = {
@@ -370,13 +369,11 @@ export function StoryRichTextEditor({
 
   const [focused, setFocused] = useState(false);
   const [formatMenuOpen, setFormatMenuOpen] = useState(false);
-  const [textColorMenuOpen, setTextColorMenuOpen] = useState(false);
   const [highlightMenuOpen, setHighlightMenuOpen] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [announce, setAnnounce] = useState('');
 
   const formatControlRef = useRef<HTMLDivElement>(null);
-  const textColorControlRef = useRef<HTMLDivElement>(null);
   const highlightControlRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastEmittedHtmlRef = useRef<string | undefined>(undefined);
@@ -622,10 +619,8 @@ export function StoryRichTextEditor({
     const closeMenus = (event: MouseEvent) => {
       const target = event.target as Node;
       if (formatControlRef.current?.contains(target)) return;
-      if (textColorControlRef.current?.contains(target)) return;
       if (highlightControlRef.current?.contains(target)) return;
       setFormatMenuOpen(false);
-      setTextColorMenuOpen(false);
       setHighlightMenuOpen(false);
     };
     document.addEventListener('mousedown', closeMenus);
@@ -765,7 +760,6 @@ export function StoryRichTextEditor({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
               setFormatMenuOpen((prev) => !prev);
-              setTextColorMenuOpen(false);
               setHighlightMenuOpen(false);
             }}
           >
@@ -818,45 +812,25 @@ export function StoryRichTextEditor({
           <ItalicIcon />
         </ToolBtn>
 
-        <div ref={textColorControlRef} className={styles.headingDropdownWrap}>
-          <button
-            type="button"
-            className={styles.toolBtn}
+        <label
+          className={styles.colorLabel}
+          title="Text color"
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <span className={styles.srOnly}>Text color</span>
+          <TextColorIcon color={activeTextColor} />
+          <input
+            type="color"
+            className={styles.colorInput}
+            value={activeTextColor || DEFAULT_TEXT_COLOR}
             aria-label="Text color"
-            aria-haspopup="true"
-            aria-expanded={textColorMenuOpen}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              setTextColorMenuOpen((prev) => !prev);
-              setFormatMenuOpen(false);
-              setHighlightMenuOpen(false);
+            onChange={(event) => {
+              if (!editor) return;
+              restoreEditorSelection(editor, getSavedSelection());
+              editor.chain().focus().setColor(event.target.value).run();
             }}
-          >
-            <TextColorIcon color={activeTextColor} />
-          </button>
-          {textColorMenuOpen ? (
-            <div className={styles.rgbColorMenu} role="menu" aria-label="Text colors">
-              <RgbColorPicker
-                color={activeTextColor || DEFAULT_TEXT_COLOR}
-                onChange={() => {
-                  /* Preview stays inside the picker; apply on commit to avoid history spam. */
-                }}
-                onCommit={(hex) => {
-                  if (!editor) return;
-                  restoreEditorSelection(editor, getSavedSelection());
-                  editor.chain().focus().setColor(hex).run();
-                }}
-                defaultColor={DEFAULT_TEXT_COLOR}
-                onDefault={() => {
-                  if (!editor) return;
-                  restoreEditorSelection(editor, getSavedSelection());
-                  editor.chain().focus().setColor(DEFAULT_TEXT_COLOR).run();
-                  setTextColorMenuOpen(false);
-                }}
-              />
-            </div>
-          ) : null}
-        </div>
+          />
+        </label>
 
         <div ref={highlightControlRef} className={styles.headingDropdownWrap}>
           <button
@@ -869,7 +843,6 @@ export function StoryRichTextEditor({
             onClick={() => {
               setHighlightMenuOpen((prev) => !prev);
               setFormatMenuOpen(false);
-              setTextColorMenuOpen(false);
             }}
           >
             <HighlightIcon color={activeHighlightColor} />
