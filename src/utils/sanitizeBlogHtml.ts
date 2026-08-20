@@ -130,16 +130,49 @@ export function containsBlockedPlainText(raw: string): boolean {
   );
 }
 
+/**
+ * Parse HTML that has already passed DOMPurify. Never pass raw user/API HTML.
+ * Uses DOMParser (no innerHTML assignment) — MED-002 / CWE-79.
+ */
+function parseTrustedSanitizedHtml(html: string): HTMLElement {
+  return new DOMParser().parseFromString(html, 'text/html').body;
+}
+
+/**
+ * Serialize a trusted DOM subtree back to an HTML string for storage/API echo.
+ * Input nodes must originate from `parseTrustedSanitizedHtml` / DOMPurify output.
+ */
+function serializeTrustedSanitizedHtml(root: HTMLElement): string {
+  const wrap = document.createElement('div');
+  wrap.replaceChildren(
+    ...Array.from(root.childNodes).map((node) => node.cloneNode(true)),
+  );
+  return wrap.innerHTML;
+}
+
+/**
+ * Mount DOMPurify-sanitized HTML on a live element without innerHTML assignment.
+ * MED-002 / CWE-79: only call with output from `sanitizeAndRepairBlogHtml` / `sanitizeBlogHtml`.
+ */
+export function mountTrustedSanitizedHtml(
+  el: HTMLElement,
+  sanitizedHtml: string,
+): void {
+  const body = parseTrustedSanitizedHtml(sanitizedHtml);
+  el.replaceChildren(
+    ...Array.from(body.childNodes).map((node) => node.cloneNode(true)),
+  );
+}
+
 /** Remove `src`/`href` values outside the allowlist; drop `<img>` with no safe `src`. */
 function stripDisallowedUriAttrs(html: string): string {
   if (typeof document === 'undefined' || !String(html ?? '').trim()) {
     return html;
   }
 
-  const tpl = document.createElement('template');
-  tpl.innerHTML = html;
+  const body = parseTrustedSanitizedHtml(html);
 
-  tpl.content.querySelectorAll('[src], [href]').forEach((node) => {
+  body.querySelectorAll('[src], [href]').forEach((node) => {
     const el = node as Element;
     for (const attr of ['src', 'href'] as const) {
       const value = el.getAttribute(attr);
@@ -152,7 +185,7 @@ function stripDisallowedUriAttrs(html: string): string {
     }
   });
 
-  return tpl.innerHTML;
+  return serializeTrustedSanitizedHtml(body);
 }
 
 const MAX_CSS_COLOR_LENGTH = 80;
@@ -174,10 +207,9 @@ export function repairBlogRichHtmlFromDataAttrs(html: string): string {
     return html;
   }
 
-  const tpl = document.createElement('template');
-  tpl.innerHTML = String(html).trim();
+  const body = parseTrustedSanitizedHtml(String(html).trim());
 
-  tpl.content.querySelectorAll('mark[data-color]').forEach((node) => {
+  body.querySelectorAll('mark[data-color]').forEach((node) => {
     const el = node as HTMLElement;
     const c = el.getAttribute('data-color')?.trim();
     if (!c || !isSafeCssColor(c)) return;
@@ -191,7 +223,7 @@ export function repairBlogRichHtmlFromDataAttrs(html: string): string {
     }
   });
 
-  tpl.content.querySelectorAll('span[data-text-color]').forEach((node) => {
+  body.querySelectorAll('span[data-text-color]').forEach((node) => {
     const el = node as HTMLElement;
     const c = el.getAttribute('data-text-color')?.trim();
     if (!c || !isSafeCssColor(c)) return;
@@ -204,7 +236,7 @@ export function repairBlogRichHtmlFromDataAttrs(html: string): string {
   });
 
   // Flatten any accidentally nested blockquotes
-  tpl.content.querySelectorAll('blockquote blockquote').forEach((inner) => {
+  body.querySelectorAll('blockquote blockquote').forEach((inner) => {
     const parent = inner.parentNode;
     if (parent) {
       while (inner.firstChild) {
@@ -214,7 +246,7 @@ export function repairBlogRichHtmlFromDataAttrs(html: string): string {
     }
   });
 
-  return tpl.innerHTML;
+  return serializeTrustedSanitizedHtml(body);
 }
 
 export const BLOG_HTML_PURIFY_CONFIG: DomPurifyConfig = {
@@ -243,10 +275,29 @@ export function sanitizeBlogHtml(html: string): string {
   if (typeof window === 'undefined') {
     return decoded.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  const cleaned = stripDisallowedUriAttrs(
+  return stripDisallowedUriAttrs(
     DOMPurify.sanitize(decoded, BLOG_HTML_PURIFY_CONFIG),
   );
+}
+
+/** Sanitize then restore colors/highlights from `data-*` backups (client-only repair). */
+export function sanitizeAndRepairBlogHtml(html: string): string {
+  const cleaned = sanitizeBlogHtml(html);
   return repairBlogRichHtmlFromDataAttrs(cleaned);
+}
+
+/** TipTap stores highlight on `<mark data-color="#...">`; UA `<mark>` stays yellow until background is set. */
+export function applyMarkDataColors(
+  root: HTMLElement | null | undefined,
+): void {
+  if (typeof window === 'undefined' || !root) return;
+  root.querySelectorAll('mark[data-color]').forEach((node) => {
+    const el = node as HTMLElement;
+    const raw = (el.getAttribute('data-color') ?? '').trim();
+    if (!isSafeCssColor(raw)) return;
+    const color = raw.replace(/^["']|["']$/g, '').trim();
+    el.style.backgroundColor = color;
+  });
 }
 
 export const PASTED_HTML_PURIFY_CONFIG: DomPurifyConfig = {
@@ -356,11 +407,22 @@ export function isAllowedLinkHref(href: string): boolean {
   return /^(?:https?:\/\/|mailto:|\/)/i.test(trimmed);
 }
 
+type MinimalDomPurify = {
+  sanitize: (dirty: string, cfg: DomPurifyConfig) => string;
+};
+
+/**
+ * Decode entity-escaped HTML, sanitize with browser DOMPurify, then restore color attrs — editor sync only.
+ * Use with browser `dompurify` (`import DOMPurify from "dompurify"`) inside a client `useEffect`.
+ */
 export function normalizeRichEditorHtmlWithDomPurify(
-  rawHtml: string,
-  purify: typeof import('dompurify').default,
+  html: string,
+  purify: MinimalDomPurify,
 ): string {
-  if (!rawHtml || !rawHtml.trim()) return '';
-  const cleaned = purify.sanitize(rawHtml, BLOG_HTML_PURIFY_CONFIG);
+  const raw = String(html ?? '').trim();
+  if (!raw) return '';
+
+  const decoded = decodeHtmlEntitiesForSanitize(raw);
+  const cleaned = purify.sanitize(decoded, BLOG_HTML_PURIFY_CONFIG);
   return repairBlogRichHtmlFromDataAttrs(cleaned);
 }

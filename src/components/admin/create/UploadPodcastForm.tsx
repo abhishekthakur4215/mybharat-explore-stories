@@ -16,7 +16,10 @@ import {
   type MediaUploadFile,
 } from '@/data/reel-media-form';
 import { sanitizeUrlFieldValue } from '@/lib/form/sanitizedTextHandlers';
-import { sanitizeInput } from '@/utils/sanitizeBlogHtml';
+import {
+  createSanitizedChangeHandler,
+  createSanitizedPasteHandler,
+} from '@/lib/form/sanitizedTextHandlers';
 import {
   firstUploadPodcastErrorField,
   validatePodcastGuestFields,
@@ -30,7 +33,7 @@ import {
   isMyStoriesTypeParam,
 } from '@/lib/admin/my-stories-type';
 
-import { FormattedShortDescriptionInput } from './written-story-form/FormattedShortDescriptionInput';
+import { PlainShortDescriptionInput } from './written-story-form/PlainShortDescriptionInput';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
 import { StoryRichTextEditor } from './StoryRichTextEditor';
 import { ValidatedDateInput } from './ValidatedDateInput';
@@ -407,10 +410,13 @@ export function UploadPodcastForm() {
                     id={ids.title}
                     className="ux4g-input-input"
                     value={title}
-                    onChange={(event) => {
-                      setTitle(sanitizeInput(event.target.value));
-                      clearFieldError('title');
-                    }}
+                    onChange={createSanitizedChangeHandler(setTitle, {
+                      getValue: () => title,
+                      onClearError: () => clearFieldError('title'),
+                    })}
+                    onPaste={createSanitizedPasteHandler(title, setTitle, {
+                      onClearError: () => clearFieldError('title'),
+                    })}
                     placeholder="Enter podcast title"
                     maxLength={200}
                     required
@@ -439,11 +445,11 @@ export function UploadPodcastForm() {
                   Short Description
                   <span className={styles.required}>*</span>
                 </label>
-                <FormattedShortDescriptionInput
+                <PlainShortDescriptionInput
                   id={ids.shortDesc}
                   value={shortDescription}
-                  onChange={(html) => {
-                    setShortDescription(html);
+                  onChange={(value) => {
+                    setShortDescription(value);
                     clearFieldError('shortDescription');
                   }}
                   placeholder="Write a short introduction about this podcast"
@@ -649,7 +655,7 @@ export function UploadPodcastForm() {
                           >
                             Guest Name
                           </label>
-                          <FormattedShortDescriptionInput
+                          <PlainShortDescriptionInput
                             id={`${guest.id}-name`}
                             singleLine
                             showCounter={false}
@@ -672,7 +678,7 @@ export function UploadPodcastForm() {
                           >
                             Location
                           </label>
-                          <FormattedShortDescriptionInput
+                          <PlainShortDescriptionInput
                             id={`${guest.id}-location`}
                             singleLine
                             showCounter={false}
@@ -695,7 +701,7 @@ export function UploadPodcastForm() {
                           >
                             Designation
                           </label>
-                          <FormattedShortDescriptionInput
+                          <PlainShortDescriptionInput
                             id={`${guest.id}-designation`}
                             singleLine
                             showCounter={false}

@@ -7,10 +7,41 @@ import {
   sanitizeInput,
 } from '@/utils/sanitizeBlogHtml';
 
+export type PlainTextFieldMode = 'singleLine' | 'multiLine';
+
+type NormalizePlainTextOptions = {
+  /** Trim ends — use for API payloads; keep false during live typing. */
+  trim?: boolean;
+};
+
+/** Collapse CR/LF/TAB runs; strip markup via sanitizeInput first. */
+export function normalizePlainTextField(
+  raw: string,
+  mode: PlainTextFieldMode = 'multiLine',
+  options?: NormalizePlainTextOptions,
+): string {
+  const shouldTrim = options?.trim ?? true;
+  const sanitized = sanitizeInput(raw);
+  const collapsed = sanitized
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/[\t\f\v]+/g, ' ');
+  const normalized =
+    mode === 'singleLine'
+      ? collapsed.replace(/\n+/g, ' ').replace(/ {2,}/g, ' ')
+      : collapsed.replace(/\n{2,}/g, '\n').replace(/ {2,}/g, ' ');
+  return shouldTrim ? normalized.trim() : normalized;
+}
+
+type PlainTextFieldOptions = {
+  mode?: PlainTextFieldMode;
+};
+
 /** Apply live plain-text sanitization; rejects markup/code bulk inserts. */
 export function resolvePlainTextFieldValue(
   raw: string,
   previousValue: string,
+  options?: PlainTextFieldOptions,
 ): string {
   if (containsBlockedPlainText(raw) || containsMarkupOrCodeContent(raw)) {
     return previousValue;
@@ -29,12 +60,18 @@ export function resolvePlainTextFieldValue(
     return previousValue;
   }
 
-  return sanitized;
+  return normalizePlainTextField(sanitized, options?.mode ?? 'multiLine', {
+    trim: false,
+  });
 }
 
 /** Apply live plain-text sanitization before updating state. */
-export function sanitizePlainTextValue(raw: string): string {
-  return sanitizeInput(raw);
+export function sanitizePlainTextValue(
+  raw: string,
+  mode: PlainTextFieldMode = 'multiLine',
+  options?: NormalizePlainTextOptions,
+): string {
+  return normalizePlainTextField(sanitizeInput(raw), mode, options);
 }
 
 /** Returns true when clipboard text must not be applied to a plain field. */
@@ -49,6 +86,7 @@ export function isBlockedPlainPaste(raw: string): boolean {
 type SanitizedChangeOptions = {
   getValue?: () => string;
   onClearError?: () => void;
+  mode?: PlainTextFieldMode;
 };
 
 /** Standard onChange for plain text inputs — sanitizes and rejects markup/code paste. */
@@ -58,7 +96,9 @@ export function createSanitizedChangeHandler(
 ) {
   return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const previousValue = options?.getValue?.() ?? '';
-    const next = resolvePlainTextFieldValue(event.target.value, previousValue);
+    const next = resolvePlainTextFieldValue(event.target.value, previousValue, {
+      mode: options?.mode,
+    });
     setValue(next);
     if (next !== previousValue) {
       options?.onClearError?.();
@@ -81,7 +121,7 @@ export function createSanitizedPasteHandler(
       return;
     }
 
-    const sanitized = sanitizePlainTextValue(raw);
+    const sanitized = sanitizePlainTextValue(raw, options?.mode, { trim: false });
     if (!sanitized || containsMarkupOrCodeContent(sanitized)) {
       return;
     }
@@ -92,6 +132,7 @@ export function createSanitizedPasteHandler(
     const next = resolvePlainTextFieldValue(
       `${currentValue.slice(0, start)}${sanitized}${currentValue.slice(end)}`,
       currentValue,
+      { mode: options?.mode },
     );
     setValue(next);
     if (next !== currentValue) {

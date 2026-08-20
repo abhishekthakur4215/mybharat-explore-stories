@@ -8,9 +8,12 @@ import {
   COVER_IMAGE_TYPE_LABEL,
 } from '@/data/reel-media-form';
 import { WRITTEN_STORY_TYPES } from '@/data/written-story-form';
-import { sanitizeInput } from '@/utils/sanitizeBlogHtml';
+import {
+  createSanitizedChangeHandler,
+  createSanitizedPasteHandler,
+} from '@/lib/form/sanitizedTextHandlers';
 
-import { FormattedShortDescriptionInput } from './FormattedShortDescriptionInput';
+import { PlainShortDescriptionInput } from './PlainShortDescriptionInput';
 import { MediaFileUploadZone } from '../MediaFileUploadZone';
 import { StoryRichTextEditor } from '../StoryRichTextEditor';
 import styles from '../written-story.module.css';
@@ -43,6 +46,8 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
     handleCoverFilesChange,
     authorBio,
     setAuthorBio,
+    authorBioPlain,
+    setAuthorBioPlain,
     storyCategories,
     categoryTagOptions,
     tagsTriggerLabel,
@@ -151,10 +156,19 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
               id={ids.title}
               className="ux4g-input-input"
               value={title}
-              onChange={(e) => {
-                setTitle(sanitizeInput(e.target.value));
-                if (errors.title) clearFieldError('title');
-              }}
+              onChange={createSanitizedChangeHandler(setTitle, {
+                getValue: () => title,
+                mode: 'singleLine',
+                onClearError: () => {
+                  if (errors.title) clearFieldError('title');
+                },
+              })}
+              onPaste={createSanitizedPasteHandler(title, setTitle, {
+                mode: 'singleLine',
+                onClearError: () => {
+                  if (errors.title) clearFieldError('title');
+                },
+              })}
               placeholder="Enter success story title"
               maxLength={100}
               required
@@ -191,11 +205,11 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
               Short Description
               <span className={styles.required}>*</span>
             </label>
-            <FormattedShortDescriptionInput
+            <PlainShortDescriptionInput
               id={ids.shortDesc}
               value={shortDescription}
-              onChange={(html) => {
-                setShortDescription(html);
+              onChange={(value) => {
+                setShortDescription(value);
                 if (errors.shortDescription) clearFieldError('shortDescription');
               }}
               placeholder="Write a short summary about this story"
@@ -454,6 +468,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
               ariaLabel="Author bio"
               maxLength={500}
               allowImages={false}
+              showListControls={false}
             />
             {errors.authorBio ? (
               <p
@@ -465,7 +480,39 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
               </p>
             ) : null}
           </div>
-        ) : null}
+        ) : (
+          <div className={styles.field}>
+            <label
+              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+              htmlFor={ids.authorBio}
+            >
+              Author Bio
+              <span className={styles.optionalHint}> (optional)</span>
+            </label>
+            <PlainShortDescriptionInput
+              id={ids.authorBio}
+              value={authorBioPlain}
+              onChange={(value) => {
+                setAuthorBioPlain(value);
+                clearFieldError('authorBio');
+              }}
+              placeholder="Write a short author bio"
+              maxLength={250}
+              invalid={Boolean(errors.authorBio)}
+              describedBy={errors.authorBio ? ids.authorBioError : undefined}
+              ariaLabel="Author bio"
+            />
+            {errors.authorBio ? (
+              <p
+                id={ids.authorBioError}
+                className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
+                role="alert"
+              >
+                {errors.authorBio}
+              </p>
+            ) : null}
+          </div>
+        )}
       </div>
 
       <div className={styles.actions}>

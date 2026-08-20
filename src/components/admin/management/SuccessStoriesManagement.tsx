@@ -545,6 +545,7 @@ export function SuccessStoriesManagement() {
         });
         setCurrentPage(1);
       }
+      setOpenFilter(null);
       return;
     }
 
@@ -607,6 +608,7 @@ export function SuccessStoriesManagement() {
                 label="Content Type"
                 options={ADMIN_CONTENT_TYPES}
                 selected={filters.contentType}
+                selectionMode="single"
                 open={openFilter === 'contentType'}
                 onOpen={toggleOpenFilter}
                 onToggle={toggleFilter}

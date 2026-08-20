@@ -1,24 +1,39 @@
 'use client';
 
 import {
+  useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
-  type ClipboardEvent,
-  type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { Color } from '@tiptap/extension-color';
+import Highlight from '@tiptap/extension-highlight';
+import Image from '@tiptap/extension-image';
+import Placeholder from '@tiptap/extension-placeholder';
+import { TextStyle } from '@tiptap/extension-text-style';
+import { Extension, type Editor } from '@tiptap/core';
+import { Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model';
+import { NodeSelection, Plugin } from '@tiptap/pm/state';
+import { EditorContent, useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import DOMPurify from 'dompurify';
 
-import {
-  containsBlockedPlainText,
-  containsMarkupOrCodeContent,
-  sanitizeBlogHtml,
-  sanitizeInput,
-  sanitizePastedHtml,
-} from '@/utils/sanitizeBlogHtml';
 import { buildCdnUrl } from '@/lib/api/blogs';
+import {
+  applyBlockFormatToSelection,
+  applyBlockquoteToSelection,
+  applyListToolbar,
+  restoreEditorSelection,
+} from '@/lib/editor/storyRichTextCommands';
+import {
+  isAllowedLinkHref,
+  normalizeRichEditorHtmlWithDomPurify,
+} from '@/utils/sanitizeBlogHtml';
 
+import { RgbColorPicker } from './RgbColorPicker';
 import styles from './story-rich-text-editor.module.css';
 
 type StoryRichTextEditorProps = {
@@ -34,8 +49,158 @@ type StoryRichTextEditorProps = {
   maxLength?: number;
   maxImages?: number;
   allowImages?: boolean;
+  /** When false, bullet/numbered list controls are hidden (e.g. author bio). */
+  showListControls?: boolean;
   uploadImage?: (file: File) => Promise<string>;
+  /** Called once when the TipTap editor instance is ready (useful in tests). */
+  onEditorCreate?: (editor: Editor) => void;
 };
+
+const DEFAULT_MAX_IMAGES = 5;
+const PLAIN_TEXT_BLOCK_SEP = '\n';
+
+const DEFAULT_TEXT_COLOR = '#212121';
+
+const HIGHLIGHT_COLORS = [
+  { label: 'Yellow', value: '#fef08a' },
+  { label: 'Lime', value: '#d9f99d' },
+  { label: 'Green', value: '#bbf7d0' },
+  { label: 'Teal', value: '#99f6e4' },
+  { label: 'Blue', value: '#bfdbfe' },
+  { label: 'Violet', value: '#ddd6fe' },
+  { label: 'Pink', value: '#fecdd3' },
+  { label: 'Rose', value: '#fecaca' },
+  { label: 'Orange', value: '#fed7aa' },
+  { label: 'Gray', value: '#e5e7eb' },
+];
+
+const BlogTextColor = Color.extend({
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          color: {
+            default: null,
+            parseHTML: (element) => {
+              const el = element as HTMLElement;
+              const fromData = el
+                .getAttribute('data-text-color')
+                ?.replace(/['"]+/g, '')
+                .trim();
+              if (fromData) return fromData;
+              const styleAttr = el.getAttribute('style');
+              if (styleAttr) {
+                const decls = styleAttr
+                  .split(';')
+                  .map((s) => s.trim())
+                  .filter(Boolean);
+                for (let i = decls.length - 1; i >= 0; i -= 1) {
+                  const parts = decls[i].split(':');
+                  if (parts.length >= 2) {
+                    const prop = parts[0].trim().toLowerCase();
+                    const val = parts.slice(1).join(':').trim();
+                    if (prop === 'color') {
+                      return val.replace(/['"]+/g, '');
+                    }
+                  }
+                }
+              }
+              return el.style.color?.replace(/['"]+/g, '') ?? null;
+            },
+            renderHTML: (attributes) => {
+              if (!attributes.color) return {};
+              return {
+                style: `color: ${attributes.color}`,
+                'data-text-color': attributes.color,
+              };
+            },
+          },
+        },
+      },
+    ];
+  },
+});
+
+function plainTextLen(node: PMNode): number {
+  return node.textBetween(0, node.content.size, PLAIN_TEXT_BLOCK_SEP).length;
+}
+
+function countImagesInDoc(doc: PMNode): number {
+  let n = 0;
+  doc.descendants((node) => {
+    if (node.type.name === 'image') n += 1;
+  });
+  return n;
+}
+
+function countImagesInFragment(frag: Fragment): number {
+  let n = 0;
+  frag.forEach((node) => {
+    if (node.type.name === 'image') n += 1;
+    if (node.content.size > 0) n += countImagesInFragment(node.content);
+  });
+  return n;
+}
+
+function countImagesInSlice(slice: Slice): number {
+  return countImagesInFragment(slice.content);
+}
+
+function truncateFragmentToTextLen(
+  content: Fragment,
+  maxTextLen: number,
+): Fragment {
+  if (maxTextLen <= 0) return Fragment.empty;
+  const sepLen = PLAIN_TEXT_BLOCK_SEP.length;
+  let acc = 0;
+  let cut = -1;
+  let firstLeafPassed = false;
+  const walk = (frag: Fragment, fragStart: number): boolean => {
+    let pos = fragStart;
+    for (let i = 0; i < frag.childCount; i += 1) {
+      if (cut !== -1) return true;
+      const node = frag.child(i);
+      if (node.isText) {
+        const len = node.text?.length ?? 0;
+        if (acc + len >= maxTextLen) {
+          cut = pos + (maxTextLen - acc);
+          return true;
+        }
+        acc += len;
+        pos += len;
+        firstLeafPassed = true;
+      } else if (node.isLeaf) {
+        pos += node.nodeSize;
+        firstLeafPassed = true;
+      } else {
+        if (firstLeafPassed && node.isBlock) {
+          if (acc + sepLen > maxTextLen) {
+            cut = pos;
+            return true;
+          }
+          acc += sepLen;
+        }
+        const stopped = walk(node.content, pos + 1);
+        if (stopped) return true;
+        pos += node.nodeSize;
+      }
+    }
+    return false;
+  };
+  walk(content, 0);
+  if (cut === -1) return content;
+  return content.cut(0, cut);
+}
+
+function isEmptyHtml(html: string): boolean {
+  const text = html
+    .replace(/<br\s*\/?>/gi, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+  return text.length === 0 && !/<img\b[^>]*>/i.test(html);
+}
 
 function BoldIcon() {
   return (
@@ -123,12 +288,7 @@ function QuoteIcon() {
 function ListIcon() {
   return (
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
-      <path
-        d="M7 6h9M7 10h9M7 14h9"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
+      <path d="M7 6h9M7 10h9M7 14h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <circle cx="3.5" cy="6" r="1.2" fill="currentColor" />
       <circle cx="3.5" cy="10" r="1.2" fill="currentColor" />
       <circle cx="3.5" cy="14" r="1.2" fill="currentColor" />
@@ -136,21 +296,28 @@ function ListIcon() {
   );
 }
 
+function OrderedListIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+      <path d="M7 6h9M7 10h9M7 14h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <text x="1.5" y="7.5" fontSize="5" fill="currentColor" fontWeight="700">
+        1
+      </text>
+      <text x="1.5" y="11.5" fontSize="5" fill="currentColor" fontWeight="700">
+        2
+      </text>
+      <text x="1.5" y="15.5" fontSize="5" fill="currentColor" fontWeight="700">
+        3
+      </text>
+    </svg>
+  );
+}
+
 function LinkIcon() {
   return (
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
-      <path
-        d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2-2a3.5 3.5 0 1 0-5-5L9 6"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M11.5 8.5a3.5 3.5 0 0 0-5 0l-2 2a3.5 3.5 0 1 0 5 5L11 14"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
+      <path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2-2a3.5 3.5 0 1 0-5-5L9 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M11.5 8.5a3.5 3.5 0 0 0-5 0l-2 2a3.5 3.5 0 1 0 5 5L11 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -171,765 +338,486 @@ function ToolBtn({ label, active, disabled, onClick, children }: ToolBtnProps) {
       aria-label={label}
       aria-pressed={active}
       disabled={disabled}
-      onMouseDown={(event) => {
-        event.preventDefault();
-        onClick();
-      }}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
     >
       {children}
     </button>
   );
 }
 
-function isEmptyHtml(html: string): boolean {
-  const text = html
-    .replace(/<br\s*\/?>/gi, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/<[^>]+>/g, '')
-    .trim();
-  return text.length === 0 && !/<img\b[^>]*>/i.test(html);
-}
-
-function getPlainTextLength(html: string): number {
-  return html
-    .replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, 'X')
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim().length;
-}
-
-export function truncateHtmlToPlainTextLength(html: string, maxLen: number): string {
-  if (maxLen <= 0) return '';
-  if (typeof document === 'undefined') {
-    return html.slice(0, maxLen);
-  }
-  const temp = document.createElement('div');
-  temp.innerHTML = html;
-
-  let count = 0;
-  function walk(node: Node): boolean {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const text = node.textContent || '';
-      if (count + text.length > maxLen) {
-        const keepLen = Math.max(0, maxLen - count);
-        node.textContent = text.slice(0, keepLen);
-        count = maxLen;
-        return true;
-      }
-      count += text.length;
-      return false;
-    }
-    const children = Array.from(node.childNodes);
-    for (const child of children) {
-      if (count >= maxLen) {
-        node.removeChild(child);
-      } else {
-        const shouldStop = walk(child);
-        if (shouldStop) {
-          let next = child.nextSibling;
-          while (next) {
-            const toRemove = next;
-            next = next.nextSibling;
-            node.removeChild(toRemove);
-          }
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  walk(temp);
-  return temp.innerHTML;
-}
-
-function getImageCount(html: string): number {
-  return (html.match(/<img\b[^>]*>/gi) || []).length;
-}
-
-const TEXT_COLORS = [
-  { label: 'Dark', value: '#212121' },
-  { label: 'Navy', value: '#091b5d' },
-  { label: 'Orange', value: '#f15b43' },
-  { label: 'Green', value: '#16a34a' },
-  { label: 'Blue', value: '#2563eb' },
-  { label: 'Red', value: '#dc2626' },
-  { label: 'Purple', value: '#9333ea' },
-  { label: 'Gold', value: '#d97706' },
-];
-
-const HIGHLIGHT_COLORS = [
-  { label: 'Yellow', value: '#fef08a' },
-  { label: 'Orange', value: '#ffedd5' },
-  { label: 'Green', value: '#dcfce7' },
-  { label: 'Blue', value: '#dbeafe' },
-  { label: 'Pink', value: '#fce7f3' },
-  { label: 'Purple', value: '#f3e8ff' },
-];
-
 export function StoryRichTextEditor({
   id,
   value,
   onChange,
   required,
-  invalid,
+  invalid = false,
   describedBy,
-  ariaLabel = 'Story description',
+  ariaLabel,
   placeholderVariant = 'story',
-  placeholder = 'Write your story…',
+  placeholder = 'Write your story...',
   maxLength,
-  maxImages,
+  maxImages: maxImagesProp,
   allowImages = true,
+  showListControls = true,
   uploadImage,
+  onEditorCreate,
 }: StoryRichTextEditorProps) {
-  const autoId = useId();
-  const editorId = id ?? autoId;
-  const editorRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const formatControlRef = useRef<HTMLDivElement>(null);
-  const textColorControlRef = useRef<HTMLDivElement>(null);
-  const highlightControlRef = useRef<HTMLDivElement>(null);
-  const savedSelectionRef = useRef<Range | null>(null);
-  const objectUrlsRef = useRef<Set<string>>(new Set());
-  const lastHtmlRef = useRef<string>('');
+  const fallbackId = useId();
+  const editorId = id ?? fallbackId;
+  const maxImages =
+    maxImagesProp ?? (allowImages ? DEFAULT_MAX_IMAGES : undefined);
+
   const [focused, setFocused] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [formatMenuOpen, setFormatMenuOpen] = useState(false);
   const [textColorMenuOpen, setTextColorMenuOpen] = useState(false);
   const [highlightMenuOpen, setHighlightMenuOpen] = useState(false);
-  const [activeTextColor, setActiveTextColor] = useState<string>('#212121');
-  const [activeHighlightColor, setActiveHighlightColor] = useState<string | null>(null);
-  const [active, setActive] = useState({
-    p: true,
-    h1: false,
-    h2: false,
-    h3: false,
-    bold: false,
-    italic: false,
-    list: false,
-    quote: false,
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [announce, setAnnounce] = useState('');
+
+  const formatControlRef = useRef<HTMLDivElement>(null);
+  const textColorControlRef = useRef<HTMLDivElement>(null);
+  const highlightControlRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const lastEmittedHtmlRef = useRef<string | undefined>(undefined);
+  const lastSelectionRef = useRef<{ from: number; to: number } | null>(null);
+  /** Snapshot taken on toolbar mousedown before focus can leave the editor. */
+  const toolbarSelectionRef = useRef<{ from: number; to: number } | null>(null);
+  const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const maxLengthRef = useRef(maxLength);
+  const maxImagesRef = useRef(maxImages);
+  const allowImagesRef = useRef(allowImages);
+
+  const announceUser = useCallback((message: string) => {
+    setAnnounce(message);
+    if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+    announceTimerRef.current = setTimeout(() => setAnnounce(''), 4000);
+  }, []);
+  const announceUserRef = useRef(announceUser);
+
+  useEffect(() => {
+    maxLengthRef.current = maxLength;
+    maxImagesRef.current = maxImages;
+    allowImagesRef.current = allowImages;
+    announceUserRef.current = announceUser;
+  }, [maxLength, maxImages, allowImages, announceUser]);
+
+  const noImagesGuard = useMemo(
+    () =>
+      Extension.create({
+        name: 'noImagesGuard',
+        addProseMirrorPlugins() {
+          return [
+            new Plugin({
+              filterTransaction: (tr) => {
+                if (allowImagesRef.current || !tr.docChanged) return true;
+                return countImagesInDoc(tr.doc) === 0;
+              },
+            }),
+          ];
+        },
+      }),
+    [],
+  );
+
+  const maxLengthGuard = useMemo(
+    () =>
+      Extension.create({
+        name: 'maxLengthGuard',
+        addProseMirrorPlugins() {
+          return [
+            new Plugin({
+              filterTransaction: (tr) => {
+                const cap = maxLengthRef.current;
+                if (!cap || !tr.docChanged) return true;
+                return plainTextLen(tr.doc) <= cap;
+              },
+            }),
+          ];
+        },
+      }),
+    [],
+  );
+
+  const maxImagesGuard = useMemo(
+    () =>
+      Extension.create({
+        name: 'maxImagesGuard',
+        addProseMirrorPlugins() {
+          return [
+            new Plugin({
+              filterTransaction: (tr) => {
+                const cap = maxImagesRef.current;
+                if (!cap || !tr.docChanged) return true;
+                return countImagesInDoc(tr.doc) <= cap;
+              },
+            }),
+          ];
+        },
+      }),
+    [],
+  );
+
+  const extensions = useMemo(
+    () => [
+      StarterKit.configure({
+        link: {
+          openOnClick: false,
+          HTMLAttributes: { rel: 'noopener noreferrer', target: '_blank' },
+          validate: isAllowedLinkHref,
+        },
+      }),
+      TextStyle,
+      BlogTextColor,
+      Highlight.configure({ multicolor: true }),
+      ...(allowImages
+        ? [Image.configure({ inline: true, allowBase64: false })]
+        : []),
+      Placeholder.configure({ placeholder: '' }),
+      maxLengthGuard,
+      maxImagesGuard,
+      noImagesGuard,
+    ],
+    [allowImages, maxLengthGuard, maxImagesGuard, noImagesGuard],
+  );
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions,
+    content: '',
+    editorProps: {
+      attributes: {
+        id: editorId,
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-required': required ? 'true' : undefined,
+        'aria-invalid': invalid ? 'true' : undefined,
+        'aria-label': ariaLabel,
+        class: styles.editor,
+        'data-story-rte': 'true',
+        ...(describedBy ? { 'aria-describedby': describedBy } : {}),
+      },
+      handleClickOn: (view, _pos, node, nodePos, event, direct) => {
+        if (!direct || node.type.name !== 'image') return false;
+        event.preventDefault();
+        const tr = view.state.tr.setSelection(
+          NodeSelection.create(view.state.doc, nodePos),
+        );
+        view.dispatch(tr);
+        return true;
+      },
+      handleTextInput: (view, from, to, text) => {
+        if (!maxLength) return false;
+        const currentLen = plainTextLen(view.state.doc);
+        const replacedLen = view.state.doc.textBetween(
+          from,
+          to,
+          PLAIN_TEXT_BLOCK_SEP,
+        ).length;
+        if (currentLen - replacedLen + text.length > maxLength) return true;
+        return false;
+      },
+      handleKeyDown: (view, event) => {
+        if (!maxLength) return false;
+        if (event.key !== 'Enter') return false;
+        if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) {
+          return false;
+        }
+        const currentLen = plainTextLen(view.state.doc);
+        if (currentLen + PLAIN_TEXT_BLOCK_SEP.length > maxLength) {
+          event.preventDefault();
+          return true;
+        }
+        return false;
+      },
+      handlePaste: (view, _event, slice) => {
+        const pasteImages = countImagesInSlice(slice);
+        if (!allowImagesRef.current && pasteImages > 0) {
+          announceUserRef.current(
+            'Images are not allowed here. The content was not added.',
+          );
+          return true;
+        }
+        const imageCap = maxImagesRef.current;
+        if (imageCap && allowImagesRef.current && pasteImages > 0) {
+          const currentImages = countImagesInDoc(view.state.doc);
+          const room = imageCap - currentImages;
+          if (room <= 0) {
+            announceUserRef.current(
+              `You already have the maximum of ${imageCap} images.`,
+            );
+            return true;
+          }
+          if (pasteImages > room) {
+            announceUserRef.current(
+              `This content includes ${pasteImages} images, but only ${room} more can be added.`,
+            );
+            return true;
+          }
+        }
+        if (!maxLength) return false;
+        const currentLen = plainTextLen(view.state.doc);
+        if (currentLen >= maxLength) return true;
+        const fullTr = view.state.tr.replaceSelection(slice);
+        if (plainTextLen(fullTr.doc) <= maxLength) return false;
+        let target = maxLength - currentLen;
+        for (let attempt = 0; attempt < 6; attempt += 1) {
+          if (target <= 0) return true;
+          const truncated = truncateFragmentToTextLen(slice.content, target);
+          if (truncated.size === 0) return true;
+          const newSlice = new Slice(truncated, slice.openStart, 0);
+          const tr = view.state.tr.replaceSelection(newSlice);
+          const newLen = plainTextLen(tr.doc);
+          if (newLen <= maxLength) {
+            view.dispatch(tr.scrollIntoView());
+            return true;
+          }
+          target -= newLen - maxLength;
+        }
+        return true;
+      },
+    },
+    onUpdate: ({ editor: ed }) => {
+      const html = ed.getHTML();
+      lastEmittedHtmlRef.current = html;
+      onChange(html);
+    },
+    onCreate: ({ editor: ed }) => {
+      onEditorCreate?.(ed);
+    },
+    onFocus: () => setFocused(true),
+    onBlur: () => setFocused(false),
   });
 
   useEffect(() => {
-    try {
-      document.execCommand('defaultParagraphSeparator', false, 'p');
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      const target = event.target as Node;
-      if (formatControlRef.current && !formatControlRef.current.contains(target)) {
-        setFormatMenuOpen(false);
-      }
-      if (textColorControlRef.current && !textColorControlRef.current.contains(target)) {
-        setTextColorMenuOpen(false);
-      }
-      if (highlightControlRef.current && !highlightControlRef.current.contains(target)) {
-        setHighlightMenuOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  useEffect(() => {
-    const el = editorRef.current;
-    if (!el) return;
-    const sanitized = sanitizeBlogHtml(value);
-    if (sanitized === lastHtmlRef.current) return;
-    if (document.activeElement === el) return;
-    if (el.innerHTML !== sanitized) {
-      el.innerHTML = sanitized || '';
-      lastHtmlRef.current = sanitized || '';
-    }
-  }, [value]);
-
-  useEffect(() => {
-    const urls = objectUrlsRef.current;
-    return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-      urls.clear();
-    };
-  }, []);
-
-  function saveSelection() {
-    const sel = window.getSelection();
-    if (sel && sel.rangeCount > 0 && editorRef.current) {
-      const range = sel.getRangeAt(0);
-      if (editorRef.current.contains(range.commonAncestorContainer)) {
-        savedSelectionRef.current = range.cloneRange();
-      }
-    }
-  }
-
-  function restoreSelection(): Range | null {
-    if (savedSelectionRef.current && editorRef.current) {
-      const sel = window.getSelection();
-      if (sel) {
-        sel.removeAllRanges();
-        sel.addRange(savedSelectionRef.current);
-        return savedSelectionRef.current;
-      }
-    }
-    return null;
-  }
-
-  function syncFromEditor() {
-    let html = editorRef.current?.innerHTML ?? '';
-    if (maxLength) {
-      const currentLen = getPlainTextLength(html);
-      if (currentLen > maxLength) {
-        html = truncateHtmlToPlainTextLength(html, maxLength);
-        if (editorRef.current) {
-          editorRef.current.innerHTML = html;
-        }
-      }
-    }
-    const sanitized = sanitizeBlogHtml(html);
-    lastHtmlRef.current = sanitized;
-    onChange(sanitized);
-    refreshActive();
-  }
-
-  function refreshActive() {
-    try {
-      const sel = window.getSelection();
-      const editor = editorRef.current;
-      let isH1 = false;
-      let isH2 = false;
-      let isH3 = false;
-      let isQuote = false;
-      let isList = false;
-
-      if (sel && sel.rangeCount > 0 && editor) {
-        let curr: Node | null = sel.getRangeAt(0).commonAncestorContainer;
-        while (curr && curr !== editor) {
-          if (curr.nodeType === Node.ELEMENT_NODE) {
-            const el = curr as HTMLElement;
-            const tag = el.tagName.toLowerCase();
-            const headingAttr = el.getAttribute('data-heading');
-            if (tag === 'h1' || headingAttr === '1') isH1 = true;
-            if (tag === 'h2' || headingAttr === '2') isH2 = true;
-            if (tag === 'h3' || headingAttr === '3') isH3 = true;
-            if (tag === 'blockquote') isQuote = true;
-            if (tag === 'ul' || tag === 'ol' || tag === 'li') isList = true;
-          }
-          curr = curr.parentNode;
-        }
-      }
-
-      const isHeading = isH1 || isH2 || isH3;
-      setActive({
-        p: !isHeading && !isQuote,
-        h1: isH1,
-        h2: isH2,
-        h3: isH3,
-        bold: document.queryCommandState('bold'),
-        italic: document.queryCommandState('italic'),
-        list: isList || document.queryCommandState('insertUnorderedList'),
-        quote: isQuote,
-      });
-    } catch {
-      // ignore
-    }
-  }
-
-  function run(command: string, commandValue?: string) {
-    editorRef.current?.focus();
-    restoreSelection();
-    document.execCommand(command, false, commandValue);
-    syncFromEditor();
-  }
-
-  function applyFormat(tag: 'p' | 'h1' | 'h2' | 'h3') {
-    setFormatMenuOpen(false);
-    editorRef.current?.focus();
-    const range = restoreSelection();
-    const editor = editorRef.current;
-    if (!editor || !range) return;
-
-    if (!range.collapsed) {
-      if (tag === 'p') {
-        document.execCommand('removeFormat', false);
-      } else {
-        const level = tag.replace('h', '');
-        const span = document.createElement('span');
-        span.setAttribute('data-heading', level);
-        span.className = styles[`inlineH${level}`] || '';
-        try {
-          span.appendChild(range.extractContents());
-          range.insertNode(span);
-        } catch {
-          document.execCommand('formatBlock', false, tag);
-        }
-      }
-    } else {
-      document.execCommand('formatBlock', false, tag);
-    }
-    syncFromEditor();
-  }
-
-  function applyTextColor(color: string) {
-    setTextColorMenuOpen(false);
-    setActiveTextColor(color);
-    editorRef.current?.focus();
-    restoreSelection();
-    document.execCommand('foreColor', false, color);
-    syncFromEditor();
-  }
-
-  function applyHighlightColor(color: string | null) {
-    setHighlightMenuOpen(false);
-    setActiveHighlightColor(color);
-    editorRef.current?.focus();
-    restoreSelection();
-    if (color) {
-      document.execCommand('hiliteColor', false, color);
-    } else {
-      document.execCommand('removeFormat', false);
-    }
-    syncFromEditor();
-  }
-
-  function applyQuote() {
-    editorRef.current?.focus();
-    const range = restoreSelection();
-    const editor = editorRef.current;
-    if (!editor || !range) return;
-
-    let curr: Node | null = range.commonAncestorContainer;
-    let blockquote: HTMLElement | null = null;
-    while (curr && curr !== editor) {
-      if (curr.nodeType === Node.ELEMENT_NODE && (curr as HTMLElement).tagName.toLowerCase() === 'blockquote') {
-        blockquote = curr as HTMLElement;
-        break;
-      }
-      curr = curr.parentNode;
-    }
-
-    if (blockquote) {
-      const p = document.createElement('p');
-      while (blockquote.firstChild) {
-        p.appendChild(blockquote.firstChild);
-      }
-      blockquote.parentNode?.replaceChild(p, blockquote);
-    } else {
-      document.execCommand('formatBlock', false, 'blockquote');
-    }
-    syncFromEditor();
-  }
-
-  function applyLink() {
-    saveSelection();
-    const url = window.prompt('Enter link URL');
-    if (!url?.trim()) return;
-    const safe = url.trim();
-    if (!/^https?:\/\//i.test(safe) && !safe.startsWith('/')) {
-      window.alert('Please enter a valid http(s) URL.');
-      return;
-    }
-    restoreSelection();
-    document.execCommand('createLink', false, safe);
-    syncFromEditor();
-  }
-
-  function insertImageAtCursor(src: string) {
-    const editor = editorRef.current;
     if (!editor) return;
+    const onSel = () => {
+      const { from, to, empty } = editor.state.selection;
+      // While focused, always track the live selection (collapsed or not).
+      if (editor.isFocused) {
+        lastSelectionRef.current = { from, to };
+        return;
+      }
+      // After blur (e.g. clicking the toolbar), do not overwrite a meaningful
+      // saved range with a collapsed cursor that jumped to another block.
+      if (!empty) {
+        lastSelectionRef.current = { from, to };
+      }
+    };
+    editor.on('selectionUpdate', onSel);
+    return () => {
+      editor.off('selectionUpdate', onSel);
+    };
+  }, [editor]);
 
-    editor.focus();
-    const sel = window.getSelection();
-    let range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
-    if (!range || !editor.contains(range.commonAncestorContainer)) {
-      range = document.createRange();
-      range.selectNodeContents(editor);
-      range.collapse(false);
-    }
+  useEffect(() => {
+    if (!editor) return;
+    if (value === lastEmittedHtmlRef.current) return;
+    const incoming = normalizeRichEditorHtmlWithDomPurify(value || '', DOMPurify);
+    if (incoming === editor.getHTML()) return;
+    editor.commands.setContent(incoming, { emitUpdate: false });
+  }, [value, editor]);
 
-    const img = document.createElement('img');
-    img.src = src;
-    img.alt = 'Story image';
-    img.style.maxWidth = '100%';
-    img.style.height = 'auto';
-    img.style.borderRadius = '6px';
-    img.style.margin = '12px 0';
-    img.style.display = 'block';
+  useEffect(() => {
+    const closeMenus = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (formatControlRef.current?.contains(target)) return;
+      if (textColorControlRef.current?.contains(target)) return;
+      if (highlightControlRef.current?.contains(target)) return;
+      setFormatMenuOpen(false);
+      setTextColorMenuOpen(false);
+      setHighlightMenuOpen(false);
+    };
+    document.addEventListener('mousedown', closeMenus);
+    return () => document.removeEventListener('mousedown', closeMenus);
+  }, []);
 
-    const nextP = document.createElement('p');
-    nextP.innerHTML = '<br>';
+  useEffect(
+    () => () => {
+      if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+    },
+    [],
+  );
 
-    range.deleteContents();
-    range.insertNode(nextP);
-    range.insertNode(img);
-
-    const afterRange = document.createRange();
-    afterRange.setStart(nextP, 0);
-    afterRange.collapse(true);
-    sel?.removeAllRanges();
-    sel?.addRange(afterRange);
-    savedSelectionRef.current = afterRange.cloneRange();
-
-    syncFromEditor();
-  }
-
-  async function onImageSelected(file: File | null) {
-    if (!file || !file.type.startsWith('image/')) return;
-    if (maxImages && getImageCount(value) >= maxImages) {
-      window.alert(`Maximum ${maxImages} images are allowed.`);
-      return;
-    }
-
-    if (uploadImage) {
-      setUploading(true);
+  const insertUploadedImage = useCallback(
+    async (file: File) => {
+      if (!editor || !uploadImage) return;
+      setUploadingImage(true);
+      announceUser('Uploading image…');
       try {
         const path = await uploadImage(file);
         const src = buildCdnUrl(path);
-        insertImageAtCursor(src);
+        const saved = toolbarSelectionRef.current ?? lastSelectionRef.current;
+        if (saved) editor.chain().focus().setTextSelection(saved).run();
+        else editor.chain().focus().run();
+        editor.chain().focus().setImage({ src, alt: file.name }).run();
+        setAnnounce('');
+        if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Image upload failed. Please try again.';
-        window.alert(msg);
+        const msg =
+          err instanceof Error ? err.message : 'Image upload failed. Please try again.';
+        announceUser(msg);
       } finally {
-        setUploading(false);
+        setUploadingImage(false);
       }
-    } else {
-      const objectUrl = URL.createObjectURL(file);
-      objectUrlsRef.current.add(objectUrl);
-      insertImageAtCursor(objectUrl);
-    }
-  }
+    },
+    [editor, uploadImage, announceUser],
+  );
 
-  function onEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Enter') {
-      const sel = window.getSelection();
-      if (sel && sel.rangeCount > 0 && editorRef.current) {
-        const range = sel.getRangeAt(0);
-        let curr: Node | null = range.commonAncestorContainer;
-        let blockquote: HTMLElement | null = null;
-        let listItem: HTMLElement | null = null;
-        let heading: HTMLElement | null = null;
-
-        while (curr && curr !== editorRef.current) {
-          if (curr.nodeType === Node.ELEMENT_NODE) {
-            const tag = (curr as HTMLElement).tagName.toLowerCase();
-            if (tag === 'blockquote') blockquote = curr as HTMLElement;
-            if (tag === 'li') listItem = curr as HTMLElement;
-            if (tag === 'h1' || tag === 'h2' || tag === 'h3') heading = curr as HTMLElement;
-          }
-          curr = curr.parentNode;
-        }
-
-        if (blockquote) {
-          event.preventDefault();
-          const newP = document.createElement('p');
-          newP.innerHTML = '<br>';
-          if (blockquote.nextSibling) {
-            blockquote.parentNode?.insertBefore(newP, blockquote.nextSibling);
-          } else {
-            blockquote.parentNode?.appendChild(newP);
-          }
-          const newRange = document.createRange();
-          newRange.setStart(newP, 0);
-          newRange.collapse(true);
-          sel.removeAllRanges();
-          sel.addRange(newRange);
-          syncFromEditor();
-          return;
-        }
-
-        if (heading) {
-          event.preventDefault();
-          const newP = document.createElement('p');
-          newP.innerHTML = '<br>';
-          if (heading.nextSibling) {
-            heading.parentNode?.insertBefore(newP, heading.nextSibling);
-          } else {
-            heading.parentNode?.appendChild(newP);
-          }
-          const newRange = document.createRange();
-          newRange.setStart(newP, 0);
-          newRange.collapse(true);
-          sel.removeAllRanges();
-          sel.addRange(newRange);
-          syncFromEditor();
-          return;
-        }
-
-        if (listItem && (!listItem.textContent?.trim() || listItem.innerHTML === '<br>')) {
-          event.preventDefault();
-          const list = listItem.parentElement;
-          const newP = document.createElement('p');
-          newP.innerHTML = '<br>';
-          if (list && list.nextSibling) {
-            list.parentNode?.insertBefore(newP, list.nextSibling);
-          } else if (list) {
-            list.parentNode?.appendChild(newP);
-          }
-          listItem.remove();
-          if (list && list.children.length === 0) {
-            list.remove();
-          }
-          const newRange = document.createRange();
-          newRange.setStart(newP, 0);
-          newRange.collapse(true);
-          sel.removeAllRanges();
-          sel.addRange(newRange);
-          syncFromEditor();
-          return;
-        }
-      }
-
-      setTimeout(refreshActive, 0);
+  const onPickImage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !editor) return;
+    if (maxImages && countImagesInDoc(editor.state.doc) >= maxImages) {
+      announceUser(`You can add at most ${maxImages} images.`);
       return;
     }
-
-    if (!maxLength) return;
-    const isControlKey =
-      event.ctrlKey ||
-      event.metaKey ||
-      [
-        'Backspace',
-        'Delete',
-        'ArrowLeft',
-        'ArrowRight',
-        'ArrowUp',
-        'ArrowDown',
-        'Tab',
-        'Escape',
-      ].includes(event.key);
-    if (isControlKey) return;
-
-    const currentLength = getPlainTextLength(editorRef.current?.innerHTML ?? '');
-    if (currentLength >= maxLength) {
-      const sel = window.getSelection();
-      const hasSelection = sel && !sel.isCollapsed && sel.toString().length > 0;
-      if (!hasSelection) {
-        event.preventDefault();
-      }
-    }
-  }
-
-  function onEditorPaste(event: ClipboardEvent<HTMLDivElement>) {
-    const rawPlain = event.clipboardData.getData('text/plain');
-    const rawHtml = event.clipboardData.getData('text/html');
-
-    if (rawPlain && containsBlockedPlainText(rawPlain)) {
-      event.preventDefault();
+    if (!file.type.startsWith('image/')) {
+      announceUser('Please choose an image file.');
       return;
     }
+    void insertUploadedImage(file);
+  };
 
-    event.preventDefault();
-    const editor = editorRef.current;
+  /** Prefer the toolbar mousedown snapshot over the last selectionUpdate value. */
+  const getSavedSelection = () =>
+    toolbarSelectionRef.current ?? lastSelectionRef.current;
+
+  const captureToolbarSelection = () => {
+    if (!editor?.isFocused) return;
+    const { from, to } = editor.state.selection;
+    toolbarSelectionRef.current = { from, to };
+    lastSelectionRef.current = { from, to };
+  };
+
+  const applyFormat = (tag: 'p' | 'h1' | 'h2' | 'h3') => {
     if (!editor) return;
+    applyBlockFormatToSelection(editor, tag, getSavedSelection());
+    setFormatMenuOpen(false);
+  };
 
-    editor.focus();
-
-    let sel = window.getSelection();
-    let range: Range | null =
-      sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)
-        ? sel.getRangeAt(0)
-        : null;
-
-    if (!range) {
-      range = restoreSelection();
+  const applyLink = () => {
+    if (!editor) return;
+    restoreEditorSelection(editor, getSavedSelection());
+    const prev = editor.getAttributes('link').href as string | undefined;
+    const url = window.prompt('Link URL', prev || 'https://');
+    if (url === null) return;
+    const trimmed = url.trim();
+    if (trimmed === '') {
+      editor.chain().focus().extendMarkRange('link').unsetLink().run();
+      return;
     }
-
-    if (!range) {
-      range = document.createRange();
-      range.selectNodeContents(editor);
-      range.collapse(false);
-      if (sel) {
-        sel.removeAllRanges();
-        sel.addRange(range);
-      }
+    if (!isAllowedLinkHref(trimmed)) {
+      announceUser('Only http(s) and mailto links are allowed.');
+      return;
     }
+    editor.chain().focus().extendMarkRange('link').setLink({ href: trimmed }).run();
+  };
 
-    // Check if HTML clipboard has styling or rich elements
-    if (
-      rawHtml &&
-      (rawHtml.includes('<b') ||
-        rawHtml.includes('<strong') ||
-        rawHtml.includes('<i') ||
-        rawHtml.includes('<em') ||
-        rawHtml.includes('<u') ||
-        rawHtml.includes('<span') ||
-        rawHtml.includes('<p') ||
-        rawHtml.includes('<h') ||
-        rawHtml.includes('<ul') ||
-        rawHtml.includes('<ol') ||
-        rawHtml.includes('<li') ||
-        rawHtml.includes('<img') ||
-        rawHtml.includes('style='))
-    ) {
-      let sanitizedHtml = sanitizePastedHtml(rawHtml, {
-        allowImages,
-        allowHeadings: true,
-      });
-      if (sanitizedHtml) {
-        if (maxLength) {
-          const currentLength = getPlainTextLength(editor.innerHTML ?? '');
-          const available = maxLength - currentLength;
-          if (available <= 0) return;
-          const snippetLength = getPlainTextLength(sanitizedHtml);
-          if (snippetLength > available) {
-            sanitizedHtml = truncateHtmlToPlainTextLength(sanitizedHtml, available);
-          }
-        }
+  const active = {
+    p: editor?.isActive('paragraph') && !editor.isActive('heading') ? true : false,
+    h1: editor?.isActive('heading', { level: 1 }) ?? false,
+    h2: editor?.isActive('heading', { level: 2 }) ?? false,
+    h3: editor?.isActive('heading', { level: 3 }) ?? false,
+    bold: editor?.isActive('bold') ?? false,
+    italic: editor?.isActive('italic') ?? false,
+    quote: editor?.isActive('blockquote') ?? false,
+    bulletList: editor?.isActive('bulletList') ?? false,
+    orderedList: editor?.isActive('orderedList') ?? false,
+    link: editor?.isActive('link') ?? false,
+  };
 
-        try {
-          const ok = document.execCommand('insertHTML', false, sanitizedHtml);
-          if (ok) {
-            syncFromEditor();
-            saveSelection();
-            return;
-          }
-        } catch {
-          // Fall through to plain text
-        }
-      }
-    }
+  const highlightAttrs = editor?.getAttributes('highlight') ?? {};
+  const activeHighlightColor =
+    editor?.isActive('highlight') && typeof highlightAttrs.color === 'string'
+      ? highlightAttrs.color
+      : undefined;
+  const textStyleAttrs = editor?.getAttributes('textStyle') ?? {};
+  const activeTextColor =
+    typeof textStyleAttrs.color === 'string' ? textStyleAttrs.color : undefined;
 
-    let sanitized = sanitizeInput(rawPlain || '');
-    if (!sanitized) return;
-
-    // Collapse double newlines added by browser when copying paragraphs
-    sanitized = sanitized.replace(/\r\n/g, '\n').replace(/\n{2,}/g, '\n');
-
-    if (maxLength) {
-      const currentLength = getPlainTextLength(editor.innerHTML ?? '');
-      const available = maxLength - currentLength;
-      if (available <= 0) return;
-      if (sanitized.length > available) {
-        sanitized = sanitized.slice(0, available);
-      }
-    }
-
-    try {
-      const ok = document.execCommand('insertText', false, sanitized);
-      if (!ok) {
-        throw new Error('execCommand failed');
-      }
-    } catch {
-      if (range) {
-        range.deleteContents();
-        const textNode = document.createTextNode(sanitized);
-        range.insertNode(textNode);
-        range.setStartAfter(textNode);
-        range.collapse(true);
-        if (sel) {
-          sel.removeAllRanges();
-          sel.addRange(range);
-        }
-      }
-    }
-
-    syncFromEditor();
-    saveSelection();
-  }
-
-  const showPlaceholder = isEmptyHtml(value) && !focused;
-  const currentTextLength = getPlainTextLength(value);
-  const currentImageCount = getImageCount(value);
   const activeFormatLabel = active.h3 ? 'H3' : active.h2 ? 'H2' : active.h1 ? 'H1' : 'P';
+  const currentTextLength = editor ? plainTextLen(editor.state.doc) : 0;
+  const currentImageCount = editor ? countImagesInDoc(editor.state.doc) : 0;
+  const showPlaceholder = isEmptyHtml(value) && !focused;
 
   return (
     <div className={`${styles.wrapper} ${invalid ? styles.wrapperInvalid : ''}`}>
-      <div className={styles.toolbar} role="toolbar" aria-label="Text formatting">
-        {/* Paragraph & Headings dropdown */}
+      <span className={styles.srOnly} role="status" aria-live="polite">
+        {announce}
+      </span>
+
+      <div
+        className={styles.toolbar}
+        role="toolbar"
+        aria-label="Text formatting"
+        onMouseDownCapture={captureToolbarSelection}
+      >
         <div ref={formatControlRef} className={styles.headingDropdownWrap}>
           <button
             type="button"
-            className={`${styles.toolBtn} ${active.h1 || active.h2 || active.h3 ? styles.toolBtnActive : ''}`}
+            className={`${styles.toolBtn} ${
+              active.h1 || active.h2 || active.h3 ? styles.toolBtnActive : ''
+            }`}
             aria-label="Text format (Paragraph / Headings)"
             aria-haspopup="true"
             aria-expanded={formatMenuOpen}
-            onMouseDown={(event) => {
-              event.preventDefault();
-              saveSelection();
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setFormatMenuOpen((prev) => !prev);
+              setTextColorMenuOpen(false);
+              setHighlightMenuOpen(false);
             }}
-            onClick={() => setFormatMenuOpen((prev) => !prev)}
           >
             <span style={{ fontWeight: 700, fontSize: 13, color: 'inherit' }}>
               {activeFormatLabel}
             </span>
             <span style={{ fontSize: 9, marginLeft: 2, opacity: 0.7 }}>▼</span>
           </button>
-
           {formatMenuOpen ? (
             <div className={styles.headingMenu} role="menu" aria-label="Heading levels">
-              <button
-                type="button"
-                className={`${styles.headingMenuItem} ${active.p ? styles.headingMenuItemActive : ''}`}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  saveSelection();
-                }}
-                onClick={() => applyFormat('p')}
-              >
-                <span style={{ fontSize: 13, fontWeight: 400 }}>Paragraph (P)</span>
-              </button>
-              <button
-                type="button"
-                className={`${styles.headingMenuItem} ${active.h1 ? styles.headingMenuItemActive : ''}`}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  saveSelection();
-                }}
-                onClick={() => applyFormat('h1')}
-              >
-                <span style={{ fontSize: 16, fontWeight: 700 }}>Heading 1 (H1)</span>
-              </button>
-              <button
-                type="button"
-                className={`${styles.headingMenuItem} ${active.h2 ? styles.headingMenuItemActive : ''}`}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  saveSelection();
-                }}
-                onClick={() => applyFormat('h2')}
-              >
-                <span style={{ fontSize: 14, fontWeight: 700 }}>Heading 2 (H2)</span>
-              </button>
-              <button
-                type="button"
-                className={`${styles.headingMenuItem} ${active.h3 ? styles.headingMenuItemActive : ''}`}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  saveSelection();
-                }}
-                onClick={() => applyFormat('h3')}
-              >
-                <span style={{ fontSize: 13, fontWeight: 700 }}>Heading 3 (H3)</span>
-              </button>
+              {(['p', 'h1', 'h2', 'h3'] as const).map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className={`${styles.headingMenuItem} ${
+                    active[tag] ? styles.headingMenuItemActive : ''
+                  }`}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => applyFormat(tag)}
+                >
+                  <span style={{ fontSize: tag === 'h1' ? 16 : tag === 'h2' ? 14 : 13, fontWeight: tag === 'p' ? 400 : 700 }}>
+                    {tag === 'p' ? 'Paragraph (P)' : `Heading ${tag[1]} (${tag.toUpperCase()})`}
+                  </span>
+                </button>
+              ))}
             </div>
           ) : null}
         </div>
 
-        {/* Bold */}
         <ToolBtn
           label="Bold"
           active={active.bold}
-          onClick={() => run('bold')}
+          onClick={() => {
+            if (!editor) return;
+            restoreEditorSelection(editor, getSavedSelection());
+            editor.chain().focus().toggleBold().run();
+          }}
         >
           <BoldIcon />
         </ToolBtn>
-
-        {/* Italic */}
         <ToolBtn
           label="Italic"
           active={active.italic}
-          onClick={() => run('italic')}
+          onClick={() => {
+            if (!editor) return;
+            restoreEditorSelection(editor, getSavedSelection());
+            editor.chain().focus().toggleItalic().run();
+          }}
         >
           <ItalicIcon />
         </ToolBtn>
 
-        {/* Text Color */}
         <div ref={textColorControlRef} className={styles.headingDropdownWrap}>
           <button
             type="button"
@@ -937,49 +825,39 @@ export function StoryRichTextEditor({
             aria-label="Text color"
             aria-haspopup="true"
             aria-expanded={textColorMenuOpen}
-            onMouseDown={(event) => {
-              event.preventDefault();
-              saveSelection();
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setTextColorMenuOpen((prev) => !prev);
+              setFormatMenuOpen(false);
+              setHighlightMenuOpen(false);
             }}
-            onClick={() => setTextColorMenuOpen((prev) => !prev)}
           >
             <TextColorIcon color={activeTextColor} />
           </button>
-
           {textColorMenuOpen ? (
-            <div className={styles.colorMenu} role="menu" aria-label="Text colors">
-              <div className={styles.colorGrid}>
-                {TEXT_COLORS.map((c) => (
-                  <button
-                    key={c.value}
-                    type="button"
-                    title={c.label}
-                    className={styles.colorSwatch}
-                    style={{ backgroundColor: c.value }}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveSelection();
-                    }}
-                    onClick={() => applyTextColor(c.value)}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                className={styles.colorClearBtn}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  saveSelection();
+            <div className={styles.rgbColorMenu} role="menu" aria-label="Text colors">
+              <RgbColorPicker
+                color={activeTextColor || DEFAULT_TEXT_COLOR}
+                onChange={() => {
+                  /* Preview stays inside the picker; apply on commit to avoid history spam. */
                 }}
-                onClick={() => applyTextColor('#212121')}
-              >
-                Default Color
-              </button>
+                onCommit={(hex) => {
+                  if (!editor) return;
+                  restoreEditorSelection(editor, getSavedSelection());
+                  editor.chain().focus().setColor(hex).run();
+                }}
+                defaultColor={DEFAULT_TEXT_COLOR}
+                onDefault={() => {
+                  if (!editor) return;
+                  restoreEditorSelection(editor, getSavedSelection());
+                  editor.chain().focus().setColor(DEFAULT_TEXT_COLOR).run();
+                  setTextColorMenuOpen(false);
+                }}
+              />
             </div>
           ) : null}
         </div>
 
-        {/* Highlight / Background Color */}
         <div ref={highlightControlRef} className={styles.headingDropdownWrap}>
           <button
             type="button"
@@ -987,78 +865,97 @@ export function StoryRichTextEditor({
             aria-label="Text background highlight"
             aria-haspopup="true"
             aria-expanded={highlightMenuOpen}
-            onMouseDown={(event) => {
-              event.preventDefault();
-              saveSelection();
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setHighlightMenuOpen((prev) => !prev);
+              setFormatMenuOpen(false);
+              setTextColorMenuOpen(false);
             }}
-            onClick={() => setHighlightMenuOpen((prev) => !prev)}
           >
-            <HighlightIcon color={activeHighlightColor || undefined} />
+            <HighlightIcon color={activeHighlightColor} />
           </button>
-
           {highlightMenuOpen ? (
-            <div className={styles.colorMenu} role="menu" aria-label="Highlight colors">
-              <div className={styles.colorGrid}>
+            <div className={styles.highlightMenu} role="menu" aria-label="Highlight colors">
+              <div className={styles.highlightGrid}>
                 {HIGHLIGHT_COLORS.map((c) => (
                   <button
                     key={c.value}
                     type="button"
                     title={c.label}
-                    className={styles.colorSwatch}
+                    className={styles.highlightSwatch}
                     style={{ backgroundColor: c.value }}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveSelection();
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      if (!editor) return;
+                      restoreEditorSelection(editor, getSavedSelection());
+                      editor.chain().focus().toggleHighlight({ color: c.value }).run();
+                      setHighlightMenuOpen(false);
                     }}
-                    onClick={() => applyHighlightColor(c.value)}
                   />
                 ))}
               </div>
               <button
                 type="button"
-                className={styles.colorClearBtn}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  saveSelection();
+                className={styles.highlightClearBtn}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  if (!editor) return;
+                  restoreEditorSelection(editor, getSavedSelection());
+                  editor.chain().focus().unsetHighlight().run();
+                  setHighlightMenuOpen(false);
                 }}
-                onClick={() => applyHighlightColor(null)}
               >
-                No Highlight
+                Clear
               </button>
             </div>
           ) : null}
         </div>
 
-        {/* Insert Image */}
         {allowImages ? (
           <ToolBtn
             label="Insert image"
-            disabled={Boolean((maxImages && currentImageCount >= maxImages) || uploading)}
-            onClick={() => {
-              saveSelection();
-              fileInputRef.current?.click();
-            }}
+            disabled={Boolean((maxImages && currentImageCount >= maxImages) || uploadingImage)}
+            onClick={() => fileInputRef.current?.click()}
           >
             <ImageIcon />
           </ToolBtn>
         ) : null}
 
-        {/* Quote */}
-        <ToolBtn label="Quote" active={active.quote} onClick={applyQuote}>
+        <ToolBtn
+          label="Quote"
+          active={active.quote}
+          onClick={() =>
+            editor && applyBlockquoteToSelection(editor, getSavedSelection())
+          }
+        >
           <QuoteIcon />
         </ToolBtn>
 
-        {/* Bullet list */}
-        <ToolBtn
-          label="Bullet list"
-          active={active.list}
-          onClick={() => run('insertUnorderedList')}
-        >
-          <ListIcon />
-        </ToolBtn>
+        {showListControls ? (
+          <>
+            <ToolBtn
+              label="Bullet list"
+              active={active.bulletList}
+              onClick={() =>
+                editor && applyListToolbar(editor, false, getSavedSelection())
+              }
+            >
+              <ListIcon />
+            </ToolBtn>
 
-        {/* Link */}
-        <ToolBtn label="Insert link" onClick={applyLink}>
+            <ToolBtn
+              label="Numbered list"
+              active={active.orderedList}
+              onClick={() =>
+                editor && applyListToolbar(editor, true, getSavedSelection())
+              }
+            >
+              <OrderedListIcon />
+            </ToolBtn>
+          </>
+        ) : null}
+
+        <ToolBtn label="Insert link" active={active.link} onClick={applyLink}>
           <LinkIcon />
         </ToolBtn>
 
@@ -1068,16 +965,13 @@ export function StoryRichTextEditor({
             className={styles.fileInput}
             type="file"
             accept="image/*"
-            onChange={(event) => {
-              void onImageSelected(event.target.files?.[0] ?? null);
-              event.target.value = '';
-            }}
+            onChange={onPickImage}
           />
         ) : null}
       </div>
 
       <div className={styles.editorArea}>
-        {uploading ? (
+        {uploadingImage ? (
           <div className={styles.uploadOverlay}>Uploading image…</div>
         ) : null}
 
@@ -1099,97 +993,17 @@ export function StoryRichTextEditor({
           </div>
         ) : null}
 
-        <div
-          id={editorId}
-          ref={editorRef}
-          className={styles.editor}
-          contentEditable
-          role="textbox"
-          aria-multiline="true"
-          aria-required={required}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
-          aria-label={ariaLabel}
-          data-placeholder={placeholder}
-          suppressContentEditableWarning
-          onInput={() => {
-            syncFromEditor();
-            saveSelection();
-          }}
-          onKeyDown={onEditorKeyDown}
-          onPaste={onEditorPaste}
-          onClick={(event) => {
-            const editor = editorRef.current;
-            if (!editor) return;
-            if (event.target === editor) {
-              const last = editor.lastElementChild;
-              if (
-                !last ||
-                last.tagName.toLowerCase() === 'blockquote' ||
-                last.tagName.toLowerCase() === 'img' ||
-                last.tagName.toLowerCase() === 'ul'
-              ) {
-                const p = document.createElement('p');
-                p.innerHTML = '<br>';
-                editor.appendChild(p);
-                const sel = window.getSelection();
-                if (sel) {
-                  const range = document.createRange();
-                  range.setStart(p, 0);
-                  range.collapse(true);
-                  sel.removeAllRanges();
-                  sel.addRange(range);
-                  savedSelectionRef.current = range.cloneRange();
-                }
-                syncFromEditor();
-              }
-            }
-          }}
-          onFocus={() => {
-            setFocused(true);
-            const editor = editorRef.current;
-            if (editor && (!editor.innerHTML || editor.innerHTML === '<br>')) {
-              editor.innerHTML = '<p><br></p>';
-              const sel = window.getSelection();
-              if (sel && editor.firstElementChild) {
-                const range = document.createRange();
-                range.setStart(editor.firstElementChild, 0);
-                range.collapse(true);
-                sel.removeAllRanges();
-                sel.addRange(range);
-              }
-            }
-            refreshActive();
-            saveSelection();
-          }}
-          onBlur={() => {
-            saveSelection();
-            setFocused(false);
-            syncFromEditor();
-          }}
-          onKeyUp={() => {
-            refreshActive();
-            saveSelection();
-          }}
-          onMouseUp={() => {
-            refreshActive();
-            saveSelection();
-          }}
-        />
+        <EditorContent editor={editor} />
 
         {maxLength || (allowImages && maxImages) ? (
           <div className={styles.insideEditorCounter}>
             {maxLength && currentTextLength >= maxLength ? (
-              <span className={styles.limitReachedMessage}>
-                Limit reached
-              </span>
+              <span className={styles.limitReachedMessage}>Limit reached</span>
             ) : null}
             {maxLength ? (
               <span
                 className={
-                  currentTextLength >= maxLength
-                    ? styles.counterReached
-                    : undefined
+                  currentTextLength >= maxLength ? styles.counterReached : undefined
                 }
               >
                 {currentTextLength}/{maxLength}
@@ -1198,9 +1012,7 @@ export function StoryRichTextEditor({
             {allowImages && maxImages ? (
               <span
                 className={
-                  currentImageCount >= maxImages
-                    ? styles.counterReached
-                    : undefined
+                  currentImageCount >= maxImages ? styles.counterReached : undefined
                 }
               >
                 Images: {currentImageCount}/{maxImages}

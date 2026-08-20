@@ -28,8 +28,9 @@ import { listFocusHashFromHref } from '@/lib/id-crypto/storyListFocus';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { resolveAuthorBioForDisplay } from '@/lib/mappers/author-bio-display';
 import { SanitizedHtml } from '@/components/ui/SanitizedHtml/SanitizedHtml';
+import { coalesceDetailBodyBlocks } from '@/lib/mappers/blog-to-detail';
 import '@/components/ui/RichBubbleEditor/RichBubbleEditor.css';
-import type { DetailPageContent } from '@/types/detail';
+import type { DetailBodyBlock, DetailPageContent } from '@/types/detail';
 
 import { DetailHeroImage } from './DetailHeroImage';
 import styles from './detail-story.module.css';
@@ -376,6 +377,15 @@ export function StoryDetailView({
     resolveAuthorBioForDisplay(content.authorBio, bodyFingerprint) ?? '';
   const hasAuthorSection = Boolean(authorBioText);
 
+  const bodyBlocks: DetailBodyBlock[] = coalesceDetailBodyBlocks(
+    content.bodyBlocks?.length
+      ? content.bodyBlocks
+      : (content.body ?? []).map((text) => ({
+          type: 'paragraph' as const,
+          text,
+        })),
+  );
+
   return (
     <div className={embedded ? `ux4g-container-fluid ${styles.page} ${styles.pageEmbedded}` : `ux4g-container-fluid ${styles.page}`}>
       <div className={embedded ? styles.mainEmbedded : styles.main}>
@@ -503,14 +513,11 @@ export function StoryDetailView({
                 >
                   {content.summaryTitle ?? 'About This Story'}
                 </h2>
-                <div className={`${styles.body} rich-bubble-prose`}>
-                  {(content.bodyBlocks?.length
-                    ? content.bodyBlocks
-                    : content.body.map((text) => ({
-                        type: 'paragraph' as const,
-                        text,
-                      }))
-                  ).map((block, index) =>
+                <div
+                  className={`${styles.body} rich-bubble-prose`}
+                  data-story-body="true"
+                >
+                  {bodyBlocks.map((block, index) =>
                     block.type === 'image' ? (
                       block.src.trim() ? (
                         <figure
@@ -529,7 +536,7 @@ export function StoryDetailView({
                       <SanitizedHtml
                         key={`text-${index}`}
                         html={block.text}
-                        className="ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24"
+                        className={styles.bodyHtml}
                       />
                     ),
                   )}

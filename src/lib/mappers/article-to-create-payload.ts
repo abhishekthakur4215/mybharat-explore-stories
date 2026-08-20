@@ -15,6 +15,7 @@ import type { ArticleApiItem, CreateArticlePayload } from '@/types/articles';
 export type ArticleFormPrefill = {
   title: string;
   shortDescription: string;
+  authorBio: string;
   bodyHtml: string;
   category: string;
   tags: string[];
@@ -146,6 +147,7 @@ export function mapArticleApiToFormPrefill(
   return {
     title: firstNonEmpty(item.article_title, item.title),
     shortDescription: firstNonEmpty(item.article_summary, item.summary),
+    authorBio: firstNonEmpty(item.author_bio),
     bodyHtml: firstNonEmpty(item.article_description, item.content),
     category,
     tags: resolveTags(item),

@@ -13,6 +13,7 @@ const validArticle: WrittenStoryFormValues = {
   tagCount: 1,
   coverCount: 1,
   authorBioHtml: '',
+  authorBioPlain: '',
   bodyHtml: `<p>${'B'.repeat(50)}</p>`,
   authorName: 'Author',
   authorType: 'youth',
@@ -29,6 +30,7 @@ const validBlog: WrittenStoryFormValues = {
   tagCount: 0,
   coverCount: 1,
   authorBioHtml: '',
+  authorBioPlain: '',
   bodyHtml: `<p>${'B'.repeat(210)}</p>`,
   authorName: 'Author',
   authorType: '',
@@ -107,6 +109,18 @@ describe('validateWrittenStoryStep', () => {
       'next',
     );
     expect(errors.authorBio).toMatch(/at most 500/);
+  });
+
+  it('validates optional author bio max length for article plain bio', () => {
+    const errors = validateWrittenStoryStep(
+      1,
+      {
+        ...validArticle,
+        authorBioPlain: 'A'.repeat(251),
+      },
+      'next',
+    );
+    expect(errors.authorBio).toMatch(/at most 250/);
   });
 
   it('enforces title 100, short description 250, long description 1000, and image 5 limits for articles', () => {

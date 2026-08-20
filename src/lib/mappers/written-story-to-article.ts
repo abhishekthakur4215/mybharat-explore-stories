@@ -7,10 +7,8 @@ import { todayIstIsoDate } from '@/lib/datetime/ist';
 import {
   formatArticleTagFieldsForApi,
 } from '@/lib/mappers/tag-fields';
-import {
-  sanitizeBlogHtml,
-  sanitizeInput,
-} from '@/utils/sanitizeBlogHtml';
+import { normalizePlainTextField } from '@/lib/form/sanitizedTextHandlers';
+import { sanitizeBlogHtml } from '@/utils/sanitizeBlogHtml';
 import { authorImageDisplaySrc } from '@/utils/authorImage';
 import type { CreateArticlePayload } from '@/types/articles';
 import type { User } from '@/types/ui/user';
@@ -73,6 +71,7 @@ function normalizeArticleUploadPath(path: string): string {
 export type WrittenStoryArticleInput = {
   title: string;
   shortDescription: string;
+  authorBio: string;
   bodyHtml: string;
   category: string;
   tags: string[];
@@ -104,10 +103,9 @@ export function mapWrittenStoryToCreateArticle(
   const authorType = WRITTEN_AUTHOR_TYPE_API[authorTypeKey];
 
   const authorUserId = Number(input.user?.userId) || 0;
-  const articleSummary = sanitizeInput(input.shortDescription).trim();
 
   return {
-    article_title: sanitizeInput(input.title).trim(),
+    article_title: normalizePlainTextField(input.title, 'singleLine'),
     category_id: categoryId,
     category_name: categoryName,
     tags: tagFields.tags,
@@ -115,14 +113,14 @@ export function mapWrittenStoryToCreateArticle(
       input.articleUploadPath ?? '',
     ),
     article_description: sanitizeBlogHtml(input.bodyHtml),
-    article_summary: articleSummary,
+    article_summary: normalizePlainTextField(input.shortDescription, 'multiLine'),
     posted_date: todayIsoDate(input.now),
     author_user_id: authorUserId,
     author_name:
-      sanitizeInput(input.authorName).trim() ||
-      sanitizeInput(input.user?.name ?? '').trim(),
+      normalizePlainTextField(input.authorName, 'singleLine') ||
+      normalizePlainTextField(input.user?.name ?? '', 'singleLine'),
     author_img: resolveAuthorImg(input.user),
-    author_bio: articleSummary,
+    author_bio: normalizePlainTextField(input.authorBio, 'multiLine'),
     author_type: authorType,
     author_state_id: input.authorStateId,
     author_state: input.authorState.trim(),

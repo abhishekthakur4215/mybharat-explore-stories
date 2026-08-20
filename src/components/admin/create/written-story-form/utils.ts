@@ -15,6 +15,7 @@ const ARTICLE_STEP1_FIELDS: WrittenStoryField[] = [
   'category',
   'tags',
   'cover',
+  'authorBio',
 ];
 
 const BLOG_STEP1_FIELDS: WrittenStoryField[] = [

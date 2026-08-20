@@ -125,7 +125,13 @@
 
 .navItemActive {
   background: #fdeae7;
-  color: #f15b43;
+  color: #f15b43 !important;
+  font-weight: 500;
+}
+
+.navItemActive:hover {
+  background: #fdeae7;
+  color: #f15b43 !important;
 }
 
 .navItemIcon {
@@ -506,7 +512,8 @@
 .tabActive {
   border-radius: 8px;
   background: #fdeae7;
-  color: var(--ux4g-color-primary-600, #f15b43);
+  color: var(--ux4g-color-primary-600, #f15b43) !important;
+  font-weight: 500;
   box-shadow: none;
 }
 

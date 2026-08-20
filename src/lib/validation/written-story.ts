@@ -38,6 +38,7 @@ export type WrittenStoryFormValues = {
   tagCount: number;
   coverCount: number;
   authorBioHtml: string;
+  authorBioPlain: string;
   bodyHtml: string;
   authorName: string;
   authorType: string;
@@ -52,6 +53,7 @@ const ARTICLE_TITLE_MAX = 100;
 const SHORT_DESC_MIN = 20;
 const SHORT_DESC_MAX = 2000;
 const ARTICLE_SHORT_DESC_MAX = 250;
+const ARTICLE_AUTHOR_BIO_MAX = 250;
 const ARTICLE_BODY_MIN = 40;
 const BLOG_BODY_MIN = 200;
 const ARTICLE_BODY_MAX = 1000;
@@ -126,6 +128,15 @@ export function validateWrittenStoryStep(
 
       if (values.tagCount < 1) {
         errors.tags = 'Add at least one tag related to the story.';
+      }
+
+      const authorBioPlain = values.authorBioPlain.trim();
+      if (authorBioPlain) {
+        if (plainTextContentError(authorBioPlain)) {
+          errors.authorBio = plainTextContentError(authorBioPlain)!;
+        } else if (authorBioPlain.length > ARTICLE_AUTHOR_BIO_MAX) {
+          errors.authorBio = `Author bio must be at most ${ARTICLE_AUTHOR_BIO_MAX} characters.`;
+        }
       }
     }
 

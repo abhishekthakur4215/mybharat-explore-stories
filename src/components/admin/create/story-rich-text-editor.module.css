@@ -1,4 +1,4 @@
-.wrapper {
+﻿.wrapper {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -127,9 +127,43 @@
   width: 136px;
 }
 
+.rgbColorMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.highlightMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  width: 176px;
+}
+
 .colorGrid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.highlightGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
 
@@ -143,8 +177,19 @@
   transition: transform 0.1s ease;
 }
 
-.colorSwatch:hover {
-  transform: scale(1.15);
+.highlightSwatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s ease;
+}
+
+.colorSwatch:hover,
+.highlightSwatch:hover {
+  transform: scale(1.1);
 }
 
 .colorClearBtn {
@@ -162,6 +207,22 @@
 
 .colorClearBtn:hover {
   background: #f3f4f6;
+}
+
+.highlightClearBtn {
+  width: 100%;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: #212121;
+  cursor: pointer;
+  text-align: center;
+}
+
+.highlightClearBtn:hover {
+  color: #f15b43;
 }
 
 .headingSelectWrap {
@@ -286,12 +347,12 @@
   box-shadow: inset 0 0 0 2px rgba(241, 91, 67, 0.25);
 }
 
-.editor :global(p),
-.editor :global(div),
-.editor :global(span) {
-  margin: 0 0 12px;
+/* Paragraphs only — never force size on span/div (marks live inside headings). */
+.editor :global(p) {
+  margin: 0 0 10px;
   font-weight: 400;
   font-size: 14px;
+  line-height: 1.6;
   color: #212121;
 }
 
@@ -310,45 +371,56 @@
 .editor :global(h3),
 .editor :global(h4),
 .editor :global(h5) {
-  margin: 0 0 12px;
-  font-weight: 400;
+  margin: 0 0 10px;
   line-height: 1.3;
   color: #212121;
 }
 
 .editor :global(h1),
-.editor :global(span[data-heading="h1"]),
+.editor :global(span[data-heading='h1']),
 .editor :global(.heading-h1) {
-  font-size: 22px;
+  font-size: 28px;
+  font-weight: 700;
 }
 
 .editor :global(h2),
-.editor :global(span[data-heading="h2"]),
+.editor :global(span[data-heading='h2']),
 .editor :global(.heading-h2) {
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 700;
 }
 
 .editor :global(h3),
-.editor :global(span[data-heading="h3"]),
+.editor :global(span[data-heading='h3']),
 .editor :global(.heading-h3) {
   font-size: 18px;
+  font-weight: 600;
 }
 
 .editor :global(h4) {
   font-size: 16px;
+  font-weight: 600;
 }
 
 .editor :global(h5) {
   font-size: 15px;
+  font-weight: 600;
 }
 
-.editor :global(p) {
-  margin: 0 0 12px;
+/* Marks inside headings must inherit the heading size, not force body 14px. */
+.editor :global(h1 span),
+.editor :global(h2 span),
+.editor :global(h3 span),
+.editor :global(h4 span),
+.editor :global(h5 span) {
+  font-size: inherit;
+  font-weight: inherit;
+  margin: 0;
 }
 
 .editor :global(ul),
 .editor :global(ol) {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   padding-left: 1.75rem;
   list-style-position: outside;
 }
@@ -363,10 +435,24 @@
 
 .editor :global(li) {
   display: list-item !important;
-  margin: 0 0 8px;
+  margin: 0 0 2px;
   padding-left: 0.25rem;
-  line-height: 1.6;
+  line-height: 1.5;
   list-style: inherit !important;
+}
+
+/* TipTap wraps list text in <p>; kill paragraph margins or gaps explode. */
+.editor :global(li > p),
+.editor :global(li > div),
+.editor :global(li p) {
+  margin: 0 !important;
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.editor :global(li:last-child) {
+  margin-bottom: 0;
 }
 
 .editor :global(blockquote) {
@@ -375,6 +461,10 @@
   border-left: 3px solid #f15b43;
   color: #555;
   background: #fafafa;
+}
+
+.editor :global(blockquote p) {
+  margin: 0 !important;
 }
 
 .editor :global(a) {

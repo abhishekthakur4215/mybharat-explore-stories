@@ -71,9 +71,51 @@ body {
 [data-story-rte] li {
   display: list-item !important;
   list-style: inherit !important;
-  margin: 0 0 8px;
+  margin: 0 0 2px;
   padding-left: 0.25rem;
-  line-height: 1.6;
+  line-height: 1.5;
+}
+
+[data-story-rte] li > p,
+[data-story-rte] li p {
+  margin: 0 !important;
+  padding: 0;
+}
+
+/* Story detail / About This Story viewer */
+[data-story-body] ul,
+[data-story-body] ol {
+  list-style-position: outside;
+  margin: 0 0 10px 1.25rem !important;
+  padding-left: 0.25rem !important;
+}
+
+[data-story-body] ul {
+  list-style-type: disc !important;
+}
+
+[data-story-body] ol {
+  list-style-type: decimal !important;
+}
+
+[data-story-body] li {
+  display: list-item !important;
+  list-style: inherit !important;
+  margin: 0 !important;
+  padding: 0 0 0 0.25rem !important;
+  line-height: 1.5 !important;
+}
+
+[data-story-body] li + li {
+  margin-top: 2px !important;
+}
+
+[data-story-body] li > p,
+[data-story-body] li p {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  line-height: inherit !important;
 }
 
 /* Hide browser focus ring on mouse/right-click; keep it for keyboard Tab */

@@ -4,6 +4,7 @@ import {
   createSanitizedChangeHandler,
   createSanitizedPasteHandler,
   isBlockedPlainPaste,
+  normalizePlainTextField,
   resolvePlainTextFieldValue,
   sanitizePlainTextValue,
   sanitizeTagValue,
@@ -25,7 +26,23 @@ describe('sanitizedTextHandlers', () => {
     expect(resolvePlainTextFieldValue('Youth success story', '')).toBe(
       'Youth success story',
     );
-    expect(sanitizePlainTextValue('  hello  ')).toBe('  hello  ');
+    expect(sanitizePlainTextValue('  hello  ')).toBe('hello');
+    expect(resolvePlainTextFieldValue('Story ', 'Story')).toBe('Story ');
+    expect(resolvePlainTextFieldValue('Story Title', 'Story ')).toBe(
+      'Story Title',
+    );
+  });
+
+  it('normalizes line breaks for singleLine and multiLine modes', () => {
+    expect(normalizePlainTextField('Title\r\nline two', 'singleLine')).toBe(
+      'Title line two',
+    );
+    expect(normalizePlainTextField('Summary\nline two', 'multiLine')).toBe(
+      'Summary\nline two',
+    );
+    expect(normalizePlainTextField('Summary\n\nline two', 'multiLine')).toBe(
+      'Summary\nline two',
+    );
   });
 
   it('rejects multi-character bracket inserts', () => {

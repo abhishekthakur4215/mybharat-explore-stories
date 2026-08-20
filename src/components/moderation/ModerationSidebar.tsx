@@ -74,16 +74,31 @@ function NavIcon({ name }: { name: ModerationNavIcon }) {
   return <MaskedAssetIcon src={src} size={20} />;
 }
 
+function normalizeModerationPath(path: string): string {
+  const trimmed = path.trim();
+  if (trimmed.length > 1 && trimmed.endsWith('/')) {
+    return trimmed.slice(0, -1);
+  }
+  return trimmed;
+}
+
 function isNavActive(
   pathname: string,
   href: string,
   from?: string | null,
 ): boolean {
-  if (pathname === href) return true;
+  const currentPath = normalizeModerationPath(pathname);
+  const targetPath = normalizeModerationPath(href);
 
-  if (pathname.startsWith('/review-submission')) {
-    if (href === MODERATION_PATHS.approved && from === 'approved') return true;
-    if (href === MODERATION_PATHS.pending && from !== 'approved') return true;
+  if (currentPath === targetPath) return true;
+
+  if (currentPath.startsWith('/review-submission')) {
+    if (targetPath === MODERATION_PATHS.approved && from === 'approved') {
+      return true;
+    }
+    if (targetPath === MODERATION_PATHS.pending && from !== 'approved') {
+      return true;
+    }
   }
 
   return false;
@@ -202,6 +217,7 @@ function ModerationSidebarInner() {
                   href={item.href}
                   prefetch={false}
                   className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
+                  aria-current={active ? 'page' : undefined}
                   title={item.label}
                   onClick={() => setMobileOpen(false)}
                 >

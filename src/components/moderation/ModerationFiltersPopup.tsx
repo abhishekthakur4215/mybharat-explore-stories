@@ -1,20 +1,20 @@
-'use client';
+"use client";
 
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
-import { ValidatedDateInput } from '@/components/admin/create/ValidatedDateInput';
+import { ValidatedDateInput } from "@/components/admin/create/ValidatedDateInput";
 import {
   countModerationFilterSections,
   type ModerationFilterSection,
-} from '@/lib/filters/apply-moderation-filters';
+} from "@/lib/filters/apply-moderation-filters";
 import {
   fetchMasterDistrictsForStates,
   fetchMasterStates,
   formatMasterName,
   type MasterState,
-} from '@/lib/api/states-districts';
-import type { ModerationFiltersState } from '@/types/moderation';
+} from "@/lib/api/states-districts";
+import type { ModerationFiltersState } from "@/types/moderation";
 
 import {
   FilterCalendarIcon,
@@ -22,9 +22,9 @@ import {
   FilterIdIcon,
   FilterMapIcon,
   FilterUserIcon,
-} from '@/components/landing/journeys/JourneyFilterIcons';
-import { SearchIcon } from '@/components/landing/journeys/JourneyTabIcons';
-import styles from '@/components/landing/journeys/journeys-filter.module.css';
+} from "@/components/landing/journeys/JourneyFilterIcons";
+import { SearchIcon } from "@/components/landing/journeys/JourneyTabIcons";
+import styles from "@/components/landing/journeys/journeys-filter.module.css";
 
 type ModerationFiltersPopupProps = {
   open: boolean;
@@ -35,18 +35,20 @@ type ModerationFiltersPopupProps = {
 
 type VisibleModerationFilterSection = Exclude<
   ModerationFilterSection,
-  'userType'
+  "userType"
 >;
 
-const FILTER_SECTIONS: { key: VisibleModerationFilterSection; label: string }[] =
-  [
-    { key: 'state', label: 'State' },
-    { key: 'district', label: 'District' },
-    { key: 'userName', label: 'Submitted by' },
-    { key: 'mbpId', label: 'MBP ID' },
-    // User Type / Youth Type hidden in UI for now.
-    { key: 'dateRange', label: 'Date Range' },
-  ];
+const FILTER_SECTIONS: {
+  key: VisibleModerationFilterSection;
+  label: string;
+}[] = [
+  { key: "state", label: "State" },
+  { key: "district", label: "District" },
+  { key: "userName", label: "Submitted by" },
+  { key: "mbpId", label: "MBP ID" },
+  // User Type / Youth Type hidden in UI for now.
+  { key: "dateRange", label: "Date Range" },
+];
 
 const SECTION_ICONS: Record<
   VisibleModerationFilterSection,
@@ -60,22 +62,22 @@ const SECTION_ICONS: Record<
 };
 
 const PANEL_COPY: Record<
-  Extract<VisibleModerationFilterSection, 'state' | 'district'>,
+  Extract<VisibleModerationFilterSection, "state" | "district">,
   { heading: string; placeholder: string }
 > = {
-  state: { heading: 'Select state', placeholder: 'Search states...' },
-  district: { heading: 'Select district', placeholder: 'Search districts...' },
+  state: { heading: "Select state", placeholder: "Search states..." },
+  district: { heading: "Select district", placeholder: "Search districts..." },
 };
 
 const TEXT_PANEL_COPY: Record<
-  Extract<VisibleModerationFilterSection, 'userName' | 'mbpId'>,
+  Extract<VisibleModerationFilterSection, "userName" | "mbpId">,
   { heading: string; placeholder: string }
 > = {
   userName: {
-    heading: 'Enter submitted by',
-    placeholder: 'Search by submitter name...',
+    heading: "Enter submitted by",
+    placeholder: "Search by submitter name...",
   },
-  mbpId: { heading: 'Enter MBP ID', placeholder: 'Search by MBP ID...' },
+  mbpId: { heading: "Enter MBP ID", placeholder: "Search by MBP ID..." },
 };
 
 function toggleValue(list: string[], value: string): string[] {
@@ -104,9 +106,9 @@ export function ModerationFiltersPopup({
   const userNameId = useId();
   const mbpIdInputId = useId();
   const [activeSection, setActiveSection] =
-    useState<VisibleModerationFilterSection>('state');
+    useState<VisibleModerationFilterSection>("state");
   const [draft, setDraft] = useState(appliedFilters);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [states, setStates] = useState<MasterState[]>([]);
   const [statesLoading, setStatesLoading] = useState(false);
@@ -119,8 +121,8 @@ export function ModerationFiltersPopup({
   useEffect(() => {
     if (!open) return;
     setDraft(appliedFilters);
-    setActiveSection('state');
-    setSearchQuery('');
+    setActiveSection("state");
+    setSearchQuery("");
   }, [open, appliedFilters]);
 
   useEffect(() => {
@@ -129,11 +131,11 @@ export function ModerationFiltersPopup({
     const html = document.documentElement;
     const previousBodyOverflow = document.body.style.overflow;
     const previousHtmlOverflow = html.style.overflow;
-    document.body.style.overflow = 'hidden';
-    html.style.overflow = 'hidden';
+    document.body.style.overflow = "hidden";
+    html.style.overflow = "hidden";
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === "Escape") onClose();
     };
 
     const onWheel = (event: WheelEvent) => {
@@ -142,7 +144,7 @@ export function ModerationFiltersPopup({
         event.preventDefault();
         return;
       }
-      const scrollRoot = target.closest('[data-filter-scroll]');
+      const scrollRoot = target.closest("[data-filter-scroll]");
       if (scrollRoot instanceof HTMLElement) {
         scrollRoot.scrollTop += event.deltaY;
         event.preventDefault();
@@ -151,18 +153,18 @@ export function ModerationFiltersPopup({
       event.preventDefault();
     };
 
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       document.body.style.overflow = previousBodyOverflow;
       html.style.overflow = previousHtmlOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("wheel", onWheel);
     };
   }, [open, onClose]);
 
   useEffect(() => {
-    setSearchQuery('');
+    setSearchQuery("");
   }, [activeSection]);
 
   useEffect(() => {
@@ -180,7 +182,7 @@ export function ModerationFiltersPopup({
       .catch(() => {
         if (cancelled) return;
         setStates([]);
-        setStatesError('Unable to load states. Please try again.');
+        setStatesError("Unable to load states. Please try again.");
       })
       .finally(() => {
         if (!cancelled) setStatesLoading(false);
@@ -211,14 +213,14 @@ export function ModerationFiltersPopup({
   const selectedStateIds = useMemo(() => {
     return draft.states
       .map((name) => stateNameToId.get(name.toLowerCase()))
-      .filter((id): id is number => typeof id === 'number');
+      .filter((id): id is number => typeof id === "number");
   }, [draft.states, stateNameToId]);
 
-  const selectedStateIdsKey = selectedStateIds.join(',');
+  const selectedStateIdsKey = selectedStateIds.join(",");
 
   useEffect(() => {
     if (!open) return;
-    if (activeSection !== 'district' && draft.states.length === 0) return;
+    if (activeSection !== "district" && draft.states.length === 0) return;
     if (!selectedStateIdsKey) {
       setDistrictNames([]);
       setDistrictsError(null);
@@ -227,7 +229,7 @@ export function ModerationFiltersPopup({
     }
 
     const stateIds = selectedStateIdsKey
-      .split(',')
+      .split(",")
       .map(Number)
       .filter((id) => Number.isFinite(id));
 
@@ -250,7 +252,7 @@ export function ModerationFiltersPopup({
       .catch(() => {
         if (cancelled) return;
         setDistrictNames([]);
-        setDistrictsError('Unable to load districts. Please try again.');
+        setDistrictsError("Unable to load districts. Please try again.");
       })
       .finally(() => {
         if (!cancelled) setDistrictsLoading(false);
@@ -267,10 +269,10 @@ export function ModerationFiltersPopup({
     const query = searchQuery.trim().toLowerCase();
     let options: string[] = [];
     switch (activeSection) {
-      case 'state':
+      case "state":
         options = stateDisplayNames;
         break;
-      case 'district':
+      case "district":
         options = districtNames;
         break;
       default:
@@ -282,9 +284,9 @@ export function ModerationFiltersPopup({
 
   const selectedForSection = useMemo(() => {
     switch (activeSection) {
-      case 'state':
+      case "state":
         return draft.states;
-      case 'district':
+      case "district":
         return draft.districts;
       default:
         return [];
@@ -296,7 +298,7 @@ export function ModerationFiltersPopup({
   function toggleOption(value: string) {
     setDraft((prev) => {
       switch (activeSection) {
-        case 'state': {
+        case "state": {
           const nextStates = toggleValue(prev.states, value);
           return {
             ...prev,
@@ -304,7 +306,7 @@ export function ModerationFiltersPopup({
             districts: nextStates.length === 0 ? [] : prev.districts,
           };
         }
-        case 'district':
+        case "district":
           return { ...prev, districts: toggleValue(prev.districts, value) };
         default:
           return prev;
@@ -333,37 +335,37 @@ export function ModerationFiltersPopup({
   }
 
   const panelCopy =
-    activeSection === 'state' || activeSection === 'district'
+    activeSection === "state" || activeSection === "district"
       ? PANEL_COPY[activeSection]
       : null;
 
   const textPanelCopy =
-    activeSection === 'userName' || activeSection === 'mbpId'
+    activeSection === "userName" || activeSection === "mbpId"
       ? TEXT_PANEL_COPY[activeSection]
       : null;
 
   const isGeoLoading =
-    (activeSection === 'state' && statesLoading) ||
-    (activeSection === 'district' && districtsLoading);
+    (activeSection === "state" && statesLoading) ||
+    (activeSection === "district" && districtsLoading);
 
   const geoError =
-    activeSection === 'state'
+    activeSection === "state"
       ? statesError
-      : activeSection === 'district'
+      : activeSection === "district"
         ? districtsError
         : null;
 
   const emptyMessage =
-    activeSection === 'district' &&
+    activeSection === "district" &&
     !districtsLoading &&
     !districtsError &&
     draft.states.length === 0
-      ? 'Select a state to see districts.'
+      ? "Select a state to see districts."
       : geoError
         ? geoError
         : isGeoLoading
-          ? 'Loading…'
-          : 'No matches found.';
+          ? "Loading…"
+          : "No matches found.";
 
   return createPortal(
     <div className={styles.overlay} role="presentation" onClick={onClose}>
@@ -398,8 +400,8 @@ export function ModerationFiltersPopup({
                 <button
                   key={section.key}
                   type="button"
-                  className={`${styles.sidebarItem} ${isActive ? styles.sidebarItemActive : ''}`}
-                  aria-current={isActive ? 'true' : undefined}
+                  className={`${styles.sidebarItem} ${isActive ? styles.sidebarItemActive : ""}`}
+                  aria-current={isActive ? "true" : undefined}
                   onClick={() => setActiveSection(section.key)}
                 >
                   <span className={styles.sidebarItemMain}>
@@ -407,7 +409,9 @@ export function ModerationFiltersPopup({
                       <Icon />
                     </span>
                     <span className={styles.sidebarLabelRow}>
-                      <span className={styles.sidebarLabel}>{section.label}</span>
+                      <span className={styles.sidebarLabel}>
+                        {section.label}
+                      </span>
                       {count > 0 ? (
                         <span className={styles.countChip}>{count}</span>
                       ) : null}
@@ -422,7 +426,7 @@ export function ModerationFiltersPopup({
           </nav>
 
           <div className={styles.panel}>
-            {activeSection === 'dateRange' ? (
+            {activeSection === "dateRange" ? (
               <>
                 <h3 className={styles.panelHeading}>Select date range</h3>
                 <div className={styles.dateGrid}>
@@ -474,20 +478,20 @@ export function ModerationFiltersPopup({
                 <div className={styles.searchField}>
                   <input
                     id={
-                      activeSection === 'userName' ? userNameId : mbpIdInputId
+                      activeSection === "userName" ? userNameId : mbpIdInputId
                     }
                     type="search"
                     className={styles.searchInput}
                     placeholder={textPanelCopy.placeholder}
                     value={
-                      activeSection === 'userName'
+                      activeSection === "userName"
                         ? draft.userName
                         : draft.mbpId
                     }
                     onChange={(event) => {
                       const value = event.target.value;
                       setDraft((prev) =>
-                        activeSection === 'userName'
+                        activeSection === "userName"
                           ? { ...prev, userName: value }
                           : { ...prev, mbpId: value },
                       );
@@ -534,7 +538,7 @@ export function ModerationFiltersPopup({
                           onClick={() => toggleOption(option)}
                         >
                           <span
-                            className={`${styles.checkbox} ${checked ? styles.checkboxChecked : ''}`}
+                            className={`${styles.checkbox} ${checked ? styles.checkboxChecked : ""}`}
                             aria-hidden="true"
                           />
                           <span className={styles.optionLabel}>{option}</span>

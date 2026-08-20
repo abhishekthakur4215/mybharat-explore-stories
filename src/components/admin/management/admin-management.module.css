@@ -120,6 +120,11 @@
   border-color: rgba(241, 91, 67, 0.22);
 }
 
+.filterButtonOpen {
+  background: #fdeae7;
+  color: var(--ux4g-color-primary-600, #f15b43);
+}
+
 .filterButton:focus-visible {
   outline-color: #f15b43;
 }
@@ -223,7 +228,13 @@
 }
 
 .filterOptionSelected {
-  background: #fffaf6;
+  background: #fdeae7;
+  color: var(--ux4g-color-primary-600, #f15b43);
+}
+
+.filterOptionSelected .filterOptionLabel {
+  color: inherit;
+  font-weight: 500;
 }
 
 .filterCheckboxBox {

@@ -29,7 +29,12 @@ import {
   type MasterState,
 } from '@/lib/api/states-districts';
 
-import { FormattedShortDescriptionInput } from './written-story-form/FormattedShortDescriptionInput';
+import {
+  createSanitizedChangeHandler,
+  createSanitizedPasteHandler,
+} from '@/lib/form/sanitizedTextHandlers';
+
+import { PlainShortDescriptionInput } from './written-story-form/PlainShortDescriptionInput';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
 import styles from './written-story.module.css';
 
@@ -290,7 +295,10 @@ export function UploadReelForm() {
                   id={ids.title}
                   className={styles.input}
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
+                  onChange={createSanitizedChangeHandler(setTitle, {
+                    getValue: () => title,
+                  })}
+                  onPaste={createSanitizedPasteHandler(title, setTitle)}
                   placeholder="Enter reel title"
                   maxLength={200}
                   required
@@ -302,7 +310,7 @@ export function UploadReelForm() {
                   Reel Description
                   <span className={styles.required}>*</span>
                 </label>
-                <FormattedShortDescriptionInput
+                <PlainShortDescriptionInput
                   id={ids.description}
                   showCounter={false}
                   value={description}
@@ -583,7 +591,7 @@ export function UploadReelForm() {
                 >
                   Creator Name
                 </label>
-                <FormattedShortDescriptionInput
+                <PlainShortDescriptionInput
                   id={ids.publishCreatorName}
                   singleLine
                   showCounter={false}

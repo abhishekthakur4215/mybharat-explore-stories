@@ -35,6 +35,14 @@
   padding-left: 1.5em;
   margin-bottom: 8px;
 }
+.rich-bubble-prose li {
+  margin: 0 0 2px;
+  line-height: 1.5;
+}
+.rich-bubble-prose li > p,
+.rich-bubble-prose li p {
+  margin: 0 !important;
+}
 .rich-bubble-prose a {
   color: #f15b43;
   text-decoration: underline;
@@ -58,22 +66,22 @@
 .rich-bubble-prose h1,
 .rich-bubble-prose span[data-heading="h1"],
 .rich-bubble-prose .heading-h1 {
-  font-size: 22px;
-  font-weight: 400;
+  font-size: 28px;
+  font-weight: 700;
   margin-bottom: 6px;
 }
 .rich-bubble-prose h2,
 .rich-bubble-prose span[data-heading="h2"],
 .rich-bubble-prose .heading-h2 {
-  font-size: 20px;
-  font-weight: 400;
+  font-size: 22px;
+  font-weight: 700;
   margin-bottom: 6px;
 }
 .rich-bubble-prose h3,
 .rich-bubble-prose span[data-heading="h3"],
 .rich-bubble-prose .heading-h3 {
   font-size: 18px;
-  font-weight: 400;
+  font-weight: 600;
   margin-bottom: 6px;
 }
 .rich-bubble-prose .is-editor-empty:first-child::before {

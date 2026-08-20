@@ -77,6 +77,7 @@ describe('article-to-create-payload mapper', () => {
     expect(prefill).toMatchObject({
       title: 'A Journey of Community Leadership',
       shortDescription: 'Short description',
+      authorBio: 'Community volunteer',
       bodyHtml: '<p>Story content...</p>',
       category: 'Youth Leadership',
       tags: ['Leadership', 'Mentorship'],

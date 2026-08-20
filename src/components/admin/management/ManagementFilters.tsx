@@ -1,15 +1,15 @@
-'use client';
+"use client";
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from "react";
 
-import type { FilterKey } from './management-helpers';
+import type { FilterKey } from "./management-helpers";
 import {
   CalendarIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-} from './AdminIcons';
-import styles from './admin-management.module.css';
+} from "./AdminIcons";
+import styles from "./admin-management.module.css";
 
 type MultiSelectFilterProps = {
   filterKey: FilterKey;
@@ -17,6 +17,8 @@ type MultiSelectFilterProps = {
   options: readonly string[];
   selected: string[];
   open: boolean;
+  /** Single-select menus use tab-style highlight instead of checkboxes. */
+  selectionMode?: "single" | "multi";
   onOpen: (key: FilterKey) => void;
   onToggle: (key: FilterKey, value: string) => void;
 };
@@ -27,11 +29,13 @@ export function MultiSelectFilter({
   options,
   selected,
   open,
+  selectionMode = "multi",
   onOpen,
   onToggle,
 }: MultiSelectFilterProps) {
   const menuId = useId();
-  const visibleOptions = options.filter((option) => option !== 'All');
+  const visibleOptions = options.filter((option) => option !== "All");
+  const isSingleSelect = selectionMode === "single";
   const buttonLabel =
     selected.length === 0
       ? label
@@ -44,8 +48,8 @@ export function MultiSelectFilter({
       <button
         type="button"
         className={`ux4g-btn ux4g-btn-outline-primary ux4g-btn-md ${styles.filterButton} ${
-          selected.length > 0 ? styles.filterButtonActive : ''
-        }`}
+          open || selected.length > 0 ? styles.filterButtonActive : ""
+        } ${open ? styles.filterButtonOpen : ""}`}
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => onOpen(filterKey)}
@@ -53,7 +57,7 @@ export function MultiSelectFilter({
         <span className={styles.filterButtonLabel}>{buttonLabel}</span>
         <ChevronDownIcon
           className={`${styles.filterChevron} ${
-            open ? styles.filterChevronOpen : ''
+            open ? styles.filterChevronOpen : ""
           }`}
         />
       </button>
@@ -62,55 +66,55 @@ export function MultiSelectFilter({
         <div
           id={menuId}
           className={styles.filterMenu}
-          role="group"
+          role="listbox"
           aria-label={label}
         >
           {visibleOptions.map((option) => {
-            const isChecked = selected.includes(option);
+            const isSelected = selected.includes(option);
             return (
               <div
                 key={option}
-                role="checkbox"
-                aria-checked={isChecked}
+                role="option"
+                aria-selected={isSelected}
                 tabIndex={0}
                 className={`${styles.filterOption} ${
-                  isChecked ? styles.filterOptionSelected : ''
+                  isSelected ? styles.filterOptionSelected : ""
                 }`}
                 onClick={() => onToggle(filterKey, option)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+                  if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     onToggle(filterKey, option);
                   }
                 }}
               >
-                <span
-                  className={`${styles.filterCheckboxBox} ${
-                    isChecked ? styles.filterCheckboxBoxChecked : ''
-                  }`}
-                  aria-hidden="true"
-                >
-                  {isChecked ? (
-                    <svg
-                      viewBox="0 0 12 10"
-                      width="11"
-                      height="9"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M1.5 5.2l3 3 6-6.4"
-                        stroke="#fff"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  ) : null}
-                </span>
-                <span className={styles.filterOptionLabel}>
-                  {option}
-                </span>
+                {!isSingleSelect ? (
+                  <span
+                    className={`${styles.filterCheckboxBox} ${
+                      isSelected ? styles.filterCheckboxBoxChecked : ""
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {isSelected ? (
+                      <svg
+                        viewBox="0 0 12 10"
+                        width="11"
+                        height="9"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M1.5 5.2l3 3 6-6.4"
+                          stroke="#fff"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    ) : null}
+                  </span>
+                ) : null}
+                <span className={styles.filterOptionLabel}>{option}</span>
               </div>
             );
           })}
@@ -120,36 +124,36 @@ export function MultiSelectFilter({
   );
 }
 
-const DATE_INPUT_MIN = '1900-01-01';
-const DATE_INPUT_MAX = '2100-12-31';
+const DATE_INPUT_MIN = "1900-01-01";
+const DATE_INPUT_MAX = "2100-12-31";
 const DATE_YEAR_MIN = 1900;
 const DATE_YEAR_MAX = 2100;
 
-const WEEKDAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
+const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] as const;
 const MONTH_LABELS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ] as const;
 
 /** Convert ISO (YYYY-MM-DD) → display (dd/mm/yyyy). */
 function isoToDisplay(iso: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
-  const [year, month, day] = iso.split('-');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+  const [year, month, day] = iso.split("-");
   return `${day}/${month}/${year}`;
 }
 
 function toIsoDate(year: number, month: number, day: number): string {
-  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 function todayIso(): string {
@@ -196,7 +200,7 @@ type DateRangeFilterProps = {
   dateTo: string;
   open: boolean;
   onOpen: () => void;
-  onChange: (key: 'dateFrom' | 'dateTo', value: string) => void;
+  onChange: (key: "dateFrom" | "dateTo", value: string) => void;
 };
 
 function DateTextField({
@@ -243,14 +247,14 @@ function DateTextField({
     }
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') closeCalendar();
+      if (event.key === "Escape") closeCalendar();
     }
 
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
     };
   }, [calendarOpen]);
 
@@ -277,7 +281,7 @@ function DateTextField({
   }
 
   function clearDate() {
-    onChange('');
+    onChange("");
     closeCalendar();
   }
 
@@ -293,14 +297,14 @@ function DateTextField({
       </span>
       <div
         className={`ux4g-input ${styles.dateInput} ${
-          calendarOpen ? styles.dateInputOpen : ''
+          calendarOpen ? styles.dateInputOpen : ""
         }`}
         onClick={() => {
           if (calendarOpen) closeCalendar();
           else openCalendar();
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
+          if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             if (calendarOpen) closeCalendar();
             else openCalendar();
@@ -310,7 +314,7 @@ function DateTextField({
         tabIndex={0}
         aria-expanded={calendarOpen}
         aria-haspopup="dialog"
-        aria-label={`${label} date, ${display || 'not set'}. Activate to open calendar.`}
+        aria-label={`${label} date, ${display || "not set"}. Activate to open calendar.`}
       >
         <input
           type="text"
@@ -399,8 +403,8 @@ function DateTextField({
                   key={iso}
                   type="button"
                   className={`${styles.calendarDay}${
-                    selected ? ` ${styles.calendarDaySelected}` : ''
-                  }${isToday && !selected ? ` ${styles.calendarDayToday}` : ''}`}
+                    selected ? ` ${styles.calendarDaySelected}` : ""
+                  }${isToday && !selected ? ` ${styles.calendarDayToday}` : ""}`}
                   disabled={disabled}
                   aria-label={iso}
                   aria-pressed={selected}
@@ -450,18 +454,18 @@ export function DateRangeFilter({
       <button
         type="button"
         className={`ux4g-btn ux4g-btn-outline-primary ux4g-btn-md ${styles.filterButton} ${styles.filterButtonWide} ${
-          hasValue ? styles.filterButtonActive : ''
+          hasValue ? styles.filterButtonActive : ""
         }`}
         aria-expanded={open}
         aria-controls={menuId}
         onClick={onOpen}
       >
         <span className={styles.filterButtonLabel}>
-          {hasValue ? 'Date Range (selected)' : 'Date Range'}
+          {hasValue ? "Date Range (selected)" : "Date Range"}
         </span>
         <ChevronDownIcon
           className={`${styles.filterChevron} ${
-            open ? styles.filterChevronOpen : ''
+            open ? styles.filterChevronOpen : ""
           }`}
         />
       </button>
@@ -472,13 +476,13 @@ export function DateRangeFilter({
             label="From"
             isoValue={dateFrom}
             maxIso={dateTo || DATE_INPUT_MAX}
-            onChange={(value) => onChange('dateFrom', value)}
+            onChange={(value) => onChange("dateFrom", value)}
           />
           <DateTextField
             label="To"
             isoValue={dateTo}
             minIso={dateFrom || DATE_INPUT_MIN}
-            onChange={(value) => onChange('dateTo', value)}
+            onChange={(value) => onChange("dateTo", value)}
           />
         </div>
       ) : null}

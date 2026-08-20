@@ -96,6 +96,8 @@ export type WrittenStoryFormFields = {
   handleCoverFilesChange: (files: MediaUploadFile[]) => void;
   authorBio: string;
   setAuthorBio: (value: string) => void;
+  authorBioPlain: string;
+  setAuthorBioPlain: (value: string) => void;
   body: string;
   setBody: (value: string) => void;
   authorName: string;
@@ -206,6 +208,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [blogCoverImagePath, setBlogCoverImagePath] = useState('');
   const [coverUploading, setCoverUploading] = useState(false);
   const [authorBio, setAuthorBio] = useState('');
+  const [authorBioPlain, setAuthorBioPlain] = useState('');
   const [categoryTagsMap, setCategoryTagsMap] =
     useState<WrittenStoryCategoryTagsMap>(EMPTY_WRITTEN_STORY_CATEGORY_TAGS);
 
@@ -495,6 +498,9 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         setShortDescription(
           prefill.shortDescription ? prefill.shortDescription.slice(0, 250) : '',
         );
+        setAuthorBioPlain(
+          prefill.authorBio ? prefill.authorBio.slice(0, 250) : '',
+        );
         setBody(prefill.bodyHtml);
         setCategory(prefill.category);
         setTags(prefill.tags);
@@ -627,6 +633,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         coverFiles.length ||
         (isBlog ? (blogCoverImagePath ? 1 : 0) : articleUploadPath ? 1 : 0),
       authorBioHtml: authorBio,
+      authorBioPlain,
       bodyHtml: body,
       authorName,
       authorType,
@@ -801,6 +808,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         const payload = mapWrittenStoryToCreateArticle({
           title,
           shortDescription,
+          authorBio: authorBioPlain,
           bodyHtml: body,
           category,
           tags,
@@ -916,6 +924,8 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     handleCoverFilesChange,
     authorBio,
     setAuthorBio,
+    authorBioPlain,
+    setAuthorBioPlain,
     body,
     setBody,
     authorName,

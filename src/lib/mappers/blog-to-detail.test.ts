@@ -1,8 +1,10 @@
 import { sampleBlogItem } from '@/fixtures/blog';
 import {
+  coalesceDetailBodyBlocks,
   htmlToBodyBlocks,
   htmlToParagraphs,
   mapBlogItemToDetailContent,
+  mergeAdjacentLists,
 } from '@/lib/mappers/blog-to-detail';
 
 describe('blog-to-detail html helpers', () => {
@@ -10,6 +12,62 @@ describe('blog-to-detail html helpers', () => {
     const paragraphs = htmlToParagraphs('<p>One</p><br/><p>Two</p>');
     expect(paragraphs.join(' ')).toMatch(/One/);
     expect(paragraphs.join(' ')).toMatch(/Two/);
+  });
+
+  it('keeps unordered lists as a single block', () => {
+    const html =
+      '<ul><li><p>One</p></li><li><p>Two</p></li><li><p>Three</p></li></ul>';
+    const paragraphs = htmlToParagraphs(html);
+    expect(paragraphs).toHaveLength(1);
+    expect(paragraphs[0]).toContain('<ul>');
+    expect(paragraphs[0]).toContain('</ul>');
+    expect(paragraphs[0]).toContain('One');
+    expect(paragraphs[0]).toContain('Three');
+  });
+
+  it('merges adjacent single-item lists into one list block', () => {
+    expect(
+      mergeAdjacentLists(
+        '<ul><li><p>A</p></li></ul><ul><li><p>B</p></li></ul><ul><li><p>C</p></li></ul>',
+      ),
+    ).toBe('<ul><li><p>A</p></li><li><p>B</p></li><li><p>C</p></li></ul>');
+
+    const blocks = htmlToBodyBlocks(
+      '<ul><li><p>A</p></li></ul><ul><li><p>B</p></li></ul>',
+    );
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toEqual({
+      type: 'paragraph',
+      text: '<ul><li><p>A</p></li><li><p>B</p></li></ul>',
+    });
+
+    expect(
+      coalesceDetailBodyBlocks([
+        { type: 'paragraph', text: '<ul><li><p>A</p></li></ul>' },
+        { type: 'paragraph', text: '<ul><li><p>B</p></li></ul>' },
+      ]),
+    ).toEqual([
+      {
+        type: 'paragraph',
+        text: '<ul><li><p>A</p></li><li><p>B</p></li></ul>',
+      },
+    ]);
+  });
+
+  it('keeps ordered lists as a single block', () => {
+    const html = '<ol><li><p>First</p></li><li><p>Second</p></li></ol>';
+    const paragraphs = htmlToParagraphs(html);
+    expect(paragraphs).toHaveLength(1);
+    expect(paragraphs[0]).toMatch(/^<ol[\s\S]*<\/ol>$/);
+  });
+
+  it('splits headings into separate blocks while preserving tags', () => {
+    const paragraphs = htmlToParagraphs(
+      '<h1>Title</h1><h2>Subtitle</h2><p>Body</p>',
+    );
+    expect(paragraphs.some((p) => p.includes('<h1>Title</h1>'))).toBe(true);
+    expect(paragraphs.some((p) => p.includes('<h2>Subtitle</h2>'))).toBe(true);
+    expect(paragraphs.some((p) => p.includes('Body'))).toBe(true);
   });
 
   it('builds mixed paragraph and image blocks', () => {

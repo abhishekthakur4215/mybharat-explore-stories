@@ -17,12 +17,16 @@ export function htmlToParagraphs(html: string): string[] {
   if (!html || !html.trim()) return [];
 
   const blocks: string[] = [];
-  const parts = html.split(/(<blockquote\b[\s\S]*?<\/blockquote>)/gi);
+  // Keep lists and blockquotes intact — splitting on </li> destroys list structure
+  // and creates huge gaps when each item becomes a flex sibling on the detail page.
+  const parts = html.split(
+    /(<blockquote\b[\s\S]*?<\/blockquote>|<ul\b[\s\S]*?<\/ul>|<ol\b[\s\S]*?<\/ol>)/gi,
+  );
 
   for (const part of parts) {
     if (!part || !part.trim()) continue;
 
-    if (/^<blockquote\b/i.test(part)) {
+    if (/^<(blockquote|ul|ol)\b/i.test(part)) {
       blocks.push(part.trim());
       continue;
     }
@@ -30,7 +34,7 @@ export function htmlToParagraphs(html: string): string[] {
     const withBreaks = part
       .replace(/<\/p>/gi, '\n')
       .replace(/<\/div>/gi, '\n')
-      .replace(/<\/li>/gi, '\n')
+      .replace(/<\/(h[1-6])>/gi, '</$1>\n')
       .replace(/<br\s*\/?>/gi, '<br>');
 
     if (/<[a-z][\s\S]*>/i.test(part)) {
@@ -56,6 +60,48 @@ export function htmlToParagraphs(html: string): string[] {
   }
 
   return blocks.length > 0 ? blocks : [html];
+}
+
+/**
+ * Collapse back-to-back lists of the same type into one list.
+ * TipTap / partial selection can emit `<ul/><ul/>` per line; the viewer flex
+ * layout then adds huge gaps between each single-item list.
+ */
+export function mergeAdjacentLists(html: string): string {
+  let prev = '';
+  let cur = html;
+  while (cur !== prev) {
+    prev = cur;
+    cur = cur
+      .replace(/<\/ul>\s*<ul(?:\s[^>]*)?>/gi, '')
+      .replace(/<\/ol>\s*<ol(?:\s[^>]*)?>/gi, '');
+  }
+  return cur;
+}
+
+/** Join consecutive text blocks so lists are not split across flex siblings. */
+export function coalesceDetailBodyBlocks(
+  blocks: DetailBodyBlock[],
+): DetailBodyBlock[] {
+  const out: DetailBodyBlock[] = [];
+  let htmlBuf = '';
+
+  const flush = () => {
+    if (!htmlBuf) return;
+    out.push({ type: 'paragraph', text: mergeAdjacentLists(htmlBuf) });
+    htmlBuf = '';
+  };
+
+  for (const block of blocks) {
+    if (block.type === 'image') {
+      flush();
+      out.push(block);
+    } else {
+      htmlBuf += block.text;
+    }
+  }
+  flush();
+  return out;
 }
 
 function extractImgAttr(tag: string, name: string): string {
@@ -98,7 +144,7 @@ export function htmlToBodyBlocks(html: string): DetailBodyBlock[] {
     }
   }
 
-  return blocks;
+  return coalesceDetailBodyBlocks(blocks);
 }
 
 function getRelatedBlogIds(

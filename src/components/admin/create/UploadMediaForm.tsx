@@ -22,7 +22,12 @@ import {
   type MasterState,
 } from '@/lib/api/states-districts';
 
-import { FormattedShortDescriptionInput } from './written-story-form/FormattedShortDescriptionInput';
+import {
+  createSanitizedChangeHandler,
+  createSanitizedPasteHandler,
+} from '@/lib/form/sanitizedTextHandlers';
+
+import { PlainShortDescriptionInput } from './written-story-form/PlainShortDescriptionInput';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
 import styles from './written-story.module.css';
 
@@ -228,7 +233,10 @@ export function UploadMediaForm() {
                   id={ids.title}
                   className={styles.input}
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
+                  onChange={createSanitizedChangeHandler(setTitle, {
+                    getValue: () => title,
+                  })}
+                  onPaste={createSanitizedPasteHandler(title, setTitle)}
                   placeholder="Enter media title"
                   maxLength={200}
                   required
@@ -240,7 +248,7 @@ export function UploadMediaForm() {
                   Description
                   <span className={styles.required}>*</span>
                 </label>
-                <FormattedShortDescriptionInput
+                <PlainShortDescriptionInput
                   id={ids.description}
                   showCounter={false}
                   value={description}
@@ -364,7 +372,7 @@ export function UploadMediaForm() {
                 <label className={styles.label} htmlFor={ids.creatorName}>
                   Creator Name
                 </label>
-                <FormattedShortDescriptionInput
+                <PlainShortDescriptionInput
                   id={ids.creatorName}
                   singleLine
                   showCounter={false}
