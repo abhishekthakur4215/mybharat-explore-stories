@@ -306,8 +306,8 @@ async function fetchPodcastDetailItem(id: string): Promise<PodcastApiItem | null
 }
 
 /**
- * Detail page: SEO REST (env base) → pages HTML → AJAX listing fallback.
- * Episode / full description / guests come from SEO or pages HTML — never invent episode from list index.
+ * Detail page: SEO REST → get-podcast → pages HTML → listing enrich/related.
+ * Avoid walking every admin-ajax page on each detail view (home Journeys does that).
  */
 export async function fetchPodcastDetail(
   id: string,
@@ -316,10 +316,16 @@ export async function fetchPodcastDetail(
 
   try {
     const item = await fetchPodcastDetailItem(id);
-    const list = await fetchAllPodcastListing().catch(
-      () => [] as PodcastApiItem[],
-    );
-    const listMatch = findPodcastInList(list, id);
+
+    // One listing page is enough for related + light enrich (publish_date, etc.).
+    let list = await fetchPodcastListing().catch(() => [] as PodcastApiItem[]);
+    let listMatch = findPodcastInList(list, id);
+
+    // Only walk the full AJAX catalog when we still have no detail payload.
+    if (!item && !listMatch) {
+      list = await fetchAllPodcastListing().catch(() => [] as PodcastApiItem[]);
+      listMatch = findPodcastInList(list, id);
+    }
 
     const resolved = item ?? listMatch;
     if (!resolved) return null;

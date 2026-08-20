@@ -870,6 +870,7 @@ export async function hydrateFeaturedStoryCards(
 /** Hydrate featured podcast placements into episode cards (position order). */
 export async function hydrateFeaturedPodcastEpisodes(
   placements: FeaturedContent[],
+  options?: { podcastItems?: PodcastApiItem[] },
 ): Promise<PodcastEpisode[]> {
   const podcastPlacements = placements
     .filter((item) => item.content_type === 'podcast')
@@ -877,12 +878,14 @@ export async function hydrateFeaturedPodcastEpisodes(
 
   if (podcastPlacements.length === 0) return [];
 
-  let items: PodcastApiItem[] = [];
-  try {
-    items = await fetchPodcastListing();
-  } catch (error) {
-    console.error('[featured] Failed to load podcasts for hydration:', error);
-    return [];
+  let items = options?.podcastItems ?? [];
+  if (items.length === 0) {
+    try {
+      items = await fetchPodcastListing();
+    } catch (error) {
+      console.error('[featured] Failed to load podcasts for hydration:', error);
+      return [];
+    }
   }
 
   const episodes: PodcastEpisode[] = [];
