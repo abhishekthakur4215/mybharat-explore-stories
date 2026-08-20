@@ -1,6 +1,7 @@
 import NextImage, { type ImageProps } from 'next/image';
 
 import { withAppBasePath } from '@/constants/constants';
+import { getCdnAssetUrl } from '@/utils/cdn';
 
 /**
  * next/image wrapper that prefixes local `/…` paths with `basePath`.
@@ -14,7 +15,7 @@ import { withAppBasePath } from '@/constants/constants';
  *
  * Use this instead of `next/image` everywhere so local, beta, and prod behave the same.
  */
-const DEFAULT_FALLBACK_IMAGE = '/images/featured/story-1.jpg';
+const DEFAULT_FALLBACK_IMAGE = getCdnAssetUrl('featured/story-1.jpg');
 
 function isRemoteSrc(src: ImageProps['src']): boolean {
   if (typeof src !== 'string') return false;
@@ -25,14 +26,14 @@ function isRemoteSrc(src: ImageProps['src']): boolean {
 function resolveSrc(src: ImageProps['src']): ImageProps['src'] {
   if (typeof src !== 'string') return src;
   const trimmed = src.trim();
-  if (!trimmed) return withAppBasePath(DEFAULT_FALLBACK_IMAGE);
+  if (!trimmed) return DEFAULT_FALLBACK_IMAGE;
   return withAppBasePath(trimmed);
 }
 
 export default function AppImage({ src, unoptimized, ...props }: ImageProps) {
   const finalSrc =
     !src || (typeof src === 'string' && !src.trim())
-      ? withAppBasePath(DEFAULT_FALLBACK_IMAGE)
+      ? DEFAULT_FALLBACK_IMAGE
       : resolveSrc(src);
   const shouldUnoptimize = unoptimized ?? isRemoteSrc(finalSrc);
 

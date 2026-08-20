@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import { withAppBasePath } from '@/constants/constants';
+import { getCdnAssetUrl } from '@/utils/cdn';
 import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
 import {
@@ -49,7 +50,7 @@ import styles from './moderation.module.css';
 
 const HIDDEN_CONTENT_TYPES = new Set<string>(MODERATION_HIDDEN_CONTENT_TYPES);
 
-const INFO_ICON_SRC = withAppBasePath('/images/moderation/info-icon.svg');
+const INFO_ICON_SRC = getCdnAssetUrl('moderation/info-icon.svg');
 
 function featuredLimitLabelForTab(tab: ModerationTabId): string {
   if (tab === 'all') return 'items per content type';

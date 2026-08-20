@@ -1,3 +1,5 @@
+import { getCdnAssetUrl } from '@/utils/cdn';
+
 export type PodcastEpisode = {
   id: string;
   episode: string;
@@ -36,7 +38,7 @@ export const PODCAST_EPISODES: PodcastEpisode[] = [
     likes: '3.2K Likes',
     views: '12.4K Views',
     date: '15 July, 2026',
-    imageSrc: '/images/podcasts/podcast-1.jpg',
+    imageSrc: getCdnAssetUrl('podcasts/podcast-1.jpg'),
     imageAlt: 'Podcast host recording an episode about MY Bharat',
     href: '/podcasts/my-journey',
   },
@@ -52,7 +54,7 @@ export const PODCAST_EPISODES: PodcastEpisode[] = [
     likes: '4.1K Likes',
     views: '10.8K Views',
     date: '22 July, 2026',
-    imageSrc: '/images/podcasts/podcast-2.jpg',
+    imageSrc: getCdnAssetUrl('podcasts/podcast-2.jpg'),
     imageAlt: 'Youth innovators discussing community impact',
     href: '/podcasts/ideas-to-impact',
   },
@@ -68,7 +70,7 @@ export const PODCAST_EPISODES: PodcastEpisode[] = [
     likes: '2.8K Likes',
     views: '9.6K Views',
     date: '30 July, 2026',
-    imageSrc: '/images/podcasts/podcast-3.jpg',
+    imageSrc: getCdnAssetUrl('podcasts/podcast-3.jpg'),
     imageAlt: 'Students collaborating during a skills workshop',
     href: '/podcasts/skills-for-tomorrow',
   },
