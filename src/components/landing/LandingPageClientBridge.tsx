@@ -11,10 +11,12 @@ import {
   hydrateFeaturedStoryCards,
   listFeatured,
 } from '@/lib/api/featured';
-import { fetchAllPodcastEpisodes } from '@/lib/api/podcasts';
+import { fetchAllPodcastListing } from '@/lib/api/podcasts';
+import { mapPodcastItemsToEpisodes } from '@/lib/mappers/podcast-to-ui';
 import { readAuthToken } from '@/lib/auth-token';
 import type { PodcastEpisode } from '@/data/podcasts';
 import type { BlogStoryCard } from '@/types/blog';
+import type { PodcastApiItem } from '@/types/podcast';
 
 type LandingData = {
   blogStories: BlogStoryCard[];
@@ -50,7 +52,10 @@ async function loadFeaturedStoriesStrip(token?: string): Promise<BlogStoryCard[]
   }
 }
 
-async function loadFeaturedPodcastStrip(token?: string): Promise<PodcastEpisode[]> {
+async function loadFeaturedPodcastStrip(
+  token?: string,
+  podcastItems: PodcastApiItem[] = [],
+): Promise<PodcastEpisode[]> {
   try {
     const placements = await listFeatured(
       {
@@ -60,18 +65,9 @@ async function loadFeaturedPodcastStrip(token?: string): Promise<PodcastEpisode[
       },
       { token },
     );
-    return hydrateFeaturedPodcastEpisodes(placements);
+    return hydrateFeaturedPodcastEpisodes(placements, { podcastItems });
   } catch (error) {
     console.warn('[home] Featured podcast strip fallback to default:', error);
-    return [];
-  }
-}
-
-async function loadPodcastEpisodes(): Promise<PodcastEpisode[]> {
-  try {
-    return await fetchAllPodcastEpisodes();
-  } catch (error) {
-    console.error('[home] Podcast listing failed:', error);
     return [];
   }
 }
@@ -79,19 +75,19 @@ async function loadPodcastEpisodes(): Promise<PodcastEpisode[]> {
 async function loadLandingData(): Promise<LandingData> {
   const token = readAuthToken() || undefined;
 
-  const [
-    blogStories,
-    podcastEpisodes,
-    featuredStories,
-    featuredPodcasts,
-    changeStories,
-  ] = await Promise.all([
-    fetchBlogStoryCardsInBrowser(),
-    loadPodcastEpisodes(),
-    loadFeaturedStoriesStrip(token),
-    loadFeaturedPodcastStrip(token),
-    getCreatingChangeStoryCards(),
-  ]);
+  const [blogStories, podcastItems, featuredStories, changeStories] =
+    await Promise.all([
+      fetchBlogStoryCardsInBrowser(),
+      fetchAllPodcastListing().catch((error) => {
+        console.error('[home] Podcast listing failed:', error);
+        return [] as PodcastApiItem[];
+      }),
+      loadFeaturedStoriesStrip(token),
+      getCreatingChangeStoryCards(),
+    ]);
+
+  const podcastEpisodes = mapPodcastItemsToEpisodes(podcastItems);
+  const featuredPodcasts = await loadFeaturedPodcastStrip(token, podcastItems);
 
   return {
     blogStories,
