@@ -1,3 +1,5 @@
+import { getCdnAssetUrl } from '@/utils/cdn';
+
 export type JourneyTabKey =
   | 'written'
   | 'videos'
@@ -80,7 +82,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Maharashtra',
       date: '15 July, 2026',
       likes: '3.2K Likes',
-      imageSrc: '/images/journeys/written-1.jpg',
+      imageSrc: getCdnAssetUrl('journeys/written-1.jpg'),
       imageAlt: 'Community action story',
     },
     {
@@ -93,7 +95,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Delhi',
       date: '21 August, 2026',
       likes: '5.1K Likes',
-      imageSrc: '/images/journeys/written-2.jpg',
+      imageSrc: getCdnAssetUrl('journeys/written-2.jpg'),
       imageAlt: 'Green initiative',
     },
     {
@@ -106,7 +108,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Gujarat',
       date: '2 Jan, 2026',
       likes: '1.2K Likes',
-      imageSrc: '/images/journeys/written-3.jpg',
+      imageSrc: getCdnAssetUrl('journeys/written-3.jpg'),
       imageAlt: 'Leadership story',
     },
     {
@@ -119,7 +121,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Kerala',
       date: '15 Jan, 2026',
       likes: '980 Likes',
-      imageSrc: '/images/journeys/written-4.jpg',
+      imageSrc: getCdnAssetUrl('journeys/written-4.jpg'),
       imageAlt: 'Digital community',
     },
   ],
@@ -133,7 +135,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       date: '5 Feb, 2026',
       likes: '3.2K',
       duration: '36m',
-      imageSrc: '/images/journeys/video-1.jpg',
+      imageSrc: getCdnAssetUrl('journeys/video-1.jpg'),
       imageAlt: 'Anti-drug rally video',
     },
     {
@@ -145,7 +147,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       date: '12 Feb, 2026',
       likes: '4.5K',
       duration: '42m',
-      imageSrc: '/images/journeys/video-2.jpg',
+      imageSrc: getCdnAssetUrl('journeys/video-2.jpg'),
       imageAlt: 'Rally posters video',
     },
     {
@@ -157,7 +159,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       date: '20 Feb, 2026',
       likes: '2.8K',
       duration: '30m',
-      imageSrc: '/images/journeys/video-3.jpg',
+      imageSrc: getCdnAssetUrl('journeys/video-3.jpg'),
       imageAlt: 'Volunteers session video',
     },
     {
@@ -169,7 +171,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       date: '1 Mar, 2026',
       likes: '5.1K',
       duration: '28m',
-      imageSrc: '/images/journeys/video-4.jpg',
+      imageSrc: getCdnAssetUrl('journeys/video-4.jpg'),
       imageAlt: 'Changemaker speech video',
     },
   ],
@@ -181,7 +183,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Delhi',
       date: '10 May, 2026',
       likes: '4.5K',
-      imageSrc: '/images/journeys/gallery-1.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-1.jpg'),
       imageAlt: 'Rally photo 1',
     },
     {
@@ -191,7 +193,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Pan India',
       date: '17 May, 2026',
       likes: '3.2K',
-      imageSrc: '/images/journeys/gallery-2.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-2.jpg'),
       imageAlt: 'Rally photo 2',
     },
     {
@@ -201,7 +203,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Bihar',
       date: '24 May, 2026',
       likes: '2.8K',
-      imageSrc: '/images/journeys/gallery-3.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-3.jpg'),
       imageAlt: 'Rally photo 3',
     },
     {
@@ -211,7 +213,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Bengaluru',
       date: '31 May, 2026',
       likes: '6.1K',
-      imageSrc: '/images/journeys/gallery-4.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-4.jpg'),
       imageAlt: 'Rally photo 4',
     },
     {
@@ -221,7 +223,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Delhi',
       date: '10 May, 2026',
       likes: '4.5K',
-      imageSrc: '/images/journeys/gallery-1.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-1.jpg'),
       imageAlt: 'Rally photo 5',
     },
     {
@@ -231,7 +233,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Pan India',
       date: '17 May, 2026',
       likes: '3.2K',
-      imageSrc: '/images/journeys/gallery-2.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-2.jpg'),
       imageAlt: 'Rally photo 6',
     },
     {
@@ -241,7 +243,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Bihar',
       date: '24 May, 2026',
       likes: '2.8K',
-      imageSrc: '/images/journeys/gallery-3.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-3.jpg'),
       imageAlt: 'Rally photo 7',
     },
     {
@@ -251,7 +253,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Bengaluru',
       date: '31 May, 2026',
       likes: '6.1K',
-      imageSrc: '/images/journeys/gallery-4.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-4.jpg'),
       imageAlt: 'Rally photo 8',
     },
     {
@@ -261,7 +263,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Delhi',
       date: '10 May, 2026',
       likes: '4.5K',
-      imageSrc: '/images/journeys/gallery-1.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-1.jpg'),
       imageAlt: 'Rally photo 9',
     },
     {
@@ -271,7 +273,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Pan India',
       date: '17 May, 2026',
       likes: '3.2K',
-      imageSrc: '/images/journeys/gallery-2.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-2.jpg'),
       imageAlt: 'Rally photo 10',
     },
     {
@@ -281,7 +283,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Bihar',
       date: '24 May, 2026',
       likes: '2.8K',
-      imageSrc: '/images/journeys/gallery-3.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-3.jpg'),
       imageAlt: 'Rally photo 11',
     },
     {
@@ -291,7 +293,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       location: 'Bengaluru',
       date: '31 May, 2026',
       likes: '6.1K',
-      imageSrc: '/images/journeys/gallery-4.jpg',
+      imageSrc: getCdnAssetUrl('journeys/gallery-4.jpg'),
       imageAlt: 'Rally photo 12',
     },
   ],
@@ -312,7 +314,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       likes: '4.5K Likes',
       views: '14.1K Views',
       duration: '40m Watch',
-      imageSrc: '/images/journeys/podcast-1.jpg',
+      imageSrc: getCdnAssetUrl('journeys/podcast-1.jpg'),
       imageAlt: 'Podcast cover studio',
     },
     {
@@ -327,7 +329,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       likes: '3.2K Likes',
       views: '10.5K Views',
       duration: '35m Watch',
-      imageSrc: '/images/journeys/podcast-2.jpg',
+      imageSrc: getCdnAssetUrl('journeys/podcast-2.jpg'),
       imageAlt: 'Skilling podcast',
     },
     {
@@ -342,7 +344,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       likes: '6.1K Likes',
       views: '18.3K Views',
       duration: '45m Watch',
-      imageSrc: '/images/journeys/podcast-3.jpg',
+      imageSrc: getCdnAssetUrl('journeys/podcast-3.jpg'),
       imageAlt: 'Women leaders podcast',
     },
     {
@@ -357,7 +359,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       likes: '2.4K Likes',
       views: '8.9K Views',
       duration: '30m Watch',
-      imageSrc: '/images/journeys/podcast-4.jpg',
+      imageSrc: getCdnAssetUrl('journeys/podcast-4.jpg'),
       imageAlt: 'Nutrition drive podcast',
     },
   ],

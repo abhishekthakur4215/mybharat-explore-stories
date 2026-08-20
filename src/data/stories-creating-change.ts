@@ -1,3 +1,5 @@
+import { getCdnAssetUrl } from '@/utils/cdn';
+
 export type ChangeStory = {
   id: string;
   tag: string;
@@ -35,7 +37,7 @@ export const CHANGE_STORY_FEATURED: ChangeStory = {
   location: 'Hyderabad',
   date: '19 November, 2026',
   likes: '5.4K Likes',
-  imageSrc: '/images/creating-change/story-main.jpg',
+  imageSrc: getCdnAssetUrl('creating-change/story-main.jpg'),
   imageAlt: 'Youth cycling volunteers creating change',
 };
 
@@ -50,7 +52,7 @@ export const CHANGE_STORY_SIDE: ChangeStorySide[] = [
     location: 'Chennai',
     date: '19 November, 2026',
     likes: '5.4K Likes',
-    imageSrc: '/images/creating-change/story-2.jpg',
+    imageSrc: getCdnAssetUrl('creating-change/story-2.jpg'),
     imageAlt: 'Youth building skills through community work',
     variant: 'lavender',
   },
@@ -64,7 +66,7 @@ export const CHANGE_STORY_SIDE: ChangeStorySide[] = [
     location: 'Hyderabad',
     date: '19 November, 2026',
     likes: '5.4K Likes',
-    imageSrc: '/images/creating-change/story-3.jpg',
+    imageSrc: getCdnAssetUrl('creating-change/story-3.jpg'),
     imageAlt: 'Youth learning and leading community initiatives',
     variant: 'blue',
   },

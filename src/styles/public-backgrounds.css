@@ -7,8 +7,8 @@
  * Keep paths in sync with NEXT_PUBLIC_BASE_PATH (default /success-stories).
  */
 :root {
-  --bg-hero: url('/success-stories/images/hero/herobg.png');
-  --bg-story-card: url('/success-stories/images/featured/story-card-bg.png');
-  --bg-podcast: url('/success-stories/images/podcasts/podcast-bg.png');
-  --bg-page: url('/success-stories/images/common/page-bg.png');
+  --bg-hero: url('https://cdn-beta.mybharats.in/mybharat/assets/img/success-stories_images/hero/herobg.png');
+  --bg-story-card: url('https://cdn-beta.mybharats.in/mybharat/assets/img/success-stories_images/featured/story-card-bg.png');
+  --bg-podcast: url('https://cdn-beta.mybharats.in/mybharat/assets/img/success-stories_images/podcasts/podcast-bg.png');
+  --bg-page: url('https://cdn-beta.mybharats.in/mybharat/assets/img/success-stories_images/common/page-bg.png');
 }

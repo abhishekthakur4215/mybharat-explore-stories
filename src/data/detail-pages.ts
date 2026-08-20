@@ -1,4 +1,5 @@
 import type { ArticleImagePair, ArticleSection } from '@/types/detail';
+import { getCdnAssetUrl } from '@/utils/cdn';
 
 function buildBody(intro: string, title: string): string[] {
   return [
@@ -100,14 +101,14 @@ export const CHANGE_ARTICLE_EXTRAS: Record<string, ChangeArticleExtras> = {
     ],
     inlineImagePairs: [
       {
-        leftSrc: '/images/journeys/written-1.jpg',
-        rightSrc: '/images/journeys/written-2.jpg',
+        leftSrc: getCdnAssetUrl('journeys/written-1.jpg'),
+        rightSrc: getCdnAssetUrl('journeys/written-2.jpg'),
         leftAlt: 'Youth volunteers in community action',
         rightAlt: 'Students participating in a green initiative',
       },
       {
-        leftSrc: '/images/creating-change/story-2.jpg',
-        rightSrc: '/images/creating-change/story-3.jpg',
+        leftSrc: getCdnAssetUrl('creating-change/story-2.jpg'),
+        rightSrc: getCdnAssetUrl('creating-change/story-3.jpg'),
         leftAlt: 'Volunteers building skills together',
         rightAlt: 'Youth leading community programmes',
       },
@@ -142,8 +143,8 @@ export const CHANGE_ARTICLE_EXTRAS: Record<string, ChangeArticleExtras> = {
     ],
     inlineImagePairs: [
       {
-        leftSrc: '/images/creating-change/story-2.jpg',
-        rightSrc: '/images/journeys/written-3.jpg',
+        leftSrc: getCdnAssetUrl('creating-change/story-2.jpg'),
+        rightSrc: getCdnAssetUrl('journeys/written-3.jpg'),
         leftAlt: 'Youth developing skills in the field',
         rightAlt: 'Volunteers collaborating on a project',
       },
@@ -178,8 +179,8 @@ export const CHANGE_ARTICLE_EXTRAS: Record<string, ChangeArticleExtras> = {
     ],
     inlineImagePairs: [
       {
-        leftSrc: '/images/creating-change/story-3.jpg',
-        rightSrc: '/images/journeys/written-4.jpg',
+        leftSrc: getCdnAssetUrl('creating-change/story-3.jpg'),
+        rightSrc: getCdnAssetUrl('journeys/written-4.jpg'),
         leftAlt: 'Youth mentors guiding a team',
         rightAlt: 'Community programme in progress',
       },

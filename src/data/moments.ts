@@ -1,3 +1,5 @@
+import { getCdnAssetUrl } from '@/utils/cdn';
+
 export type CommunityMoment = {
   id: string;
   tag: string;
@@ -37,7 +39,7 @@ export const COMMUNITY_MOMENTS: CommunityMoment[] = [
     likes: '3.2K',
     views: '12.4K',
     duration: '36s',
-    imageSrc: '/images/moments/moment-1.jpg',
+    imageSrc: getCdnAssetUrl('moments/moment-1.jpg'),
     imageAlt: 'Youth volunteering in a community program',
   },
   {
@@ -53,7 +55,7 @@ export const COMMUNITY_MOMENTS: CommunityMoment[] = [
     likes: '3.2K',
     views: '10.8K',
     duration: '54s',
-    imageSrc: '/images/moments/moment-2.jpg',
+    imageSrc: getCdnAssetUrl('moments/moment-2.jpg'),
     imageAlt: 'Youth participating in a community event',
   },
   {
@@ -69,7 +71,7 @@ export const COMMUNITY_MOMENTS: CommunityMoment[] = [
     likes: '3.2K',
     views: '11.2K',
     duration: '36s',
-    imageSrc: '/images/moments/moment-3.jpg',
+    imageSrc: getCdnAssetUrl('moments/moment-3.jpg'),
     imageAlt: 'Youth engaged in experiential learning',
   },
   {
@@ -85,7 +87,7 @@ export const COMMUNITY_MOMENTS: CommunityMoment[] = [
     likes: '3.2K',
     views: '9.6K',
     duration: '41s',
-    imageSrc: '/images/moments/moment-4.jpg',
+    imageSrc: getCdnAssetUrl('moments/moment-4.jpg'),
     imageAlt: 'Youth parade celebrating community success',
   },
   {
@@ -101,7 +103,7 @@ export const COMMUNITY_MOMENTS: CommunityMoment[] = [
     likes: '4.1K',
     views: '13.1K',
     duration: '42s',
-    imageSrc: '/images/moments/moment-5.jpg',
+    imageSrc: getCdnAssetUrl('moments/moment-5.jpg'),
     imageAlt: 'Youth developing skills in a workshop',
   },
   {
@@ -117,7 +119,7 @@ export const COMMUNITY_MOMENTS: CommunityMoment[] = [
     likes: '2.8K',
     views: '8.4K',
     duration: '28s',
-    imageSrc: '/images/moments/moment-6.jpg',
+    imageSrc: getCdnAssetUrl('moments/moment-6.jpg'),
     imageAlt: 'Community volunteering initiative',
   },
   {
@@ -133,7 +135,7 @@ export const COMMUNITY_MOMENTS: CommunityMoment[] = [
     likes: '5.6K',
     views: '15.2K',
     duration: '51s',
-    imageSrc: '/images/moments/moment-7.jpg',
+    imageSrc: getCdnAssetUrl('moments/moment-7.jpg'),
     imageAlt: 'Youth community gathering',
   },
   {
@@ -149,7 +151,7 @@ export const COMMUNITY_MOMENTS: CommunityMoment[] = [
     likes: '6.3K',
     views: '16.7K',
     duration: '44s',
-    imageSrc: '/images/moments/moment-8.jpg',
+    imageSrc: getCdnAssetUrl('moments/moment-8.jpg'),
     imageAlt: 'Youth innovation and collaboration',
   },
   {
@@ -165,7 +167,7 @@ export const COMMUNITY_MOMENTS: CommunityMoment[] = [
     likes: '7.2K',
     views: '18.3K',
     duration: '38s',
-    imageSrc: '/images/moments/moment-9.jpg',
+    imageSrc: getCdnAssetUrl('moments/moment-9.jpg'),
     imageAlt: 'Cultural celebration with youth',
   },
   {
@@ -181,7 +183,7 @@ export const COMMUNITY_MOMENTS: CommunityMoment[] = [
     likes: '4.9K',
     views: '12.0K',
     duration: '33s',
-    imageSrc: '/images/moments/moment-10.jpg',
+    imageSrc: getCdnAssetUrl('moments/moment-10.jpg'),
     imageAlt: 'Youth sports activity',
   },
 ];
