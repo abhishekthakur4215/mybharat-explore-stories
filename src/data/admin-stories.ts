@@ -4,7 +4,7 @@ export type AdminStoryStatus = 'Published' | 'Draft' | 'Pending' | 'Rejected';
 
 export type AdminStoryType =
   | 'Article'
-  | 'Written Story'
+  | 'Blog'
   | 'Podcast'
   | 'Reel'
   | 'Media';
@@ -45,7 +45,7 @@ export const SHOW_REEL_MEDIA_CONTENT_TYPE_FILTER = false;
 export const ADMIN_CONTENT_TYPES = [
   'All',
   'Article',
-  'Written Story',
+  'Blog',
   'Podcast',
   ...(SHOW_REEL_MEDIA_CONTENT_TYPE_FILTER
     ? (['Reel', 'Media'] as const)

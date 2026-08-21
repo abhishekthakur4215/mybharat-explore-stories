@@ -39,7 +39,7 @@ const blogRow: AdminStoryRow = {
   id: 'written-101',
   blogId: 101,
   title: 'Demo Blog',
-  type: 'Written Story',
+  type: 'Blog',
   category: 'Youth',
   createdBy: 'Author',
   dateCreated: '14/08/2026',

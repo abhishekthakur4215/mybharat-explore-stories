@@ -6,7 +6,7 @@ import {
 } from '@/lib/admin/edit-hrefs';
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
-export const DEFAULT_CONTENT_TYPE = 'Written Story';
+export const DEFAULT_CONTENT_TYPE = 'Blog';
 
 export type FiltersState = {
   contentType: string[];
@@ -95,7 +95,7 @@ export function shouldIncludeArticles(filters: FiltersState): boolean {
 }
 
 export function shouldIncludeWrittenStories(filters: FiltersState): boolean {
-  return filters.contentType.includes('Written Story');
+  return filters.contentType.includes('Blog');
 }
 
 export function shouldIncludePodcasts(filters: FiltersState): boolean {
@@ -104,7 +104,7 @@ export function shouldIncludePodcasts(filters: FiltersState): boolean {
 
 export function canEditStoryRow(row: AdminStoryRow): boolean {
   if (row.status !== 'Pending' && row.status !== 'Draft') return false;
-  return row.type === 'Article' || row.type === 'Written Story';
+  return row.type === 'Article' || row.type === 'Blog';
 }
 
 function articleEditHref(row: AdminStoryRow): string {
@@ -120,6 +120,6 @@ function writtenStoryEditHref(row: AdminStoryRow): string {
 
 export function storyEditHref(row: AdminStoryRow): string | null {
   if (row.type === 'Article') return articleEditHref(row);
-  if (row.type === 'Written Story') return writtenStoryEditHref(row);
+  if (row.type === 'Blog') return writtenStoryEditHref(row);
   return null;
 }

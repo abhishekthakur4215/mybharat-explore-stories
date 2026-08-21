@@ -5,7 +5,7 @@ import {
 } from './blog-to-admin-row';
 
 describe('blog-to-admin-row mapper', () => {
-  it('maps WP blog to Written Story admin row', () => {
+  it('maps WP blog to Blog admin row', () => {
     const row = mapBlogToAdminStoryRow({
       blog_id: 101,
       blog_title: 'Empowering Youth',
@@ -24,7 +24,7 @@ describe('blog-to-admin-row mapper', () => {
     expect(row).toMatchObject({
       id: 'written-101',
       title: 'Empowering Youth',
-      type: 'Written Story',
+      type: 'Blog',
       category: 'Youth Stories',
       createdBy: 'Rahul Singh',
       status: 'Published',

@@ -328,7 +328,7 @@ export function ManagementStoriesTable({
                         )}
 
                         {row.type === 'Article' ||
-                        row.type === 'Written Story' ? (
+                        row.type === 'Blog' ? (
                           <span
                             className={styles.tooltipWrapper}
                             data-tooltip={duplicatingId === row.id ? 'Duplicating...' : 'Duplicate'}
@@ -378,7 +378,7 @@ export function ManagementStoriesTable({
                             className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
                             aria-label={
                               row.type === 'Article' ||
-                              row.type === 'Written Story'
+                              row.type === 'Blog'
                                 ? `Edit ${row.title} (available for Pending or Draft only)`
                                 : `Edit ${row.title} (not available)`
                             }

@@ -24,8 +24,8 @@ describe('my-stories-type', () => {
     expect(adminContentTypeToQueryParam('Written Story')).toBe('written');
     expect(adminContentTypeToQueryParam('Podcast')).toBe('podcast');
     expect(queryParamToAdminContentType('article')).toBe('Article');
-    expect(queryParamToAdminContentType('written')).toBe('Written Story');
-    expect(queryParamToAdminContentType(null)).toBe('Written Story');
+    expect(queryParamToAdminContentType('written')).toBe('Blog');
+    expect(queryParamToAdminContentType(null)).toBe('Blog');
   });
 
   it('resolves type from URL then session cache then default', () => {
