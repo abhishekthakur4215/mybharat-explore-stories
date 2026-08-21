@@ -67,3 +67,4 @@ next-env.d.ts
 # Local AI agent instructions (keep on disk; do not push)
 AGENTS.md
 CLAUDE.md
+.cursor/

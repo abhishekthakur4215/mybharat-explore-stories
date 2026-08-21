@@ -160,8 +160,17 @@ async function fetchApprovedPodcastsFromPublicListing(): Promise<
   );
 }
 
+function hasEngagementCount(
+  ...candidates: Array<string | number | null | undefined>
+): boolean {
+  return candidates.some((value) => {
+    if (value === null || value === undefined) return false;
+    return String(value).trim() !== '';
+  });
+}
+
 /**
- * list-podcasts often omits category/author/numeric id. Fill gaps from
+ * list-podcasts often omits category/author/numeric id/views. Fill gaps from
  * get-detail-admin (and description category marker) when needed.
  */
 async function enrichPodcastListItems(
@@ -182,7 +191,12 @@ async function enrichPodcastListItems(
         ),
       );
       const hasNumericId = /^\d+$/.test(String(item.post_id ?? item.id ?? ''));
-      if (hasCategory && hasAuthor && hasNumericId) return item;
+      const hasViews = hasEngagementCount(
+        item.views,
+        item.view_count,
+        item.views_count,
+      );
+      if (hasCategory && hasAuthor && hasNumericId && hasViews) return item;
 
       const routeId = resolvePodcastId(item);
       if (!routeId) return item;
@@ -231,12 +245,71 @@ async function enrichPodcastListItems(
             detail.posted_date,
           ),
           guests: item.guests?.length ? item.guests : detail.guests,
+          views:
+            item.views ??
+            item.view_count ??
+            item.views_count ??
+            detail.views ??
+            detail.view_count ??
+            detail.views_count,
+          likes:
+            item.likes ??
+            item.like_count ??
+            item.likes_count ??
+            detail.likes ??
+            detail.like_count ??
+            detail.likes_count,
         };
       } catch {
         return item;
       }
     }),
   );
+}
+
+function titleKeyForItem(item: PodcastApiItem): string {
+  return firstString(item.title, item.post_title)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+/** Public AJAX cards include view counts that list-podcasts often omits. */
+async function overlayPublicListingEngagement(
+  items: PodcastApiItem[],
+): Promise<PodcastApiItem[]> {
+  if (!items.length) return items;
+
+  const needsOverlay = items.some(
+    (item) =>
+      !hasEngagementCount(item.views, item.view_count, item.views_count),
+  );
+  if (!needsOverlay) return items;
+
+  const publicList = await fetchAllPodcastListing().catch(
+    () => [] as PodcastApiItem[],
+  );
+  if (!publicList.length) return items;
+
+  return items.map((item) => {
+    if (hasEngagementCount(item.views, item.view_count, item.views_count)) {
+      return item;
+    }
+    const id = resolvePodcastId(item);
+    const title = titleKeyForItem(item);
+    const hit =
+      publicList.find((entry) => resolvePodcastId(entry) === id) ||
+      (title
+        ? publicList.find((entry) => titleKeyForItem(entry) === title)
+        : undefined);
+    if (!hit) return item;
+    return {
+      ...item,
+      slug: item.slug || hit.slug,
+      views: item.views ?? hit.views,
+      likes: item.likes ?? hit.likes,
+    };
+  });
 }
 
 /**
@@ -277,9 +350,10 @@ export async function fetchPodcastManagementItems(options?: {
           items.push({ ...item, status: bucket });
         }
       }
-      // Auth worked (even if every bucket is empty) — do not mix in public catalog.
+      // Auth worked (even if every bucket is empty) — do not mix in public catalog rows.
       if (anyFulfilled) {
-        return enrichPodcastListItems(items, options);
+        const enriched = await enrichPodcastListItems(items, options);
+        return overlayPublicListingEngagement(enriched);
       }
       const first = settled[0];
       if (first.status === 'rejected') throw first.reason;
@@ -296,10 +370,7 @@ export async function fetchPodcastManagementItems(options?: {
 }
 
 function titleKey(item: PodcastApiItem): string {
-  return firstString(item.title, item.post_title)
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, ' ');
+  return titleKeyForItem(item);
 }
 
 function collectKeys(item: PodcastApiItem): string[] {

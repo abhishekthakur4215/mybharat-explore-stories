@@ -24,8 +24,20 @@ describe('podcast-to-admin-row mapper', () => {
       category: 'Volunteering',
       createdBy: 'Host',
       status: 'Published',
+      views: '12400',
+      likes: '3200',
     });
     expect(row?.dateCreated).toMatch(/15/);
+  });
+
+  it('maps view_count alias when views is omitted', () => {
+    const row = mapPodcastItemToAdminStoryRow({
+      slug: 'views-alias',
+      title: 'Views Alias',
+      status: 'active',
+      view_count: 0,
+    });
+    expect(row?.views).toBe('0');
   });
 
   it('uses interviewer_designation as category and author fallback', () => {

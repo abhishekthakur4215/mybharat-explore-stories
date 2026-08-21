@@ -49,7 +49,11 @@ export type PodcastApiItem = {
   created_by?: string;
   guests?: PodcastApiGuest[];
   views?: number | string;
+  view_count?: number | string;
+  views_count?: number | string;
   likes?: number | string;
+  like_count?: number | string;
+  likes_count?: number | string;
   duration?: string;
   episode?: string | number;
   episode_number?: string | number;

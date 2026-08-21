@@ -24,6 +24,18 @@ function stripUnit(value: string): string {
   return value.replace(/\s*(Views?|Likes?)\s*$/i, '').trim() || '—';
 }
 
+function resolvePodcastEngagementCount(
+  ...candidates: Array<string | number | null | undefined>
+): string {
+  for (const candidate of candidates) {
+    if (candidate === null || candidate === undefined) continue;
+    const text = String(candidate).trim();
+    if (!text) continue;
+    return stripUnit(text);
+  }
+  return '—';
+}
+
 function resolvePodcastAdminStatus(status?: string): AdminStoryStatus {
   const normalized = status?.trim().toLowerCase() ?? '';
   if (
@@ -104,12 +116,16 @@ export function mapPodcastItemToAdminStoryRow(
     dateCreated: shortAdminDate(dateRaw),
     createdAtMs: parseAdminCreatedAtMs(dateRaw),
     status: resolvePodcastAdminStatus(item.status),
-    views: item.views != null && String(item.views).trim()
-      ? stripUnit(String(item.views))
-      : '—',
-    likes: item.likes != null && String(item.likes).trim()
-      ? stripUnit(String(item.likes))
-      : '—',
+    views: resolvePodcastEngagementCount(
+      item.views,
+      item.view_count,
+      item.views_count,
+    ),
+    likes: resolvePodcastEngagementCount(
+      item.likes,
+      item.like_count,
+      item.likes_count,
+    ),
   };
 }
 
