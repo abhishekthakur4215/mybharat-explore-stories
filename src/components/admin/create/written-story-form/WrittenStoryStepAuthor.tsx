@@ -23,6 +23,10 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
     authorType,
     state,
     district,
+    stateLocked,
+    districtLocked,
+    onStateChange,
+    onDistrictChange,
     publishDate,
     statesLoading,
     districtsLoading,
@@ -53,6 +57,7 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
 
   // Select value = stable slug (`youth`), never numeric id.
   const authorTypeValue = resolveWrittenAuthorTypeValue(authorType);
+  const locationEditable = !stateLocked || !districtLocked;
 
   return (
     <section
@@ -73,8 +78,9 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
           <p
             className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
           >
-            These details are auto-filled from your profile and cannot be
-            edited.
+            {locationEditable
+              ? 'Author name is from your profile. State and district can be selected when not available on your profile.'
+              : 'These details are auto-filled from your profile and cannot be edited.'}
           </p>
         </div>
       </div>
@@ -176,20 +182,21 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
               {!isBlog ? <span className={styles.required}>*</span> : null}
             </label>
             <div
-              className={`ux4g-input ${styles.readOnlyControl} ${
-                errors.state ? styles.selectInvalid : ''
-              }`}
+              className={`ux4g-input ${
+                stateLocked ? styles.readOnlyControl : ''
+              } ${errors.state ? styles.selectInvalid : ''}`}
             >
               <select
                 id={ids.state}
                 className={`ux4g-input-input ${styles.selectNative}`}
                 value={state}
-                disabled
+                disabled={stateLocked || statesLoading}
                 required={!isBlog}
                 aria-invalid={Boolean(errors.state) || undefined}
                 aria-describedby={
                   errors.state ? `${ids.state}-error` : undefined
                 }
+                onChange={(event) => onStateChange(event.target.value)}
               >
                 <option value="">
                   {statesLoading ? 'Loading states...' : 'Select State'}
@@ -220,20 +227,23 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
               {!isBlog ? <span className={styles.required}>*</span> : null}
             </label>
             <div
-              className={`ux4g-input ${styles.readOnlyControl} ${
-                errors.district ? styles.selectInvalid : ''
-              }`}
+              className={`ux4g-input ${
+                districtLocked ? styles.readOnlyControl : ''
+              } ${errors.district ? styles.selectInvalid : ''}`}
             >
               <select
                 id={ids.district}
                 className={`ux4g-input-input ${styles.selectNative}`}
                 value={district}
-                disabled
+                disabled={
+                  districtLocked || !state || districtsLoading
+                }
                 required={!isBlog}
                 aria-invalid={Boolean(errors.district) || undefined}
                 aria-describedby={
                   errors.district ? `${ids.district}-error` : undefined
                 }
+                onChange={(event) => onDistrictChange(event.target.value)}
               >
                 <option value="">
                   {!state

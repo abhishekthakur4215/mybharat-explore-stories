@@ -26,4 +26,29 @@ describe('StoryRichTextEditor', () => {
     expect(colorInput).toHaveAttribute('type', 'color');
     expect(colorInput).toHaveValue('#212121');
   });
+
+  it('shows bold, italic, color, highlight, and link in minimal toolbar mode', () => {
+    render(
+      <StoryRichTextEditor
+        value=""
+        onChange={() => {}}
+        toolbarMode="minimal"
+        allowImages={false}
+        showListControls={false}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Bold' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Italic' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Text color')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Text background highlight'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Insert link')).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('Text format (Paragraph / Headings)'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Quote')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Insert image')).not.toBeInTheDocument();
+  });
 });

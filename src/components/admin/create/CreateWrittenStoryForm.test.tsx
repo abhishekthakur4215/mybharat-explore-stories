@@ -46,7 +46,9 @@ describe('CreateWrittenStoryForm', () => {
 
     expect(screen.queryByLabelText(/Short Description/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Tags$/i)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/Author Bio/i)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/Author Bio/i),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Cover Image Upload/i)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Blog$/i })).not.toBeInTheDocument();
   });

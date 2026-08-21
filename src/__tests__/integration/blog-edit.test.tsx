@@ -156,6 +156,14 @@ describe('blog edit flow', () => {
       ).toBeInTheDocument();
     });
 
+    expect(screen.getByLabelText(/^State/i)).toBeDisabled();
+    expect(screen.getByLabelText(/^District/i)).toBeDisabled();
+    expect(
+      screen.getByText(
+        /These details are auto-filled from your profile and cannot be edited/i,
+      ),
+    ).toBeInTheDocument();
+
     await user.click(
       screen.getByRole('button', { name: /^(Submit|Publish)$/i }),
     );

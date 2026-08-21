@@ -46,8 +46,6 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
     handleCoverFilesChange,
     authorBio,
     setAuthorBio,
-    authorBioPlain,
-    setAuthorBioPlain,
     storyCategories,
     categoryTagOptions,
     tagsTriggerLabel,
@@ -425,7 +423,6 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             id={`${ids.cover}-label`}
           >
             Cover Image Upload
-            <span className={styles.optionalHint}> (optional)</span>
           </span>
           <MediaFileUploadZone
             inputId={ids.cover}
@@ -445,74 +442,41 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
           />
         </div>
 
-        {isBlog ? (
-          <div className={styles.field}>
-            <label
-              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
-              htmlFor={ids.authorBio}
+        <div className={styles.field}>
+          <label
+            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+            htmlFor={ids.authorBio}
+          >
+            Author Bio
+            <span className={styles.optionalHint}> (optional)</span>
+          </label>
+          <StoryRichTextEditor
+            id={ids.authorBio}
+            value={authorBio}
+            onChange={(html) => {
+              setAuthorBio(html);
+              clearFieldError('authorBio');
+            }}
+            invalid={Boolean(errors.authorBio)}
+            describedBy={errors.authorBio ? ids.authorBioError : undefined}
+            placeholderVariant="plain"
+            placeholder="Write a short author bio"
+            ariaLabel="Author bio"
+            maxLength={500}
+            allowImages={false}
+            showListControls={false}
+            toolbarMode="minimal"
+          />
+          {errors.authorBio ? (
+            <p
+              id={ids.authorBioError}
+              className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
+              role="alert"
             >
-              Author Bio
-              <span className={styles.optionalHint}> (optional)</span>
-            </label>
-            <StoryRichTextEditor
-              id={ids.authorBio}
-              value={authorBio}
-              onChange={(html) => {
-                setAuthorBio(html);
-                clearFieldError('authorBio');
-              }}
-              invalid={Boolean(errors.authorBio)}
-              describedBy={errors.authorBio ? ids.authorBioError : undefined}
-              placeholderVariant="plain"
-              placeholder="Short author bio..."
-              ariaLabel="Author bio"
-              maxLength={500}
-              allowImages={false}
-              showListControls={false}
-            />
-            {errors.authorBio ? (
-              <p
-                id={ids.authorBioError}
-                className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
-                role="alert"
-              >
-                {errors.authorBio}
-              </p>
-            ) : null}
-          </div>
-        ) : (
-          <div className={styles.field}>
-            <label
-              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
-              htmlFor={ids.authorBio}
-            >
-              Author Bio
-              <span className={styles.optionalHint}> (optional)</span>
-            </label>
-            <PlainShortDescriptionInput
-              id={ids.authorBio}
-              value={authorBioPlain}
-              onChange={(value) => {
-                setAuthorBioPlain(value);
-                clearFieldError('authorBio');
-              }}
-              placeholder="Write a short author bio"
-              maxLength={250}
-              invalid={Boolean(errors.authorBio)}
-              describedBy={errors.authorBio ? ids.authorBioError : undefined}
-              ariaLabel="Author bio"
-            />
-            {errors.authorBio ? (
-              <p
-                id={ids.authorBioError}
-                className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
-                role="alert"
-              >
-                {errors.authorBio}
-              </p>
-            ) : null}
-          </div>
-        )}
+              {errors.authorBio}
+            </p>
+          ) : null}
+        </div>
       </div>
 
       <div className={styles.actions}>
