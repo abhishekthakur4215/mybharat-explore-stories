@@ -378,7 +378,8 @@ export function ManagementStoriesTable({
                             className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
                             aria-label={
                               row.type === 'Article' ||
-                              row.type === 'Blog'
+                              row.type === 'Blog' ||
+                              row.type === 'Podcast'
                                 ? `Edit ${row.title} (available for Pending or Draft only)`
                                 : `Edit ${row.title} (not available)`
                             }

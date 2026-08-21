@@ -37,3 +37,14 @@ export function authHeadersFromToken(token: string): Record<string, string> {
     token,
   };
 }
+
+/**
+ * WordPress podcast plugin (`wp-beta` / mybpm) auth.
+ * Send only the raw `token` header — `Authorization: Bearer` triggers
+ * jwt-auth "Signature verification failed" for portal JWTs.
+ */
+export function podcastAuthHeadersFromToken(
+  token: string,
+): Record<string, string> {
+  return { token };
+}

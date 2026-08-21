@@ -18,6 +18,8 @@ export type AdminStoryRow = {
   articleId?: number;
   /** Numeric WP blog id for written stories (`written-{id}` rows). */
   blogId?: number;
+  /** Encoded podcast id preferred for edit (`get-detail-admin` / `update-podcast`). */
+  podcastId?: string;
   title: string;
   type: AdminStoryType;
   category: string;

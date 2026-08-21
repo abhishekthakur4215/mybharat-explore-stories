@@ -1,8 +1,11 @@
 import { PODCAST_EPISODES } from '@/data/podcasts';
+import { resolvePodcastAjaxUrl } from '@/lib/api/podcast-config';
 import {
   fetchPodcastDetail,
   fetchPodcastEpisodes,
 } from '@/lib/api/podcasts';
+
+const AJAX_URL = resolvePodcastAjaxUrl();
 
 const AJAX_HTML = [
   'data-vid="abc12345678" data-slug="ep-1"',
@@ -56,7 +59,7 @@ describe('podcasts client fetch', () => {
     let ajaxCalls = 0;
     global.fetch = jest.fn().mockImplementation(async (input: RequestInfo) => {
       const url = String(input);
-      if (url.includes('admin-ajax.php')) {
+      if (url === AJAX_URL) {
         ajaxCalls += 1;
         return {
           ok: true,
@@ -98,7 +101,7 @@ describe('podcasts client fetch', () => {
     let ajaxCalls = 0;
     global.fetch = jest.fn().mockImplementation(async (input: RequestInfo) => {
       const url = String(input);
-      if (url.includes('admin-ajax.php')) {
+      if (url === AJAX_URL) {
         ajaxCalls += 1;
         return {
           ok: true,

@@ -2,35 +2,43 @@
 
 import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 
 import { Toast } from '@/components/ui/Toast/Toast';
-import {
-  PODCAST_CATEGORIES,
-  createEmptyGuest,
-  type PodcastGuest,
-} from '@/data/podcast-form';
+import { useApp } from '@/contexts/context';
+import { createEmptyGuest, type PodcastGuest } from '@/data/podcast-form';
+import { listWrittenStoryCategories } from '@/data/written-story-form';
 import {
   COVER_IMAGE_ACCEPT,
   COVER_IMAGE_TYPE_LABEL,
+  formatFileSize,
   type MediaUploadFile,
 } from '@/data/reel-media-form';
-import { sanitizeUrlFieldValue } from '@/lib/form/sanitizedTextHandlers';
 import {
+  sanitizeUrlFieldValue,
   createSanitizedChangeHandler,
   createSanitizedPasteHandler,
 } from '@/lib/form/sanitizedTextHandlers';
 import {
+  assertPodcastLinkReachable,
   firstUploadPodcastErrorField,
   validatePodcastGuestFields,
   validateUploadPodcastStep,
   type UploadPodcastErrors,
   type UploadPodcastField,
 } from '@/lib/validation/upload-podcast';
-import { publishPodcastFromForm } from '@/lib/api/podcast-write';
+import {
+  fetchPodcastAdminItem,
+  mapPodcastItemToUploadPrefill,
+  savePodcastFromForm,
+  uploadPodcastImageFile,
+} from '@/lib/api/podcast-write';
+import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
+import { invalidateMyStoriesListCache } from '@/lib/admin/my-stories-list-cache';
 import {
   buildMyStoriesManagementHref,
   isMyStoriesTypeParam,
+  writeCachedMyStoriesTypeParam,
 } from '@/lib/admin/my-stories-type';
 
 import { PlainShortDescriptionInput } from './written-story-form/PlainShortDescriptionInput';
@@ -40,6 +48,10 @@ import { ValidatedDateInput } from './ValidatedDateInput';
 import styles from './written-story.module.css';
 
 type Step = 1 | 2 | 3;
+
+const COVER_MAX_BYTES = 5 * 1024 * 1024;
+const TITLE_MAX = 100;
+const SHORT_DESC_MAX = 250;
 
 const STEP_FIELD_ORDER: Record<Step, UploadPodcastField[]> = {
   1: ['title', 'shortDescription', 'categories', 'thumbnail'],
@@ -87,12 +99,6 @@ function TrashIcon() {
   );
 }
 
-function toggleCategory(list: string[], value: string): string[] {
-  return list.includes(value)
-    ? list.filter((item) => item !== value)
-    : [...list, value];
-}
-
 function updateGuest(
   guests: PodcastGuest[],
   id: string,
@@ -107,10 +113,18 @@ function revokePreview(url?: string) {
   if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
 }
 
+function isAllowedCoverType(file: File): boolean {
+  const type = file.type.toLowerCase();
+  return type === 'image/jpeg' || type === 'image/png' || type === 'image/webp';
+}
+
 export function UploadPodcastForm() {
   const router = useRouter();
+  const { user } = useApp();
   const searchParams = useSearchParams();
   const urlType = searchParams.get('type');
+  const editId = searchParams.get('id')?.trim() ?? '';
+  const isEditMode = Boolean(editId);
   const myStoriesHref = buildMyStoriesManagementHref(
     isMyStoriesTypeParam(urlType) ? urlType : 'podcast',
   );
@@ -128,14 +142,20 @@ export function UploadPodcastForm() {
 
   const [step, setStep] = useState<Step>(1);
   const [errors, setErrors] = useState<UploadPodcastErrors>({});
+  const [storyCategories, setStoryCategories] = useState<string[]>([]);
+  const [editPostId, setEditPostId] = useState(editId);
+  const [existingStatus, setExistingStatus] = useState('');
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [loadingEdit, setLoadingEdit] = useState(isEditMode);
+  const [loadError, setLoadError] = useState('');
 
-  // Step 1
   const [title, setTitle] = useState('');
   const [shortDescription, setShortDescription] = useState('');
-  const [categories, setCategories] = useState<string[]>([]);
+  const [category, setCategory] = useState('');
   const [thumbFiles, setThumbFiles] = useState<MediaUploadFile[]>([]);
+  const [existingThumbnailUrl, setExistingThumbnailUrl] = useState('');
+  const [thumbUploading, setThumbUploading] = useState(false);
 
-  // Step 2
   const [podcastLink, setPodcastLink] = useState('');
   const [guests, setGuests] = useState<PodcastGuest[]>([
     createEmptyGuest('guest-1'),
@@ -143,9 +163,27 @@ export function UploadPodcastForm() {
   const guestsRef = useRef(guests);
   guestsRef.current = guests;
 
-  // Step 3
   const [about, setAbout] = useState('');
   const [publishDate, setPublishDate] = useState('');
+  const [guestImageError, setGuestImageError] = useState('');
+
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [savingMode, setSavingMode] = useState<'draft' | 'submit' | null>(null);
+
+  const isDraftDisabled = useMemo(() => {
+    if (hasSubmitted) return true;
+    const status = existingStatus.trim().toLowerCase();
+    if (!status) return false;
+    return status !== 'draft';
+  }, [existingStatus, hasSubmitted]);
+
+  useEffect(() => {
+    void getWrittenStoryCategoryTagsMap().then((map) => {
+      setStoryCategories(listWrittenStoryCategories(map));
+    });
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -153,12 +191,73 @@ export function UploadPodcastForm() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!editId) return;
+    let cancelled = false;
+    setLoadingEdit(true);
+    setLoadError('');
+    void fetchPodcastAdminItem(editId)
+      .then((item) => {
+        if (cancelled) return;
+        const prefill = item ? mapPodcastItemToUploadPrefill(item) : null;
+        if (!prefill) {
+          setLoadError('Could not load this podcast for editing.');
+          return;
+        }
+        setEditPostId(prefill.postId);
+        setExistingStatus(prefill.status);
+        setTitle(prefill.title.slice(0, TITLE_MAX));
+        setShortDescription(prefill.shortDescription.slice(0, SHORT_DESC_MAX));
+        setCategory(prefill.category);
+        setPodcastLink(prefill.podcastLink);
+        setAbout(prefill.aboutHtml);
+        setPublishDate(prefill.publishDate);
+        setExistingThumbnailUrl(prefill.thumbnailUrl);
+        if (prefill.thumbnailUrl) {
+          setThumbFiles([
+            {
+              id: 'existing-thumb',
+              name: 'Thumbnail',
+              sizeLabel: '',
+              previewUrl: prefill.thumbnailUrl,
+            },
+          ]);
+        }
+        if (prefill.guests.length > 0) {
+          setGuests(
+            prefill.guests.map((guest, index) => ({
+              id: `guest-${index + 1}`,
+              name: guest.name,
+              location: guest.location,
+              designation: guest.designation,
+              imagePreviewUrl: guest.thumbUrl || undefined,
+              thumbUrl: guest.thumbUrl || undefined,
+            })),
+          );
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : 'Could not load this podcast for editing.',
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingEdit(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [editId]);
+
   function getValues() {
     return {
       title,
       shortDescription,
-      categoryCount: categories.length,
-      thumbnailCount: thumbFiles.length,
+      categoryCount: category ? 1 : 0,
+      thumbnailCount: thumbFiles.length || (existingThumbnailUrl ? 1 : 0),
       podcastLink,
       aboutHtml: about,
       publishDate,
@@ -220,6 +319,19 @@ export function UploadPodcastForm() {
   }
 
   function setGuestImage(guestId: string, file: File | undefined) {
+    if (file) {
+      if (!isAllowedCoverType(file)) {
+        setGuestImageError(`Profile image must be ${COVER_IMAGE_TYPE_LABEL} only.`);
+        return;
+      }
+      if (file.size > COVER_MAX_BYTES) {
+        setGuestImageError(
+          `Profile image must be ${formatFileSize(COVER_MAX_BYTES)} or smaller.`,
+        );
+        return;
+      }
+    }
+    setGuestImageError('');
     setGuests((prev) =>
       prev.map((guest) => {
         if (guest.id !== guestId) return guest;
@@ -230,6 +342,7 @@ export function UploadPodcastForm() {
             imageName: undefined,
             imagePreviewUrl: undefined,
             imageFile: undefined,
+            thumbUrl: undefined,
           };
         }
         return {
@@ -240,6 +353,91 @@ export function UploadPodcastForm() {
         };
       }),
     );
+
+    if (!file) return;
+
+    void uploadPodcastImageFile(file)
+      .then((fileUrl) => {
+        setGuests((prev) =>
+          prev.map((guest) => {
+            if (guest.id !== guestId) return guest;
+            revokePreview(guest.imagePreviewUrl);
+            return {
+              ...guest,
+              imageName: file.name,
+              imagePreviewUrl: fileUrl,
+              imageFile: undefined,
+              thumbUrl: fileUrl,
+            };
+          }),
+        );
+      })
+      .catch((error) => {
+        setGuests((prev) =>
+          prev.map((guest) => {
+            if (guest.id !== guestId) return guest;
+            revokePreview(guest.imagePreviewUrl);
+            return {
+              ...guest,
+              imageName: undefined,
+              imagePreviewUrl: undefined,
+              imageFile: undefined,
+              thumbUrl: undefined,
+            };
+          }),
+        );
+        setGuestImageError(
+          error instanceof Error
+            ? error.message
+            : 'Guest image upload failed. Please try again.',
+        );
+      });
+  }
+
+  function handleThumbFilesChange(files: MediaUploadFile[]) {
+    clearFieldError('thumbnail');
+
+    if (!files.length) {
+      setThumbFiles([]);
+      setExistingThumbnailUrl('');
+      return;
+    }
+
+    const picked = files[0];
+    if (!picked?.file) {
+      setThumbFiles(files);
+      return;
+    }
+
+    setThumbFiles(files);
+    setThumbUploading(true);
+
+    void uploadPodcastImageFile(picked.file)
+      .then((fileUrl) => {
+        setExistingThumbnailUrl(fileUrl);
+        setThumbFiles([
+          {
+            id: picked.id,
+            name: picked.name,
+            sizeLabel: picked.sizeLabel,
+            previewUrl: fileUrl,
+          },
+        ]);
+      })
+      .catch((error) => {
+        setThumbFiles([]);
+        setExistingThumbnailUrl('');
+        setErrors((prev) => ({
+          ...prev,
+          thumbnail:
+            error instanceof Error
+              ? error.message
+              : 'Image upload failed. Please try again.',
+        }));
+      })
+      .finally(() => {
+        setThumbUploading(false);
+      });
   }
 
   function removeGuest(guestId: string) {
@@ -261,7 +459,7 @@ export function UploadPodcastForm() {
     setStep((prev) => (prev - 1) as Step);
   }
 
-  function goNext() {
+  async function goNext() {
     const nextErrors = validateUploadPodcastStep(step, getValues(), 'next');
     if (step === 2) {
       const guestError = validatePodcastGuestFields(guests);
@@ -269,23 +467,31 @@ export function UploadPodcastForm() {
         window.alert(guestError);
         return;
       }
+      if (!nextErrors.podcastLink && podcastLink.trim()) {
+        const linkError = await assertPodcastLinkReachable(podcastLink);
+        if (linkError) nextErrors.podcastLink = linkError;
+      }
     }
     if (!applyErrors(nextErrors, STEP_FIELD_ORDER[step])) return;
     setErrors({});
     if (step < 3) setStep((prev) => (prev + 1) as Step);
   }
 
-  const [draftSaved, setDraftSaved] = useState(false);
-  const [publishing, setPublishing] = useState(false);
-  const [publishError, setPublishError] = useState('');
-
-  async function onPublish() {
+  async function savePodcast(mode: 'draft' | 'submit') {
     const values = getValues();
-    const nextErrors = {
-      ...validateUploadPodcastStep(1, values, 'publish'),
-      ...validateUploadPodcastStep(2, values, 'publish'),
-      ...validateUploadPodcastStep(3, values, 'publish'),
-    };
+    const nextErrors =
+      mode === 'draft'
+        ? validateUploadPodcastStep(1, values, 'draft')
+        : {
+            ...validateUploadPodcastStep(1, values, 'publish'),
+            ...validateUploadPodcastStep(2, values, 'publish'),
+            ...validateUploadPodcastStep(3, values, 'publish'),
+          };
+
+    if (mode === 'submit' && !nextErrors.podcastLink && podcastLink.trim()) {
+      const linkError = await assertPodcastLinkReachable(podcastLink);
+      if (linkError) nextErrors.podcastLink = linkError;
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       const field = firstUploadPodcastErrorField(nextErrors, ALL_FIELD_ORDER);
@@ -301,43 +507,68 @@ export function UploadPodcastForm() {
     }
 
     setErrors({});
-    setPublishError('');
-    setPublishing(true);
+    setSaveError('');
+    setSaving(true);
+    setSavingMode(mode);
 
     try {
-      await publishPodcastFromForm({
+      await savePodcastFromForm({
+        mode,
+        postId: editPostId || undefined,
         title,
         shortDescription,
         aboutHtml: about,
         podcastLink,
         publishDate,
+        category,
+        authorName: user?.name?.trim() || undefined,
         thumbnailFile: thumbFiles[0]?.file,
+        thumbnailUrl: thumbFiles[0]?.file ? undefined : existingThumbnailUrl,
         guests: guests.map((guest) => ({
           name: guest.name,
           designation: guest.designation,
           location: guest.location,
           imageFile: guest.imageFile,
+          thumbUrl: guest.imageFile ? undefined : guest.thumbUrl,
         })),
       });
-      router.push(myStoriesHref);
+
+      writeCachedMyStoriesTypeParam('podcast');
+      invalidateMyStoriesListCache('podcast');
+      const msg =
+        mode === 'draft'
+          ? 'Podcast saved as draft successfully.'
+          : 'Podcast submitted for review successfully.';
+      const sep = myStoriesHref.includes('?') ? '&' : '?';
+      if (mode === 'submit') setHasSubmitted(true);
+      if (mode === 'draft') setDraftSaved(true);
+      router.replace(`${myStoriesHref}${sep}msg=${encodeURIComponent(msg)}`);
     } catch (error) {
-      setPublishError(
-        error instanceof Error ? error.message : 'Failed to publish podcast.',
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : mode === 'draft'
+            ? 'Failed to save podcast draft.'
+            : 'Failed to submit podcast.',
       );
     } finally {
-      setPublishing(false);
+      setSaving(false);
+      setSavingMode(null);
     }
   }
 
   function onSaveDraft(event?: FormEvent) {
     event?.preventDefault();
-    const nextErrors = validateUploadPodcastStep(1, getValues(), 'draft');
-    if (Object.keys(nextErrors).length > 0) {
-      applyErrors(nextErrors, ['title'], 1);
-      return;
-    }
-    setErrors({});
-    setDraftSaved(true);
+    if (isDraftDisabled || saving) return;
+    void savePodcast('draft');
+  }
+
+  if (loadingEdit) {
+    return (
+      <div className={`ux4g-container-fluid ${styles.page}`}>
+        <p className="ux4g-text ux4g-fs-16">Loading podcast…</p>
+      </div>
+    );
   }
 
   return (
@@ -351,14 +582,16 @@ export function UploadPodcastForm() {
             My Stories
           </ReturnNavLink>
           <span aria-hidden="true">/</span>
-          <span className={styles.breadcrumbCurrent}>Upload Podcast</span>
+          <span className={styles.breadcrumbCurrent}>
+            {isEditMode ? 'Edit Podcast' : 'Upload Podcast'}
+          </span>
         </nav>
 
         <header className={styles.header}>
           <h1
             className={`ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.title}`}
           >
-            Upload Podcast
+            {isEditMode ? 'Edit Podcast' : 'Upload Podcast'}
           </h1>
           <p
             className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
@@ -367,6 +600,12 @@ export function UploadPodcastForm() {
             success journeys.
           </p>
         </header>
+
+        {loadError ? (
+          <p className={`ux4g-text ux4g-fs-14 ${styles.fieldError}`} role="alert">
+            {loadError}
+          </p>
+        ) : null}
 
         {step === 1 ? (
           <section
@@ -418,7 +657,7 @@ export function UploadPodcastForm() {
                       onClearError: () => clearFieldError('title'),
                     })}
                     placeholder="Enter podcast title"
-                    maxLength={200}
+                    maxLength={TITLE_MAX}
                     required
                     aria-invalid={Boolean(errors.title) || undefined}
                     aria-describedby={
@@ -449,11 +688,11 @@ export function UploadPodcastForm() {
                   id={ids.shortDesc}
                   value={shortDescription}
                   onChange={(value) => {
-                    setShortDescription(value);
+                    setShortDescription(value.slice(0, SHORT_DESC_MAX));
                     clearFieldError('shortDescription');
                   }}
                   placeholder="Write a short introduction about this podcast"
-                  maxLength={2000}
+                  maxLength={SHORT_DESC_MAX}
                   required
                   invalid={Boolean(errors.shortDescription)}
                   describedBy={
@@ -480,7 +719,7 @@ export function UploadPodcastForm() {
                   className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
                   id={`${ids.categories}-label`}
                 >
-                  Category / Tags
+                  Category
                   <span className={styles.required}>*</span>
                 </span>
                 <div
@@ -493,25 +732,22 @@ export function UploadPodcastForm() {
                   aria-invalid={Boolean(errors.categories) || undefined}
                   tabIndex={-1}
                 >
-                  {PODCAST_CATEGORIES.map((item) => {
-                    const selected = categories.includes(item);
-                    return (
-                      <button
-                        key={item}
-                        type="button"
-                        className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ${styles.chip} ${
-                          selected ? styles.chipFilled : ''
-                        }`}
-                        aria-pressed={selected}
-                        onClick={() => {
-                          setCategories((prev) => toggleCategory(prev, item));
-                          clearFieldError('categories');
-                        }}
-                      >
-                        {item}
-                      </button>
-                    );
-                  })}
+                  {storyCategories.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ${styles.chip} ${
+                        category === item ? styles.chipActive : ''
+                      }`}
+                      aria-pressed={category === item}
+                      onClick={() => {
+                        setCategory(item);
+                        clearFieldError('categories');
+                      }}
+                    >
+                      {item}
+                    </button>
+                  ))}
                 </div>
                 {errors.categories ? (
                   <p
@@ -529,25 +765,26 @@ export function UploadPodcastForm() {
                   className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
                 >
                   Podcast Thumbnail
-                  <span className={styles.required}>*</span>
                 </span>
                 <MediaFileUploadZone
                   inputId={ids.thumb}
                   files={thumbFiles}
-                  onChange={(files) => {
-                    setThumbFiles(files);
-                    clearFieldError('thumbnail');
-                  }}
+                  onChange={handleThumbFilesChange}
                   accept={COVER_IMAGE_ACCEPT}
-                  hint={`File type: ${COVER_IMAGE_TYPE_LABEL} · Max size: 500 KB`}
+                  hint={`File type: ${COVER_IMAGE_TYPE_LABEL} · Max size: 5 MB`}
                   dropTitle="Drop file here"
                   listLabel="Uploaded thumbnail"
-                  maxSizeBytes={500 * 1024}
-                  maxSizeError="Thumbnail must be 500 KB or smaller."
+                  maxSizeBytes={COVER_MAX_BYTES}
+                  maxSizeError="Thumbnail must be 5 MB or smaller."
                   acceptError={`Thumbnail must be ${COVER_IMAGE_TYPE_LABEL} only.`}
                   invalid={Boolean(errors.thumbnail)}
                   externalError={errors.thumbnail}
                 />
+                {thumbUploading ? (
+                  <p className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.sectionHint}`}>
+                    Uploading thumbnail…
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -561,7 +798,8 @@ export function UploadPodcastForm() {
               <button
                 type="button"
                 className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`}
-                onClick={goNext}
+                onClick={() => void goNext()}
+                disabled={thumbUploading}
               >
                 Next
               </button>
@@ -708,7 +946,9 @@ export function UploadPodcastForm() {
                             value={guest.designation}
                             onChange={(value) =>
                               setGuests((prev) =>
-                                updateGuest(prev, guest.id, { designation: value }),
+                                updateGuest(prev, guest.id, {
+                                  designation: value,
+                                }),
                               )
                             }
                             placeholder="Enter designation"
@@ -746,12 +986,9 @@ export function UploadPodcastForm() {
                             id={imageId}
                             className={styles.fileInput}
                             type="file"
-                            accept="image/*"
+                            accept={COVER_IMAGE_ACCEPT}
                             onChange={(event) => {
-                              setGuestImage(
-                                guest.id,
-                                event.target.files?.[0],
-                              );
+                              setGuestImage(guest.id, event.target.files?.[0]);
                               event.target.value = '';
                             }}
                           />
@@ -776,6 +1013,12 @@ export function UploadPodcastForm() {
                   })}
                 </div>
 
+                {guestImageError ? (
+                  <p className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`} role="alert">
+                    {guestImageError}
+                  </p>
+                ) : null}
+
                 <button
                   type="button"
                   className={`ux4g-btn ux4g-btn-secondary ux4g-btn-sm ${styles.addGuestBtn}`}
@@ -795,7 +1038,7 @@ export function UploadPodcastForm() {
               <button
                 type="button"
                 className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`}
-                onClick={goNext}
+                onClick={() => void goNext()}
               >
                 Next
               </button>
@@ -905,16 +1148,17 @@ export function UploadPodcastForm() {
                   type="button"
                   className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
                   onClick={onSaveDraft}
+                  disabled={isDraftDisabled || saving || thumbUploading}
                 >
-                  Save as Draft
+                  {savingMode === 'draft' ? 'Saving…' : 'Save as Draft'}
                 </button>
                 <button
                   type="button"
                   className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`}
-                  onClick={() => void onPublish()}
-                  disabled={publishing}
+                  onClick={() => void savePodcast('submit')}
+                  disabled={saving || thumbUploading}
                 >
-                  {publishing ? 'Publishing…' : 'Publish'}
+                  {savingMode === 'submit' ? 'Submitting…' : 'Submit'}
                 </button>
               </div>
             </div>
@@ -928,11 +1172,11 @@ export function UploadPodcastForm() {
           onClose={() => setDraftSaved(false)}
         />
       ) : null}
-      {publishError ? (
+      {saveError ? (
         <Toast
-          message={publishError}
+          message={saveError}
           duration={5000}
-          onClose={() => setPublishError('')}
+          onClose={() => setSaveError('')}
         />
       ) : null}
     </div>

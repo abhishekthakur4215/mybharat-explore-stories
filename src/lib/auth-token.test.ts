@@ -1,6 +1,6 @@
 import Cookies from 'js-cookie';
 
-import { authHeadersFromToken, readAuthToken, readDevOnlyEnvToken } from '@/lib/auth-token';
+import { authHeadersFromToken, podcastAuthHeadersFromToken, readAuthToken, readDevOnlyEnvToken } from '@/lib/auth-token';
 
 jest.mock('js-cookie', () => ({
   get: jest.fn(),
@@ -33,6 +33,10 @@ describe('auth-token', () => {
       Authorization: 'Bearer abc',
       token: 'abc',
     });
+  });
+
+  it('builds podcast headers with raw token only (no Bearer)', () => {
+    expect(podcastAuthHeadersFromToken('abc')).toEqual({ token: 'abc' });
   });
 
   it('returns empty dev token fallback in production', () => {

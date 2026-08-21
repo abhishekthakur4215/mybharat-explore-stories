@@ -1,4 +1,6 @@
 import {
+  assertPodcastLinkReachable,
+  extractYouTubeVideoId,
   firstUploadPodcastErrorField,
   isValidHttpUrl,
   validatePodcastGuestFields,
@@ -12,12 +14,12 @@ const valid: UploadPodcastFormValues = {
   categoryCount: 1,
   thumbnailCount: 1,
   podcastLink: 'https://example.com/episode',
-  aboutHtml: `<p>${'B'.repeat(50)}</p>`,
+  aboutHtml: `<p>${'B'.repeat(200)}</p>`,
   publishDate: '2026-07-17',
 };
 
 describe('isValidHttpUrl', () => {
-  it('accepts http and https', () => {
+  it('accepts http and https with real hosts', () => {
     expect(isValidHttpUrl('https://a.com')).toBe(true);
     expect(isValidHttpUrl('http://a.com')).toBe(true);
   });
@@ -26,6 +28,46 @@ describe('isValidHttpUrl', () => {
     expect(isValidHttpUrl('ftp://a.com')).toBe(false);
     expect(isValidHttpUrl('not-a-url')).toBe(false);
     expect(isValidHttpUrl('')).toBe(false);
+    expect(isValidHttpUrl('https://localhost/x')).toBe(false);
+  });
+});
+
+describe('extractYouTubeVideoId', () => {
+  it('reads watch and short urls', () => {
+    expect(
+      extractYouTubeVideoId('https://www.youtube.com/watch?v=abc123XYZ_-'),
+    ).toBe('abc123XYZ_-');
+    expect(extractYouTubeVideoId('https://youtu.be/abc123XYZ_-')).toBe(
+      'abc123XYZ_-',
+    );
+  });
+});
+
+describe('assertPodcastLinkReachable', () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('rejects broken YouTube oEmbed responses', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+    });
+    await expect(
+      assertPodcastLinkReachable('https://www.youtube.com/watch?v=missing'),
+    ).resolves.toMatch(/broken/i);
+  });
+
+  it('accepts reachable YouTube oEmbed responses', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+    });
+    await expect(
+      assertPodcastLinkReachable('https://www.youtube.com/watch?v=abc123XYZ_-'),
+    ).resolves.toBeNull();
   });
 });
 
@@ -52,7 +94,34 @@ describe('validateUploadPodcastStep', () => {
     expect(errors.title).toMatch(/at least 3/);
     expect(errors.shortDescription).toMatch(/at least 20/);
     expect(errors.categories).toBeTruthy();
-    expect(errors.thumbnail).toBeTruthy();
+    expect(errors.thumbnail).toBeUndefined();
+  });
+
+  it('allows submit without thumbnail', () => {
+    expect(
+      validateUploadPodcastStep(
+        1,
+        { ...valid, thumbnailCount: 0 },
+        'publish',
+      ).thumbnail,
+    ).toBeUndefined();
+  });
+
+  it('enforces written-story-like title and short description limits', () => {
+    expect(
+      validateUploadPodcastStep(
+        1,
+        { ...valid, title: 'T'.repeat(101) },
+        'next',
+      ).title,
+    ).toMatch(/at most 100/);
+    expect(
+      validateUploadPodcastStep(
+        1,
+        { ...valid, shortDescription: 'S'.repeat(251) },
+        'next',
+      ).shortDescription,
+    ).toMatch(/at most 250/);
   });
 
   it('validates podcast link on step 2', () => {
@@ -75,6 +144,16 @@ describe('validateUploadPodcastStep', () => {
     expect(errors.publishDate).toBeTruthy();
   });
 
+  it('enforces about minimum length like blog body', () => {
+    expect(
+      validateUploadPodcastStep(
+        3,
+        { ...valid, aboutHtml: `<p>${'B'.repeat(50)}</p>` },
+        'publish',
+      ).about,
+    ).toMatch(/at least 200/);
+  });
+
   it('passes complete publish values', () => {
     expect(validateUploadPodcastStep(1, valid, 'publish')).toEqual({});
   });
@@ -93,7 +172,7 @@ describe('validateUploadPodcastStep', () => {
         3,
         {
           ...valid,
-          aboutHtml: `<p>${'B'.repeat(50)}</p><iframe src="x"></iframe>`,
+          aboutHtml: `<p>${'B'.repeat(200)}</p><iframe src="x"></iframe>`,
         },
         'publish',
       ).about,

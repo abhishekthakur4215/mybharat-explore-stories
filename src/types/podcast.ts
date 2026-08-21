@@ -42,6 +42,11 @@ export type PodcastApiItem = {
   interviewer_designation?: string;
   interviewer_thumb?: string;
   interviewer_image?: string;
+  interviewer_toggle?: string | number | boolean;
+  guest_toggle?: string | number | boolean;
+  author_name?: string;
+  author?: string;
+  created_by?: string;
   guests?: PodcastApiGuest[];
   views?: number | string;
   likes?: number | string;

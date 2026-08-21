@@ -2,6 +2,7 @@ import Cookies from 'js-cookie';
 import { rest } from 'msw';
 
 import { samplePodcastItem } from '@/fixtures/podcast';
+import { PODCAST_AJAX_URL } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
 
 import {
@@ -26,15 +27,18 @@ describe('podcast-moderation API', () => {
     );
   });
 
-  it('loads pending rows from inactive/draft statuses', async () => {
+  it('loads pending rows from inactive status only', async () => {
     server.use(
       rest.get(
         'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
         (req, res, ctx) => {
           const status = req.url.searchParams.get('status');
+          if (status === 'draft') {
+            return res(ctx.json({ podcasts: [] }));
+          }
           const item = {
             ...samplePodcastItem,
-            status: status ?? 'draft',
+            status: status ?? 'inactive',
             id: `pod-${status}`,
           };
           return res(ctx.json({ podcasts: [item] }));
@@ -44,6 +48,7 @@ describe('podcast-moderation API', () => {
 
     const rows = await fetchPodcastModerationRows('pending');
     expect(Array.isArray(rows)).toBe(true);
+    expect(rows.every((row) => row.queue === 'pending')).toBe(true);
   });
 
   it('loads approved rows from active status', async () => {
@@ -106,19 +111,17 @@ describe('podcast-moderation API', () => {
             ctx.json({ message: 'Signature verification failed' }),
           ),
       ),
-      rest.post(
-        'https://podcast-api.test/wp-admin/admin-ajax.php',
-        (_req, res, ctx) =>
-          res(
-            ctx.set('Content-Type', 'text/html'),
-            ctx.body(`
+      rest.post(PODCAST_AJAX_URL, (_req, res, ctx) =>
+        res(
+          ctx.set('Content-Type', 'text/html'),
+          ctx.body(`
               <div data-vid="abc123" data-slug="bridging-cultures"></div>
               <h1 class="episode-title"><a href="/podcasts/bridging-cultures">Bridging Cultures Through Art</a></h1>
               <div class="publish-date">15 July 2026</div>
               <div class="publish_content">An episode. View More</div>
               <div class="views">1,234 Views</div>
             `),
-          ),
+        ),
       ),
     );
 

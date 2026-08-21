@@ -14,7 +14,17 @@ describe('unwrapPodcastList', () => {
 
   it('returns arrays as-is', () => {
     const list = [sampleItem];
-    expect(unwrapPodcastList(list)).toBe(list);
+    expect(unwrapPodcastList(list)).toEqual(list);
+  });
+
+  it('copies list-podcasts `id` into encoded_id when missing', () => {
+    const item = {
+      id: 'enc-from-list',
+      title: 'From list-podcasts',
+    };
+    expect(unwrapPodcastList({ data: [item] })).toEqual([
+      { ...item, encoded_id: 'enc-from-list' },
+    ]);
   });
 
   it('unwraps podcasts, items, results, and data arrays', () => {

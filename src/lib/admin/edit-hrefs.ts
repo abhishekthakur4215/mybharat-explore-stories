@@ -64,3 +64,14 @@ export function resolveAdminWrittenStoryBlogId(rowId: string): number {
 export function buildPodcastUploadHref(typeParam?: string | null): string {
   return appendMyStoriesTypeQuery(ADMIN_CREATE_ROUTES.podcast, typeParam ?? 'podcast');
 }
+
+/** Admin edit URL for a podcast (same form + `?id=`). */
+export function buildPodcastEditHref(
+  podcastId: string,
+  typeParam?: string | null,
+): string {
+  const id = podcastId.trim();
+  if (!id) return buildPodcastUploadHref(typeParam ?? 'podcast');
+  const base = `${ADMIN_CREATE_ROUTES.podcast}?id=${encodeURIComponent(id)}`;
+  return appendMyStoriesTypeQuery(base, typeParam ?? 'podcast');
+}

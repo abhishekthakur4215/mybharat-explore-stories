@@ -1,8 +1,12 @@
 import {
-  checkPodcastModuleAuth,
+  changePodcastWriteStatus,
   createPodcast,
+  extractPodcastPostId,
   getPodcastImagePresignedUrl,
+  mapPodcastItemToUploadPrefill,
   publishPodcastFromForm,
+  savePodcastFromForm,
+  updatePodcast,
 } from '@/lib/api/podcast-write';
 
 describe('podcast-write API', () => {
@@ -12,13 +16,58 @@ describe('podcast-write API', () => {
     global.fetch = originalFetch;
   });
 
-  it('checks module auth', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ success: true }),
-    });
+  it('does not call getauth when saving', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: { encoded_id: 'enc-after-auth' },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true }),
+      });
+    global.fetch = fetchMock;
 
-    await expect(checkPodcastModuleAuth('test-token')).resolves.toBeUndefined();
+    await savePodcastFromForm(
+      {
+        mode: 'submit',
+        title: 'Episode',
+        shortDescription: 'Short description text here',
+        aboutHtml: '<p>About</p>',
+        podcastLink: 'https://youtu.be/abc',
+        publishDate: '2026-07-13',
+        category: 'Volunteering',
+        authorName: 'Aishwarya singh',
+        thumbnailUrl: 'https://cdn.test/thumb.jpg',
+        guests: [],
+      },
+      'test-token',
+    );
+
+    expect(
+      fetchMock.mock.calls.some((call) => String(call[0]).includes('getauth')),
+    ).toBe(false);
+    expect(
+      fetchMock.mock.calls.some((call) =>
+        String(call[0]).includes('create-podcast'),
+      ),
+    ).toBe(true);
+
+    const createBody = JSON.parse(
+      String(
+        fetchMock.mock.calls.find((call) =>
+          String(call[0]).includes('create-podcast'),
+        )?.[1]?.body ?? '{}',
+      ),
+    );
+    expect(createBody.interviewer_name).toBe('Aishwarya singh');
+    expect(createBody.interviewer_designation).toBe('Volunteering');
+    expect(createBody.interviewer_toggle).toBe(0);
+    expect(createBody.description).toContain('<!--ss-category:Volunteering-->');
   });
 
   it('creates a podcast', async () => {
@@ -32,6 +81,53 @@ describe('podcast-write API', () => {
       'test-token',
     );
     expect(result).toMatchObject({ success: true });
+  });
+
+  it('updates a podcast', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, data: { encoded_id: 'enc-1' } }),
+    });
+
+    const result = await updatePodcast(
+      {
+        post_id: 'enc-1',
+        title: 'Updated Episode',
+      },
+      'test-token',
+    );
+    expect(result).toMatchObject({ success: true });
+  });
+
+  it('extracts podcast post ids from nested payloads', () => {
+    expect(
+      extractPodcastPostId({
+        success: true,
+        data: { encoded_id: 'enc-99', title: 'X' },
+      }),
+    ).toBe('enc-99');
+  });
+
+  it('maps admin detail into upload prefill', () => {
+    const prefill = mapPodcastItemToUploadPrefill({
+      encoded_id: 'enc-1',
+      title: 'Episode',
+      short_description: 'Short blurb about episode.',
+      description: '<!--ss-category:Volunteering-->\n<p>About body</p>',
+      video_link: 'https://youtu.be/abc',
+      publish_date: '2026-07-13 10:00:00',
+      thumbnail: 'https://cdn.test/thumb.jpg',
+      status: 'draft',
+      guests: [{ name: 'Asha', intro: 'Delhi', designation: 'Host', thumb: 'https://cdn.test/g.jpg' }],
+    });
+    expect(prefill).toMatchObject({
+      postId: 'enc-1',
+      title: 'Episode',
+      shortDescription: 'Short blurb about episode.',
+      aboutHtml: '<p>About body</p>',
+      category: 'Volunteering',
+      status: 'draft',
+    });
   });
 
   it('requests image presigned URL', async () => {
@@ -49,13 +145,9 @@ describe('podcast-write API', () => {
     expect(result.fileUrl).toContain('cdn.test');
   });
 
-  it('publishes from form input', async () => {
-    global.fetch = jest
+  it('submits from form then sets inactive pending status', async () => {
+    const fetchMock = jest
       .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ success: true }),
-      })
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
@@ -66,8 +158,16 @@ describe('podcast-write API', () => {
       .mockResolvedValueOnce({ ok: true })
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ success: true, data: { slug: 'new-ep' } }),
+        json: async () => ({
+          success: true,
+          data: { encoded_id: 'enc-new', slug: 'new-ep' },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true }),
       });
+    global.fetch = fetchMock;
 
     const file = new File(['abc'], 'thumb.jpg', { type: 'image/jpeg' });
     const result = await publishPodcastFromForm(
@@ -84,5 +184,58 @@ describe('podcast-write API', () => {
     );
 
     expect(result).toMatchObject({ success: true });
+    const statusCall = fetchMock.mock.calls.find((call) =>
+      String(call[0]).includes('change-podcast-status'),
+    );
+    expect(statusCall?.[1]?.body).toContain('"status":"inactive"');
+  });
+
+  it('saves draft with draft status', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: { encoded_id: 'enc-draft' },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true }),
+      });
+    global.fetch = fetchMock;
+
+    await savePodcastFromForm(
+      {
+        mode: 'draft',
+        title: 'Draft episode',
+        shortDescription: '',
+        aboutHtml: '',
+        podcastLink: '',
+        publishDate: '',
+        guests: [],
+      },
+      'test-token',
+    );
+
+    const statusCall = fetchMock.mock.calls.find((call) =>
+      String(call[0]).includes('change-podcast-status'),
+    );
+    expect(statusCall?.[1]?.body).toContain('"status":"draft"');
+  });
+
+  it('changes write status', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true }),
+    });
+    await expect(
+      changePodcastWriteStatus({
+        postId: 'enc-1',
+        status: 'inactive',
+        token: 'test-token',
+      }),
+    ).resolves.toBeUndefined();
   });
 });

@@ -1,9 +1,11 @@
 import {
   extractYouTubeVideoId,
   formatPodcastDate,
+  isYouTubeThumbnailUrl,
   mapPodcastItemToDetailContent,
   mapPodcastItemToEpisode,
   mergePodcastEpisodes,
+  preferPodcastThumbnail,
   resolvePodcastId,
   resolvePodcastVideo,
 } from '@/lib/mappers/podcast-to-ui';
@@ -49,6 +51,49 @@ describe('podcast-to-ui', () => {
     expect(extractYouTubeVideoId('-ahuQmlDn7c')).toBe('-ahuQmlDn7c');
   });
 
+  it('prefers uploaded cover over YouTube auto-thumbnail', () => {
+    expect(
+      isYouTubeThumbnailUrl(
+        'https://img.youtube.com/vi/abc12345678/sddefault.jpg',
+      ),
+    ).toBe(true);
+    expect(
+      preferPodcastThumbnail(
+        'https://img.youtube.com/vi/abc12345678/sddefault.jpg',
+        'https://cdn-beta.mybharats.in/wp-content/uploads/podcastimages/cover.png',
+      ),
+    ).toContain('cdn-beta.mybharats.in');
+
+    const detail = mapPodcastItemToDetailContent({
+      slug: 'cover-test',
+      title: 'Cover Test',
+      description: 'Body',
+      thumbnail: 'https://img.youtube.com/vi/5s-lvoJpMTY/sddefault.jpg',
+      featured_image:
+        'https://cdn-beta.mybharats.in/wp-content/uploads/podcastimages/building.png',
+    });
+    expect(detail?.imageSrc).toContain('cdn-beta.mybharats.in');
+  });
+
+  it('keeps legacy YouTube AJAX covers on listing episodes', () => {
+    const episode = mapPodcastItemToEpisode({
+      slug: 'legacy-cover',
+      title: 'Legacy Cover',
+      description: 'Body',
+      thumbnail: 'https://img.youtube.com/vi/5s-lvoJpMTY/sddefault.jpg',
+    });
+    expect(episode?.imageSrc).toMatch(/youtube|ytimg/i);
+  });
+
+  it('uses env CDN journeys fallback when episode has no cover', () => {
+    const episode = mapPodcastItemToEpisode({
+      slug: 'no-cover',
+      title: 'No Cover',
+      description: 'Body',
+    });
+    expect(episode?.imageSrc).toContain('journeys/podcast-1.jpg');
+  });
+
   it('omits likes on detail when API has no count', () => {
     const detail = mapPodcastItemToDetailContent({
       slug: 'no-likes',
@@ -76,6 +121,7 @@ describe('podcast-to-ui', () => {
       title: 'Youth Voices',
       description: 'Episode body.',
       episode: 9,
+      interviewer_toggle: 1,
       interviewer_name: 'Aarav',
       interviewer_designation: 'CTO',
       guests: [
@@ -93,13 +139,42 @@ describe('podcast-to-ui', () => {
       name: 'Aarav',
       role: 'CTO',
     });
-    expect(detail?.author).toBe('Aarav, CTO');
+    expect(detail?.author).toBe('Aarav');
     expect(detail?.guests?.[0]).toMatchObject({
       name: 'Aryan',
       role: 'Dev, Test data',
     });
     expect(detail?.guests?.[0]?.imageSrc).toBeUndefined();
     expect(detail?.interviewer?.imageSrc).toBeUndefined();
+  });
+
+  it('shows interviewer for legacy payloads that omit interviewer_toggle', () => {
+    const detail = mapPodcastItemToDetailContent({
+      slug: 'legacy-people',
+      title: 'Legacy Episode',
+      description: 'Body',
+      interviewer_name: 'Aarav',
+      interviewer_designation: 'CTO',
+      guests: [{ name: 'Aryan', designation: 'Dev', intro: 'Test data' }],
+    });
+    expect(detail?.interviewer).toMatchObject({ name: 'Aarav', role: 'CTO' });
+    expect(detail?.guests?.[0]?.name).toBe('Aryan');
+  });
+
+  it('hides interviewer block when toggle is off (creator/category stash)', () => {
+    const detail = mapPodcastItemToDetailContent({
+      slug: 'stash-fields',
+      title: 'Episode',
+      description: '<!--ss-category:Youth Leadership-->\nQuick teaser\n\n<p>Full about body</p>',
+      interviewer_toggle: 0,
+      interviewer_name: 'Aishwarya singh',
+      interviewer_designation: 'Youth Leadership',
+    });
+    expect(detail?.interviewer).toBeUndefined();
+    expect(detail?.author).toBe('Aishwarya singh');
+    expect(detail?.description).toBe('Quick teaser');
+    expect(detail?.body.join(' ')).toMatch(/Full about body/);
+    expect(detail?.tags).toContain('Youth Leadership');
   });
 
   it('uses short description in hero only when distinct from body', () => {

@@ -1,6 +1,7 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { parseAdminCreatedAtMs } from '@/data/admin-stories';
 import type { PodcastEpisode } from '@/data/podcasts';
+import { readPodcastMetaCache } from '@/lib/admin/podcast-meta-cache';
 import {
   formatPodcastDate,
   resolvePodcastId,
@@ -25,7 +26,13 @@ function stripUnit(value: string): string {
 
 function resolvePodcastAdminStatus(status?: string): AdminStoryStatus {
   const normalized = status?.trim().toLowerCase() ?? '';
-  if (normalized === 'pending' || normalized === '3') return 'Pending';
+  if (
+    normalized === 'pending' ||
+    normalized === 'inactive' ||
+    normalized === '3'
+  ) {
+    return 'Pending';
+  }
   if (
     normalized === 'rejected' ||
     normalized === 'disapproved' ||
@@ -33,11 +40,7 @@ function resolvePodcastAdminStatus(status?: string): AdminStoryStatus {
   ) {
     return 'Rejected';
   }
-  if (
-    normalized === 'draft' ||
-    normalized === 'inactive' ||
-    normalized === '0'
-  ) {
+  if (normalized === 'draft' || normalized === '0') {
     return 'Draft';
   }
   return 'Published';
@@ -46,24 +49,54 @@ function resolvePodcastAdminStatus(status?: string): AdminStoryStatus {
 /** Map live podcast API item → management table row (same ids as detail routes). */
 export function mapPodcastItemToAdminStoryRow(
   item: PodcastApiItem,
+  options?: { createdByFallback?: string },
 ): AdminStoryRow | null {
   const id = resolvePodcastId(item);
   const title = firstString(item.title, item.post_title);
   if (!id || !title) return null;
 
+  const cached = readPodcastMetaCache([
+    id,
+    item.encoded_id,
+    item.post_id,
+    item.id,
+    title,
+  ]);
+
+  // Prefer real taxonomy fields; interviewer_designation is an interim stash
+  // because list-podcasts does not return categories yet.
   const category =
     item.categories?.[0]?.trim() ||
     item.tags?.[0]?.trim() ||
+    item.interviewer_designation?.trim() ||
+    cached?.category?.trim() ||
     '—';
-  const createdBy = firstString(item.interviewer_name, 'MY Bharat Podcast');
+  const createdBy =
+    firstString(
+      item.author_name,
+      item.author,
+      item.created_by,
+      item.interviewer_name,
+      cached?.authorName,
+      options?.createdByFallback,
+    ) || '—';
   const dateRaw = firstString(
     item.publish_date,
+    item.published_date,
     item.posted_date,
     item.date,
   );
 
   return {
     id,
+    podcastId: firstString(
+      item.encoded_id,
+      item.podcast_key,
+      item.post_id,
+      item.podcast_id,
+      item.id,
+      id,
+    ),
     title,
     type: 'Podcast',
     category,
@@ -89,7 +122,7 @@ export function mapPodcastEpisodeToAdminStoryRow(
     title: episode.title,
     type: 'Podcast',
     category: episode.tags[0] ?? '—',
-    createdBy: 'MY Bharat Podcast',
+    createdBy: '—',
     dateCreated: shortAdminDate(episode.date),
     createdAtMs: parseAdminCreatedAtMs(episode.date),
     status: 'Published',
@@ -100,8 +133,9 @@ export function mapPodcastEpisodeToAdminStoryRow(
 
 export function mapPodcastItemsToAdminStoryRows(
   items: PodcastApiItem[],
+  options?: { createdByFallback?: string },
 ): AdminStoryRow[] {
   return items
-    .map(mapPodcastItemToAdminStoryRow)
+    .map((item) => mapPodcastItemToAdminStoryRow(item, options))
     .filter((row): row is AdminStoryRow => row !== null);
 }

@@ -28,12 +28,19 @@ function stableJoin(values: readonly string[]): string {
   return [...values].sort().join('\u001f');
 }
 
+/**
+ * Bump when list fetch semantics change so in-memory snapshots from a prior
+ * broken auth path (e.g. Bearer → empty/public fallback) are not reused.
+ */
+const LIST_CACHE_REVISION = 'v4-podcast-detail-meta';
+
 /** Deterministic cache key for a list query snapshot. */
 export function buildMyStoriesListCacheKey(
   input: MyStoriesListCacheKeyInput,
 ): string {
   const { type, page, pageSize, filters, authorUserId } = input;
   return [
+    LIST_CACHE_REVISION,
     type,
     String(page),
     String(pageSize),
@@ -65,7 +72,11 @@ export function invalidateMyStoriesListCache(
   if (type) {
     staleTypes.add(type);
     for (const key of listCache.keys()) {
-      if (key.startsWith(`${type}|`)) {
+      // Keys are `revision|type|…` (legacy keys may start with `type|`).
+      if (
+        key.startsWith(`${type}|`) ||
+        key.includes(`|${type}|`)
+      ) {
         listCache.delete(key);
       }
     }

@@ -1,5 +1,6 @@
 import { rest } from 'msw';
 
+import { PODCAST_AJAX_URL } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
 
 import {
@@ -41,9 +42,8 @@ describe('podcasts API', () => {
 
   it('returns empty listing when AJAX fails', async () => {
     server.use(
-      rest.post(
-        'https://podcast-api.test/wp-admin/admin-ajax.php',
-        (_req, res, ctx) => res(ctx.status(500), ctx.body('error')),
+      rest.post(PODCAST_AJAX_URL, (_req, res, ctx) =>
+        res(ctx.status(500), ctx.body('error')),
       ),
     );
     await expect(fetchPodcastListing()).rejects.toThrow(/Podcast AJAX failed/i);
@@ -51,10 +51,8 @@ describe('podcasts API', () => {
 
   it('maps episodes and falls back to static when AJAX is empty', async () => {
     server.use(
-      rest.post(
-        'https://podcast-api.test/wp-admin/admin-ajax.php',
-        (_req, res, ctx) =>
-          res(ctx.set('Content-Type', 'text/html'), ctx.body('<div></div>')),
+      rest.post(PODCAST_AJAX_URL, (_req, res, ctx) =>
+        res(ctx.set('Content-Type', 'text/html'), ctx.body('<div></div>')),
       ),
     );
     const episodes = await fetchPodcastEpisodes();

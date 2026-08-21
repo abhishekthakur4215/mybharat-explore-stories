@@ -4,6 +4,7 @@ import {
   PODCAST_AJAX_ACTIONS,
   PODCAST_REST,
   buildPodcastRestUrl,
+  resolvePodcastAjaxUrl,
   resolvePodcastApiBase,
   unwrapPodcastPayload,
 } from '@/lib/api/podcast-config';
@@ -124,18 +125,15 @@ export async function loadPodcastComments(options: {
     sort: options.sort ?? 'newest',
   });
 
-  const response = await fetch(
-    `${resolvePodcastApiBase()}${PODCAST_REST.loadMoreAjax}`,
-    {
-      method: 'POST',
-      cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Accept: 'text/html,*/*',
-      },
-      body,
+  const response = await fetch(resolvePodcastAjaxUrl(), {
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Accept: 'text/html,*/*',
     },
-  );
+    body,
+  });
 
   if (!response.ok) {
     throw new Error(`Failed to load comments (${response.status})`);
@@ -163,18 +161,15 @@ export async function submitPodcastComment(options: {
     token,
   });
 
-  const response = await fetch(
-    `${resolvePodcastApiBase()}${PODCAST_REST.loadMoreAjax}`,
-    {
-      method: 'POST',
-      cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Accept: 'application/json',
-      },
-      body,
+  const response = await fetch(resolvePodcastAjaxUrl(), {
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Accept: 'application/json',
     },
-  );
+    body,
+  });
 
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
@@ -205,18 +200,15 @@ export async function incrementPodcastViews(options: {
     token,
   });
 
-  const response = await fetch(
-    `${resolvePodcastApiBase()}${PODCAST_REST.loadMoreAjax}`,
-    {
-      method: 'POST',
-      cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Accept: 'text/plain,*/*',
-      },
-      body,
+  const response = await fetch(resolvePodcastAjaxUrl(), {
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Accept: 'text/plain,*/*',
     },
-  );
+    body,
+  });
 
   if (!response.ok) return '';
   return response.text();

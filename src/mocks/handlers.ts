@@ -2,11 +2,14 @@ import { rest } from 'msw';
 
 import { sampleBlogItem, samplePendingBlogItem } from '@/fixtures/blog';
 import { samplePodcastItem } from '@/fixtures/podcast';
+import { resolvePodcastAjaxUrl } from '@/lib/api/podcast-config';
 
 const WP = 'https://wp.test';
 const CDN = 'https://cdn.test';
 const API = 'https://api.test';
 const PODCAST_API = 'https://podcast-api.test';
+/** Browser code posts AJAX actions to the same-origin proxy, not to WordPress. */
+export const PODCAST_AJAX_URL = resolvePodcastAjaxUrl();
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, '');
@@ -460,6 +463,12 @@ export const handlers = [
   ),
 
   rest.post(
+    `${PODCAST_API}/wp-json/mybpm/v1/update-podcast`,
+    (_req, res, ctx) =>
+      res(ctx.json({ success: true, data: samplePodcastItem })),
+  ),
+
+  rest.post(
     `${PODCAST_API}/wp-json/mybpm/v1/get-image-presigned-url`,
     (_req, res, ctx) =>
       res(
@@ -471,7 +480,7 @@ export const handlers = [
       ),
   ),
 
-  rest.post(`${PODCAST_API}/wp-admin/admin-ajax.php`, (_req, res, ctx) =>
+  rest.post(PODCAST_AJAX_URL, (_req, res, ctx) =>
     res(
       ctx.set('Content-Type', 'text/html'),
       ctx.body(`

@@ -6,6 +6,7 @@ import {
 
 import {
   buildArticleEditHref,
+  buildPodcastEditHref,
   buildPodcastUploadHref,
   buildWrittenStoryCreateHref,
   buildWrittenStoryEditHref,
@@ -32,9 +33,12 @@ describe('edit-hrefs', () => {
     );
   });
 
-  it('builds podcast upload href with type', () => {
+  it('builds podcast upload and edit hrefs', () => {
     expect(buildPodcastUploadHref()).toBe(
       `${ADMIN_CREATE_ROUTES.podcast}?type=podcast`,
+    );
+    expect(buildPodcastEditHref('enc-1')).toBe(
+      `${ADMIN_CREATE_ROUTES.podcast}?id=enc-1&type=podcast`,
     );
   });
 

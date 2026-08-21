@@ -2,14 +2,18 @@
 
 import { buildPodcastRestUrl, unwrapPodcastList, PODCAST_MODERATION_PAGE_SIZE, PODCAST_MODERATION_STATUS, PODCAST_REST } from '@/lib/api/podcast-config';
 import { fetchAllPodcastListing } from '@/lib/api/podcasts';
-import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
+import {
+  extractPodcastCategoryMarker,
+  fetchPodcastAdminItem,
+} from '@/lib/api/podcast-write';
+import { podcastAuthHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import {
   dedupePodcastModerationRows,
   mapPodcastToModerationRow,
   mapPodcastsToModerationRows,
   podcastItemIdentityKeys,
 } from '@/lib/mappers/podcast-to-moderation';
-import { mapPodcastItemToDetailContent } from '@/lib/mappers/podcast-to-ui';
+import { mapPodcastItemToDetailContent, resolvePodcastId } from '@/lib/mappers/podcast-to-ui';
 import { firstString } from '@/lib/strings';
 import type { PodcastApiItem } from '@/types/podcast';
 import type { DetailPageContent } from '@/types/detail';
@@ -74,7 +78,7 @@ async function requestPodcastJson(
     cache: 'no-store',
     headers: {
       Accept: 'application/json',
-      ...authHeadersFromToken(token),
+      ...podcastAuthHeadersFromToken(token),
       ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
     },
     ...(method === 'POST' && options.body
@@ -157,8 +161,87 @@ async function fetchApprovedPodcastsFromPublicListing(): Promise<
 }
 
 /**
+ * list-podcasts often omits category/author/numeric id. Fill gaps from
+ * get-detail-admin (and description category marker) when needed.
+ */
+async function enrichPodcastListItems(
+  items: PodcastApiItem[],
+  options?: { token?: string },
+): Promise<PodcastApiItem[]> {
+  return Promise.all(
+    items.map(async (item) => {
+      const hasCategory =
+        Boolean(item.categories?.[0]?.trim()) ||
+        Boolean(item.interviewer_designation?.trim());
+      const hasAuthor = Boolean(
+        firstString(
+          item.author_name,
+          item.author,
+          item.created_by,
+          item.interviewer_name,
+        ),
+      );
+      const hasNumericId = /^\d+$/.test(String(item.post_id ?? item.id ?? ''));
+      if (hasCategory && hasAuthor && hasNumericId) return item;
+
+      const routeId = resolvePodcastId(item);
+      if (!routeId) return item;
+
+      try {
+        const detail = await fetchPodcastAdminItem(routeId, options?.token);
+        if (!detail) return item;
+
+        const markerCategory = extractPodcastCategoryMarker(
+          firstString(detail.description, detail.post_content, detail.content),
+        );
+        const category =
+          detail.categories?.[0]?.trim() ||
+          markerCategory ||
+          detail.interviewer_designation?.trim() ||
+          item.interviewer_designation?.trim() ||
+          '';
+
+        return {
+          ...item,
+          ...detail,
+          status: item.status || detail.status,
+          post_id: detail.id ?? detail.post_id ?? item.post_id,
+          encoded_id:
+            detail.encoded_id ||
+            item.encoded_id ||
+            (typeof item.id === 'string' ? item.id : undefined),
+          interviewer_name:
+            item.interviewer_name?.trim() ||
+            detail.interviewer_name?.trim() ||
+            '',
+          interviewer_designation:
+            item.interviewer_designation?.trim() ||
+            detail.interviewer_designation?.trim() ||
+            category ||
+            '',
+          categories: item.categories?.length
+            ? item.categories
+            : category
+              ? [category]
+              : detail.categories,
+          publish_date: firstString(
+            item.publish_date,
+            detail.publish_date,
+            detail.published_date,
+            detail.posted_date,
+          ),
+          guests: item.guests?.length ? item.guests : detail.guests,
+        };
+      } catch {
+        return item;
+      }
+    }),
+  );
+}
+
+/**
  * My Stories / management table — prefer authenticated list-podcasts,
- * fall back to full public AJAX catalog so the list is never truncated to page 1.
+ * fall back to full public AJAX catalog only when auth list is unavailable.
  */
 export async function fetchPodcastManagementItems(options?: {
   token?: string;
@@ -174,22 +257,32 @@ export async function fetchPodcastManagementItems(options?: {
       ]);
       const items: PodcastApiItem[] = [];
       const seen = new Set<string>();
-      for (const result of settled) {
+      const buckets = [
+        PODCAST_MODERATION_STATUS.active,
+        PODCAST_MODERATION_STATUS.inactive,
+        PODCAST_MODERATION_STATUS.draft,
+      ] as const;
+      let anyFulfilled = false;
+      for (let index = 0; index < settled.length; index += 1) {
+        const result = settled[index];
+        const bucket = buckets[index];
         if (result.status !== 'fulfilled') continue;
+        anyFulfilled = true;
         for (const item of result.value) {
           const key =
             firstString(item.encoded_id, item.slug, item.post_id, item.id) ||
             titleKey(item);
           if (!key || seen.has(key)) continue;
           seen.add(key);
-          items.push(item);
+          items.push({ ...item, status: bucket });
         }
       }
-      if (items.length > 0) return items;
-      if (settled.every((result) => result.status === 'rejected')) {
-        const first = settled[0];
-        if (first.status === 'rejected') throw first.reason;
+      // Auth worked (even if every bucket is empty) — do not mix in public catalog.
+      if (anyFulfilled) {
+        return enrichPodcastListItems(items, options);
       }
+      const first = settled[0];
+      if (first.status === 'rejected') throw first.reason;
     } catch (error) {
       if (!isPodcastAuthFailure(error)) throw error;
       console.warn(
@@ -211,8 +304,6 @@ function titleKey(item: PodcastApiItem): string {
 
 function collectKeys(item: PodcastApiItem): string[] {
   const keys = podcastItemIdentityKeys(item);
-  const title = titleKey(item);
-  if (title) keys.push(`title:${title}`);
   return keys;
 }
 
@@ -226,7 +317,6 @@ async function loadExclusivePodcastQueues(options?: {
   const settled = await Promise.allSettled([
     listByStatus(PODCAST_MODERATION_STATUS.active, options),
     listByStatus(PODCAST_MODERATION_STATUS.inactive, options),
-    listByStatus(PODCAST_MODERATION_STATUS.draft, options),
   ]);
 
   const failures = settled.filter((result) => result.status === 'rejected');
@@ -241,8 +331,6 @@ async function loadExclusivePodcastQueues(options?: {
     settled[0].status === 'fulfilled' ? settled[0].value : [];
   const inactiveItems =
     settled[1].status === 'fulfilled' ? settled[1].value : [];
-  const draftItems =
-    settled[2].status === 'fulfilled' ? settled[2].value : [];
 
   const approvedKeys = new Set<string>();
   const approvedItems: PodcastApiItem[] = [];
@@ -259,7 +347,6 @@ async function loadExclusivePodcastQueues(options?: {
 
   for (const [bucketStatus, items] of [
     [PODCAST_MODERATION_STATUS.inactive, inactiveItems],
-    [PODCAST_MODERATION_STATUS.draft, draftItems],
   ] as const) {
     for (const item of items) {
       const keys = collectKeys(item);
@@ -275,10 +362,10 @@ async function loadExclusivePodcastQueues(options?: {
 
   return {
     approved: dedupePodcastModerationRows(
-      mapPodcastsToModerationRows(approvedItems),
+      mapPodcastsToModerationRows(approvedItems, 'approved'),
     ),
     pending: dedupePodcastModerationRows(
-      mapPodcastsToModerationRows(pendingItems),
+      mapPodcastsToModerationRows(pendingItems, 'pending'),
     ),
   };
 }
@@ -319,7 +406,10 @@ export async function fetchPodcastModerationRows(
 
 export async function fetchPodcastModerationDetail(
   podcastId: string,
-  options?: { token?: string },
+  options?: {
+    token?: string;
+    queueOverride?: PodcastModerationQueue;
+  },
 ): Promise<{
   content: DetailPageContent;
   meta: ModerationSubmissionRow;
@@ -335,8 +425,20 @@ export async function fetchPodcastModerationDetail(
   const item = unwrapPodcastDetail(payload);
   if (!item) return null;
 
-  const content = mapPodcastItemToDetailContent(item);
-  const meta = mapPodcastToModerationRow(item);
+  // get-detail-admin omits status — stamp from the queue the moderator opened.
+  const stamped: PodcastApiItem = {
+    ...item,
+    status:
+      item.status ||
+      (options?.queueOverride === 'approved'
+        ? PODCAST_MODERATION_STATUS.active
+        : options?.queueOverride === 'pending'
+          ? PODCAST_MODERATION_STATUS.inactive
+          : item.status),
+  };
+
+  const content = mapPodcastItemToDetailContent(stamped);
+  const meta = mapPodcastToModerationRow(stamped, options?.queueOverride);
   return content && meta ? { content, meta } : null;
 }
 

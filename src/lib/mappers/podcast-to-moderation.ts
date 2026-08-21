@@ -2,6 +2,7 @@ import { buildModerationReviewHref } from '@/lib/api/moderation';
 import {
   formatPodcastDate,
   resolvePodcastId,
+  resolvePodcastNumericId,
 } from '@/lib/mappers/podcast-to-ui';
 import { firstString } from '@/lib/strings';
 import type { PodcastApiItem } from '@/types/podcast';
@@ -32,8 +33,17 @@ function resolveQueue(
     return 'pending';
   }
 
-  // Published / active / missing status (public feed) → approved only.
-  return 'approved';
+  // Published / active only — missing status must not imply approved.
+  if (
+    normalized === 'active' ||
+    normalized === 'publish' ||
+    normalized === 'published' ||
+    normalized === '1'
+  ) {
+    return 'approved';
+  }
+
+  return 'pending';
 }
 
 /** All known ids for one podcast — used to collapse slug vs encoded_id duplicates. */
@@ -51,32 +61,25 @@ export function podcastItemIdentityKeys(item: PodcastApiItem): string[] {
     .filter(Boolean);
 }
 
-function normalizeTitleKey(title: string): string {
-  return title.trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
 /**
- * Collapse duplicate moderation rows for the same podcast
- * (auth list encoded id + public feed slug, or inactive+draft double fetch).
+ * Collapse duplicate moderation rows for the same podcast id
+ * (inactive+draft double fetch, or repeated list pages).
+ * Do not collapse by title alone — many episodes share titles.
  */
 export function dedupePodcastModerationRows(
   rows: ModerationSubmissionRow[],
 ): ModerationSubmissionRow[] {
   const seenIds = new Set<string>();
-  const seenTitles = new Set<string>();
   const unique: ModerationSubmissionRow[] = [];
 
   for (const row of rows) {
     const idKeys = [row.id, row.sourceId, `podcast-${row.sourceId}`]
       .map((value) => String(value ?? '').trim().toLowerCase())
       .filter(Boolean);
-    const titleKey = normalizeTitleKey(row.title);
 
-    if (idKeys.some((key) => seenIds.has(key))) continue;
-    if (titleKey && seenTitles.has(titleKey)) continue;
+    if (idKeys.length > 0 && idKeys.some((key) => seenIds.has(key))) continue;
 
     for (const key of idKeys) seenIds.add(key);
-    if (titleKey) seenTitles.add(titleKey);
     unique.push(row);
   }
 
@@ -85,61 +88,71 @@ export function dedupePodcastModerationRows(
 
 export function mapPodcastToModerationRow(
   item: PodcastApiItem,
+  queueOverride?: Extract<ModerationQueue, 'pending' | 'approved'>,
 ): ModerationSubmissionRow | null {
-  const id = resolvePodcastId(item);
+  const routeId = resolvePodcastId(item);
   const title = firstString(item.title, item.post_title);
-  if (!id || !title) return null;
+  if (!routeId || !title) return null;
 
-  const submittedBy = firstString(item.interviewer_name, 'MY Bharat Podcast');
+  const numericId = resolvePodcastNumericId(item);
+  const submittedBy =
+    firstString(
+      item.author_name,
+      item.author,
+      item.created_by,
+      item.interviewer_name,
+    ) || '—';
   const dateRaw = firstString(
     item.publish_date,
+    item.published_date,
     item.posted_date,
+    item.post_date,
     item.date,
   );
-  const locationHint =
-    firstString(item.interviewer_designation, item.guests?.[0]?.location) ||
-    'India';
-  const queue = resolveQueue(item.status);
+  // interviewer_designation is category stash — do not use as state.
+  const district =
+    firstString(
+      item.guests?.[0]?.intro,
+      item.guests?.[0]?.location,
+    ) || '—';
+  const queue = queueOverride ?? resolveQueue(item.status);
 
   return {
-    id: `podcast-${id}`,
-    sourceId: id,
+    id: `podcast-${routeId}`,
+    sourceId: numericId || routeId,
     title,
     contentType: 'podcast',
     typeLabel: 'Podcast',
     submittedBy,
     userType: guessUserType(submittedBy),
-    state: locationHint || '—',
-    district: '—',
+    state: 'India',
+    district,
     dateLabel: dateRaw ? formatPodcastDate(dateRaw) : '—',
     dateIso: dateRaw || undefined,
     queue,
     published: queue === 'approved',
-    reviewHref: buildModerationReviewHref('podcast', id),
+    statusDisplay: queue === 'approved' ? 'Approved' : 'Pending',
+    reviewHref: buildModerationReviewHref('podcast', routeId),
   };
 }
 
 export function mapPodcastsToModerationRows(
   items: PodcastApiItem[],
+  queueOverride?: Extract<ModerationQueue, 'pending' | 'approved'>,
 ): ModerationSubmissionRow[] {
   const seenItemKeys = new Set<string>();
   const dedupedItems: PodcastApiItem[] = [];
 
   for (const item of items) {
     const keys = podcastItemIdentityKeys(item);
-    const titleKey = normalizeTitleKey(
-      firstString(item.title, item.post_title),
-    );
-    if (keys.some((key) => seenItemKeys.has(key))) continue;
-    if (titleKey && seenItemKeys.has(`title:${titleKey}`)) continue;
+    if (keys.length > 0 && keys.some((key) => seenItemKeys.has(key))) continue;
     for (const key of keys) seenItemKeys.add(key);
-    if (titleKey) seenItemKeys.add(`title:${titleKey}`);
     dedupedItems.push(item);
   }
 
   return dedupePodcastModerationRows(
     dedupedItems
-      .map(mapPodcastToModerationRow)
+      .map((item) => mapPodcastToModerationRow(item, queueOverride))
       .filter((row): row is ModerationSubmissionRow => row !== null),
   );
 }

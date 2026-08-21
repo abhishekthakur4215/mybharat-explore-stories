@@ -80,7 +80,7 @@ async function loadLandingData(): Promise<LandingData> {
       fetchBlogStoryCardsInBrowser(),
       // Full catalog for Journeys › Podcasts (client-side pagination).
       // Featured strip reuses the same payload — no extra admin-ajax.
-      fetchAllPodcastListing().catch((error) => {
+      fetchAllPodcastListing({ token }).catch((error) => {
         console.error('[home] Podcast listing failed:', error);
         return [] as PodcastApiItem[];
       }),

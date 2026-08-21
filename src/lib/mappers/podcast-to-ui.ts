@@ -14,14 +14,45 @@ import type { DetailPageContent, PodcastGuest } from '@/types/detail';
 
 export function resolvePodcastId(item: PodcastApiItem): string {
   return firstString(
-    item.slug,
-    item.post_name,
     item.encoded_id,
     item.podcast_key,
+    item.slug,
+    item.post_name,
     item.podcast_id,
     item.post_id,
     item.id,
   );
+}
+
+/** Stable numeric WP post id when present (preferred for Submission ID display). */
+export function resolvePodcastNumericId(item: PodcastApiItem): string {
+  for (const value of [item.post_id, item.podcast_id, item.id]) {
+    if (value === undefined || value === null || value === '') continue;
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      return String(Math.trunc(value));
+    }
+    const text = String(value).trim();
+    if (/^\d+$/.test(text) && Number(text) > 0) return text;
+  }
+  return '';
+}
+
+/** True when URL is an auto YouTube poster (not the uploaded podcast cover). */
+export function isYouTubeThumbnailUrl(url: string): boolean {
+  return /img\.youtube\.com|i\.ytimg\.com/i.test(url.trim());
+}
+
+/**
+ * Prefer uploaded CDN/custom covers over YouTube auto-thumbnails.
+ * Public SEO often returns YouTube `sddefault` even when a custom thumb exists.
+ */
+export function preferPodcastThumbnail(
+  ...candidates: Array<string | null | undefined>
+): string {
+  const urls = candidates
+    .map((value) => String(value ?? '').trim())
+    .filter(Boolean);
+  return urls.find((url) => !isYouTubeThumbnailUrl(url)) || urls[0] || '';
 }
 
 export function formatPodcastDate(raw: string): string {
@@ -58,11 +89,9 @@ export function resolvePodcastPublishDateRaw(item: PodcastApiItem): string {
 }
 
 function formatInterviewerAuthor(item: PodcastApiItem): string {
-  const name = item.interviewer_name?.trim();
-  const designation = item.interviewer_designation?.trim();
-  if (name && designation) return `${name}, ${designation}`;
-  if (name) return name;
-  return 'MY Bharat Podcast';
+  // interviewer_designation is reused as category stash for list APIs — never
+  // append it to the public author label.
+  return item.interviewer_name?.trim() || 'MY Bharat Podcast';
 }
 
 function formatCount(value: string | number | undefined, unit: string): string {
@@ -90,6 +119,44 @@ function normalizePlainText(value: string): string {
   return value.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
+function isPodcastToggleOn(value: unknown): boolean {
+  return value === true || value === 1 || value === '1';
+}
+
+function isPodcastToggleExplicitlyOff(value: unknown): boolean {
+  return value === false || value === 0 || value === '0';
+}
+
+/**
+ * Form saves stash creator/category in interviewer_* with toggle=0 (hide).
+ * Legacy WP payloads omit the toggle — show interviewer when a name exists.
+ */
+function shouldShowInterviewer(item: PodcastApiItem): boolean {
+  const name = item.interviewer_name?.trim();
+  if (!name) return false;
+  if (isPodcastToggleExplicitlyOff(item.interviewer_toggle)) return false;
+  if (
+    item.interviewer_toggle === undefined ||
+    item.interviewer_toggle === null ||
+    item.interviewer_toggle === ''
+  ) {
+    return true;
+  }
+  return isPodcastToggleOn(item.interviewer_toggle);
+}
+
+function htmlToPlainParagraphs(html: string): string[] {
+  const normalized = html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n')
+    .replace(/<\/div>/gi, '\n')
+    .replace(/<\/h[1-6]>/gi, '\n');
+  return normalized
+    .split(/\n+/)
+    .map((part) => stripHtml(part).trim())
+    .filter(Boolean);
+}
+
 function resolvePodcastDescriptions(item: PodcastApiItem): {
   shortDescription: string;
   bodyParagraphs: string[];
@@ -99,31 +166,62 @@ function resolvePodcastDescriptions(item: PodcastApiItem): {
     item.content,
     item.description,
   );
+  // Strip category marker before any split — keep raw newlines (stripHtml collapses them).
+  const fullHtmlClean = fullHtml
+    .replace(/<!--\s*ss-category:[\s\S]*?-->/gi, '')
+    .trim();
+
   let shortDescription = stripHtml(
     firstString(item.short_description, item.shortDescription, item.excerpt),
   ).trim();
-  let bodySource = fullHtml;
+  let bodySource = fullHtmlClean;
 
-  if (!shortDescription && fullHtml.includes('\n\n')) {
-    const [first, ...rest] = stripHtml(fullHtml).split(/\n\n+/);
-    const restText = rest.join('\n\n').trim();
-    if (restText && first.trim().length <= 350) {
-      shortDescription = first.trim();
-      bodySource = restText;
+  // Canonical save format: short plain text + "\n\n" + about HTML.
+  if (fullHtmlClean.includes('\n\n')) {
+    const [first, ...rest] = fullHtmlClean.split(/\n\n+/);
+    const firstPlain = stripHtml(first).trim();
+    const restHtml = rest.join('\n\n').trim();
+    if (restHtml && firstPlain.length > 0 && firstPlain.length <= 350) {
+      if (!shortDescription) shortDescription = firstPlain;
+      bodySource = restHtml;
+    }
+  } else if (!shortDescription && fullHtmlClean) {
+    const paragraphs = htmlToPlainParagraphs(fullHtmlClean);
+    if (paragraphs.length >= 2 && paragraphs[0].length <= 350) {
+      shortDescription = paragraphs[0];
+      bodySource = paragraphs.slice(1).join('\n');
+    }
+  } else if (shortDescription && fullHtmlClean) {
+    // short_description field set, but description is a single blob that starts with it.
+    const shortNorm = normalizePlainText(shortDescription);
+    const fullPlain = stripHtml(fullHtmlClean);
+    if (normalizePlainText(fullPlain).startsWith(shortNorm)) {
+      const withoutShort = fullHtmlClean
+        .replace(shortDescription, '')
+        .replace(/^\s*\n+/, '')
+        .trim();
+      if (
+        withoutShort &&
+        normalizePlainText(stripHtml(withoutShort)) !== shortNorm
+      ) {
+        bodySource = withoutShort;
+      }
     }
   }
 
-  const bodyParagraphs = stripHtml(bodySource)
-    .split(/\n+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const bodyPlain = bodyParagraphs.join(' ');
+  let bodyParagraphs = htmlToPlainParagraphs(bodySource);
+  if (bodyParagraphs.length === 0 && bodySource.trim()) {
+    const plain = stripHtml(bodySource).trim();
+    if (plain) bodyParagraphs = [plain];
+  }
 
+  const bodyPlain = bodyParagraphs.join(' ');
   if (
     shortDescription &&
     bodyPlain &&
     normalizePlainText(shortDescription) === normalizePlainText(bodyPlain)
   ) {
+    // Single blurb — keep it under About The Episode, not the hero teaser.
     shortDescription = '';
   }
 
@@ -288,7 +386,7 @@ export function mapPodcastItemToEpisode(
     views: formatCount(item.views, 'Views') || '',
     date: formatPodcastDate(resolvePodcastPublishDateRaw(item)),
     imageSrc: buildPodcastMediaUrl(
-      firstString(item.thumbnail, item.featured_image, item.image),
+      preferPodcastThumbnail(item.thumbnail, item.featured_image, item.image),
       PODCAST_FALLBACK_IMAGE,
     ),
     imageAlt: title,
@@ -370,36 +468,48 @@ export function mapPodcastItemToDetailContent(
     .map(mapGuest)
     .filter((guest): guest is PodcastGuest => guest !== null);
 
+  // interviewer_* is also used to stash creator/category for list APIs while
+  // interviewer_toggle stays off — only hide when toggle is explicitly off.
   const interviewerName = item.interviewer_name?.trim();
   const interviewerThumb = firstString(
     item.interviewer_thumb,
     item.interviewer_image,
   );
-  const interviewer: PodcastGuest | undefined = interviewerName
+  const interviewer: PodcastGuest | undefined = shouldShowInterviewer(item)
     ? {
-        name: interviewerName,
+        name: interviewerName!,
         role: item.interviewer_designation?.trim() || 'Interviewer',
         imageSrc: interviewerThumb
           ? buildPodcastMediaUrl(interviewerThumb)
           : undefined,
-        imageAlt: interviewerName,
+        imageAlt: interviewerName!,
       }
     : undefined;
 
   const author = formatInterviewerAuthor(item);
   const date = formatPodcastDate(resolvePodcastPublishDateRaw(item));
+  const categoryLabel =
+    item.categories?.[0]?.trim() ||
+    (isPodcastToggleExplicitlyOff(item.interviewer_toggle)
+      ? item.interviewer_designation?.trim()
+      : '') ||
+    '';
 
   return {
     id,
     type: 'podcast',
     tag: 'Podcast',
-    tags: item.tags?.length ? item.tags : item.categories,
+    tags: item.tags?.length
+      ? item.tags
+      : categoryLabel
+        ? [categoryLabel]
+        : item.categories,
     title,
     description: shortDescription,
     summaryTitle: 'About The Episode',
     body: paragraphs,
     author,
-    location: item.interviewer_designation?.trim() || 'India',
+    location: 'India',
     date,
     likes: formatCount(item.likes, 'Likes') || '',
     views: formatCount(item.views, 'Views') || undefined,
@@ -408,7 +518,7 @@ export function mapPodcastItemToDetailContent(
     guests: guests.length ? guests : undefined,
     interviewer,
     imageSrc: buildPodcastMediaUrl(
-      firstString(item.thumbnail, item.featured_image, item.image),
+      preferPodcastThumbnail(item.thumbnail, item.featured_image, item.image),
       PODCAST_FALLBACK_IMAGE,
     ),
     imageAlt: title,

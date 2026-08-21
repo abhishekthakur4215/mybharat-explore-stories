@@ -8,6 +8,7 @@ import {
   isPodcastApiConfigured,
   parsePodcastDetailHtml,
   resolvePodcastApiBase,
+  resolvePodcastPagesBases,
 } from '@/lib/api/podcast-config';
 
 describe('podcast-config helpers', () => {
@@ -81,6 +82,13 @@ describe('podcast-config helpers', () => {
     expect(item?.guests?.[0]?.intro).toBe('Test data');
     expect(item?.interviewer_name).toBe('Aarav');
     expect(item?.interviewer_designation).toMatch(/CTO/);
+  });
+
+  it('derives yuva pages host from wp podcast API when local Yuva is localhost', () => {
+    const bases = resolvePodcastPagesBases();
+    expect(bases.some((base) => /yuva/i.test(base) || /podcast-api\.test/i.test(base))).toBe(
+      true,
+    );
   });
 
   it('upgrades letterboxed YouTube thumbs to maxresdefault', () => {

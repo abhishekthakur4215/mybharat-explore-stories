@@ -359,7 +359,9 @@ export function SuccessStoriesManagement() {
       let rows: AdminStoryRow[] = [];
       try {
         const items = await fetchPodcastManagementItems({ pageSize: 100 });
-        rows = mapPodcastItemsToAdminStoryRows(items);
+        rows = mapPodcastItemsToAdminStoryRows(items, {
+          createdByFallback: user?.name?.trim() || undefined,
+        });
       } catch {
         rows = [];
       }
@@ -380,7 +382,7 @@ export function SuccessStoriesManagement() {
     } finally {
       setListLoading(false);
     }
-  }, [includePodcast, pageSize, listCacheFilters, authorUserId]);
+  }, [includePodcast, pageSize, listCacheFilters, authorUserId, user?.name]);
 
   useEffect(() => {
     void loadArticles();

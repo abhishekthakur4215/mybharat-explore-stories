@@ -2,26 +2,37 @@
 
 import {
   PODCAST_AJAX_ACTIONS,
+  PODCAST_FALLBACK_IMAGE,
   PODCAST_LIST_MAX_PAGES,
+  PODCAST_MODERATION_STATUS,
   PODCAST_REST,
   PODCAST_SECTION_LIMIT,
   buildPodcastRestUrl,
   isPodcastApiConfigured,
   parsePodcastAjaxHtml,
   parsePodcastDetailHtml,
+  resolvePodcastAjaxUrl,
   resolvePodcastApiBase,
-  resolvePodcastPagesBase,
+  resolvePodcastPagesBases,
+  resolvePodcastPagesHtmlUrl,
+  unwrapPodcastList,
   unwrapPodcastPayload,
 } from '@/lib/api/podcast-config';
 import {
   mapPodcastItemToDetailContent,
   mapPodcastItemToEpisode,
   mapPodcastItemsToEpisodes,
+  preferPodcastThumbnail,
   resolvePodcastId,
+  isYouTubeThumbnailUrl,
 } from '@/lib/mappers/podcast-to-ui';
+import { podcastAuthHeadersFromToken, readAuthToken } from '@/lib/auth-token';
+import { readPodcastMetaCache } from '@/lib/admin/podcast-meta-cache';
+import { fetchPodcastAdminItem } from '@/lib/api/podcast-write';
 import { PODCAST_EPISODES, type PodcastEpisode } from '@/data/podcasts';
 import type { PodcastApiItem } from '@/types/podcast';
 import type { DetailPageContent } from '@/types/detail';
+import { firstString } from '@/lib/strings';
 
 async function podcastFetch(
   path: string,
@@ -68,8 +79,10 @@ async function fetchPodcastAjaxHtml(
   action: string,
   fields: Record<string, string | number | undefined>,
 ): Promise<string> {
-  const response = await podcastFetch(PODCAST_REST.loadMoreAjax, {
+  const url = resolvePodcastAjaxUrl();
+  const response = await fetch(url, {
     method: 'POST',
+    cache: 'no-store',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
       Accept: 'text/html,*/*',
@@ -78,9 +91,7 @@ async function fetchPodcastAjaxHtml(
   });
 
   if (!response.ok) {
-    throw new Error(
-      `Podcast AJAX failed (${response.status}) for ${PODCAST_REST.loadMoreAjax}`,
-    );
+    throw new Error(`Podcast AJAX failed (${response.status}) for ${url}`);
   }
 
   return response.text();
@@ -91,6 +102,7 @@ export async function fetchPodcastListing(options?: {
   page?: number;
   limit?: number;
   month?: string;
+  token?: string;
 }): Promise<PodcastApiItem[]> {
   if (!isPodcastApiConfigured()) return [];
 
@@ -100,13 +112,15 @@ export async function fetchPodcastListing(options?: {
   });
   const limit = options?.limit;
   const items = parsePodcastAjaxHtml(html);
-  return limit === undefined ? items : items.slice(0, limit);
+  const sliced = limit === undefined ? items : items.slice(0, limit);
+  return enrichPodcastListingWithAuthCovers(sliced, { token: options?.token });
 }
 
 /** Walk admin-ajax pages until empty so Journeys can paginate the full catalog. */
 export async function fetchAllPodcastListing(options?: {
   month?: string;
   maxPages?: number;
+  token?: string;
 }): Promise<PodcastApiItem[]> {
   if (!isPodcastApiConfigured()) return [];
 
@@ -134,7 +148,7 @@ export async function fetchAllPodcastListing(options?: {
     if (added === 0) break;
   }
 
-  return all;
+  return enrichPodcastListingWithAuthCovers(all, { token: options?.token });
 }
 
 function findPodcastInList(
@@ -158,7 +172,9 @@ function enrichPodcastItem(
   listMatch: PodcastApiItem | null,
   routeId: string,
 ): PodcastApiItem {
-  // Prefer detail/SEO fields over truncated AJAX listing cards.
+  // Prefer detail/SEO fields over truncated AJAX listing cards —
+  // except thumbnails: SEO often returns YouTube auto-thumbs while list/admin
+  // have the uploaded cover.
   return {
     ...(listMatch ?? {}),
     ...item,
@@ -179,14 +195,24 @@ function enrichPodcastItem(
     interviewer_name: item.interviewer_name || listMatch?.interviewer_name,
     interviewer_designation:
       item.interviewer_designation || listMatch?.interviewer_designation,
+    interviewer_thumb:
+      item.interviewer_thumb ||
+      item.interviewer_image ||
+      listMatch?.interviewer_thumb ||
+      listMatch?.interviewer_image,
+    interviewer_toggle: item.interviewer_toggle ?? listMatch?.interviewer_toggle,
+    guest_toggle: item.guest_toggle ?? listMatch?.guest_toggle,
     video_link: item.video_link || listMatch?.video_link,
     video_file: item.video_file || listMatch?.video_file,
     video_type: item.video_type || listMatch?.video_type,
-    thumbnail:
-      item.thumbnail ||
-      item.featured_image ||
-      listMatch?.thumbnail ||
+    thumbnail: preferPodcastThumbnail(
+      item.thumbnail,
+      item.featured_image,
+      item.image,
+      listMatch?.thumbnail,
       listMatch?.featured_image,
+      listMatch?.image,
+    ),
     views: item.views ?? listMatch?.views,
     likes: item.likes ?? listMatch?.likes,
     publish_date:
@@ -198,6 +224,298 @@ function enrichPodcastItem(
       item.date ||
       listMatch?.publish_date,
     post_id: item.post_id ?? listMatch?.post_id ?? item.id,
+  };
+}
+
+function titleKey(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+async function fetchAuthPodcastCatalog(
+  token: string,
+): Promise<PodcastApiItem[]> {
+  const statuses = [
+    PODCAST_MODERATION_STATUS.active,
+    PODCAST_MODERATION_STATUS.inactive,
+    PODCAST_MODERATION_STATUS.draft,
+  ] as const;
+  const all: PodcastApiItem[] = [];
+  const seen = new Set<string>();
+
+  await Promise.all(
+    statuses.map(async (status) => {
+      try {
+        const response = await fetch(
+          buildPodcastRestUrl(PODCAST_REST.listPodcasts, {
+            page: 1,
+            limit: 100,
+            status,
+          }),
+          {
+            cache: 'no-store',
+            headers: {
+              Accept: 'application/json',
+              ...podcastAuthHeadersFromToken(token),
+            },
+          },
+        );
+        if (!response.ok) return;
+        const payload = (await response.json().catch(() => null)) as unknown;
+        for (const item of unwrapPodcastList(payload)) {
+          const key =
+            firstString(item.encoded_id, item.slug, item.post_id, item.id) ||
+            titleKey(firstString(item.title, item.post_title));
+          if (!key || seen.has(key)) continue;
+          seen.add(key);
+          all.push(item);
+        }
+      } catch {
+        // ignore per-status failures
+      }
+    }),
+  );
+
+  return all;
+}
+
+function findAuthCoverMatch(
+  item: PodcastApiItem,
+  authItems: PodcastApiItem[],
+  routeId?: string,
+): PodcastApiItem | undefined {
+  const targetTitle = titleKey(firstString(item.title, item.post_title));
+  const targetSlug = firstString(item.slug, item.post_name, routeId);
+  const itemIds = [item.id, item.post_id, item.podcast_id]
+    .map((value) => String(value ?? '').trim())
+    .filter(Boolean);
+
+  return (
+    (routeId
+      ? authItems.find((entry) => resolvePodcastId(entry) === routeId)
+      : undefined) ||
+    (targetSlug
+      ? authItems.find(
+          (entry) =>
+            firstString(entry.slug, entry.post_name) === targetSlug ||
+            resolvePodcastId(entry) === targetSlug,
+        )
+      : undefined) ||
+    (itemIds.length
+      ? authItems.find((entry) => {
+          const entryIds = [
+            entry.id,
+            entry.post_id,
+            entry.podcast_id,
+            entry.encoded_id,
+          ]
+            .map((value) => String(value ?? '').trim())
+            .filter(Boolean);
+          return entryIds.some((id) => itemIds.includes(id));
+        })
+      : undefined) ||
+    (targetTitle
+      ? authItems.find(
+          (entry) =>
+            titleKey(firstString(entry.title, entry.post_title)) ===
+            targetTitle,
+        )
+      : undefined)
+  );
+}
+
+function resolveCachedCover(item: PodcastApiItem): string {
+  const cached = readPodcastMetaCache([
+    item.slug,
+    item.post_name,
+    item.encoded_id,
+    item.post_id,
+    item.id,
+    item.title,
+    item.post_title,
+  ]);
+  if (!cached) return '';
+  const url = cached.thumbnailUrl?.trim() || '';
+  if (url && !isYouTubeThumbnailUrl(url)) return url;
+  if (cached.useDefaultCover) return PODCAST_FALLBACK_IMAGE;
+  return '';
+}
+
+function hasUploadedCover(item: PodcastApiItem): boolean {
+  const thumb = preferPodcastThumbnail(
+    item.thumbnail,
+    item.featured_image,
+    item.image,
+  );
+  return Boolean(
+    thumb &&
+      !isYouTubeThumbnailUrl(thumb) &&
+      thumb !== PODCAST_FALLBACK_IMAGE,
+  );
+}
+
+function hasUsableCover(item: PodcastApiItem): boolean {
+  const thumb = preferPodcastThumbnail(
+    item.thumbnail,
+    item.featured_image,
+    item.image,
+  );
+  return Boolean(thumb && !isYouTubeThumbnailUrl(thumb));
+}
+
+/**
+ * Overlay covers for upload-podcast form items (matched via auth/cache):
+ * uploaded CDN → use it; no upload → PODCAST_FALLBACK_IMAGE.
+ * Unmatched catalog items keep their AJAX thumbnails (legacy unchanged).
+ */
+export async function enrichPodcastListingWithAuthCovers(
+  items: PodcastApiItem[],
+  options?: { token?: string },
+): Promise<PodcastApiItem[]> {
+  if (!items.length) return items;
+
+  const withCache = items.map((item) => {
+    if (hasUploadedCover(item)) return item;
+    const cached = resolveCachedCover(item);
+    return cached ? { ...item, thumbnail: cached } : item;
+  });
+
+  const needsFormCover = withCache.some((item) => !hasUsableCover(item));
+  if (!needsFormCover) return withCache;
+
+  const token = readAuthToken(options?.token);
+  if (!token) return withCache;
+
+  const authItems = await fetchAuthPodcastCatalog(token);
+  let next = withCache.map((item) => {
+    if (hasUsableCover(item)) return item;
+    const hit = findAuthCoverMatch(item, authItems);
+    // No auth match → legacy/public AJAX thumb stays as-is.
+    if (!hit) return item;
+    const cover = preferPodcastThumbnail(
+      hit.thumbnail,
+      hit.featured_image,
+      hit.image,
+    );
+    if (cover && !isYouTubeThumbnailUrl(cover)) {
+      return {
+        ...item,
+        thumbnail: cover,
+        interviewer_name: item.interviewer_name || hit.interviewer_name,
+        interviewer_designation:
+          item.interviewer_designation || hit.interviewer_designation,
+      };
+    }
+    // Form podcast matched in auth list but no uploaded thumb → CDN default.
+    return {
+      ...item,
+      thumbnail: PODCAST_FALLBACK_IMAGE,
+      interviewer_name: item.interviewer_name || hit.interviewer_name,
+      interviewer_designation:
+        item.interviewer_designation || hit.interviewer_designation,
+    };
+  });
+
+  const stillMissing = next
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => !hasUsableCover(item))
+    .filter(({ item }) => Boolean(findAuthCoverMatch(item, authItems)))
+    .slice(0, 12);
+
+  if (stillMissing.length) {
+    await Promise.all(
+      stillMissing.map(async ({ item, index }) => {
+        const routeId = resolvePodcastId(item);
+        if (!routeId) return;
+        try {
+          const detail = await fetchPodcastAdminItem(routeId, token);
+          if (!detail) {
+            next[index] = { ...item, thumbnail: PODCAST_FALLBACK_IMAGE };
+            return;
+          }
+          const cover = preferPodcastThumbnail(
+            detail.thumbnail,
+            detail.featured_image,
+            detail.image,
+          );
+          next[index] = {
+            ...item,
+            thumbnail:
+              cover && !isYouTubeThumbnailUrl(cover)
+                ? cover
+                : PODCAST_FALLBACK_IMAGE,
+          };
+        } catch {
+          next[index] = { ...item, thumbnail: PODCAST_FALLBACK_IMAGE };
+        }
+      }),
+    );
+  }
+
+  return next;
+}
+
+/**
+ * Public SEO often ships YouTube posters. When the viewer is signed in,
+ * overlay the uploaded cover from authenticated list-podcasts.
+ */
+async function overlayAuthPodcastCover(
+  item: PodcastApiItem,
+  routeId: string,
+): Promise<PodcastApiItem> {
+  const currentThumb = firstString(
+    item.thumbnail,
+    item.featured_image,
+    item.image,
+  );
+  if (currentThumb && !isYouTubeThumbnailUrl(currentThumb)) return item;
+
+  const token = readAuthToken();
+  if (!token) return item;
+
+  const authItems = await fetchAuthPodcastCatalog(token);
+  const hit = findAuthCoverMatch(item, authItems, routeId);
+  if (!hit) return item;
+
+  const cover = preferPodcastThumbnail(
+    hit.thumbnail,
+    hit.featured_image,
+    hit.image,
+  );
+  if (cover && !isYouTubeThumbnailUrl(cover)) {
+    return {
+      ...item,
+      thumbnail: cover,
+      video_link: item.video_link || hit.video_link,
+      video_type: item.video_type || hit.video_type,
+      interviewer_name: item.interviewer_name || hit.interviewer_name,
+      interviewer_designation:
+        item.interviewer_designation || hit.interviewer_designation,
+      interviewer_thumb:
+        item.interviewer_thumb ||
+        hit.interviewer_thumb ||
+        hit.interviewer_image,
+      interviewer_toggle: item.interviewer_toggle ?? hit.interviewer_toggle,
+      guest_toggle: item.guest_toggle ?? hit.guest_toggle,
+      guests: item.guests?.length ? item.guests : hit.guests,
+    };
+  }
+
+  // Matched form podcast without uploaded cover — use CDN default, not YouTube.
+  return {
+    ...item,
+    thumbnail: PODCAST_FALLBACK_IMAGE,
+    video_link: item.video_link || hit.video_link,
+    video_type: item.video_type || hit.video_type,
+    interviewer_name: item.interviewer_name || hit.interviewer_name,
+    interviewer_designation:
+      item.interviewer_designation || hit.interviewer_designation,
+    interviewer_thumb:
+      item.interviewer_thumb ||
+      hit.interviewer_thumb ||
+      hit.interviewer_image,
+    interviewer_toggle: item.interviewer_toggle ?? hit.interviewer_toggle,
+    guest_toggle: item.guest_toggle ?? hit.guest_toggle,
+    guests: item.guests?.length ? item.guests : hit.guests,
   };
 }
 
@@ -246,15 +564,27 @@ export async function fetchPodcastByEncodedId(
   return unwrapPodcastPayload(payload);
 }
 
-/** Public WP detail HTML when SEO REST is not registered on the API host. */
+/** Public WP/Yuva detail HTML — source of guest + interviewer for legacy episodes. */
 async function fetchPodcastDetailFromPagesHtml(
   slug: string,
 ): Promise<PodcastApiItem | null> {
-  const bases = [
-    resolvePodcastPagesBase(),
-    resolvePodcastApiBase(),
-  ].filter((base, index, all) => base && all.indexOf(base) === index);
+  // In the browser, CORS blocks direct Yuva HTML — use the Next proxy.
+  if (typeof window !== 'undefined') {
+    try {
+      const response = await fetch(resolvePodcastPagesHtmlUrl(slug), {
+        cache: 'no-store',
+        headers: { Accept: 'text/html,*/*' },
+      });
+      if (!response.ok) return null;
+      const html = await response.text();
+      if (html.length < 1000) return null;
+      return parsePodcastDetailHtml(html, slug);
+    } catch {
+      return null;
+    }
+  }
 
+  const bases = resolvePodcastPagesBases();
   for (const base of bases) {
     const url = `${base}/pages/podcasts/${encodeURIComponent(slug)}`;
     try {
@@ -264,6 +594,7 @@ async function fetchPodcastDetailFromPagesHtml(
       });
       if (!response.ok) continue;
       const html = await response.text();
+      if (html.length < 1000) continue;
       const parsed = parsePodcastDetailHtml(html, slug);
       if (parsed?.title) return parsed;
     } catch {
@@ -274,10 +605,105 @@ async function fetchPodcastDetailFromPagesHtml(
   return null;
 }
 
+async function mergePodcastPeopleFields(
+  item: PodcastApiItem,
+  routeId: string,
+): Promise<PodcastApiItem> {
+  const needsGuests = !item.guests?.length;
+  const needsInterviewer = !item.interviewer_name?.trim();
+  if (!needsGuests && !needsInterviewer) return item;
+
+  let merged: PodcastApiItem = { ...item };
+
+  // Legacy guest/interviewer blocks live on Yuva `/pages/podcasts/{slug}` HTML.
+  // Prefer this over auth list — SEO omits people and list often does too.
+  if (needsGuests || needsInterviewer) {
+    try {
+      const fromHtml = await fetchPodcastDetailFromPagesHtml(routeId);
+      if (fromHtml) {
+        merged = {
+          ...merged,
+          guests: merged.guests?.length ? merged.guests : fromHtml.guests,
+          interviewer_name:
+            merged.interviewer_name || fromHtml.interviewer_name,
+          interviewer_designation:
+            merged.interviewer_designation || fromHtml.interviewer_designation,
+          interviewer_thumb:
+            merged.interviewer_thumb || fromHtml.interviewer_thumb,
+          interviewer_toggle:
+            merged.interviewer_toggle ?? fromHtml.interviewer_toggle,
+          guest_toggle: merged.guest_toggle ?? fromHtml.guest_toggle,
+          episode: merged.episode ?? fromHtml.episode,
+          publish_date: merged.publish_date || fromHtml.publish_date,
+          tags: merged.tags?.length ? merged.tags : fromHtml.tags,
+        };
+      }
+    } catch {
+      // continue to auth enrich
+    }
+  }
+
+  if (merged.guests?.length && merged.interviewer_name?.trim()) {
+    return merged;
+  }
+
+  const token = readAuthToken();
+  if (!token) return merged;
+
+  const authItems = await fetchAuthPodcastCatalog(token);
+  const hit = findAuthCoverMatch(merged, authItems, routeId);
+  if (hit) {
+    merged = {
+      ...merged,
+      guests: merged.guests?.length ? merged.guests : hit.guests,
+      interviewer_name: merged.interviewer_name || hit.interviewer_name,
+      interviewer_designation:
+        merged.interviewer_designation || hit.interviewer_designation,
+      interviewer_thumb:
+        merged.interviewer_thumb ||
+        hit.interviewer_thumb ||
+        hit.interviewer_image,
+      interviewer_toggle: merged.interviewer_toggle ?? hit.interviewer_toggle,
+      guest_toggle: merged.guest_toggle ?? hit.guest_toggle,
+    };
+  }
+
+  if (!merged.guests?.length || !merged.interviewer_name?.trim()) {
+    try {
+      const detail = await fetchPodcastAdminItem(
+        resolvePodcastId(merged) || routeId,
+        token,
+      );
+      if (detail) {
+        merged = {
+          ...merged,
+          guests: merged.guests?.length ? merged.guests : detail.guests,
+          interviewer_name: merged.interviewer_name || detail.interviewer_name,
+          interviewer_designation:
+            merged.interviewer_designation || detail.interviewer_designation,
+          interviewer_thumb:
+            merged.interviewer_thumb ||
+            detail.interviewer_thumb ||
+            detail.interviewer_image,
+          interviewer_toggle:
+            merged.interviewer_toggle ?? detail.interviewer_toggle,
+          guest_toggle: merged.guest_toggle ?? detail.guest_toggle,
+        };
+      }
+    } catch {
+      // keep merged so far
+    }
+  }
+
+  return merged;
+}
+
 async function fetchPodcastDetailItem(id: string): Promise<PodcastApiItem | null> {
+  let item: PodcastApiItem | null = null;
+
   try {
     const bySlug = await fetchPodcastBySlug(id);
-    if (bySlug && (bySlug.title || bySlug.post_title)) return bySlug;
+    if (bySlug && (bySlug.title || bySlug.post_title)) item = bySlug;
   } catch (error) {
     console.warn(
       `[podcasts] SEO detail failed for slug=${id}:`,
@@ -285,24 +711,31 @@ async function fetchPodcastDetailItem(id: string): Promise<PodcastApiItem | null
     );
   }
 
-  try {
-    const byEncoded = await fetchPodcastByEncodedId(id);
-    if (byEncoded && (byEncoded.title || byEncoded.post_title)) return byEncoded;
-  } catch {
-    // not found / 400
+  if (!item) {
+    try {
+      const byEncoded = await fetchPodcastByEncodedId(id);
+      if (byEncoded && (byEncoded.title || byEncoded.post_title)) item = byEncoded;
+    } catch {
+      // not found / 400
+    }
   }
 
-  try {
-    const fromHtml = await fetchPodcastDetailFromPagesHtml(id);
-    if (fromHtml?.title) return fromHtml;
-  } catch (error) {
-    console.warn(
-      `[podcasts] Pages HTML detail failed for slug=${id}:`,
-      error instanceof Error ? error.message : error,
-    );
+  if (!item) {
+    try {
+      const fromHtml = await fetchPodcastDetailFromPagesHtml(id);
+      if (fromHtml?.title) item = fromHtml;
+    } catch (error) {
+      console.warn(
+        `[podcasts] Pages HTML detail failed for slug=${id}:`,
+        error instanceof Error ? error.message : error,
+      );
+    }
   }
 
-  return null;
+  if (!item) return null;
+
+  // SEO often omits guests/interviewer — fill from auth admin / WP HTML.
+  return mergePodcastPeopleFields(item, id);
 }
 
 /**
@@ -331,7 +764,8 @@ export async function fetchPodcastDetail(
     if (!resolved) return null;
 
     const enriched = enrichPodcastItem(resolved, listMatch, id);
-    return mapListingItemToDetail(enriched, list.length ? list : [enriched]);
+    const withCover = await overlayAuthPodcastCover(enriched, id);
+    return mapListingItemToDetail(withCover, list.length ? list : [withCover]);
   } catch (error) {
     console.error(`[podcasts] Failed to load detail for id=${id}:`, error);
     return null;

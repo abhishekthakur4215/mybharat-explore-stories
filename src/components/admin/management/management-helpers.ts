@@ -1,6 +1,7 @@
 import type { AdminStoryRow } from '@/data/admin-stories';
 import {
   buildArticleEditHref,
+  buildPodcastEditHref,
   buildWrittenStoryEditHref,
   resolveAdminWrittenStoryBlogId,
 } from '@/lib/admin/edit-hrefs';
@@ -104,7 +105,11 @@ export function shouldIncludePodcasts(filters: FiltersState): boolean {
 
 export function canEditStoryRow(row: AdminStoryRow): boolean {
   if (row.status !== 'Pending' && row.status !== 'Draft') return false;
-  return row.type === 'Article' || row.type === 'Blog';
+  return (
+    row.type === 'Article' ||
+    row.type === 'Blog' ||
+    row.type === 'Podcast'
+  );
 }
 
 function articleEditHref(row: AdminStoryRow): string {
@@ -118,8 +123,14 @@ function writtenStoryEditHref(row: AdminStoryRow): string {
   return buildWrittenStoryEditHref(blogId, 'written');
 }
 
+function podcastEditHref(row: AdminStoryRow): string {
+  const id = row.podcastId?.trim() || row.id?.trim() || '';
+  return buildPodcastEditHref(id, 'podcast');
+}
+
 export function storyEditHref(row: AdminStoryRow): string | null {
   if (row.type === 'Article') return articleEditHref(row);
   if (row.type === 'Blog') return writtenStoryEditHref(row);
+  if (row.type === 'Podcast') return podcastEditHref(row);
   return null;
 }

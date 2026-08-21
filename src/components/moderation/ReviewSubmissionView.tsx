@@ -176,9 +176,15 @@ function ReviewSubmissionViewInner({
         }
 
         if (contentType === 'podcast') {
-          const adminDetail = await fetchPodcastModerationDetail(id).catch(
-            () => null,
-          );
+          const queueOverride =
+            fromQueue === 'approved'
+              ? 'approved'
+              : fromQueue === 'pending'
+                ? 'pending'
+                : undefined;
+          const adminDetail = await fetchPodcastModerationDetail(id, {
+            queueOverride,
+          }).catch(() => null);
           if (adminDetail) {
             if (cancelled) return;
             setContent(adminDetail.content);
@@ -198,13 +204,15 @@ function ReviewSubmissionViewInner({
             title: podcast.title,
             contentType: 'podcast',
             typeLabel: 'Podcast',
-            submittedBy: podcast.author || 'MY Bharat Podcast',
+            submittedBy: podcast.author || '—',
             userType: 'Youth',
-            state: podcast.location || '—',
-            district: '—',
+            state: '—',
+            district: podcast.location || '—',
             dateLabel: podcast.date || '—',
             queue: fromQueue === 'approved' ? 'approved' : 'pending',
             published: fromQueue === 'approved',
+            statusDisplay:
+              fromQueue === 'approved' ? 'Approved' : 'Pending',
             reviewHref: `/review-submission/podcast/${podcast.id}`,
           });
           return;
@@ -233,8 +241,15 @@ function ReviewSubmissionViewInner({
   }, [contentType, id, fromQueue]);
 
   const submittedBy = meta?.submittedBy || content?.author || '—';
-  const state = meta?.state || '—';
-  const district = meta?.district || '—';
+  const state =
+    (meta?.state && meta.state !== '—' ? meta.state : '') ||
+    user?.state?.trim() ||
+    'India';
+  const district =
+    (meta?.district && meta.district !== '—' ? meta.district : '') ||
+    user?.district?.trim() ||
+    user?.city?.trim() ||
+    '—';
   const submissionId = meta?.sourceId || id || '—';
   const submittedOn = meta?.dateLabel || content?.date || '—';
   const typeLabel =

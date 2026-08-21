@@ -1,11 +1,3 @@
-export const PODCAST_CATEGORIES = [
-  'Volunteering',
-  'Community Outreach',
-  'Fundraising Events',
-  'Environmental Initiatives',
-  'Skill Development',
-] as const;
-
 export type PodcastGuest = {
   id: string;
   name: string;
@@ -14,8 +6,10 @@ export type PodcastGuest = {
   imageName?: string;
   /** Local object URL for thumbnail preview */
   imagePreviewUrl?: string;
-  /** Local file for presigned upload on publish */
+  /** Local file for presigned upload on save */
   imageFile?: File;
+  /** Existing remote guest image URL (edit prefill). */
+  thumbUrl?: string;
 };
 
 export function createEmptyGuest(id?: string): PodcastGuest {

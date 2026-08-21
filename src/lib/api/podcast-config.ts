@@ -1,5 +1,6 @@
-import { COMMON_CDN_BASE_URL } from '@/constants/constants';
+import { COMMON_CDN_BASE_URL, withAppBasePath } from '@/constants/constants';
 import { resolveYuvaBaseUrl } from '@/lib/env';
+import { getCdnAssetUrl } from '@/utils/cdn';
 import type { PodcastApiItem, PodcastListingResponse } from '@/types/podcast';
 
 /** WordPress podcast plugin host — env only, no hardcoded fallback. */
@@ -26,7 +27,8 @@ export const PODCAST_LIST_MAX_PAGES = Number(
   process.env.PODCAST_LIST_MAX_PAGES ?? 50,
 );
 
-export const PODCAST_FALLBACK_IMAGE = '/images/podcasts/podcast-1.jpg';
+/** Default cover when upload-podcast form has no thumbnail — CDN host from env. */
+export const PODCAST_FALLBACK_IMAGE = getCdnAssetUrl('journeys/podcast-1.jpg');
 
 export const PODCAST_DESCRIPTION_MAX_LENGTH = 160;
 
@@ -36,8 +38,8 @@ export const PODCAST_DETAIL_PATH_PATTERN =
 
 /** REST + AJAX paths from myb-podcast-manager plugin (see podcast-module-api-curls.md). */
 export const PODCAST_REST = {
-  moduleAuth: '/wp-json/mybmoduleauth/v1/getauth',
   createPodcast: '/wp-json/mybpm/v1/create-podcast',
+  updatePodcast: '/wp-json/mybpm/v1/update-podcast',
   getPodcast: '/wp-json/mybpm/v1/get-podcast',
   getPodcastAdmin: '/wp-json/mybpm/v1/get-detail-admin',
   listPodcasts: '/wp-json/mybpm/v1/list-podcasts',
@@ -53,6 +55,30 @@ export const PODCAST_AJAX_ACTIONS = {
   submitComment: 'mybpm_submit_comment',
   incrementViews: 'mybpm_increment_views',
 } as const;
+
+/** Same-origin route that forwards podcast AJAX actions (see `app/api/podcast-ajax`). */
+export const PODCAST_AJAX_PROXY_PATH = '/api/podcast-ajax/';
+
+/** Same-origin proxy for Yuva `/pages/podcasts/{slug}` HTML (guest/interviewer). */
+export const PODCAST_PAGES_PROXY_PATH = '/api/podcast-pages';
+
+/**
+ * `admin-ajax.php` ships no `Access-Control-Allow-Origin`, so browsers must go
+ * through the same-origin proxy route. Server code calls WordPress directly.
+ */
+export function resolvePodcastAjaxUrl(): string {
+  if (typeof window === 'undefined') {
+    return `${resolvePodcastApiBase()}${PODCAST_REST.loadMoreAjax}`;
+  }
+  return withAppBasePath(PODCAST_AJAX_PROXY_PATH);
+}
+
+/** Browser uses same-origin proxy; server fetches Yuva/WP pages hosts directly. */
+export function resolvePodcastPagesHtmlUrl(slug: string): string {
+  const encoded = encodeURIComponent(slug);
+  // Trailing slash avoids Next basePath 308 redirects in the browser.
+  return withAppBasePath(`${PODCAST_PAGES_PROXY_PATH}/${encoded}/`);
+}
 
 export const PODCAST_MODERATION_STATUS = {
   active: 'active',
@@ -124,23 +150,40 @@ export function buildPodcastRestUrl(
   return url.toString();
 }
 
+/**
+ * list-podcasts returns `id` as the encoded id (no `encoded_id` / slug).
+ * Normalize so admin mappers and identity keys stay consistent.
+ */
+export function normalizePodcastListItem(item: PodcastApiItem): PodcastApiItem {
+  const encoded =
+    String(item.encoded_id ?? '').trim() ||
+    String(item.podcast_key ?? '').trim() ||
+    String(item.id ?? '').trim();
+  if (!encoded) return item;
+  if (String(item.encoded_id ?? '').trim()) return item;
+  return { ...item, encoded_id: encoded };
+}
+
 export function unwrapPodcastList(payload: unknown): PodcastApiItem[] {
   if (!payload) return [];
-  if (Array.isArray(payload)) return payload as PodcastApiItem[];
 
-  const root = payload as PodcastListingResponse;
-  if (Array.isArray(root.podcasts)) return root.podcasts;
-  if (Array.isArray(root.items)) return root.items;
-  if (Array.isArray(root.results)) return root.results;
-  if (Array.isArray(root.data)) return root.data;
-
-  if (root.data && typeof root.data === 'object' && !Array.isArray(root.data)) {
-    const nested = root.data;
-    if (Array.isArray(nested.podcasts)) return nested.podcasts;
-    if (Array.isArray(nested.items)) return nested.items;
+  let items: PodcastApiItem[] = [];
+  if (Array.isArray(payload)) {
+    items = payload as PodcastApiItem[];
+  } else {
+    const root = payload as PodcastListingResponse;
+    if (Array.isArray(root.podcasts)) items = root.podcasts;
+    else if (Array.isArray(root.items)) items = root.items;
+    else if (Array.isArray(root.results)) items = root.results;
+    else if (Array.isArray(root.data)) items = root.data;
+    else if (root.data && typeof root.data === 'object' && !Array.isArray(root.data)) {
+      const nested = root.data;
+      if (Array.isArray(nested.podcasts)) items = nested.podcasts;
+      else if (Array.isArray(nested.items)) items = nested.items;
+    }
   }
 
-  return [];
+  return items.map(normalizePodcastListItem);
 }
 
 export function unwrapPodcastPayload(payload: unknown): PodcastApiItem | null {
@@ -209,11 +252,62 @@ export function extractTagsFromDescription(raw: string): {
   return { tags, description: sentenceMatch[2].trim() };
 }
 
-/** Public Yuva host for HTML detail scrape (`NEXT_PUBLIC_YUVA_BASE_URL`); falls back to podcast API base. */
-export function resolvePodcastPagesBase(): string {
+function isLocalDevHost(url: string): boolean {
+  return /localhost|127\.0\.0\.1/i.test(url);
+}
+
+/**
+ * Derive the public Yuva pages host from the podcast WP API host
+ * (`wp-beta.mybharats.in` → `yuva-beta.mybharats.in`) when local Next
+ * points `NEXT_PUBLIC_YUVA_BASE_URL` at localhost.
+ */
+function deriveYuvaPagesBaseFromPodcastApi(podcastApiBase: string): string {
+  try {
+    const url = new URL(podcastApiBase);
+    if (!/^wp[-.]/i.test(url.hostname) && !url.hostname.startsWith('wp')) {
+      return '';
+    }
+    url.hostname = url.hostname.replace(/^wp-/i, 'yuva-').replace(/^wp\./i, 'yuva.');
+    return url.origin.replace(/\/$/, '');
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Hosts that serve public `/pages/podcasts/{slug}` HTML (guest/interviewer blocks).
+ * Prefer explicit pages base, then non-local Yuva, then WP API, then derived Yuva.
+ */
+export function resolvePodcastPagesBases(): string[] {
+  const bases: string[] = [];
+  const push = (value: string) => {
+    const trimmed = value.replace(/\/$/, '').trim();
+    if (trimmed && !bases.includes(trimmed)) bases.push(trimmed);
+  };
+
+  push(process.env.NEXT_PUBLIC_PODCAST_PAGES_BASE_URL?.trim() ?? '');
+
   const yuva = resolveYuvaBaseUrl();
-  if (yuva) return yuva;
-  return resolvePodcastApiBase();
+  if (yuva && !isLocalDevHost(yuva)) push(yuva);
+
+  let podcastApi = '';
+  try {
+    podcastApi = resolvePodcastApiBase();
+    push(podcastApi);
+  } catch {
+    // podcast API may be unset in some unit tests
+  }
+
+  if (yuva && isLocalDevHost(yuva) && podcastApi) {
+    push(deriveYuvaPagesBaseFromPodcastApi(podcastApi));
+  }
+
+  return bases;
+}
+
+/** @deprecated Prefer {@link resolvePodcastPagesBases}. */
+export function resolvePodcastPagesBase(): string {
+  return resolvePodcastPagesBases()[0] || resolvePodcastApiBase();
 }
 
 function stripTags(html: string): string {
@@ -346,9 +440,12 @@ export function parsePodcastDetailHtml(
     views: viewsMatch?.[1]?.replace(/,/g, ''),
     publish_date,
     guests: guests.length ? guests : undefined,
+    guest_toggle: guests.length ? 1 : undefined,
     interviewer_name,
     interviewer_designation,
     interviewer_thumb,
+    // Legacy HTML always meant the interviewer block was visible.
+    interviewer_toggle: interviewer_name ? 1 : undefined,
     thumbnail: youtubeMatch
       ? `https://img.youtube.com/vi/${youtubeMatch[1]}/maxresdefault.jpg`
       : undefined,

@@ -28,6 +28,23 @@ describe('podcast-to-admin-row mapper', () => {
     expect(row?.dateCreated).toMatch(/15/);
   });
 
+  it('uses interviewer_designation as category and author fallback', () => {
+    const row = mapPodcastItemToAdminStoryRow(
+      {
+        id: 'enc-1',
+        title: 'Episode',
+        interviewer_name: '',
+        interviewer_designation: 'Youth Leadership',
+        status: 'active',
+      },
+      { createdByFallback: 'Aishwarya singh' },
+    );
+    expect(row).toMatchObject({
+      category: 'Youth Leadership',
+      createdBy: 'Aishwarya singh',
+    });
+  });
+
   it('returns null without id or title', () => {
     expect(mapPodcastItemToAdminStoryRow({ title: 'No id' })).toBeNull();
     expect(mapPodcastItemToAdminStoryRow({ slug: 'x' })).toBeNull();
@@ -42,14 +59,14 @@ describe('podcast-to-admin-row mapper', () => {
     expect(row?.status).toBe('Pending');
   });
 
-  it('maps draft/inactive status to Draft', () => {
+  it('maps inactive status to Pending and draft to Draft', () => {
     expect(
       mapPodcastItemToAdminStoryRow({
         slug: 'inactive-ep',
         title: 'Inactive episode',
         status: 'inactive',
       })?.status,
-    ).toBe('Draft');
+    ).toBe('Pending');
     expect(
       mapPodcastItemToAdminStoryRow({
         slug: 'draft-ep-2',
