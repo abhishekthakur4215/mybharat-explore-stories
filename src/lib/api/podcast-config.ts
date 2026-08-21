@@ -252,31 +252,11 @@ export function extractTagsFromDescription(raw: string): {
   return { tags, description: sentenceMatch[2].trim() };
 }
 
-function isLocalDevHost(url: string): boolean {
-  return /localhost|127\.0\.0\.1/i.test(url);
-}
-
 /**
- * Derive the public Yuva pages host from the podcast WP API host
- * (`wp-beta.mybharats.in` → `yuva-beta.mybharats.in`) when local Next
- * points `NEXT_PUBLIC_YUVA_BASE_URL` at localhost.
- */
-function deriveYuvaPagesBaseFromPodcastApi(podcastApiBase: string): string {
-  try {
-    const url = new URL(podcastApiBase);
-    if (!/^wp[-.]/i.test(url.hostname) && !url.hostname.startsWith('wp')) {
-      return '';
-    }
-    url.hostname = url.hostname.replace(/^wp-/i, 'yuva-').replace(/^wp\./i, 'yuva.');
-    return url.origin.replace(/\/$/, '');
-  } catch {
-    return '';
-  }
-}
-
-/**
- * Hosts that serve public `/pages/podcasts/{slug}` HTML (guest/interviewer blocks).
- * Prefer explicit pages base, then non-local Yuva, then WP API, then derived Yuva.
+ * Hosts for public `/pages/podcasts/{slug}` HTML (guest/interviewer).
+ * Only existing env bases — no new URL vars, no hostname rewriting:
+ * 1. `NEXT_PUBLIC_YUVA_BASE_URL` (pages live on Yuva)
+ * 2. `NEXT_PUBLIC_PODCAST_API_BASE_URL` (fallback if co-hosted on WP)
  */
 export function resolvePodcastPagesBases(): string[] {
   const bases: string[] = [];
@@ -285,29 +265,22 @@ export function resolvePodcastPagesBases(): string[] {
     if (trimmed && !bases.includes(trimmed)) bases.push(trimmed);
   };
 
-  push(process.env.NEXT_PUBLIC_PODCAST_PAGES_BASE_URL?.trim() ?? '');
+  push(resolveYuvaBaseUrl());
 
-  const yuva = resolveYuvaBaseUrl();
-  if (yuva && !isLocalDevHost(yuva)) push(yuva);
-
-  let podcastApi = '';
   try {
-    podcastApi = resolvePodcastApiBase();
-    push(podcastApi);
+    push(resolvePodcastApiBase());
   } catch {
     // podcast API may be unset in some unit tests
-  }
-
-  if (yuva && isLocalDevHost(yuva) && podcastApi) {
-    push(deriveYuvaPagesBaseFromPodcastApi(podcastApi));
   }
 
   return bases;
 }
 
-/** @deprecated Prefer {@link resolvePodcastPagesBases}. */
+/** First configured pages host from {@link resolvePodcastPagesBases}. */
 export function resolvePodcastPagesBase(): string {
-  return resolvePodcastPagesBases()[0] || resolvePodcastApiBase();
+  const [first] = resolvePodcastPagesBases();
+  if (first) return first;
+  return resolvePodcastApiBase();
 }
 
 function stripTags(html: string): string {

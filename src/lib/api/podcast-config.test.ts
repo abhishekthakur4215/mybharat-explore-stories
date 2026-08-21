@@ -84,11 +84,13 @@ describe('podcast-config helpers', () => {
     expect(item?.interviewer_designation).toMatch(/CTO/);
   });
 
-  it('derives yuva pages host from wp podcast API when local Yuva is localhost', () => {
+  it('resolves podcast pages hosts only from existing Yuva / podcast API env bases', () => {
     const bases = resolvePodcastPagesBases();
-    expect(bases.some((base) => /yuva/i.test(base) || /podcast-api\.test/i.test(base))).toBe(
-      true,
-    );
+    expect(bases.length).toBeGreaterThan(0);
+    for (const base of bases) {
+      expect(base.startsWith('http')).toBe(true);
+      expect(base).not.toMatch(/PODCAST_PAGES/i);
+    }
   });
 
   it('upgrades letterboxed YouTube thumbs to maxresdefault', () => {
