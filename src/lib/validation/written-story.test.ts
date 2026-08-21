@@ -111,16 +111,16 @@ describe('validateWrittenStoryStep', () => {
     expect(errors.authorBio).toMatch(/at most 500/);
   });
 
-  it('validates optional author bio max length for article plain bio', () => {
+  it('validates optional author bio max length for article rich bio', () => {
     const errors = validateWrittenStoryStep(
       1,
       {
         ...validArticle,
-        authorBioPlain: 'A'.repeat(251),
+        authorBioHtml: `<p>${'A'.repeat(501)}</p>`,
       },
       'next',
     );
-    expect(errors.authorBio).toMatch(/at most 250/);
+    expect(errors.authorBio).toMatch(/at most 500/);
   });
 
   it('enforces title 100, short description 250, long description 1000, and image 5 limits for articles', () => {

@@ -13,7 +13,7 @@ const LABEL_TO_PARAM: Record<string, MyStoriesTypeParam> = {
 
 const PARAM_TO_LABEL: Record<MyStoriesTypeParam, string> = {
   article: 'Article',
-  written: 'Written Story',
+  written: 'Blog',
   podcast: 'Podcast',
 };
 
@@ -74,7 +74,7 @@ export function resolveMyStoriesContentType(
   return PARAM_TO_LABEL[resolveMyStoriesTypeParam(urlParam)];
 }
 
-/** Map URL `type` param → UI Content Type label (default Written Story). */
+/** Map URL `type` param → UI Content Type label (default Blog). */
 export function queryParamToAdminContentType(
   param: string | null | undefined,
 ): string {

@@ -102,7 +102,7 @@ export function SuccessStoriesManagement() {
   const [articleRows, setArticleRows] = useState<AdminStoryRow[]>([]);
   const [blogRows, setBlogRows] = useState<AdminStoryRow[]>([]);
   const [podcastRows, setPodcastRows] = useState<AdminStoryRow[]>([]);
-  /** Server-reported total for Article / Written Story; unused for Podcast. */
+  /** Server-reported total for Article / Blog; unused for Podcast. */
   const [listTotal, setListTotal] = useState(0);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
@@ -423,12 +423,12 @@ export function SuccessStoriesManagement() {
       const rangeStart = (safePage - 1) * pageSize;
       return activeRows.slice(rangeStart, rangeStart + pageSize);
     }
-    // Article / Written Story: API already returned the current page.
+    // Article / Blog: API already returned the current page.
     return activeRows;
   }, [includePodcast, activeRows, safePage, pageSize]);
 
   async function duplicateStory(row: AdminStoryRow) {
-    if (row.type !== 'Article' && row.type !== 'Written Story') return;
+    if (row.type !== 'Article' && row.type !== 'Blog') return;
 
     setActionMessage(null);
     setActionError(null);

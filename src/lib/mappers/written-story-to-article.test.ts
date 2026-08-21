@@ -42,7 +42,7 @@ describe('written-story-to-article mapper', () => {
       article_status: 3,
       author_user_id: 42,
       author_name: 'Aishwarya',
-      author_bio: 'Author bio text for the article.',
+      author_bio: expect.stringContaining('Author bio text for the article.'),
       author_type: WRITTEN_AUTHOR_TYPE_API.youth,
       author_state_id: 21,
       author_district_id: 301,
@@ -51,15 +51,15 @@ describe('written-story-to-article mapper', () => {
     expect(payload.author_img).toMatch(/^https?:\/\//);
     expect(payload.posted_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(payload.article_summary).toBe('Short description that is long enough.');
-    expect(payload.author_bio).toBe('Author bio text for the article.');
+    expect(payload.author_bio).toContain('Author bio text for the article.');
     expect(payload.author_bio).not.toBe(payload.article_summary);
   });
 
-  it('normalizes newlines in plain text fields', () => {
+  it('sanitizes rich author bio HTML for articles', () => {
     const payload = mapWrittenStoryToCreateArticle({
       title: 'Title line one\r\nTitle line two',
       shortDescription: 'Summary line one\nSummary line two',
-      authorBio: 'Bio line one\r\nBio line two',
+      authorBio: '<p>Bio line one</p><p>Bio <strong>line</strong> two</p>',
       bodyHtml: '<p>Body</p>',
       category: 'Volunteering',
       tags: [],
@@ -75,7 +75,9 @@ describe('written-story-to-article mapper', () => {
 
     expect(payload.article_title).toBe('Title line one Title line two');
     expect(payload.article_summary).toBe('Summary line one\nSummary line two');
-    expect(payload.author_bio).toBe('Bio line one\nBio line two');
+    expect(payload.author_bio).toContain('Bio line one');
+    expect(payload.author_bio).toContain('Bio');
+    expect(payload.author_bio).toMatch(/<(p|strong)\b/i);
   });
 
   it('forces posted_date to today', () => {

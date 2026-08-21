@@ -178,10 +178,10 @@ const samplePodcast = {
 async function selectContentType(label: string) {
   const user = userEvent.setup();
   const trigger = screen.getByRole('button', {
-    name: /Written Story|Article|Podcast|Content Type/i,
+    name: /Blog|Article|Podcast|Content Type/i,
   });
   await user.click(trigger);
-  const menu = screen.getByRole('group', { name: 'Content Type' });
+  const menu = screen.getByRole('listbox', { name: 'Content Type' });
   await user.click(within(menu).getByText(label));
   return user;
 }
@@ -230,7 +230,7 @@ describe('SuccessStoriesManagement', () => {
     });
   });
 
-  it('loads Written Story (blog) only on mount with author_user_id and page/offset', async () => {
+  it('loads Blog only on mount with author_user_id and page/offset', async () => {
     render(<SuccessStoriesManagement />);
     expect(
       screen.getByRole('heading', { name: /My Stories/i }),
@@ -476,7 +476,7 @@ describe('SuccessStoriesManagement', () => {
     expect(createBtn.className).toMatch(/ux4g-btn-md/);
 
     const contentTypeFilter = screen.getByRole('button', {
-      name: /Written Story/i,
+      name: /Blog/i,
     });
     expect(contentTypeFilter.className).toMatch(/ux4g-btn-outline-primary/);
 

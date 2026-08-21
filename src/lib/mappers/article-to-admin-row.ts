@@ -111,7 +111,7 @@ export function formatEngagementCount(
 
 /**
  * Public detail URL for the management table View action.
- * Article → articles API detail; Written Story → WP blog detail; Podcast → podcast.
+ * Article → articles API detail; Blog → WP blog detail; Podcast → podcast.
  * Always tags `from=management` (and `type=`) so detail breadcrumbs can return
  * to the same Content Type on My Stories.
  */
@@ -124,7 +124,7 @@ export function buildAdminStoryViewHref(row: AdminStoryRow): string | null {
     case 'Article':
       href = buildArticleDetailHref(id);
       break;
-    case 'Written Story': {
+    case 'Blog': {
       const blogId = id.startsWith('written-') ? id.slice('written-'.length) : id;
       href = buildBlogDetailHref({ id: blogId });
       break;

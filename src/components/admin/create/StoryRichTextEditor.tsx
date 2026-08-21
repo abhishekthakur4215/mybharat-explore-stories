@@ -29,6 +29,10 @@ import {
   restoreEditorSelection,
 } from '@/lib/editor/storyRichTextCommands';
 import {
+  sanitizePastedHtml,
+  stripPasteFormatting,
+} from '@/lib/editor/sanitizePastedHtml';
+import {
   isAllowedLinkHref,
   normalizeRichEditorHtmlWithDomPurify,
 } from '@/utils/sanitizeBlogHtml';
@@ -50,6 +54,11 @@ type StoryRichTextEditorProps = {
   allowImages?: boolean;
   /** When false, bullet/numbered list controls are hidden (e.g. author bio). */
   showListControls?: boolean;
+  /**
+   * `full` — headings, color, highlight, quote, lists, link, images.
+   * `minimal` — bold, italic, text color, background highlight, and link (author bio).
+   */
+  toolbarMode?: 'full' | 'minimal';
   uploadImage?: (file: File) => Promise<string>;
   /** Called once when the TipTap editor instance is ready (useful in tests). */
   onEditorCreate?: (editor: Editor) => void;
@@ -359,11 +368,13 @@ export function StoryRichTextEditor({
   maxImages: maxImagesProp,
   allowImages = true,
   showListControls = true,
+  toolbarMode = 'full',
   uploadImage,
   onEditorCreate,
 }: StoryRichTextEditorProps) {
   const fallbackId = useId();
   const editorId = id ?? fallbackId;
+  const isMinimalToolbar = toolbarMode === 'minimal';
   const maxImages =
     maxImagesProp ?? (allowImages ? DEFAULT_MAX_IMAGES : undefined);
 
@@ -503,6 +514,8 @@ export function StoryRichTextEditor({
         view.dispatch(tr);
         return true;
       },
+      transformPastedHTML: (html) => sanitizePastedHtml(html),
+      transformPasted: (slice) => stripPasteFormatting(slice),
       handleTextInput: (view, from, to, text) => {
         if (!maxLength) return false;
         const currentLen = plainTextLen(view.state.doc);
@@ -737,57 +750,68 @@ export function StoryRichTextEditor({
   const showPlaceholder = isEmptyHtml(value) && !focused;
 
   return (
-    <div className={`${styles.wrapper} ${invalid ? styles.wrapperInvalid : ''}`}>
+    <div
+      className={`ux4g-textarea ${
+        isMinimalToolbar ? 'ux4g-textarea-sm' : ''
+      } ${styles.ux4gShell} ${invalid ? 'ux4g-textarea-error' : ''}`}
+    >
+      <div
+        className={`${styles.wrapper} ${
+          isMinimalToolbar ? styles.wrapperField : ''
+        }`}
+      >
       <span className={styles.srOnly} role="status" aria-live="polite">
         {announce}
       </span>
 
       <div
-        className={styles.toolbar}
+        className={isMinimalToolbar ? styles.toolbarField : styles.toolbar}
         role="toolbar"
         aria-label="Text formatting"
         onMouseDownCapture={captureToolbarSelection}
       >
-        <div ref={formatControlRef} className={styles.headingDropdownWrap}>
-          <button
-            type="button"
-            className={`${styles.toolBtn} ${
-              active.h1 || active.h2 || active.h3 ? styles.toolBtnActive : ''
-            }`}
-            aria-label="Text format (Paragraph / Headings)"
-            aria-haspopup="true"
-            aria-expanded={formatMenuOpen}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              setFormatMenuOpen((prev) => !prev);
-              setHighlightMenuOpen(false);
-            }}
-          >
-            <span style={{ fontWeight: 700, fontSize: 13, color: 'inherit' }}>
-              {activeFormatLabel}
-            </span>
-            <span style={{ fontSize: 9, marginLeft: 2, opacity: 0.7 }}>▼</span>
-          </button>
-          {formatMenuOpen ? (
-            <div className={styles.headingMenu} role="menu" aria-label="Heading levels">
-              {(['p', 'h1', 'h2', 'h3'] as const).map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  className={`${styles.headingMenuItem} ${
-                    active[tag] ? styles.headingMenuItemActive : ''
-                  }`}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => applyFormat(tag)}
-                >
-                  <span style={{ fontSize: tag === 'h1' ? 16 : tag === 'h2' ? 14 : 13, fontWeight: tag === 'p' ? 400 : 700 }}>
-                    {tag === 'p' ? 'Paragraph (P)' : `Heading ${tag[1]} (${tag.toUpperCase()})`}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
+        {!isMinimalToolbar ? (
+          <div ref={formatControlRef} className={styles.headingDropdownWrap}>
+            <button
+              type="button"
+              className={`${styles.toolBtn} ${
+                active.h1 || active.h2 || active.h3 ? styles.toolBtnActive : ''
+              }`}
+              aria-label="Text format (Paragraph / Headings)"
+              aria-haspopup="true"
+              aria-expanded={formatMenuOpen}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                setFormatMenuOpen((prev) => !prev);
+                setHighlightMenuOpen(false);
+              }}
+            >
+              <span style={{ fontWeight: 700, fontSize: 13, color: 'inherit' }}>
+                {activeFormatLabel}
+              </span>
+              <span style={{ fontSize: 9, marginLeft: 2, opacity: 0.7 }}>▼</span>
+            </button>
+            {formatMenuOpen ? (
+              <div className={styles.headingMenu} role="menu" aria-label="Heading levels">
+                {(['p', 'h1', 'h2', 'h3'] as const).map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className={`${styles.headingMenuItem} ${
+                      active[tag] ? styles.headingMenuItemActive : ''
+                    }`}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => applyFormat(tag)}
+                  >
+                    <span style={{ fontSize: tag === 'h1' ? 16 : tag === 'h2' ? 14 : 13, fontWeight: tag === 'p' ? 400 : 700 }}>
+                      {tag === 'p' ? 'Paragraph (P)' : `Heading ${tag[1]} (${tag.toUpperCase()})`}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         <ToolBtn
           label="Bold"
@@ -884,47 +908,51 @@ export function StoryRichTextEditor({
           ) : null}
         </div>
 
-        {allowImages ? (
-          <ToolBtn
-            label="Insert image"
-            disabled={Boolean((maxImages && currentImageCount >= maxImages) || uploadingImage)}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <ImageIcon />
-          </ToolBtn>
-        ) : null}
-
-        <ToolBtn
-          label="Quote"
-          active={active.quote}
-          onClick={() =>
-            editor && applyBlockquoteToSelection(editor, getSavedSelection())
-          }
-        >
-          <QuoteIcon />
-        </ToolBtn>
-
-        {showListControls ? (
+        {!isMinimalToolbar ? (
           <>
-            <ToolBtn
-              label="Bullet list"
-              active={active.bulletList}
-              onClick={() =>
-                editor && applyListToolbar(editor, false, getSavedSelection())
-              }
-            >
-              <ListIcon />
-            </ToolBtn>
+            {allowImages ? (
+              <ToolBtn
+                label="Insert image"
+                disabled={Boolean((maxImages && currentImageCount >= maxImages) || uploadingImage)}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImageIcon />
+              </ToolBtn>
+            ) : null}
 
             <ToolBtn
-              label="Numbered list"
-              active={active.orderedList}
+              label="Quote"
+              active={active.quote}
               onClick={() =>
-                editor && applyListToolbar(editor, true, getSavedSelection())
+                editor && applyBlockquoteToSelection(editor, getSavedSelection())
               }
             >
-              <OrderedListIcon />
+              <QuoteIcon />
             </ToolBtn>
+
+            {showListControls ? (
+              <>
+                <ToolBtn
+                  label="Bullet list"
+                  active={active.bulletList}
+                  onClick={() =>
+                    editor && applyListToolbar(editor, false, getSavedSelection())
+                  }
+                >
+                  <ListIcon />
+                </ToolBtn>
+
+                <ToolBtn
+                  label="Numbered list"
+                  active={active.orderedList}
+                  onClick={() =>
+                    editor && applyListToolbar(editor, true, getSavedSelection())
+                  }
+                >
+                  <OrderedListIcon />
+                </ToolBtn>
+              </>
+            ) : null}
           </>
         ) : null}
 
@@ -932,7 +960,7 @@ export function StoryRichTextEditor({
           <LinkIcon />
         </ToolBtn>
 
-        {allowImages ? (
+        {!isMinimalToolbar && allowImages ? (
           <input
             ref={fileInputRef}
             className={styles.fileInput}
@@ -967,32 +995,33 @@ export function StoryRichTextEditor({
         ) : null}
 
         <EditorContent editor={editor} />
+      </div>
 
-        {maxLength || (allowImages && maxImages) ? (
-          <div className={styles.insideEditorCounter}>
-            {maxLength && currentTextLength >= maxLength ? (
-              <span className={styles.limitReachedMessage}>Limit reached</span>
-            ) : null}
-            {maxLength ? (
-              <span
-                className={
-                  currentTextLength >= maxLength ? styles.counterReached : undefined
-                }
-              >
-                {currentTextLength}/{maxLength}
-              </span>
-            ) : null}
-            {allowImages && maxImages ? (
-              <span
-                className={
-                  currentImageCount >= maxImages ? styles.counterReached : undefined
-                }
-              >
-                Images: {currentImageCount}/{maxImages}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
+      {maxLength || (allowImages && maxImages) ? (
+        <div className={styles.insideEditorCounter}>
+          {maxLength && currentTextLength >= maxLength ? (
+            <span className={styles.limitReachedMessage}>Limit reached</span>
+          ) : null}
+          {maxLength ? (
+            <span
+              className={
+                currentTextLength >= maxLength ? styles.counterReached : undefined
+              }
+            >
+              {currentTextLength}/{maxLength}
+            </span>
+          ) : null}
+          {allowImages && maxImages ? (
+            <span
+              className={
+                currentImageCount >= maxImages ? styles.counterReached : undefined
+              }
+            >
+              Images: {currentImageCount}/{maxImages}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       </div>
     </div>
   );

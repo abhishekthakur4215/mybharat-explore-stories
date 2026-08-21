@@ -56,7 +56,7 @@ export function adminStatusToBlogStatuses(
   ];
 }
 
-/** Map WP blog list item → admin management table row (type Written Story). */
+/** Map WP blog list item → admin management table row (type Blog). */
 export function mapBlogToAdminStoryRow(
   item: BlogApiItem,
 ): AdminStoryRow | null {
@@ -71,7 +71,7 @@ export function mapBlogToAdminStoryRow(
     id: `written-${Math.trunc(blogId)}`,
     blogId: Math.trunc(blogId),
     title,
-    type: 'Written Story',
+    type: 'Blog',
     category: item.category_name?.trim() || '—',
     createdBy: item.author_name?.trim() || '—',
     dateCreated: formatIstAdminDateOnly(item.posted_date),

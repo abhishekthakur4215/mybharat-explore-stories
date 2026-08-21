@@ -104,6 +104,8 @@ export type WrittenStoryFormFields = {
   authorType: string;
   state: string;
   district: string;
+  onStateChange: (value: string) => void;
+  onDistrictChange: (value: string) => void;
   publishDate: string;
 };
 
@@ -217,6 +219,8 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [authorType, setAuthorType] = useState('youth');
   const [state, setState] = useState('');
   const [district, setDistrict] = useState('');
+  const [stateLocked, setStateLocked] = useState(false);
+  const [districtLocked, setDistrictLocked] = useState(false);
   const [publishDate, setPublishDate] = useState(() => todayIsoDate());
 
   const isBlog = storyType === 'Blog';
@@ -365,21 +369,38 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   }, [isEditMode, step]);
 
   useEffect(() => {
-    if (!user?.state_id || state || isEditMode) return;
+    if (isEditMode || stateOptions.length === 0) return;
+    if (!user?.state_id) {
+      setStateLocked(false);
+      return;
+    }
     const nextState = String(user.state_id);
     if (stateOptions.some((item) => String(item.id) === nextState)) {
       setState(nextState);
+      setStateLocked(true);
+      return;
     }
-  }, [user?.state_id, stateOptions, state, isEditMode]);
+    // Profile id present but missing from master JSON — unlock for manual pick.
+    setStateLocked(false);
+    setState((prev) => (prev === nextState ? '' : prev));
+  }, [user?.state_id, stateOptions, isEditMode]);
 
   useEffect(() => {
+    if (isEditMode || districtOptions.length === 0) return;
     const userDistrictId = user?.district_id ?? user?.city_id;
-    if (!userDistrictId || district || !state || isEditMode) return;
+    if (!userDistrictId) {
+      setDistrictLocked(false);
+      return;
+    }
     const nextDistrict = String(userDistrictId);
     if (districtOptions.some((item) => String(item.id) === nextDistrict)) {
       setDistrict(nextDistrict);
+      setDistrictLocked(true);
+      return;
     }
-  }, [user?.district_id, user?.city_id, districtOptions, district, state, isEditMode]);
+    setDistrictLocked(false);
+    setDistrict((prev) => (prev === nextDistrict ? '' : prev));
+  }, [user?.district_id, user?.city_id, districtOptions, isEditMode]);
 
   useEffect(() => {
     if (!isEditMode) {
@@ -407,12 +428,12 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       setBody('');
       setAuthorName(user?.name ?? '');
       setAuthorType(resolveWrittenAuthorTypeValue(user?.type));
-      setState(user?.state_id ? String(user.state_id) : '');
-      setDistrict(
-        user?.district_id || user?.city_id
-          ? String(user.district_id || user.city_id)
-          : '',
-      );
+      const profileStateId = user?.state_id;
+      const profileDistrictId = user?.district_id || user?.city_id;
+      setState(profileStateId ? String(profileStateId) : '');
+      setDistrict(profileDistrictId ? String(profileDistrictId) : '');
+      setStateLocked(Boolean(profileStateId));
+      setDistrictLocked(Boolean(profileDistrictId));
       setPublishDate(todayIsoDate());
       return;
     }
@@ -429,6 +450,10 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     setErrors({});
     setDraftSaved(false);
     setHasSubmitted(false);
+    setState('');
+    setDistrict('');
+    setStateLocked(false);
+    setDistrictLocked(false);
 
     if (editBlogId) {
       fetchWrittenStoryDetails(editBlogId)
@@ -457,9 +482,17 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
           setCoverFiles(existingCover ? [existingCover] : []);
           if (prefill.authorStateId > 0) {
             setState(String(prefill.authorStateId));
+            setStateLocked(true);
+          } else {
+            setState('');
+            setStateLocked(false);
           }
           if (prefill.authorCityId > 0) {
             setDistrict(String(prefill.authorCityId));
+            setDistrictLocked(true);
+          } else {
+            setDistrict('');
+            setDistrictLocked(false);
           }
         })
         .catch((error) => {
@@ -498,9 +531,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         setShortDescription(
           prefill.shortDescription ? prefill.shortDescription.slice(0, 250) : '',
         );
-        setAuthorBioPlain(
-          prefill.authorBio ? prefill.authorBio.slice(0, 250) : '',
-        );
+        setAuthorBio(prefill.authorBio || '');
         setBody(prefill.bodyHtml);
         setCategory(prefill.category);
         setTags(prefill.tags);
@@ -516,9 +547,17 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         setCoverFiles(existingCover ? [existingCover] : []);
         if (prefill.authorStateId > 0) {
           setState(String(prefill.authorStateId));
+          setStateLocked(true);
+        } else {
+          setState('');
+          setStateLocked(false);
         }
         if (prefill.authorDistrictId > 0) {
           setDistrict(String(prefill.authorDistrictId));
+          setDistrictLocked(true);
+        } else {
+          setDistrict('');
+          setDistrictLocked(false);
         }
       })
       .catch((error) => {
@@ -650,6 +689,21 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       delete next[field];
       return next;
     });
+  }
+
+  function onStateChange(value: string) {
+    if (stateLocked) return;
+    setState(value);
+    setDistrict('');
+    if (districtLocked) setDistrictLocked(false);
+    clearFieldError('state');
+    clearFieldError('district');
+  }
+
+  function onDistrictChange(value: string) {
+    if (districtLocked) return;
+    setDistrict(value);
+    clearFieldError('district');
   }
 
   function applyErrors(
@@ -808,7 +862,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         const payload = mapWrittenStoryToCreateArticle({
           title,
           shortDescription,
-          authorBio: authorBioPlain,
+          authorBio: authorBio,
           bodyHtml: body,
           category,
           tags,
@@ -901,6 +955,8 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     setErrors,
     statesLoading,
     districtsLoading,
+    stateLocked,
+    districtLocked,
     storyCategories,
     stateOptions,
     districtOptions,
@@ -932,6 +988,8 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     authorType,
     state,
     district,
+    onStateChange,
+    onDistrictChange,
     publishDate,
     clearFieldError,
     toggleTag,

@@ -120,7 +120,7 @@ export function mapWrittenStoryToCreateArticle(
       normalizePlainTextField(input.authorName, 'singleLine') ||
       normalizePlainTextField(input.user?.name ?? '', 'singleLine'),
     author_img: resolveAuthorImg(input.user),
-    author_bio: normalizePlainTextField(input.authorBio, 'multiLine'),
+    author_bio: sanitizeBlogHtml(input.authorBio),
     author_type: authorType,
     author_state_id: input.authorStateId,
     author_state: input.authorState.trim(),

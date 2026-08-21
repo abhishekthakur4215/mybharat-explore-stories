@@ -86,7 +86,7 @@ describe('article-to-admin-row mapper', () => {
       buildAdminStoryViewHref({
         id: 'written-101',
         title: 'Blog Demo',
-        type: 'Written Story',
+        type: 'Blog',
         category: 'Youth',
         createdBy: 'Aishwarya',
         dateCreated: '25 Jul',

@@ -58,6 +58,10 @@ export type WrittenStoryFormMeta = {
   errors: WrittenStoryErrors;
   statesLoading: boolean;
   districtsLoading: boolean;
+  /** True when state came from youth profile or edit API (read-only). */
+  stateLocked: boolean;
+  /** True when district came from youth profile or edit API (read-only). */
+  districtLocked: boolean;
   storyCategories: string[];
   stateOptions: WrittenStoryLocationOption[];
   districtOptions: WrittenStoryLocationOption[];

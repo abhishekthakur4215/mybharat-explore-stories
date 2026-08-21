@@ -39,7 +39,7 @@ async function enrichBlogRows(rows: AdminStoryRow[]): Promise<AdminStoryRow[]> {
   try {
     const engagementById = await getBlogEngagementBatchBrowser(blogIds);
     return rows.map((row) => {
-      if (row.type !== 'Written Story') return row;
+      if (row.type !== 'Blog') return row;
       const blogId = resolveBlogRowId(row);
       const engagement = engagementById.get(blogId);
       if (!engagement) return row;
@@ -59,9 +59,9 @@ export async function enrichAdminStoryRowsWithEngagement(
   rows: AdminStoryRow[],
 ): Promise<AdminStoryRow[]> {
   const articleRows = rows.filter((row) => row.type === 'Article');
-  const blogRows = rows.filter((row) => row.type === 'Written Story');
+  const blogRows = rows.filter((row) => row.type === 'Blog');
   const otherRows = rows.filter(
-    (row) => row.type !== 'Article' && row.type !== 'Written Story',
+    (row) => row.type !== 'Article' && row.type !== 'Blog',
   );
 
   const [enrichedArticles, enrichedBlogs] = await Promise.all([
