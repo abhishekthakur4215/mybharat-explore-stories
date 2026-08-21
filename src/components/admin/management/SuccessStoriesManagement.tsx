@@ -26,7 +26,7 @@ import {
   fetchWrittenStoryDetails,
   postBlog,
 } from '@/lib/api/blog-moderation';
-import { fetchPodcastEpisodes } from '@/lib/api/podcasts';
+import { fetchPodcastManagementItems } from '@/lib/api/podcast-moderation';
 import {
   adminContentTypeToQueryParam,
   isMyStoriesTypeParam,
@@ -59,7 +59,7 @@ import {
 } from '@/lib/mappers/blog-to-admin-row';
 import { mapBlogApiToCreatePayload } from '@/lib/mappers/blog-to-create-payload';
 import {
-  mapPodcastEpisodeToAdminStoryRow,
+  mapPodcastItemsToAdminStoryRows,
 } from '@/lib/mappers/podcast-to-admin-row';
 
 import { DateRangeFilter, MultiSelectFilter } from './ManagementFilters';
@@ -358,8 +358,8 @@ export function SuccessStoriesManagement() {
     try {
       let rows: AdminStoryRow[] = [];
       try {
-        const episodes = await fetchPodcastEpisodes(pageSize);
-        rows = episodes.map(mapPodcastEpisodeToAdminStoryRow);
+        const items = await fetchPodcastManagementItems({ pageSize: 100 });
+        rows = mapPodcastItemsToAdminStoryRows(items);
       } catch {
         rows = [];
       }

@@ -93,6 +93,37 @@ describe('podcast-moderation API', () => {
           res(ctx.status(500), ctx.json({ message: 'Boom' })),
       ),
     );
-    await expect(fetchPodcastModerationRows('approved')).rejects.toThrow(/Boom/);
+    await expect(fetchPodcastModerationRows('pending')).rejects.toThrow(/Boom/);
+  });
+
+  it('falls back to public catalog for approved when signature fails', async () => {
+    server.use(
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
+        (_req, res, ctx) =>
+          res(
+            ctx.status(401),
+            ctx.json({ message: 'Signature verification failed' }),
+          ),
+      ),
+      rest.post(
+        'https://podcast-api.test/wp-admin/admin-ajax.php',
+        (_req, res, ctx) =>
+          res(
+            ctx.set('Content-Type', 'text/html'),
+            ctx.body(`
+              <div data-vid="abc123" data-slug="bridging-cultures"></div>
+              <h1 class="episode-title"><a href="/podcasts/bridging-cultures">Bridging Cultures Through Art</a></h1>
+              <div class="publish-date">15 July 2026</div>
+              <div class="publish_content">An episode. View More</div>
+              <div class="views">1,234 Views</div>
+            `),
+          ),
+      ),
+    );
+
+    const rows = await fetchPodcastModerationRows('approved');
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows[0]?.title).toMatch(/Bridging Cultures/);
   });
 });

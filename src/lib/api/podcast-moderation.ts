@@ -1,6 +1,7 @@
 'use client';
 
 import { buildPodcastRestUrl, unwrapPodcastList, PODCAST_MODERATION_PAGE_SIZE, PODCAST_MODERATION_STATUS, PODCAST_REST } from '@/lib/api/podcast-config';
+import { fetchAllPodcastListing } from '@/lib/api/podcasts';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import {
   dedupePodcastModerationRows,
@@ -97,15 +98,108 @@ async function listByStatus(
   status: string,
   options?: { token?: string; pageSize?: number },
 ): Promise<PodcastApiItem[]> {
-  const payload = await requestPodcastJson(PODCAST_REST.listPodcasts, {
-    token: options?.token,
-    query: {
-      page: 1,
-      limit: options?.pageSize ?? PODCAST_MODERATION_PAGE_SIZE,
-      status,
-    },
-  });
-  return unwrapPodcastList(payload);
+  const pageSize = options?.pageSize ?? PODCAST_MODERATION_PAGE_SIZE;
+  const all: PodcastApiItem[] = [];
+  const seen = new Set<string>();
+  const maxPages = 20;
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    const payload = await requestPodcastJson(PODCAST_REST.listPodcasts, {
+      token: options?.token,
+      query: {
+        page,
+        limit: pageSize,
+        status,
+      },
+    });
+    const batch = unwrapPodcastList(payload);
+    if (batch.length === 0) break;
+
+    let added = 0;
+    for (const item of batch) {
+      const id = firstString(
+        item.encoded_id,
+        item.slug,
+        item.post_id,
+        item.id,
+      );
+      const key = id || titleKey(item);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      all.push(item);
+      added += 1;
+    }
+
+    if (added === 0 || batch.length < pageSize) break;
+  }
+
+  return all;
+}
+
+function isPodcastAuthFailure(error: unknown): boolean {
+  const message =
+    error instanceof Error ? error.message : String(error ?? '');
+  return /signature verification failed|rest_no_route|unauthorized|401|403|token/i.test(
+    message,
+  );
+}
+
+/** Public AJAX catalog as approved rows when authenticated list-podcasts is unavailable. */
+async function fetchApprovedPodcastsFromPublicListing(): Promise<
+  ModerationSubmissionRow[]
+> {
+  const items = await fetchAllPodcastListing();
+  return dedupePodcastModerationRows(
+    mapPodcastsToModerationRows(
+      items.map((item) => ({ ...item, status: 'active' })),
+    ),
+  );
+}
+
+/**
+ * My Stories / management table — prefer authenticated list-podcasts,
+ * fall back to full public AJAX catalog so the list is never truncated to page 1.
+ */
+export async function fetchPodcastManagementItems(options?: {
+  token?: string;
+  pageSize?: number;
+}): Promise<PodcastApiItem[]> {
+  const token = readPodcastToken(options?.token);
+  if (token) {
+    try {
+      const settled = await Promise.allSettled([
+        listByStatus(PODCAST_MODERATION_STATUS.active, options),
+        listByStatus(PODCAST_MODERATION_STATUS.inactive, options),
+        listByStatus(PODCAST_MODERATION_STATUS.draft, options),
+      ]);
+      const items: PodcastApiItem[] = [];
+      const seen = new Set<string>();
+      for (const result of settled) {
+        if (result.status !== 'fulfilled') continue;
+        for (const item of result.value) {
+          const key =
+            firstString(item.encoded_id, item.slug, item.post_id, item.id) ||
+            titleKey(item);
+          if (!key || seen.has(key)) continue;
+          seen.add(key);
+          items.push(item);
+        }
+      }
+      if (items.length > 0) return items;
+      if (settled.every((result) => result.status === 'rejected')) {
+        const first = settled[0];
+        if (first.status === 'rejected') throw first.reason;
+      }
+    } catch (error) {
+      if (!isPodcastAuthFailure(error)) throw error;
+      console.warn(
+        '[podcasts] list-podcasts unavailable for management; using public catalog:',
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
+
+  return fetchAllPodcastListing();
 }
 
 function titleKey(item: PodcastApiItem): string {
@@ -200,8 +294,27 @@ export async function fetchPodcastModerationRows(
     );
   }
 
-  const buckets = await loadExclusivePodcastQueues(options);
-  return queue === 'approved' ? buckets.approved : buckets.pending;
+  try {
+    const buckets = await loadExclusivePodcastQueues(options);
+    return queue === 'approved' ? buckets.approved : buckets.pending;
+  } catch (error) {
+    if (queue === 'approved' && isPodcastAuthFailure(error)) {
+      console.warn(
+        '[podcasts] Authenticated list-podcasts failed; falling back to public catalog for approved queue:',
+        error instanceof Error ? error.message : error,
+      );
+      return fetchApprovedPodcastsFromPublicListing();
+    }
+
+    const message =
+      error instanceof Error ? error.message : 'Failed to load podcasts';
+    if (/signature verification failed/i.test(message)) {
+      throw new Error(
+        'Signature verification failed: WordPress podcast API rejected the portal token. Backend must align JWT secret between api-beta and wp-beta (list-podcasts).',
+      );
+    }
+    throw error;
+  }
 }
 
 export async function fetchPodcastModerationDetail(
