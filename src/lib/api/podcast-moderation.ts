@@ -321,52 +321,59 @@ export async function fetchPodcastManagementItems(options?: {
   pageSize?: number;
 }): Promise<PodcastApiItem[]> {
   const token = readPodcastToken(options?.token);
-  if (token) {
-    try {
-      const settled = await Promise.allSettled([
-        listByStatus(PODCAST_MODERATION_STATUS.active, options),
-        listByStatus(PODCAST_MODERATION_STATUS.inactive, options),
-        listByStatus(PODCAST_MODERATION_STATUS.draft, options),
-      ]);
-      const items: PodcastApiItem[] = [];
-      const seen = new Set<string>();
-      const buckets = [
-        PODCAST_MODERATION_STATUS.active,
-        PODCAST_MODERATION_STATUS.inactive,
-        PODCAST_MODERATION_STATUS.draft,
-      ] as const;
-      let anyFulfilled = false;
-      for (let index = 0; index < settled.length; index += 1) {
-        const result = settled[index];
-        const bucket = buckets[index];
-        if (result.status !== 'fulfilled') continue;
-        anyFulfilled = true;
-        for (const item of result.value) {
-          const key =
-            firstString(item.encoded_id, item.slug, item.post_id, item.id) ||
-            titleKey(item);
-          if (!key || seen.has(key)) continue;
-          seen.add(key);
-          items.push({ ...item, status: bucket });
-        }
-      }
-      // Auth worked (even if every bucket is empty) — do not mix in public catalog rows.
-      if (anyFulfilled) {
-        const enriched = await enrichPodcastListItems(items, options);
-        return overlayPublicListingEngagement(enriched);
-      }
-      const first = settled[0];
-      if (first.status === 'rejected') throw first.reason;
-    } catch (error) {
-      if (!isPodcastAuthFailure(error)) throw error;
-      console.warn(
-        '[podcasts] list-podcasts unavailable for management; using public catalog:',
-        error instanceof Error ? error.message : error,
-      );
-    }
+  if (!token) {
+    // My Stories must only show the logged-in user's own podcasts.
+    // No token means not authenticated — return empty list.
+    return [];
   }
 
-  return fetchAllPodcastListing();
+  try {
+    const settled = await Promise.allSettled([
+      listByStatus(PODCAST_MODERATION_STATUS.active, options),
+      listByStatus(PODCAST_MODERATION_STATUS.inactive, options),
+      listByStatus(PODCAST_MODERATION_STATUS.draft, options),
+    ]);
+    const items: PodcastApiItem[] = [];
+    const seen = new Set<string>();
+    const buckets = [
+      PODCAST_MODERATION_STATUS.active,
+      PODCAST_MODERATION_STATUS.inactive,
+      PODCAST_MODERATION_STATUS.draft,
+    ] as const;
+    let anyFulfilled = false;
+    for (let index = 0; index < settled.length; index += 1) {
+      const result = settled[index];
+      const bucket = buckets[index];
+      if (result.status !== 'fulfilled') continue;
+      anyFulfilled = true;
+      for (const item of result.value) {
+        const key =
+          firstString(item.encoded_id, item.slug, item.post_id, item.id) ||
+          titleKey(item);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        items.push({ ...item, status: bucket });
+      }
+    }
+    // Auth worked (even if every bucket is empty) — do not mix in public catalog rows.
+    if (anyFulfilled) {
+      const enriched = await enrichPodcastListItems(items, options);
+      return overlayPublicListingEngagement(enriched);
+    }
+    const first = settled[0];
+    if (first.status === 'rejected') throw first.reason;
+  } catch (error) {
+    if (!isPodcastAuthFailure(error)) throw error;
+    // Auth failure — do NOT fall back to the public catalog, which would expose
+    // all platform podcasts instead of only this user's own content.
+    console.warn(
+      '[podcasts] list-podcasts auth failed for management; returning empty list:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+
+  // Return empty list — My Stories must never show other users' podcasts.
+  return [];
 }
 
 function titleKey(item: PodcastApiItem): string {

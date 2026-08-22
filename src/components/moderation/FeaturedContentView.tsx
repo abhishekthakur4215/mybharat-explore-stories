@@ -9,7 +9,6 @@ import {
 } from 'react';
 
 import { withAppBasePath } from '@/constants/constants';
-import { getCdnAssetUrl } from '@/utils/cdn';
 import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
 import {
@@ -50,10 +49,21 @@ import styles from './moderation.module.css';
 
 const HIDDEN_CONTENT_TYPES = new Set<string>(MODERATION_HIDDEN_CONTENT_TYPES);
 
-const INFO_ICON_SRC = getCdnAssetUrl('moderation/info-icon.svg');
+function InfoBannerIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="10" fill="#0D9488" />
+      <path
+        d="M10 9.2V14M10 6.2h.01"
+        stroke="#fff"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 function featuredLimitLabelForTab(tab: ModerationTabId): string {
-  if (tab === 'all') return 'items per content type';
   const label = MODERATION_TABS.find((item) => item.id === tab)?.label;
   return label ?? 'items';
 }
@@ -135,7 +145,7 @@ export function FeaturedContentView({
   const { disapprove, resolveApprovedRows } = useModerationDecisions();
   const actorUserId =
     user?.userId != null ? String(user.userId) : undefined;
-  const [tab, setTab] = useState<ModerationTabId>('all');
+  const [tab, setTab] = useState<ModerationTabId>('article');
   const [itemsLoading, setItemsLoading] = useState(initialItems === undefined);
   const [items, setItems] = useState(() =>
     visibleFeaturedItems(initialItems ?? []),
@@ -537,8 +547,7 @@ export function FeaturedContentView({
           aria-live="polite"
         >
           <span className={styles.featuredInfoIcon} aria-hidden="true">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Figma system-alert info glyph */}
-            <img src={INFO_ICON_SRC} alt="" width={20} height={20} />
+            <InfoBannerIcon />
           </span>
           <p className={styles.featuredInfoText}>
             <strong className={styles.featuredInfoLabel}>Info</strong>
