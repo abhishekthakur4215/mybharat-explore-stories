@@ -332,6 +332,7 @@ export async function fetchPodcastManagementItems(options?: {
       listByStatus(PODCAST_MODERATION_STATUS.active, options),
       listByStatus(PODCAST_MODERATION_STATUS.inactive, options),
       listByStatus(PODCAST_MODERATION_STATUS.draft, options),
+      listByStatus(PODCAST_MODERATION_STATUS.rejected, options),
     ]);
     const items: PodcastApiItem[] = [];
     const seen = new Set<string>();
@@ -339,6 +340,7 @@ export async function fetchPodcastManagementItems(options?: {
       PODCAST_MODERATION_STATUS.active,
       PODCAST_MODERATION_STATUS.inactive,
       PODCAST_MODERATION_STATUS.draft,
+      PODCAST_MODERATION_STATUS.rejected,
     ] as const;
     let anyFulfilled = false;
     for (let index = 0; index < settled.length; index += 1) {

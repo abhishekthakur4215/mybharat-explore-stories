@@ -84,6 +84,7 @@ export const PODCAST_MODERATION_STATUS = {
   active: 'active',
   inactive: 'inactive',
   draft: 'draft',
+  rejected: 'rejected',
 } as const;
 
 export const PODCAST_MODERATION_PAGE_SIZE = Number(
