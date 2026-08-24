@@ -73,6 +73,7 @@ export function SearchIcon({ className }: IconProps) {
 
 export const JOURNEY_TAB_ICONS = {
   written: WrittenTabIcon,
+  articles: WrittenTabIcon,
   videos: VideoTabIcon,
   gallery: GalleryTabIcon,
   podcasts: PodcastTabIcon,

@@ -1,4 +1,5 @@
 import { HERO_CONTENT } from '@/data/hero';
+import { isJourneyTabKey, type JourneyTabKey } from '@/data/journeys';
 
 const SCROLL_DURATION_MS = 900;
 /** Space between sticky header and the Journeys heading. */
@@ -38,10 +39,24 @@ function stickyHeaderOffsetPx(): number {
   return 72;
 }
 
-export function scrollToJourneysSection() {
+export function scrollToJourneysSection(tab?: JourneyTabKey) {
   const sectionId = JOURNEYS_SECTION_HREF.replace(/^#/, '');
   const section = document.getElementById(sectionId);
   if (!section) return;
+
+  if (tab && isJourneyTabKey(tab)) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    url.hash = sectionId;
+    window.history.replaceState(
+      null,
+      '',
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+    window.dispatchEvent(new CustomEvent('journeys:set-tab', { detail: tab }));
+  } else {
+    window.history.replaceState(null, '', `#${sectionId}`);
+  }
 
   const heading =
     document.getElementById(`${sectionId}-heading`) ?? section;
@@ -61,6 +76,4 @@ export function scrollToJourneysSection() {
   } else {
     animateScrollTo(targetY, SCROLL_DURATION_MS);
   }
-
-  window.history.replaceState(null, '', `#${sectionId}`);
 }

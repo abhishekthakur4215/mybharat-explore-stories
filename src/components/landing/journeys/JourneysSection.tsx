@@ -6,11 +6,13 @@ import { JourneysExplorer } from './JourneysExplorer';
 
 type JourneysSectionProps = {
   writtenStories: BlogStoryCard[];
+  articleStories?: BlogStoryCard[];
   podcastEpisodes?: PodcastEpisode[];
 };
 
 export function JourneysSection({
   writtenStories,
+  articleStories = [],
   podcastEpisodes = [],
 }: JourneysSectionProps) {
   const podcastStories = podcastEpisodesToJourneyItems(podcastEpisodes);
@@ -19,6 +21,7 @@ export function JourneysSection({
     <JourneysExplorer
       sectionId="journeys-section"
       writtenStories={writtenStories}
+      articleStories={articleStories}
       podcastStories={podcastStories}
     />
   );

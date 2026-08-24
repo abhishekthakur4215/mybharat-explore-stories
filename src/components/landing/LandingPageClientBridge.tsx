@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { LandingPage } from '@/components/landing/LandingPage';
-import { fetchBlogStoryCardsInBrowser, getCreatingChangeStoryCards } from '@/lib/api/blogs';
+import { fetchBlogStoryCardsInBrowser, getJourneyArticleStoryCards } from '@/lib/api/blogs';
 import {
   FEATURED_ACTIVE_LIMIT_PER_TYPE,
   FEATURED_DEFAULT_CATEGORY,
@@ -24,6 +24,7 @@ type LandingData = {
   featuredStories: BlogStoryCard[];
   featuredPodcasts: PodcastEpisode[];
   changeStories: BlogStoryCard[];
+  articleStories: BlogStoryCard[];
 };
 
 const EMPTY_LANDING_DATA: LandingData = {
@@ -32,6 +33,7 @@ const EMPTY_LANDING_DATA: LandingData = {
   featuredStories: [],
   featuredPodcasts: [],
   changeStories: [],
+  articleStories: [],
 };
 
 async function loadFeaturedStoriesStrip(token?: string): Promise<BlogStoryCard[]> {
@@ -75,7 +77,7 @@ async function loadFeaturedPodcastStrip(
 async function loadLandingData(): Promise<LandingData> {
   const token = readAuthToken() || undefined;
 
-  const [blogStories, podcastItems, featuredStories, changeStories] =
+  const [blogStories, podcastItems, featuredStories, articleStories] =
     await Promise.all([
       fetchBlogStoryCardsInBrowser(),
       // Full catalog for Journeys › Podcasts (client-side pagination).
@@ -85,7 +87,10 @@ async function loadLandingData(): Promise<LandingData> {
         return [] as PodcastApiItem[];
       }),
       loadFeaturedStoriesStrip(token),
-      getCreatingChangeStoryCards(),
+      getJourneyArticleStoryCards().catch((error) => {
+        console.error('[home] Journey articles failed:', error);
+        return [] as BlogStoryCard[];
+      }),
     ]);
 
   const podcastEpisodes = mapPodcastItemsToEpisodes(podcastItems);
@@ -96,7 +101,8 @@ async function loadLandingData(): Promise<LandingData> {
     podcastEpisodes,
     featuredStories,
     featuredPodcasts,
-    changeStories,
+    changeStories: articleStories.slice(0, 10),
+    articleStories,
   };
 }
 
@@ -131,6 +137,7 @@ export function LandingPageClientBridge() {
         featuredStories={resolved.featuredStories}
         featuredPodcasts={resolved.featuredPodcasts}
         changeStories={resolved.changeStories}
+        articleStories={resolved.articleStories}
       />
     </main>
   );

@@ -2,6 +2,7 @@ import { getCdnAssetUrl } from '@/utils/cdn';
 
 export type JourneyTabKey =
   | 'written'
+  | 'articles'
   | 'videos'
   | 'gallery'
   | 'podcasts'
@@ -29,7 +30,7 @@ export const JOURNEYS_CONTENT = {
   titlePrefix: 'Journeys That Inspire a',
   titleHighlight: 'Billion Dreams',
   subtitle:
-    'Browse written stories, videos, podcasts, reels, and photo galleries from youth across India who have created meaningful impact and shared their journeys.',
+    'Browse blogs, articles, and podcasts from youth across India who have created meaningful impact and shared their journeys.',
   filtersLabel: 'Filters',
   totalItems: 15000,
 } as const;
@@ -40,7 +41,8 @@ export const SHOW_JOURNEY_GALLERY_TAB = false;
 export const SHOW_JOURNEY_REELS_TAB = false;
 
 const ALL_JOURNEY_TABS: { key: JourneyTabKey; label: string }[] = [
-  { key: 'written', label: 'Written Stories' },
+  { key: 'articles', label: 'Article' },
+  { key: 'written', label: 'Blog' },
   { key: 'videos', label: 'Videos' },
   { key: 'gallery', label: 'Photo Gallery' },
   { key: 'podcasts', label: 'Podcasts' },
@@ -49,6 +51,7 @@ const ALL_JOURNEY_TABS: { key: JourneyTabKey; label: string }[] = [
 
 const JOURNEY_TAB_ENABLED: Record<JourneyTabKey, boolean> = {
   written: true,
+  articles: true,
   podcasts: true,
   videos: SHOW_JOURNEY_VIDEOS_TAB,
   gallery: SHOW_JOURNEY_GALLERY_TAB,
@@ -69,6 +72,9 @@ export const JOURNEYS_PODCASTS_HREF = '/?tab=podcasts#journeys-section';
 
 /** Deep-link target: Journeys section with Reels tab selected. */
 export const JOURNEYS_REELS_HREF = '/?tab=reels#journeys-section';
+
+/** Deep-link target: Journeys section with Article tab selected. */
+export const JOURNEYS_ARTICLES_HREF = '/?tab=articles#journeys-section';
 
 export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
   written: [
@@ -363,5 +369,6 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       imageAlt: 'Nutrition drive podcast',
     },
   ],
+  articles: [],
   reels: [],
 };

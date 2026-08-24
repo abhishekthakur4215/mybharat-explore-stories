@@ -339,6 +339,44 @@ export async function fetchArticlesFromSearchApi(
   }
 }
 
+const ELK_ARTICLE_PAGE_SIZE = 50;
+const ELK_ARTICLE_MAX_PAGES = 100;
+
+/**
+ * Walk ELK article pages so Journeys › Article can paginate the full catalog.
+ */
+export async function fetchAllArticlesFromSearchApi(
+  params?: Omit<ElkArticleListParams, "page" | "limit">,
+): Promise<ArticleApiItem[]> {
+  if (!isSearchApiConfigured()) return [];
+
+  const all: ArticleApiItem[] = [];
+  const seen = new Set<string>();
+
+  for (let page = 1; page <= ELK_ARTICLE_MAX_PAGES; page += 1) {
+    const batch = await fetchArticlesFromSearchApi({
+      ...params,
+      page,
+      limit: ELK_ARTICLE_PAGE_SIZE,
+      sort: params?.sort ?? [{ published_at: "desc" }],
+    });
+    if (batch.length === 0) break;
+
+    let added = 0;
+    for (const item of batch) {
+      const id = String(item.article_id ?? item.id ?? "").trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      all.push(item);
+      added += 1;
+    }
+
+    if (added === 0 || batch.length < ELK_ARTICLE_PAGE_SIZE) break;
+  }
+
+  return all;
+}
+
 /**
  * Fetch a single published article from ELK search API by article_id.
  */

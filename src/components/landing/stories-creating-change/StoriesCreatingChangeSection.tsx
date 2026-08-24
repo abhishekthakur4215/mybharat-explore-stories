@@ -42,6 +42,7 @@ export function StoriesCreatingChangeSection({
           </div>
 
           <ScrollToJourneysCta
+            tab="articles"
             className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.viewAllBtn}`}
           >
             {STORIES_CREATING_CHANGE_CONTENT.viewAllLabel}

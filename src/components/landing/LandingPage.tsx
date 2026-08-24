@@ -23,6 +23,8 @@ type LandingPageProps = {
   featuredPodcasts?: PodcastEpisode[];
   /** Articles loaded from ELK for the Stories Creating Change section. */
   changeStories?: BlogStoryCard[];
+  /** Published articles for Journeys › Article. */
+  articleStories?: BlogStoryCard[];
 };
 
 /** Featured strip / carousel shows up to 3 episodes for now. */
@@ -34,6 +36,7 @@ export function LandingPage({
   featuredStories = [],
   featuredPodcasts = [],
   changeStories,
+  articleStories = [],
 }: LandingPageProps) {
   const { journeys } = distributeBlogStories(blogStories);
   const changeSectionData = changeStories && changeStories.length > 0
@@ -58,6 +61,7 @@ export function LandingPage({
       {SHOW_MOMENTS_SECTION ? <MomentsSection /> : null}
       <JourneysSection
         writtenStories={journeys}
+        articleStories={articleStories}
         podcastEpisodes={podcastEpisodes}
       />
     </>

@@ -3,6 +3,7 @@
  */
 import { BLOG_CDN_BASE_URL as SHARED_BLOG_CDN_BASE_URL, YUVA_API_BASE_URL } from '@/constants/constants';
 import {
+  fetchAllArticlesFromSearchApi,
   fetchArticlesFromSearchApi,
   fetchBlogByIdFromSearchApi,
 } from '@/lib/api/search-content';
@@ -225,14 +226,7 @@ export async function getAllStoryDetailIds(): Promise<string[]> {
 /** Fetch ELK articles for Stories Creating Change section, with fallback to blogs. */
 export async function getCreatingChangeStoryCards(): Promise<BlogStoryCard[]> {
   try {
-    const elkArticles = await fetchArticlesFromSearchApi({
-      page: 1,
-      limit: 10,
-      sort: [{ published_at: 'desc' }],
-    });
-    const cards = elkArticles
-      .map(mapArticleItemToCard)
-      .filter((card): card is BlogStoryCard => card !== null);
+    const cards = await getJourneyArticleStoryCards({ limit: 10 });
     if (cards.length > 0) {
       return cards;
     }
@@ -243,6 +237,25 @@ export async function getCreatingChangeStoryCards(): Promise<BlogStoryCard[]> {
     );
   }
   return getBlogStoryCards();
+}
+
+/** Published articles for Journeys › Article (full ELK catalog, UI paginates). */
+export async function getJourneyArticleStoryCards(options?: {
+  limit?: number;
+}): Promise<BlogStoryCard[]> {
+  const elkArticles =
+    options?.limit != null
+      ? await fetchArticlesFromSearchApi({
+          page: 1,
+          limit: options.limit,
+          sort: [{ published_at: 'desc' }],
+        })
+      : await fetchAllArticlesFromSearchApi({
+          sort: [{ published_at: 'desc' }],
+        });
+  return elkArticles
+    .map(mapArticleItemToCard)
+    .filter((card): card is BlogStoryCard => card !== null);
 }
 
 /** Split articles for the Stories Creating Change section. */

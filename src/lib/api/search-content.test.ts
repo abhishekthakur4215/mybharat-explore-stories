@@ -93,6 +93,15 @@ describe('search-content API', () => {
     expect(articles[0].author_state).toBe('Uttar Pradesh');
   });
 
+  it('walks ELK article pages for the full catalog', async () => {
+    const { fetchAllArticlesFromSearchApi } = await import('./search-content');
+    const articles = await fetchAllArticlesFromSearchApi({
+      sort: [{ published_at: 'desc' }],
+    });
+    expect(articles.length).toBeGreaterThan(0);
+    expect(articles[0].article_title).toBe('The Future of AI in Everyday Life');
+  });
+
   it('fetches article dropdown tags and categories', async () => {
     const {
       fetchArticleDropdownTags,

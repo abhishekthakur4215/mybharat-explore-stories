@@ -40,6 +40,7 @@ const MOBILE_WRITTEN_PAGE_SIZE = 2;
 
 const GRID_CLASS: Record<Exclude<JourneyTabKey, 'reels'>, string> = {
   written: styles.cardsGrid,
+  articles: styles.cardsGrid,
   videos: styles.cardsGrid,
   gallery: styles.galleryGrid,
   podcasts: styles.podcastsList,
@@ -71,6 +72,8 @@ export type JourneysExplorerProps = {
   sectionId?: string;
   heading?: JourneysHeading;
   writtenStories?: BlogStoryCard[];
+  /** Published articles for the Article tab. */
+  articleStories?: BlogStoryCard[];
   /** Live podcasts (same source as Podcasts of Young India). Falls back to static. */
   podcastStories?: JourneyItem[];
 };
@@ -81,6 +84,7 @@ export function JourneysExplorer({
   sectionId = 'journeys-section',
   heading,
   writtenStories = [],
+  articleStories = [],
   podcastStories,
 }: JourneysExplorerProps) {
   const [activeTab, setActiveTab] = useState<JourneyTabKey>(defaultTab);
@@ -149,13 +153,18 @@ export function JourneysExplorer({
     [writtenStories, appliedFilters],
   );
 
+  const filteredArticleStories = useMemo(
+    () => filterBlogStories(articleStories, appliedFilters),
+    [articleStories, appliedFilters],
+  );
+
   const podcastSource =
     podcastStories && podcastStories.length > 0
       ? podcastStories
       : JOURNEY_STORIES.podcasts;
 
   const filteredStaticStories = useMemo(() => {
-    if (activeTab === 'written' || activeTab === 'reels') return [];
+    if (activeTab === 'written' || activeTab === 'articles' || activeTab === 'reels') return [];
     if (activeTab === 'podcasts') {
       return filterJourneyItems(podcastSource, appliedFilters);
     }
@@ -173,12 +182,19 @@ export function JourneysExplorer({
   const totalItems =
     activeTab === 'written'
       ? filteredWrittenStories.length
-      : filteredStaticStories.length;
+      : activeTab === 'articles'
+        ? filteredArticleStories.length
+        : filteredStaticStories.length;
 
   const paginatedWrittenStories = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return filteredWrittenStories.slice(start, start + pageSize);
   }, [filteredWrittenStories, currentPage, pageSize]);
+
+  const paginatedArticleStories = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredArticleStories.slice(start, start + pageSize);
+  }, [filteredArticleStories, currentPage, pageSize]);
 
   const paginatedStaticStories = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
@@ -256,7 +272,7 @@ export function JourneysExplorer({
           role="tabpanel"
           aria-labelledby={`${sectionId}-tab-${activeTab}`}
           className={
-            activeTab === 'written'
+            activeTab === 'written' || activeTab === 'articles'
               ? styles.tabContent
               : activeTab === 'reels'
                 ? `${styles.tabContent} ${styles.reelsGrid}`
@@ -290,7 +306,24 @@ export function JourneysExplorer({
               </div>
             ) : (
               <p className={styles.emptyState}>
-                No stories match the selected filters.
+                No blogs match the selected filters.
+              </p>
+            )
+          ) : activeTab === 'articles' ? (
+            paginatedArticleStories.length > 0 ? (
+              <div className={styles.writtenGrid}>
+                {paginatedArticleStories.map((story, index) => (
+                  <Fragment key={story.id}>
+                    {index > 0 && index % 2 === 0 ? (
+                      <hr className={styles.writtenGridDivider} />
+                    ) : null}
+                    <JourneyWrittenCard story={story} />
+                  </Fragment>
+                ))}
+              </div>
+            ) : (
+              <p className={styles.emptyState}>
+                No articles match the selected filters.
               </p>
             )
           ) : paginatedStaticStories.length > 0 ? (
