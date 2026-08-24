@@ -1,10 +1,12 @@
 import { sampleBlogItem } from '@/fixtures/blog';
 import {
   coalesceDetailBodyBlocks,
+  filterEmptyDetailBodyBlocks,
   htmlToBodyBlocks,
   htmlToParagraphs,
   mapBlogItemToDetailContent,
   mergeAdjacentLists,
+  omitLeadingDuplicateDescription,
 } from '@/lib/mappers/blog-to-detail';
 
 describe('blog-to-detail html helpers', () => {
@@ -82,6 +84,26 @@ describe('blog-to-detail html helpers', () => {
   it('returns empty for blank html', () => {
     expect(htmlToBodyBlocks('   ')).toEqual([]);
   });
+
+  it('drops empty paragraphs and leading duplicate teasers', () => {
+    expect(
+      filterEmptyDetailBodyBlocks([
+        { type: 'paragraph', text: '<p></p>' },
+        { type: 'paragraph', text: '<p>&nbsp;</p>' },
+        { type: 'paragraph', text: 'Kept' },
+      ]),
+    ).toEqual([{ type: 'paragraph', text: 'Kept' }]);
+
+    expect(
+      omitLeadingDuplicateDescription(
+        [
+          { type: 'paragraph', text: '<p>Same teaser</p>' },
+          { type: 'paragraph', text: '<p>More story</p>' },
+        ],
+        'Same teaser',
+      ),
+    ).toEqual([{ type: 'paragraph', text: '<p>More story</p>' }]);
+  });
 });
 
 describe('blog-to-detail location', () => {
@@ -96,6 +118,20 @@ describe('blog-to-detail location', () => {
     );
     expect(content.description).toBe(longIntro);
     expect(content.description).not.toMatch(/…|\.\.\.$/);
+  });
+
+  it('does not invent About This Story body when blog_description is empty', () => {
+    const content = mapBlogItemToDetailContent(
+      {
+        ...sampleBlogItem,
+        blog_title: 'Only a title',
+        blog_description: '',
+      },
+      [],
+    );
+    expect(content.description).toBe('');
+    expect(content.bodyBlocks).toEqual([]);
+    expect(content.body).toEqual([]);
   });
 
   it('maps CDN state and district onto detail location', () => {

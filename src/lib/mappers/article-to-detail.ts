@@ -55,7 +55,7 @@ export function mapArticleItemToDetailContent(
       item.summary,
     ),
   );
-  const intro = summaryText || stripHtml(paragraphs[0] || title);
+  const intro = summaryText || stripHtml(paragraphs[0] || '');
   const dateRaw = resolveArticleDateRaw(item);
   const tag = firstNonEmpty(
     item.category_name,
@@ -87,11 +87,8 @@ export function mapArticleItemToDetailContent(
     tags: tagNames.length > 0 ? tagNames : [tag],
     title,
     description: intro,
-    body: paragraphs.length > 0 ? paragraphs : [intro],
-    bodyBlocks:
-      bodyBlocks.length > 0
-        ? bodyBlocks
-        : [{ type: 'paragraph', text: intro }],
+    body: paragraphs,
+    bodyBlocks,
     author: firstNonEmpty(item.authorName, item.author_name, 'MY Bharat'),
     location: firstNonEmpty(
       item.author_district,

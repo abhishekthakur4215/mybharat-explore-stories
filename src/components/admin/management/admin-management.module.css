@@ -85,6 +85,8 @@
   gap: 12px;
   flex-wrap: wrap;
   width: 100%;
+  position: relative;
+  z-index: 40;
 }
 
 .filters {
@@ -155,7 +157,7 @@
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  z-index: 10;
+  z-index: 50;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -276,7 +278,7 @@
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  z-index: 10;
+  z-index: 50;
   padding: 12px;
   border-radius: 8px;
   background: #fff;
@@ -505,6 +507,8 @@
   gap: 0;
   padding: 20px;
   overflow: visible;
+  position: relative;
+  z-index: 1;
 }
 
 .tableScroll {

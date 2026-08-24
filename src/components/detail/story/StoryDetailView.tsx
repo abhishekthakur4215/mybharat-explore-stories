@@ -28,7 +28,11 @@ import { listFocusHashFromHref } from '@/lib/id-crypto/storyListFocus';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { resolveAuthorBioForDisplay } from '@/lib/mappers/author-bio-display';
 import { SanitizedHtml } from '@/components/ui/SanitizedHtml/SanitizedHtml';
-import { coalesceDetailBodyBlocks } from '@/lib/mappers/blog-to-detail';
+import {
+  coalesceDetailBodyBlocks,
+  filterEmptyDetailBodyBlocks,
+  isMeaningfulDetailHtml,
+} from '@/lib/mappers/blog-to-detail';
 import '@/components/ui/RichBubbleEditor/RichBubbleEditor.css';
 import type { DetailBodyBlock, DetailPageContent } from '@/types/detail';
 
@@ -377,14 +381,20 @@ export function StoryDetailView({
     resolveAuthorBioForDisplay(content.authorBio, bodyFingerprint) ?? '';
   const hasAuthorSection = Boolean(authorBioText);
 
-  const bodyBlocks: DetailBodyBlock[] = coalesceDetailBodyBlocks(
-    content.bodyBlocks?.length
-      ? content.bodyBlocks
-      : (content.body ?? []).map((text) => ({
-          type: 'paragraph' as const,
-          text,
-        })),
+  const bodyBlocks: DetailBodyBlock[] = filterEmptyDetailBodyBlocks(
+    coalesceDetailBodyBlocks(
+      content.bodyBlocks?.length
+        ? content.bodyBlocks
+        : (content.body ?? []).map((text) => ({
+            type: 'paragraph' as const,
+            text,
+          })),
+    ),
   );
+  const isBlogDetail = Boolean(content.enableBlogEngagement);
+  const showDescription =
+    !isBlogDetail && isMeaningfulDetailHtml(content.description ?? '');
+  const showAboutSection = bodyBlocks.length > 0;
 
   return (
     <div className={embedded ? `ux4g-container-fluid ${styles.page} ${styles.pageEmbedded}` : `ux4g-container-fluid ${styles.page}`}>
@@ -418,11 +428,13 @@ export function StoryDetailView({
               >
                 {content.title}
               </h1>
-              <p
-                className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.description}`}
-              >
-                {content.description}
-              </p>
+              {showDescription ? (
+                <p
+                  className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.description}`}
+                >
+                  {content.description}
+                </p>
+              ) : null}
 
               <div className={styles.metaRow}>
                 <span className={styles.metaAuthor}>
@@ -502,47 +514,49 @@ export function StoryDetailView({
               />
             ) : null}
 
-            <section
-              className={`ux4g-card ${styles.articleBody}`}
-              aria-labelledby="story-body-heading"
-            >
-              <div className={`ux4g-card-body ${styles.articleBodyInner}`}>
-                <h2
-                  id="story-body-heading"
-                  className={`ux4g-card-title ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.articleBodyTitle}`}
-                >
-                  {content.summaryTitle ?? 'About This Story'}
-                </h2>
-                <div
-                  className={`${styles.body} rich-bubble-prose`}
-                  data-story-body="true"
-                >
-                  {bodyBlocks.map((block, index) =>
-                    block.type === 'image' ? (
-                      block.src.trim() ? (
-                        <figure
-                          key={`image-${index}`}
-                          className={styles.bodyImageFigure}
-                        >
-                          <div className={styles.bodyImageWrap}>
-                            <BodyBlockImage
-                              src={block.src}
-                              alt={block.alt || content.title}
-                            />
-                          </div>
-                        </figure>
-                      ) : null
-                    ) : (
-                      <SanitizedHtml
-                        key={`text-${index}`}
-                        html={block.text}
-                        className={styles.bodyHtml}
-                      />
-                    ),
-                  )}
+            {showAboutSection ? (
+              <section
+                className={`ux4g-card ${styles.articleBody}`}
+                aria-labelledby="story-body-heading"
+              >
+                <div className={`ux4g-card-body ${styles.articleBodyInner}`}>
+                  <h2
+                    id="story-body-heading"
+                    className={`ux4g-card-title ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.articleBodyTitle}`}
+                  >
+                    {content.summaryTitle ?? 'About This Story'}
+                  </h2>
+                  <div
+                    className={`${styles.body} rich-bubble-prose`}
+                    data-story-body="true"
+                  >
+                    {bodyBlocks.map((block, index) =>
+                      block.type === 'image' ? (
+                        block.src.trim() ? (
+                          <figure
+                            key={`image-${index}`}
+                            className={styles.bodyImageFigure}
+                          >
+                            <div className={styles.bodyImageWrap}>
+                              <BodyBlockImage
+                                src={block.src}
+                                alt={block.alt || content.title}
+                              />
+                            </div>
+                          </figure>
+                        ) : null
+                      ) : (
+                        <SanitizedHtml
+                          key={`text-${index}`}
+                          html={block.text}
+                          className={styles.bodyHtml}
+                        />
+                      ),
+                    )}
+                  </div>
                 </div>
-              </div>
-            </section>
+              </section>
+            ) : null}
 
             {hasAuthorSection ? (
               <aside

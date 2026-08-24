@@ -104,6 +104,39 @@ export function coalesceDetailBodyBlocks(
   return out;
 }
 
+export function isMeaningfulDetailHtml(html: string): boolean {
+  return Boolean(stripHtml(html).replace(/\u00a0/g, ' ').trim());
+}
+
+export function isMeaningfulDetailBodyBlock(block: DetailBodyBlock): boolean {
+  if (block.type === 'image') return Boolean(block.src.trim());
+  return isMeaningfulDetailHtml(block.text);
+}
+
+/** Drop empty paragraphs so “About This Story” is not shown without content. */
+export function filterEmptyDetailBodyBlocks(
+  blocks: DetailBodyBlock[],
+): DetailBodyBlock[] {
+  return blocks.filter(isMeaningfulDetailBodyBlock);
+}
+
+/**
+ * If the teaser under the title is the same as the first body paragraph,
+ * omit that paragraph so the article is not shown twice.
+ */
+export function omitLeadingDuplicateDescription(
+  blocks: DetailBodyBlock[],
+  description: string,
+): DetailBodyBlock[] {
+  const descPlain = stripHtml(description).toLowerCase();
+  if (!descPlain || blocks.length === 0) return blocks;
+
+  const first = blocks[0];
+  if (first.type !== 'paragraph') return blocks;
+  if (stripHtml(first.text).toLowerCase() !== descPlain) return blocks;
+  return blocks.slice(1);
+}
+
 function extractImgAttr(tag: string, name: string): string {
   const doubleQuoted = tag.match(
     new RegExp(`${name}\\s*=\\s*"([^"]*)"`, 'i'),
@@ -190,7 +223,7 @@ function mapBlogItemToDetailCore(
   const firstPara = stripHtml(
     paragraphs[0] ?? item.blog_description ?? '',
   ).trim();
-  const intro = shortDesc || firstPara || title;
+  const intro = shortDesc || firstPara;
 
   const authorBio = item.author_bio?.trim()
     ? stripHtml(item.author_bio).trim() || undefined
@@ -207,11 +240,8 @@ function mapBlogItemToDetailCore(
     tags: item.category_name?.trim() ? [item.category_name.trim()] : [DEFAULT_BLOG_TAG],
     title,
     description: intro,
-    body: paragraphs.length > 0 ? paragraphs : [intro],
-    bodyBlocks:
-      bodyBlocks.length > 0
-        ? bodyBlocks
-        : [{ type: 'paragraph', text: intro }],
+    body: paragraphs,
+    bodyBlocks,
     author: item.author_name?.trim() || 'MY Bharat',
     location: formatBlogLocation(item) || 'India',
     date: formatBlogDate(item.posted_date),
