@@ -97,19 +97,28 @@ export async function getModerationFeaturedItems(
   options?: { token?: string },
 ): Promise<ModerationFeaturedItem[]> {
   try {
-    const { listAllFeatured, hydrateModerationFeaturedItems } = await import(
-      '@/lib/api/featured'
-    );
+    const {
+      listAllFeatured,
+      hydrateModerationFeaturedItems,
+      toFeaturedDateString,
+      FEATURED_ACTIVE_LIMIT_PER_TYPE,
+    } = await import('@/lib/api/featured');
+    const today = toFeaturedDateString();
     const placements = await listAllFeatured(
       {
         featured: true,
         include_expired: false,
+        to_date: today,
       },
       undefined,
       undefined,
       { token: options?.token, revalidate: false },
     );
-    return hydrateModerationFeaturedItems(placements, {
+    const homepageSlots = placements.filter(
+      (item) =>
+        item.position >= 1 && item.position <= FEATURED_ACTIVE_LIMIT_PER_TYPE,
+    );
+    return hydrateModerationFeaturedItems(homepageSlots, {
       token: options?.token,
     });
   } catch (error) {

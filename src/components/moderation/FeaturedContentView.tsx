@@ -3,18 +3,13 @@
 import Link from 'next/link';
 import {
   useEffect,
-  useMemo,
   useState,
   type DragEvent,
 } from 'react';
 
-import { withAppBasePath } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
-import {
-  MODERATION_HIDDEN_CONTENT_TYPES,
-  MODERATION_TABS,
-} from '@/data/moderation';
+import { MODERATION_HIDDEN_CONTENT_TYPES } from '@/data/moderation';
 import {
   getFeaturedErrorMessage,
   isFeaturedApiError,
@@ -26,12 +21,7 @@ import { FEATURED_ACTIVE_LIMIT_PER_TYPE, FEATURED_DEFAULT_CATEGORY } from '@/lib
 import { moderationContentTypeToFeatured } from '@/lib/api/featured';
 import { getModerationFeaturedItems } from '@/lib/api/moderation';
 import { readAuthToken } from '@/lib/auth-token';
-import { matchesModerationTab } from '@/lib/filters/apply-moderation-filters';
-import type {
-  ModerationFeaturedItem,
-  ModerationSubmissionRow,
-  ModerationTabId,
-} from '@/types/moderation';
+import type { ModerationFeaturedItem } from '@/types/moderation';
 
 import {
   ArrowDownIcon,
@@ -63,11 +53,6 @@ function InfoBannerIcon() {
   );
 }
 
-function featuredLimitLabelForTab(tab: ModerationTabId): string {
-  const label = MODERATION_TABS.find((item) => item.id === tab)?.label;
-  return label ?? 'items';
-}
-
 /** Same moderator View Submission page used for written blogs. */
 function featuredItemViewHref(item: ModerationFeaturedItem): string {
   const base = item.reviewHref;
@@ -83,28 +68,10 @@ type FeaturedContentViewProps = {
   items?: ModerationFeaturedItem[];
 };
 
-function toFilterRow(item: ModerationFeaturedItem): ModerationSubmissionRow {
-  return {
-    id: item.id,
-    sourceId: item.contentId != null ? String(item.contentId) : item.id,
-    title: item.title,
-    contentType: item.contentType,
-    typeLabel: item.typeLabel,
-    submittedBy: item.submittedBy,
-    userType: item.userType ?? 'Youth',
-    state: item.state ?? '—',
-    district: item.district ?? '—',
-    dateLabel: item.dateLabel ?? '—',
-    dateIso: item.dateIso,
-    queue: 'featured',
-    reviewHref: item.reviewHref,
-  };
-}
-
-function withPositions(
+function sortByApiPosition(
   list: ModerationFeaturedItem[],
 ): ModerationFeaturedItem[] {
-  return list.map((item, index) => ({ ...item, position: index + 1 }));
+  return [...list].sort((a, b) => a.position - b.position);
 }
 
 function reorderById(
@@ -119,21 +86,21 @@ function reorderById(
   const copy = [...list];
   const [removed] = copy.splice(fromIndex, 1);
   copy.splice(toIndex, 0, removed);
-  return withPositions(copy);
+  return copy;
+}
+
+function visibleFeaturedItems(
+  list: ModerationFeaturedItem[],
+): ModerationFeaturedItem[] {
+  return sortByApiPosition(
+    list.filter((item) => !HIDDEN_CONTENT_TYPES.has(item.contentType)),
+  );
 }
 
 function orderedPlacementIds(list: ModerationFeaturedItem[]): number[] | null {
   const ids = list.map((item) => item.featuredRecordId);
   if (ids.some((id) => id == null || !Number.isFinite(id))) return null;
   return ids as number[];
-}
-
-function visibleFeaturedItems(
-  list: ModerationFeaturedItem[],
-): ModerationFeaturedItem[] {
-  return withPositions(
-    list.filter((item) => !HIDDEN_CONTENT_TYPES.has(item.contentType)),
-  );
 }
 
 export function FeaturedContentView({
@@ -145,7 +112,6 @@ export function FeaturedContentView({
   const { disapprove, resolveApprovedRows } = useModerationDecisions();
   const actorUserId =
     user?.userId != null ? String(user.userId) : undefined;
-  const [tab, setTab] = useState<ModerationTabId>('article');
   const [itemsLoading, setItemsLoading] = useState(initialItems === undefined);
   const [items, setItems] = useState(() =>
     visibleFeaturedItems(initialItems ?? []),
@@ -187,22 +153,7 @@ export function FeaturedContentView({
     };
   }, [initialItems]);
 
-  const visible = useMemo(() => {
-    return items.filter((item) => {
-      if (HIDDEN_CONTENT_TYPES.has(item.contentType)) return false;
-      return matchesModerationTab(toFilterRow(item), tab);
-    });
-  }, [items, tab]);
-
-  async function persistOrder(next: ModerationFeaturedItem[]) {
-    const orderedIds = orderedPlacementIds(next);
-    if (!orderedIds) {
-      setStatusMessage(
-        'Cannot reorder: missing featured placement ids. Refresh and try again.',
-      );
-      return;
-    }
-
+  async function persistOrder(nextOrder: ModerationFeaturedItem[]) {
     if (!actorUserId) {
       setStatusMessage(
         'Sign in is required to reorder featured content. Please refresh after signing in.',
@@ -210,11 +161,19 @@ export function FeaturedContentView({
       return;
     }
 
+    const orderedIds = orderedPlacementIds(nextOrder);
+    if (!orderedIds) {
+      setStatusMessage(
+        'Cannot reorder: missing featured placement ids. Refresh and try again.',
+      );
+      return;
+    }
+
     const previous = items;
-    setItems(next);
+    setItems(nextOrder);
     setReorderBusy(true);
     try {
-      // API requires every placement id in the category (no missing/extra).
+      // Keep active homepage slots (1–3) first; remainder stay after them.
       const allInCategory = await listAllFeatured({
         category: FEATURED_DEFAULT_CATEGORY,
         include_expired: true,
@@ -223,11 +182,32 @@ export function FeaturedContentView({
       const remainder = allInCategory
         .map((item) => item.id)
         .filter((id) => !orderedSet.has(id));
-      await reorderFeatured({
+      const reordered = await reorderFeatured({
         category: FEATURED_DEFAULT_CATEGORY,
         ordered_ids: [...orderedIds, ...remainder],
         featured_by: actorUserId,
       });
+      const positionById = new Map(
+        reordered.map((item) => [item.id, item.position]),
+      );
+      // Homepage UI only keeps slots 1–3 after reorder.
+      setItems(
+        sortByApiPosition(
+          nextOrder
+            .map((item, index) => ({
+              ...item,
+              position:
+                item.featuredRecordId != null
+                  ? (positionById.get(item.featuredRecordId) ?? index + 1)
+                  : index + 1,
+            }))
+            .filter(
+              (item) =>
+                item.position >= 1 &&
+                item.position <= FEATURED_ACTIVE_LIMIT_PER_TYPE,
+            ),
+        ),
+      );
       setStatusMessage('Featured order updated.');
     } catch (error) {
       setItems(previous);
@@ -251,7 +231,7 @@ export function FeaturedContentView({
     const copy = [...items];
     const [removed] = copy.splice(index, 1);
     copy.splice(nextIndex, 0, removed);
-    void persistOrder(withPositions(copy));
+    void persistOrder(copy);
   }
 
   function handleDragStart(event: DragEvent<HTMLButtonElement>, id: string) {
@@ -326,9 +306,7 @@ export function FeaturedContentView({
       }
 
       setItems((prev) =>
-        prev
-          .filter((item) => item.id !== rejectItem.id)
-          .map((item, index) => ({ ...item, position: index + 1 })),
+        sortByApiPosition(prev.filter((item) => item.id !== rejectItem.id)),
       );
       setStatusMessage(
         `“${rejectItem.title}” removed from featured (${payload.reason}).`,
@@ -347,27 +325,6 @@ export function FeaturedContentView({
 
       <section className={styles.panel} aria-label="Featured content">
         <div className={styles.queueSection}>
-          <div className={styles.toolbar}>
-          <div className={styles.tabsScroll}>
-            <div className={styles.tabs} role="tablist" aria-label="Content type">
-              {MODERATION_TABS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === item.id}
-                  className={`ux4g-text ux4g-fs-16 ux4g-lh-24 ${styles.tab} ${
-                    tab === item.id ? styles.tabActive : ''
-                  }`}
-                  onClick={() => setTab(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
         <div
           className={`ux4g-card ux4g-bg-neutral-elevated ux4g-table-responsive ${styles.tablePanel}`}
         >
@@ -423,14 +380,14 @@ export function FeaturedContentView({
             >
               Loading featured content...
             </p>
-          ) : visible.length === 0 ? (
+          ) : items.length === 0 ? (
             <p
               className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
             >
-              No featured items for this content type.
+              No featured items yet.
             </p>
           ) : (
-            visible.map((item) => (
+            items.map((item, index) => (
               <div
                 key={item.id}
                 className={`${styles.featuredRow} ${
@@ -502,7 +459,7 @@ export function FeaturedContentView({
                     className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
                     aria-label={`Move ${item.title} up`}
                     onClick={() => moveItem(item.id, -1)}
-                    disabled={reorderBusy || item.position <= 1}
+                    disabled={reorderBusy || index === 0}
                   >
                     <ArrowUpIcon />
                   </button>
@@ -511,7 +468,7 @@ export function FeaturedContentView({
                     className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn}`}
                     aria-label={`Move ${item.title} down`}
                     onClick={() => moveItem(item.id, 1)}
-                    disabled={reorderBusy || item.position >= items.length}
+                    disabled={reorderBusy || index >= items.length - 1}
                   >
                     <ArrowDownIcon />
                   </button>
@@ -551,7 +508,7 @@ export function FeaturedContentView({
           </span>
           <p className={styles.featuredInfoText}>
             <strong className={styles.featuredInfoLabel}>Info</strong>
-            {` You can only add a maximum of ${FEATURED_ACTIVE_LIMIT_PER_TYPE} ${featuredLimitLabelForTab(tab)} in the featured section`}
+            {` You can feature up to ${FEATURED_ACTIVE_LIMIT_PER_TYPE} items on the homepage (positions 1–3). Choosing an occupied position replaces that slot.`}
           </p>
         </div>
         </div>

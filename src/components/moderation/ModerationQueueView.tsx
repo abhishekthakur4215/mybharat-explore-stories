@@ -13,7 +13,7 @@ import {
   type WrittenModerationQueue,
 } from '@/lib/api/blog-moderation';
 import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation';
-import { listAllFeatured } from '@/lib/api/featured';
+import { listAllFeatured, toFeaturedDateString } from '@/lib/api/featured';
 import { syncFeaturedPlacementFromSettings } from '@/lib/api/featured';
 import {
   changePodcastModerationStatus,
@@ -398,6 +398,7 @@ export function ModerationQueueView({
         const placements = await listAllFeatured({
           featured: true,
           include_expired: false,
+          to_date: toFeaturedDateString(),
         });
         if (cancelled) return;
 

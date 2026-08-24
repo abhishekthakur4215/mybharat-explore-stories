@@ -69,7 +69,7 @@ describe('FeaturedContentView', () => {
     });
 
     expect(
-      screen.queryByText('No featured items for this content type.'),
+      screen.queryByText('No featured items yet.'),
     ).not.toBeInTheDocument();
     expect(mockGetModerationFeaturedItems).toHaveBeenCalledTimes(1);
   });
@@ -90,8 +90,13 @@ describe('FeaturedContentView', () => {
     const filterBtn = screen.queryByRole('button', { name: /Filters/i });
     expect(filterBtn).toBeNull();
 
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Article/i })).toBeNull();
+
     expect(
-      screen.getByText(/You can only add a maximum of 3 items per content type in the featured section/i),
+      screen.getByText(
+        /You can feature up to 3 items on the homepage \(positions 1–3\)/i,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText('Info')).toBeInTheDocument();
 

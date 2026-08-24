@@ -31,16 +31,6 @@ export const MODERATION_COPY = {
   },
 } as const;
 
-/** Featured content screen — article tab is the default/primary view. */
-export const MODERATION_TABS: { id: ModerationTabId; label: string }[] = [
-  { id: 'article', label: 'Article' },
-  { id: 'written', label: 'Blog' },
-  { id: 'podcast', label: 'Podcasts' },
-  // Temporarily hidden until their moderation APIs are ready:
-  // { id: 'reel', label: 'Reels' },
-  // { id: 'media', label: 'Media' },
-];
-
 /** Pending / approved queue — articles and blogs are separate tabs. */
 export const MODERATION_QUEUE_TABS: { id: ModerationTabId; label: string }[] = [
   { id: 'article', label: 'Article' },
