@@ -5,6 +5,7 @@ import { server } from "@/mocks/server";
 
 import {
   createArticle,
+  fetchArticleDetailFromManagementInBrowser,
   fetchMyArticles,
   getArticle,
   getArticleDetailContent,
@@ -433,5 +434,45 @@ describe("articles API client", () => {
 
     const encoded = await getArticleDetailContent(encodeArticleIdParam(27));
     expect(encoded?.title).toBe("Encoded route article");
+  });
+
+  it("loads My Stories article detail via fetch-article with article_id body", async () => {
+    let captured: { article_id?: number } | null = null;
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/fetch-article`, async (req, res, ctx) => {
+        captured = (await req.json()) as { article_id?: number };
+        if (captured?.article_id !== 178) {
+          return res(ctx.status(404), ctx.json({ message: "Not found" }));
+        }
+        return res(
+          ctx.json({
+            data: {
+              article_id: 178,
+              article_title: "Pending article from management",
+              article_description: "<p>Body</p>",
+              article_summary: "Summary",
+              category_name: "Youth",
+              article_status: 3,
+            },
+          }),
+        );
+      }),
+    );
+
+    const detail = await fetchArticleDetailFromManagementInBrowser("178");
+    expect(captured).toEqual({ article_id: 178 });
+    expect(detail?.title).toBe("Pending article from management");
+  });
+
+  it("returns null for My Stories article detail when fetch-article fails", async () => {
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/fetch-article`, (_req, res, ctx) =>
+        res(ctx.status(403), ctx.json({ message: "Forbidden" })),
+      ),
+    );
+
+    await expect(
+      fetchArticleDetailFromManagementInBrowser("178"),
+    ).resolves.toBeNull();
   });
 });

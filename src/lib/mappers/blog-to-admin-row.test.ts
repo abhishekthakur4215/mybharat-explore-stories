@@ -34,8 +34,8 @@ describe('blog-to-admin-row mapper', () => {
     expect(row?.dateCreated).toMatch(/25/);
   });
 
-  it('maps blog statuses for management Publish/Draft/Pending/Rejected', () => {
-    expect(mapBlogStatusToAdmin(0)).toBe('Draft');
+  it('maps blog statuses for management Publish/Unpublished/Draft/Pending/Rejected', () => {
+    expect(mapBlogStatusToAdmin(0)).toBe('Unpublished');
     expect(mapBlogStatusToAdmin(4)).toBe('Draft');
     expect(mapBlogStatusToAdmin(1)).toBe('Published');
     expect(mapBlogStatusToAdmin(3)).toBe('Pending');
@@ -44,7 +44,8 @@ describe('blog-to-admin-row mapper', () => {
 
   it('maps status filter to blog_status arrays', () => {
     expect(adminStatusToBlogStatuses([])).toEqual([0, 4, 1, 3, 2]);
-    expect(adminStatusToBlogStatuses(['Draft'])).toEqual([0, 4]);
+    expect(adminStatusToBlogStatuses(['Draft'])).toEqual([4]);
+    expect(adminStatusToBlogStatuses(['Unpublished'])).toEqual([0]);
     expect(adminStatusToBlogStatuses(['Pending'])).toEqual([3]);
     expect(adminStatusToBlogStatuses(['Rejected'])).toEqual([2]);
     expect(adminStatusToBlogStatuses(['Published'])).toEqual([1]);

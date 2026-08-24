@@ -8,10 +8,10 @@ export function mapBlogStatusToAdmin(
   status: number | string | null | undefined,
 ): AdminStoryStatus {
   const code = Number(status);
-  if (
-    code === BLOG_MODERATION_STATUS.unpublished ||
-    code === BLOG_MODERATION_STATUS.draft
-  ) {
+  if (code === BLOG_MODERATION_STATUS.unpublished) {
+    return 'Unpublished';
+  }
+  if (code === BLOG_MODERATION_STATUS.draft) {
     return 'Draft';
   }
   if (code === BLOG_MODERATION_STATUS.pending) return 'Pending';
@@ -37,10 +37,10 @@ export function adminStatusToBlogStatuses(
     ];
   }
   if (statuses[0] === 'Draft') {
-    return [
-      BLOG_MODERATION_STATUS.unpublished,
-      BLOG_MODERATION_STATUS.draft,
-    ];
+    return [BLOG_MODERATION_STATUS.draft];
+  }
+  if (statuses[0] === 'Unpublished') {
+    return [BLOG_MODERATION_STATUS.unpublished];
   }
   if (statuses[0] === 'Pending') return [BLOG_MODERATION_STATUS.pending];
   if (statuses[0] === 'Rejected') return [BLOG_MODERATION_STATUS.rejected];

@@ -124,9 +124,14 @@ export function resolveArticleApiBaseUrl(): string {
   const raw = trimTrailingSlash(
     process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL ?? '',
   );
-  if (!raw) return '';
-  if (/\/api\/v1$/i.test(raw)) return raw;
-  return `${raw}/api/v1`;
+  if (raw) {
+    if (/\/api\/v1$/i.test(raw)) return raw;
+    return `${raw}/api/v1`;
+  }
+
+  const app = resolveAppApiBaseUrl();
+  if (!app) return '';
+  return `${app}/v1`;
 }
 
 /** Featured placement API base (`…/api`). */

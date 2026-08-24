@@ -115,7 +115,7 @@ describe('article-to-admin-row mapper', () => {
 
   it('maps numeric article statuses', () => {
     expect(mapArticleStatusToAdmin(4)).toBe('Draft');
-    expect(mapArticleStatusToAdmin(0)).toBe('Draft');
+    expect(mapArticleStatusToAdmin(0)).toBe('Unpublished');
     expect(mapArticleStatusToAdmin(3)).toBe('Pending');
     expect(mapArticleStatusToAdmin(2)).toBe('Rejected');
     expect(mapArticleStatusToAdmin(1)).toBe('Published');
@@ -123,6 +123,10 @@ describe('article-to-admin-row mapper', () => {
 
   it('maps draft filter to article_status 4', () => {
     expect(adminStatusToArticleStatus(['Draft'])).toBe(4);
+  });
+
+  it('maps unpublished filter to article_status 0', () => {
+    expect(adminStatusToArticleStatus(['Unpublished'])).toBe(0);
   });
 
   it('maps pending filter to article_status 3', () => {

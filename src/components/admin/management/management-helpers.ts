@@ -5,6 +5,63 @@ import {
   buildWrittenStoryEditHref,
   resolveAdminWrittenStoryBlogId,
 } from '@/lib/admin/edit-hrefs';
+import type { MyStoriesTypeParam } from '@/lib/admin/my-stories-type';
+
+export type MyStoriesActionToast = {
+  message: string;
+  type: 'success' | 'error';
+};
+
+const APP_AUTHORED_MY_STORIES_MESSAGES = new Set([
+  'Article saved as draft successfully.',
+  'Blog saved as draft successfully.',
+  'Podcast saved as draft successfully.',
+  'Article submitted for review successfully.',
+  'Blog submitted for review successfully.',
+  'Podcast submitted for review successfully.',
+]);
+
+function defaultSavedMessage(type: MyStoriesTypeParam): string {
+  if (type === 'article') return 'Article saved successfully.';
+  if (type === 'podcast') return 'Podcast saved successfully.';
+  return 'Blog saved successfully.';
+}
+
+function defaultDraftMessage(type: MyStoriesTypeParam): string {
+  if (type === 'article') return 'Article saved as draft successfully.';
+  if (type === 'podcast') return 'Podcast saved as draft successfully.';
+  return 'Blog saved as draft successfully.';
+}
+
+function defaultSubmittedMessage(type: MyStoriesTypeParam): string {
+  if (type === 'article') return 'Article submitted for review successfully.';
+  if (type === 'podcast') return 'Podcast submitted for review successfully.';
+  return 'Blog submitted for review successfully.';
+}
+
+/** Never surface raw WP/API text on My Stories — map to app-authored copy. */
+export function normalizeMyStoriesActionMessage(
+  raw: string,
+  type: MyStoriesTypeParam,
+): string {
+  const text = decodeURIComponent(raw).trim();
+  if (!text) return defaultSavedMessage(type);
+  if (APP_AUTHORED_MY_STORIES_MESSAGES.has(text)) return text;
+  if (/^draft copy created for /i.test(text)) return text;
+
+  const lower = text.toLowerCase();
+  if (lower.includes('draft')) return defaultDraftMessage(type);
+  if (
+    lower.includes('queued') ||
+    lower.includes('submitted') ||
+    lower.includes('review') ||
+    lower.includes('approval')
+  ) {
+    return defaultSubmittedMessage(type);
+  }
+
+  return defaultSavedMessage(type);
+}
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 export const DEFAULT_CONTENT_TYPE = 'Blog';

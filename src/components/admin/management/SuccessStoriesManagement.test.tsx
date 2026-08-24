@@ -6,6 +6,7 @@ import { SuccessStoriesManagement } from '@/components/admin/management/SuccessS
 import { MY_STORIES_TYPE_STORAGE_KEY } from '@/constants/constants';
 import {
   buildMyStoriesListCacheKey,
+  isMyStoriesListCacheStale,
   resetMyStoriesListCacheForTests,
   writeMyStoriesListCache,
 } from '@/lib/admin/my-stories-list-cache';
@@ -21,7 +22,6 @@ import {
 } from '@/lib/api/blog-moderation';
 import { fetchPodcastManagementItems } from '@/lib/api/podcast-moderation';
 import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
-import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-client';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 import { mapBlogsToAdminStoryRows } from '@/lib/mappers/blog-to-admin-row';
 import { mapArticleToAdminStoryRow } from '@/lib/mappers/article-to-admin-row';
@@ -79,10 +79,6 @@ jest.mock('@/lib/api/podcast-moderation', () => ({
   fetchPodcastManagementItems: jest.fn(),
 }));
 
-jest.mock('@/lib/api/articles-engagement-client', () => ({
-  getArticleEngagementBrowser: jest.fn(),
-}));
-
 jest.mock('@/lib/api/blog-engagement-client', () => ({
   getBlogEngagementBrowser: jest.fn(),
   getBlogEngagementBatchBrowser: jest.fn(),
@@ -104,10 +100,6 @@ const mockPostBlog = postBlog as jest.MockedFunction<typeof postBlog>;
 const mockFetchPodcastManagementItems =
   fetchPodcastManagementItems as jest.MockedFunction<
     typeof fetchPodcastManagementItems
-  >;
-const mockGetArticleEngagementBrowser =
-  getArticleEngagementBrowser as jest.MockedFunction<
-    typeof getArticleEngagementBrowser
   >;
 const mockGetBlogEngagementBatchBrowser =
   getBlogEngagementBatchBrowser as jest.MockedFunction<
@@ -147,6 +139,26 @@ const samplePendingArticle = {
   authorName: 'Aishwarya Singh',
   publishedAt: null,
   createdAt: '2026-07-24T08:00:00.000Z',
+};
+
+const sampleRejectedArticleWithZeroEngagement = {
+  id: 'article-rejected-uuid',
+  article_id: 29,
+  title: 'Rejected Article With Zero Engagement',
+  summary: 'Short',
+  content: '<p>Body</p>',
+  status: 'rejected',
+  article_status: 2,
+  tags: ['leadership'],
+  category: 'Youth Stories',
+  authorName: 'Aishwarya Singh',
+  publishedAt: null,
+  createdAt: '2026-07-26T08:00:00.000Z',
+  engagement: {
+    view_count: 0,
+    like_count: 0,
+    liked_by_me: false,
+  },
 };
 
 const sampleBlog = {
@@ -210,12 +222,6 @@ describe('SuccessStoriesManagement', () => {
       meta: {} as never,
     });
     mockPostBlog.mockResolvedValue({ ...sampleBlog, blog_id: 999, blog_status: 4 });
-    mockGetArticleEngagementBrowser.mockImplementation(async (id) => ({
-      article_id: Number(id),
-      view_count: 15,
-      like_count: 5,
-      liked_by_me: false,
-    }));
     mockGetBlogEngagementBatchBrowser.mockImplementation(async (ids) => {
       const map = new Map<number, { blog_id: number; view_count: number; like_count: number; liked_by_me: boolean }>();
       for (const id of ids) {
@@ -257,8 +263,8 @@ describe('SuccessStoriesManagement', () => {
 
     const row = screen.getByText(sampleBlog.blog_title).closest('tr');
     expect(row).not.toBeNull();
-    const dashes = within(row as HTMLElement).getAllByText('—');
-    expect(dashes.length).toBeGreaterThanOrEqual(2);
+    expect(within(row as HTMLElement).getByText('12')).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByText('3')).toBeInTheDocument();
   });
 
   it('restores Article list when mounted with ?type=article', async () => {
@@ -306,23 +312,16 @@ describe('SuccessStoriesManagement', () => {
     expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
     expect(mockFetchPodcastManagementItems).not.toHaveBeenCalled();
     expect(screen.queryByText(sampleBlog.blog_title)).not.toBeInTheDocument();
+    const row = screen.getByText(sampleArticle.title).closest('tr');
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByText('15')).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByText('5')).toBeInTheDocument();
   });
 
-  it('fetches article engagement when my-articles has no engagement', async () => {
+  it('shows 0 engagement for rejected article when API returns zeros', async () => {
     mockFetchMyArticles.mockResolvedValueOnce({
-      data: [
-        {
-          ...sampleArticle,
-          engagement: undefined,
-        },
-      ],
+      data: [sampleRejectedArticleWithZeroEngagement],
       meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
-    });
-    mockGetArticleEngagementBrowser.mockResolvedValueOnce({
-      article_id: 27,
-      view_count: 8,
-      like_count: 2,
-      liked_by_me: true,
     });
 
     render(<SuccessStoriesManagement />);
@@ -334,17 +333,16 @@ describe('SuccessStoriesManagement', () => {
     await selectContentType('Article');
 
     await waitFor(() => {
-      expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
+      expect(
+        screen.getByText(sampleRejectedArticleWithZeroEngagement.title),
+      ).toBeInTheDocument();
     });
 
-    expect(mockGetArticleEngagementBrowser).toHaveBeenCalledWith(
-      sampleArticle.article_id,
-    );
-
-    const row = screen.getByText(sampleArticle.title).closest('tr');
+    const row = screen
+      .getByText(sampleRejectedArticleWithZeroEngagement.title)
+      .closest('tr');
     expect(row).not.toBeNull();
-    expect(within(row as HTMLElement).getByText('8')).toBeInTheDocument();
-    expect(within(row as HTMLElement).getByText('2')).toBeInTheDocument();
+    expect(within(row as HTMLElement).getAllByText('0').length).toBeGreaterThanOrEqual(2);
   });
 
   it('enables edit for pending articles and pending/draft blogs', async () => {
@@ -457,10 +455,51 @@ describe('SuccessStoriesManagement', () => {
           posted_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         }),
       );
+      expect(mockFetchBlogModerationList.mock.calls.length).toBeGreaterThan(1);
       expect(
-        screen.getByText(/Draft copy created/i),
+        screen.getByText(
+          `Draft copy created for “Copy of ${sampleBlog.blog_title}”.`,
+        ),
       ).toBeInTheDocument();
     });
+  });
+
+  it('invalidates written list cache when edit is clicked', async () => {
+    const user = userEvent.setup();
+    writeMyStoriesListCache(
+      buildMyStoriesListCacheKey({
+        type: 'written',
+        page: 1,
+        pageSize: 10,
+        filters: {
+          category: [],
+          status: [],
+          dateFrom: '',
+          dateTo: '',
+        },
+        authorUserId: '42',
+      }),
+      {
+        rows: mapBlogsToAdminStoryRows([sampleBlog]),
+        listTotal: 1,
+      },
+    );
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    expect(isMyStoriesListCacheStale('written')).toBe(false);
+
+    await user.click(
+      screen.getByRole('link', {
+        name: `Edit ${sampleBlog.blog_title}`,
+      }),
+    );
+
+    expect(isMyStoriesListCacheStale('written')).toBe(true);
   });
 
   it('applies additive UX4G classes on create CTA, table, status, and actions', async () => {
@@ -619,6 +658,23 @@ describe('SuccessStoriesManagement', () => {
 
     await waitFor(() => {
       expect(mockFetchMyArticles).toHaveBeenCalled();
+    });
+  });
+
+  it('maps API return messages to app-authored toast copy', async () => {
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('type=written&msg=Blog%20queued%20for%20approval'),
+    );
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Blog submitted for review successfully.'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('Blog queued for approval'),
+      ).not.toBeInTheDocument();
     });
   });
 });

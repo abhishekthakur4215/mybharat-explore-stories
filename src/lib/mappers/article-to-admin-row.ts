@@ -29,7 +29,8 @@ export function mapArticleStatusToAdmin(
   status: ArticleApiItem['status'] | ArticleApiItem['article_status'],
 ): AdminStoryStatus {
   if (typeof status === 'number') {
-    if (status === 4 || status === 0) return 'Draft';
+    if (status === 4) return 'Draft';
+    if (status === 0) return 'Unpublished';
     // Status 3 = moderation pending — editable until approved.
     if (status === 3) return 'Pending';
     if (status === 2) return 'Rejected';
@@ -40,7 +41,8 @@ export function mapArticleStatusToAdmin(
   const normalized = String(status ?? '')
     .trim()
     .toLowerCase();
-  if (normalized === 'draft' || normalized === 'unpublished') return 'Draft';
+  if (normalized === 'draft') return 'Draft';
+  if (normalized === 'unpublished') return 'Unpublished';
   if (normalized === 'submitted' || normalized === 'pending') return 'Pending';
   if (normalized === 'rejected' || normalized === 'disapproved') {
     return 'Rejected';
@@ -150,6 +152,7 @@ export function adminStatusToArticleStatus(
 ): number | undefined {
   if (statuses.length !== 1) return undefined;
   if (statuses[0] === 'Draft') return 4;
+  if (statuses[0] === 'Unpublished') return 0;
   if (statuses[0] === 'Pending' || statuses[0] === 'Submitted') return 3;
   if (statuses[0] === 'Rejected') return 2;
   if (statuses[0] === 'Published') return 1;

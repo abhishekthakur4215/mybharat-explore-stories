@@ -668,6 +668,52 @@ export async function recordArticleView(
   };
 }
 
+/** My Stories view — load detail via POST /articles/fetch-article (auth required). */
+export async function fetchArticleDetailFromManagementInBrowser(
+  id: string,
+): Promise<DetailPageContent | null> {
+  const articleId = resolveArticleRouteId(id);
+  if (!articleId) return null;
+
+  try {
+    const article = await getArticle(articleId);
+    return mapArticleItemToDetailContent({
+      ...article,
+      article_id: article.article_id ?? articleId,
+    });
+  } catch (error) {
+    console.error(
+      `[articles] Management detail fetch failed for id=${id}:`,
+      error,
+    );
+    return null;
+  }
+}
+
+/** Public article page — load detail from ELK search API in the browser. */
+export async function fetchArticleDetailFromElkInBrowser(
+  id: string,
+): Promise<DetailPageContent | null> {
+  const articleId = resolveArticleRouteId(id);
+  if (!articleId) return null;
+
+  try {
+    const { fetchArticleByIdFromSearchApi } = await import(
+      '@/lib/api/search-content'
+    );
+    const article = await fetchArticleByIdFromSearchApi(articleId);
+    if (!article) return null;
+
+    return mapArticleItemToDetailContent({
+      ...article,
+      article_id: articleId,
+    });
+  } catch (error) {
+    console.error(`[articles] ELK detail fetch failed for id=${id}:`, error);
+    return null;
+  }
+}
+
 /**
  * Load published article detail for the public `/articles/[id]` page.
  * Accepts UUID or numeric `article_id` from the featured placement.
@@ -684,6 +730,26 @@ export async function getArticleDetailContent(
 
   const routeArticleId = resolveArticleRouteId(trimmed);
   const fetchKey = routeArticleId > 0 ? routeArticleId : trimmed;
+
+  // Authenticated detail (My Stories): articles API first — ELK may omit drafts.
+  if (options?.token) {
+    try {
+      const article = await getArticle(fetchKey, options);
+      const articleId =
+        article.article_id ??
+        (Number.isFinite(Number(trimmed)) && Number(trimmed) > 0
+          ? Math.trunc(Number(trimmed))
+          : undefined);
+
+      return mapArticleItemToDetailContent({
+        ...article,
+        article_id: articleId,
+        engagement: article.engagement,
+      });
+    } catch {
+      // Fall through to ELK for published content
+    }
+  }
 
   // 1. Try ELK search API first when article id is resolved
   if (routeArticleId > 0) {

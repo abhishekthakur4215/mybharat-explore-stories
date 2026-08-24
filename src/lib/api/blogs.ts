@@ -7,6 +7,7 @@ import {
   fetchArticlesFromSearchApi,
   fetchBlogByIdFromSearchApi,
 } from '@/lib/api/search-content';
+import { fetchBlogDetailsById } from '@/lib/api/blog-moderation';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
   encodeBlogIdParam,
@@ -178,6 +179,7 @@ export async function getBlogStoryCards(): Promise<BlogStoryCard[]> {
 
 export async function getStoryDetailContent(
   id: string,
+  options?: { token?: string },
 ): Promise<DetailPageContent | null> {
   const staticContent = getDetailByTypeAndId('story', id);
   if (staticContent) return staticContent;
@@ -190,7 +192,10 @@ export async function getStoryDetailContent(
   if (!blogId) return null;
 
   try {
-    const blog = await getBlogById(id);
+    let blog = await getBlogById(id);
+    if (!blog) {
+      blog = await fetchBlogDetailsById(blogId, { token: options?.token });
+    }
     if (!blog) return null;
 
     let blogs: BlogApiItem[] = [blog];
@@ -198,7 +203,7 @@ export async function getStoryDetailContent(
       const relatedBlogs = await getPublishedBlogs();
       blogs = [
         blog,
-        ...relatedBlogs.filter((item) => item.blog_id !== blog.blog_id),
+        ...relatedBlogs.filter((item) => item.blog_id !== blog!.blog_id),
       ];
     } catch (listingError) {
       console.error('[blogs] Listing unavailable for detail lookup:', listingError);
@@ -338,6 +343,19 @@ export async function fetchStoryDetailFromElkInBrowser(
   }
 
   return null;
+}
+
+/** My Stories view — load detail via WP POST /fetch-blog-details (auth required). */
+export async function fetchStoryDetailFromManagementInBrowser(
+  id: string,
+): Promise<DetailPageContent | null> {
+  const blogId = resolveBlogRouteId(id);
+  if (!blogId) return null;
+
+  const blog = await fetchBlogDetailsById(blogId);
+  if (!blog) return null;
+
+  return mapBlogItemToDetailContent(blog, [blog]);
 }
 
 // --- Cover image upload (Yuva presigned PUT) ---

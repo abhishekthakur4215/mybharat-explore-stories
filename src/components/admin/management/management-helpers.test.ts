@@ -1,6 +1,7 @@
 import type { AdminStoryRow } from '@/data/admin-stories';
 import {
   canEditStoryRow,
+  normalizeMyStoriesActionMessage,
   storyEditHref,
 } from '@/components/admin/management/management-helpers';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
@@ -44,5 +45,34 @@ describe('management-helpers podcast edit', () => {
         }),
       ),
     ).toBe(`${ADMIN_CREATE_ROUTES.podcast}?id=enc-77&type=podcast`);
+  });
+});
+
+describe('normalizeMyStoriesActionMessage', () => {
+  it('keeps app-authored return messages unchanged', () => {
+    expect(
+      normalizeMyStoriesActionMessage(
+        'Blog saved as draft successfully.',
+        'written',
+      ),
+    ).toBe('Blog saved as draft successfully.');
+  });
+
+  it('maps API queued messages to submitted copy', () => {
+    expect(
+      normalizeMyStoriesActionMessage('Blog queued for approval', 'written'),
+    ).toBe('Blog submitted for review successfully.');
+    expect(
+      normalizeMyStoriesActionMessage('Blog queued successfully', 'written'),
+    ).toBe('Blog submitted for review successfully.');
+  });
+
+  it('preserves duplicate success copy', () => {
+    expect(
+      normalizeMyStoriesActionMessage(
+        'Draft copy created for “Copy of Demo”.',
+        'written',
+      ),
+    ).toBe('Draft copy created for “Copy of Demo”.');
   });
 });

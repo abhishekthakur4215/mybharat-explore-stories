@@ -1,27 +1,10 @@
 import type { AdminStoryRow } from '@/data/admin-stories';
 import { resolveAdminWrittenStoryBlogId } from '@/lib/admin/edit-hrefs';
-import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-client';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 
 function resolveBlogRowId(row: AdminStoryRow): number {
   return row.blogId ?? resolveAdminWrittenStoryBlogId(row.id);
-}
-
-async function enrichArticleRow(row: AdminStoryRow): Promise<AdminStoryRow> {
-  const articleId = row.articleId;
-  if (row.type !== 'Article' || !articleId) return row;
-
-  try {
-    const engagement = await getArticleEngagementBrowser(articleId);
-    return {
-      ...row,
-      views: formatEngagementCount(engagement.view_count),
-      likes: formatEngagementCount(engagement.like_count),
-    };
-  } catch {
-    return row;
-  }
 }
 
 async function enrichBlogRows(rows: AdminStoryRow[]): Promise<AdminStoryRow[]> {
@@ -54,23 +37,19 @@ async function enrichBlogRows(rows: AdminStoryRow[]): Promise<AdminStoryRow[]> {
   }
 }
 
-/** Fetches live view/like counts — list APIs omit engagement. */
+/** Fetches live view/like counts for written stories only. */
 export async function enrichAdminStoryRowsWithEngagement(
   rows: AdminStoryRow[],
 ): Promise<AdminStoryRow[]> {
-  const articleRows = rows.filter((row) => row.type === 'Article');
   const blogRows = rows.filter((row) => row.type === 'Blog');
   const otherRows = rows.filter(
-    (row) => row.type !== 'Article' && row.type !== 'Blog',
+    (row) => row.type !== 'Blog',
   );
 
-  const [enrichedArticles, enrichedBlogs] = await Promise.all([
-    Promise.all(articleRows.map(enrichArticleRow)),
-    enrichBlogRows(blogRows),
-  ]);
+  const enrichedBlogs = await enrichBlogRows(blogRows);
 
   const byId = new Map<string, AdminStoryRow>();
-  for (const row of [...enrichedArticles, ...enrichedBlogs, ...otherRows]) {
+  for (const row of [...enrichedBlogs, ...otherRows]) {
     byId.set(row.id, row);
   }
 
