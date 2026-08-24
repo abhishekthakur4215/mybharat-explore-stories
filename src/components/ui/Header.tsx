@@ -76,10 +76,8 @@ export default function Header() {
 
   const handleSubmitIdea = () => {
     loadIdeaSubmissionWidget()
-      .then(() => openIdeaSubmissionPopup())
-      .catch((error: Error) => {
-        console.error(error.message);
-      });
+      .catch(() => null)
+      .then(() => openIdeaSubmissionPopup());
   };
 
   const faqHref =
@@ -130,6 +128,15 @@ export default function Header() {
           name: "Mega Events",
           href: buildPlatformUrl("/mega_events"),
         },
+        ...(IDEA_SUBMISSION_ENABLED
+          ? [
+              {
+                name: "Submit Your Idea",
+                href: "",
+                onClick: handleSubmitIdea,
+              },
+            ]
+          : []),
         {
           name: "VBYLD-2026",
           href: buildPlatformUrl("/pages/vbyld_2026"),
@@ -170,15 +177,6 @@ export default function Header() {
           name: "MY Bharat Icon",
           href: buildPlatformUrl("/my-bharat-icons"),
         },
-        ...(IDEA_SUBMISSION_ENABLED
-          ? [
-              {
-                name: "Submit Your Idea",
-                href: "",
-                onClick: handleSubmitIdea,
-              },
-            ]
-          : []),
         {
           name: "Downloads / Media",
           href: buildPlatformUrl("/resources-list"),

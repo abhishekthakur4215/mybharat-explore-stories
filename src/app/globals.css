@@ -122,3 +122,22 @@ body {
 :focus:not(:focus-visible) {
   outline: none;
 }
+
+/*
+ * CDN idea-box mounts into this node. Keep it off-page until Header/Footer
+ * sets data-open="true" (same popup behaviour as the blog frontend).
+ */
+.idea-submission-box:not([data-open='true']) {
+  display: none !important;
+}
+
+.idea-submission-box[data-open='true'] {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: rgb(15 23 42 / 55%);
+}

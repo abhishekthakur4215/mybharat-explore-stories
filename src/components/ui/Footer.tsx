@@ -13,14 +13,9 @@ import {
   buildCdnAssetUrl,
   buildPlatformUrl,
   DIGITAL_INDIA_URL,
-  IDEA_SUBMISSION_ENABLED,
   PLATFORM_HOME_URL,
 } from "@/constants/constants";
 import { useApp } from "@/contexts/context";
-import {
-  loadIdeaSubmissionWidget,
-  openIdeaSubmissionPopup,
-} from "@/utils/ideaSubmission";
 
 import UserFeedbackModal from "./Modal/UserFeedbackModal";
 
@@ -37,14 +32,6 @@ export default function Footer() {
   /** Main MY Bharat site homepage from `NEXT_PUBLIC_BASE_URL`. */
   const siteHomeHref = PLATFORM_HOME_URL;
 
-  const handleSubmitIdea = () => {
-    loadIdeaSubmissionWidget()
-      .then(() => openIdeaSubmissionPopup())
-      .catch((error: Error) => {
-        console.error(error.message);
-      });
-  };
-
   const importantLinks: Array<{
     name: string;
     href: string;
@@ -56,15 +43,6 @@ export default function Footer() {
       href: buildPlatformUrl("/pages/experiential_learning"),
     },
     { name: "Volunteer for Bharat", href: buildPlatformUrl("/pages/events") },
-    ...(IDEA_SUBMISSION_ENABLED
-      ? [
-          {
-            name: "Submit Your Idea",
-            href: "",
-            onClick: handleSubmitIdea,
-          },
-        ]
-      : []),
     { name: "About", href: buildPlatformUrl("/pages/about_mybharat") },
   ];
 

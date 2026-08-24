@@ -1,17 +1,25 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { YUVA_API_BASE_URL } from '@/constants/constants';
 import { loadIdeaSubmissionWidget } from '@/utils/ideaSubmission';
 
 /**
- * Mount for the shared CDN idea-box widget.
- * idea-box.js calls createRoot() on this node and renders the modal here.
- * Do not clip/hide it — overflow:hidden would swallow the popup.
+ * Hidden mount for the shared CDN idea-box widget.
+ * The form is a popup: it only shows after Header/Footer calls open().
  */
 export default function IdeaSubmissionWidget() {
+  const boxRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
+    const box = boxRef.current;
+    if (box) {
+      box.setAttribute('data-activity_type', 'mybharat');
+      box.setAttribute('data-activity_id', '0');
+      box.setAttribute('data-activity_name', 'My Bharat Idea Submission');
+      box.setAttribute('data-activity_url', YUVA_API_BASE_URL);
+    }
     loadIdeaSubmissionWidget().catch((error: Error) => {
       console.error(error.message);
     });
@@ -19,11 +27,13 @@ export default function IdeaSubmissionWidget() {
 
   return (
     <div
+      ref={boxRef}
       className="idea-submission-box"
       data-activity_type="mybharat"
       data-activity_id="0"
       data-activity_name="My Bharat Idea Submission"
       data-activity_url={YUVA_API_BASE_URL}
+      suppressHydrationWarning
     />
   );
 }

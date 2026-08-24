@@ -21,6 +21,7 @@ describe('ideaSubmission', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
   it('injects the idea-box script once from the CDN', async () => {
@@ -55,13 +56,43 @@ describe('ideaSubmission', () => {
     expect(box.getAttribute('data-open')).toBe('true');
   });
 
+  it('closes the popup after a submission success event', async () => {
+    jest.useFakeTimers();
+    mockGet.mockReturnValue('jwt-token');
+    window.MybIdeaBox = { open: jest.fn() };
+    const box = document.createElement('div');
+    box.className = 'idea-submission-box';
+    document.body.appendChild(box);
+
+    const { openIdeaSubmissionPopup } = await import('./ideaSubmission');
+    openIdeaSubmissionPopup();
+    box.dispatchEvent(new Event('idea-submission:submitted'));
+    jest.advanceTimersByTime(800);
+
+    expect(box.hasAttribute('data-open')).toBe(false);
+  });
+
+  it('closes the popup after the widget renders a success message', async () => {
+    jest.useFakeTimers();
+    mockGet.mockReturnValue('jwt-token');
+    window.MybIdeaBox = { open: jest.fn() };
+    const box = document.createElement('div');
+    box.className = 'idea-submission-box';
+    document.body.appendChild(box);
+
+    const { openIdeaSubmissionPopup } = await import('./ideaSubmission');
+    openIdeaSubmissionPopup();
+    box.textContent = 'Idea submitted successfully';
+    await Promise.resolve();
+    jest.advanceTimersByTime(800);
+
+    expect(box.hasAttribute('data-open')).toBe(false);
+  });
+
   it('sets redirect cookies and skips widget when token cookie is missing', async () => {
     mockGet.mockReturnValue(undefined);
     const open = jest.fn();
     window.MybIdeaBox = { open };
-    const consoleError = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
 
     const { openIdeaSubmissionPopup } = await import('./ideaSubmission');
     openIdeaSubmissionPopup();
@@ -72,8 +103,6 @@ describe('ideaSubmission', () => {
     expect(document.cookie).toContain(
       `redirect_url=${encodeURIComponent('https://yuva-beta.mybharats.in')}`,
     );
-
-    consoleError.mockRestore();
   });
 
   it('does nothing when IDEA_SUBMISSION_ENABLED is false', async () => {
