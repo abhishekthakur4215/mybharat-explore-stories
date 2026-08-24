@@ -23,6 +23,7 @@ import {
   mapPodcastItemToEpisode,
   mapPodcastItemsToEpisodes,
   preferPodcastThumbnail,
+  resolvePodcastCategoryTags,
   resolvePodcastId,
   isYouTubeThumbnailUrl,
 } from '@/lib/mappers/podcast-to-ui';
@@ -363,9 +364,99 @@ function hasUsableCover(item: PodcastApiItem): boolean {
 }
 
 /**
+ * Copy category/tags from a richer detail/auth payload onto a listing card.
+ * Detail pages already have these; Journeys listing often does not.
+ */
+function mergePodcastCategoryFields(
+  item: PodcastApiItem,
+  source: PodcastApiItem,
+): PodcastApiItem {
+  if (resolvePodcastCategoryTags(item).length > 0) return item;
+
+  const sourceDesc = firstString(
+    source.description,
+    source.post_content,
+    source.content,
+  );
+  const itemDesc = firstString(
+    item.description,
+    item.post_content,
+    item.content,
+  );
+  const preferSourceDesc =
+    /ss-category/i.test(sourceDesc) && !/ss-category/i.test(itemDesc);
+
+  return {
+    ...item,
+    categories: item.categories?.length
+      ? item.categories
+      : source.categories?.length
+        ? source.categories
+        : item.categories,
+    tags: item.tags?.length ? item.tags : source.tags,
+    interviewer_designation:
+      item.interviewer_designation?.trim() ||
+      source.interviewer_designation?.trim() ||
+      item.interviewer_designation,
+    description: preferSourceDesc
+      ? sourceDesc || item.description
+      : item.description || source.description,
+    post_content: preferSourceDesc
+      ? source.post_content || sourceDesc || item.post_content
+      : item.post_content || source.post_content,
+  };
+}
+
+/** Fill missing listing categories from the same SEO/detail APIs the detail page uses. */
+async function enrichPodcastListingWithDetailCategories(
+  items: PodcastApiItem[],
+): Promise<PodcastApiItem[]> {
+  const missing = items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => resolvePodcastCategoryTags(item).length === 0)
+    // Bound cost: Journeys still shows chips for the first pages while filters
+    // cover whatever we could enrich without N×SEO for the whole catalog.
+    .slice(0, 40);
+  if (!missing.length) return items;
+
+  const next = [...items];
+  const concurrency = 6;
+  for (let i = 0; i < missing.length; i += concurrency) {
+    const batch = missing.slice(i, i + concurrency);
+    await Promise.all(
+      batch.map(async ({ item, index }) => {
+        const routeId = resolvePodcastId(item);
+        if (!routeId) return;
+        try {
+          let detail: PodcastApiItem | null = null;
+          try {
+            detail = await fetchPodcastBySlug(routeId);
+          } catch {
+            detail = null;
+          }
+          if (!detail?.title && !detail?.post_title) {
+            try {
+              detail = await fetchPodcastByEncodedId(routeId);
+            } catch {
+              detail = null;
+            }
+          }
+          if (!detail) return;
+          next[index] = mergePodcastCategoryFields(item, detail);
+        } catch {
+          // keep listing card as-is
+        }
+      }),
+    );
+  }
+  return next;
+}
+
+/**
  * Overlay covers for upload-podcast form items (matched via auth/cache):
  * uploaded CDN → use it; no upload → PODCAST_FALLBACK_IMAGE.
  * Unmatched catalog items keep their AJAX thumbnails (legacy unchanged).
+ * Also merges category/tags from auth catalog so Journeys matches detail chips.
  */
 export async function enrichPodcastListingWithAuthCovers(
   items: PodcastApiItem[],
@@ -373,85 +464,84 @@ export async function enrichPodcastListingWithAuthCovers(
 ): Promise<PodcastApiItem[]> {
   if (!items.length) return items;
 
-  const withCache = items.map((item) => {
+  let next = items.map((item) => {
     if (hasUploadedCover(item)) return item;
     const cached = resolveCachedCover(item);
     return cached ? { ...item, thumbnail: cached } : item;
   });
 
-  const needsFormCover = withCache.some((item) => !hasUsableCover(item));
-  if (!needsFormCover) return withCache;
-
   const token = readAuthToken(options?.token);
-  if (!token) return withCache;
+  if (token) {
+    const authItems = await fetchAuthPodcastCatalog(token);
+    next = next.map((item) => {
+      const hit = findAuthCoverMatch(item, authItems);
+      if (!hit) return item;
 
-  const authItems = await fetchAuthPodcastCatalog(token);
-  let next = withCache.map((item) => {
-    if (hasUsableCover(item)) return item;
-    const hit = findAuthCoverMatch(item, authItems);
-    // No auth match → legacy/public AJAX thumb stays as-is.
-    if (!hit) return item;
-    const cover = preferPodcastThumbnail(
-      hit.thumbnail,
-      hit.featured_image,
-      hit.image,
-    );
-    if (cover && !isYouTubeThumbnailUrl(cover)) {
+      let merged = mergePodcastCategoryFields(item, hit);
+      if (hasUsableCover(merged)) return merged;
+
+      const cover = preferPodcastThumbnail(
+        hit.thumbnail,
+        hit.featured_image,
+        hit.image,
+      );
+      if (cover && !isYouTubeThumbnailUrl(cover)) {
+        return {
+          ...merged,
+          thumbnail: cover,
+          interviewer_name: merged.interviewer_name || hit.interviewer_name,
+          interviewer_designation:
+            merged.interviewer_designation || hit.interviewer_designation,
+        };
+      }
+      // Form podcast matched in auth list but no uploaded thumb → CDN default.
       return {
-        ...item,
-        thumbnail: cover,
-        interviewer_name: item.interviewer_name || hit.interviewer_name,
+        ...merged,
+        thumbnail: PODCAST_FALLBACK_IMAGE,
+        interviewer_name: merged.interviewer_name || hit.interviewer_name,
         interviewer_designation:
-          item.interviewer_designation || hit.interviewer_designation,
+          merged.interviewer_designation || hit.interviewer_designation,
       };
-    }
-    // Form podcast matched in auth list but no uploaded thumb → CDN default.
-    return {
-      ...item,
-      thumbnail: PODCAST_FALLBACK_IMAGE,
-      interviewer_name: item.interviewer_name || hit.interviewer_name,
-      interviewer_designation:
-        item.interviewer_designation || hit.interviewer_designation,
-    };
-  });
+    });
 
-  const stillMissing = next
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => !hasUsableCover(item))
-    .filter(({ item }) => Boolean(findAuthCoverMatch(item, authItems)))
-    .slice(0, 12);
+    const stillMissing = next
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => !hasUsableCover(item))
+      .filter(({ item }) => Boolean(findAuthCoverMatch(item, authItems)))
+      .slice(0, 12);
 
-  if (stillMissing.length) {
-    await Promise.all(
-      stillMissing.map(async ({ item, index }) => {
-        const routeId = resolvePodcastId(item);
-        if (!routeId) return;
-        try {
-          const detail = await fetchPodcastAdminItem(routeId, token);
-          if (!detail) {
+    if (stillMissing.length) {
+      await Promise.all(
+        stillMissing.map(async ({ item, index }) => {
+          const routeId = resolvePodcastId(item);
+          if (!routeId) return;
+          try {
+            const detail = await fetchPodcastAdminItem(routeId, token);
+            if (!detail) {
+              next[index] = { ...item, thumbnail: PODCAST_FALLBACK_IMAGE };
+              return;
+            }
+            const cover = preferPodcastThumbnail(
+              detail.thumbnail,
+              detail.featured_image,
+              detail.image,
+            );
+            next[index] = {
+              ...mergePodcastCategoryFields(item, detail),
+              thumbnail:
+                cover && !isYouTubeThumbnailUrl(cover)
+                  ? cover
+                  : PODCAST_FALLBACK_IMAGE,
+            };
+          } catch {
             next[index] = { ...item, thumbnail: PODCAST_FALLBACK_IMAGE };
-            return;
           }
-          const cover = preferPodcastThumbnail(
-            detail.thumbnail,
-            detail.featured_image,
-            detail.image,
-          );
-          next[index] = {
-            ...item,
-            thumbnail:
-              cover && !isYouTubeThumbnailUrl(cover)
-                ? cover
-                : PODCAST_FALLBACK_IMAGE,
-          };
-        } catch {
-          next[index] = { ...item, thumbnail: PODCAST_FALLBACK_IMAGE };
-        }
-      }),
-    );
+        }),
+      );
+    }
   }
 
-  return next;
+  return enrichPodcastListingWithDetailCategories(next);
 }
 
 /**

@@ -475,10 +475,25 @@ export function parsePodcastAjaxHtml(html: string): PodcastApiItem[] {
 
     const youtubeMeta = videoBySlug.get(slug);
     const youtubeId = youtubeMeta?.videoId;
+    const rawHtmlDescription = descMatch?.[1] ?? '';
+    const categoryMarker =
+      rawHtmlDescription.match(/<!--\s*ss-category:([\s\S]*?)-->/i)?.[1]?.trim() ||
+      '';
     const rawDescription = descMatch
-      ? decodeHtmlEntities(descMatch[1].replace(/<[^>]+>/g, '').trim())
+      ? decodeHtmlEntities(
+          rawHtmlDescription
+            .replace(/<!--[\s\S]*?-->/g, ' ')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim(),
+        )
       : '';
     const { tags, description } = extractTagsFromDescription(rawDescription);
+    const categoryTags = tags.length
+      ? tags
+      : categoryMarker
+        ? [decodeHtmlEntities(categoryMarker)]
+        : undefined;
 
     items.push({
       slug,
@@ -486,7 +501,10 @@ export function parsePodcastAjaxHtml(html: string): PodcastApiItem[] {
       post_id: youtubeMeta?.postId,
       podcast_id: youtubeMeta?.postId,
       description: description || rawDescription || undefined,
-      tags: tags.length ? tags : undefined,
+      tags: categoryTags,
+      categories: categoryMarker
+        ? [decodeHtmlEntities(categoryMarker)]
+        : undefined,
       episode: episodeMatch?.[1],
       thumbnail: youtubeId
         ? `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`

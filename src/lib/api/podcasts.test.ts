@@ -28,6 +28,27 @@ describe('podcasts API', () => {
     expect(items[0]?.views).toBe('2000');
   });
 
+  it('parses pipe categories and ss-category markers from AJAX cards', () => {
+    const withPipes = parsePodcastAjaxHtml(`
+      <div data-vid="yt2" data-slug="ep-pipes"></div>
+      <h1 class="episode-title"><a href="/podcasts/ep-pipes">Pipes Ep</a></h1>
+      <div class="publish_content">Podcast | Informative Discussion | Youth &amp; Opportunities This video brings an insightful discussion View More</div>
+    `);
+    expect(withPipes[0]?.tags).toEqual([
+      'Podcast',
+      'Informative Discussion',
+      'Youth & Opportunities',
+    ]);
+
+    const withMarker = parsePodcastAjaxHtml(`
+      <div data-vid="yt3" data-slug="ep-marker"></div>
+      <h1 class="episode-title"><a href="/podcasts/ep-marker">Marker Ep</a></h1>
+      <div class="publish_content"><!--ss-category:Volunteering-->Short teaser about youth View More</div>
+    `);
+    expect(withMarker[0]?.categories).toEqual(['Volunteering']);
+    expect(withMarker[0]?.tags).toEqual(['Volunteering']);
+  });
+
   it('loads listing from admin-ajax', async () => {
     const items = await fetchPodcastListing();
     expect(items.length).toBeGreaterThan(0);

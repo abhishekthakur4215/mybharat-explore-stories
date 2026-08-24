@@ -4,6 +4,7 @@ import {
   PODCAST_FALLBACK_IMAGE,
   buildPodcastDetailHref,
   buildPodcastMediaUrl,
+  extractTagsFromDescription,
 } from '@/lib/api/podcast-config';
 import { stripHtml, truncateText } from '@/lib/mappers/blog-to-story';
 import { firstString } from '@/lib/strings';
@@ -125,6 +126,54 @@ function isPodcastToggleOn(value: unknown): boolean {
 
 function isPodcastToggleExplicitlyOff(value: unknown): boolean {
   return value === false || value === 0 || value === '0';
+}
+
+const PODCAST_CATEGORY_MARKER_RE = /<!--\s*ss-category:([\s\S]*?)-->/i;
+
+function uniqueCategoryLabels(values: Array<string | undefined | null>): string[] {
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const raw of values) {
+    const label = stripHtml(raw ?? '').trim();
+    if (!label) continue;
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    labels.push(label);
+  }
+  return labels;
+}
+
+/**
+ * Same labels the podcast detail page shows (and Journeys filters use).
+ * Prefer WP/SEO `tags` (e.g. Podcast | Informative Discussion | Youth & Opportunities),
+ * then taxonomy, save-time marker, pipe-prefixed description, designation stash.
+ */
+export function resolvePodcastCategoryTags(item: PodcastApiItem): string[] {
+  const fromTags = uniqueCategoryLabels(item.tags ?? []);
+  if (fromTags.length) return fromTags;
+
+  const fromCategories = uniqueCategoryLabels(item.categories ?? []);
+  if (fromCategories.length) return fromCategories;
+
+  const html = firstString(
+    item.description,
+    item.post_content,
+    item.content,
+    item.excerpt,
+  );
+  const fromMarker = uniqueCategoryLabels([
+    html.match(PODCAST_CATEGORY_MARKER_RE)?.[1],
+  ]);
+  if (fromMarker.length) return fromMarker;
+
+  const fromPipes = uniqueCategoryLabels(
+    extractTagsFromDescription(stripHtml(html)).tags,
+  );
+  if (fromPipes.length) return fromPipes;
+
+  // list-podcasts often omits categories and stashes the label here
+  return uniqueCategoryLabels([item.interviewer_designation]);
 }
 
 /**
@@ -373,11 +422,7 @@ export function mapPodcastItemToEpisode(
   return {
     id,
     episode: formatEpisodeLabel(item) ?? '',
-    tags: item.tags?.length
-      ? item.tags
-      : item.categories?.length
-        ? item.categories
-        : [],
+    tags: resolvePodcastCategoryTags(item),
     title,
     description: plain,
     summaryTitle: title,
@@ -408,6 +453,7 @@ export function podcastEpisodeToJourneyItem(
 ): JourneyItem {
   return {
     id: episode.id,
+    tag: episode.tags[0],
     tags: episode.tags,
     title: episode.title,
     description: episode.description,
@@ -488,22 +534,13 @@ export function mapPodcastItemToDetailContent(
 
   const author = formatInterviewerAuthor(item);
   const date = formatPodcastDate(resolvePodcastPublishDateRaw(item));
-  const categoryLabel =
-    item.categories?.[0]?.trim() ||
-    (isPodcastToggleExplicitlyOff(item.interviewer_toggle)
-      ? item.interviewer_designation?.trim()
-      : '') ||
-    '';
+  const categoryTags = resolvePodcastCategoryTags(item);
 
   return {
     id,
     type: 'podcast',
-    tag: 'Podcast',
-    tags: item.tags?.length
-      ? item.tags
-      : categoryLabel
-        ? [categoryLabel]
-        : item.categories,
+    tag: categoryTags[0] || 'Podcast',
+    tags: categoryTags.length ? categoryTags : undefined,
     title,
     description: shortDescription,
     summaryTitle: 'About The Episode',

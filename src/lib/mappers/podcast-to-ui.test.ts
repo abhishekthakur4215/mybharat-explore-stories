@@ -5,11 +5,15 @@ import {
   mapPodcastItemToDetailContent,
   mapPodcastItemToEpisode,
   mergePodcastEpisodes,
+  podcastEpisodeToJourneyItem,
   preferPodcastThumbnail,
+  resolvePodcastCategoryTags,
   resolvePodcastId,
   resolvePodcastVideo,
 } from '@/lib/mappers/podcast-to-ui';
 import { samplePodcastItem } from '@/fixtures/podcast';
+import { matchesJourneyFilters } from '@/lib/filters/apply-journey-filters';
+import { EMPTY_JOURNEY_FILTERS } from '@/data/journey-filters';
 
 describe('podcast-to-ui', () => {
   it('resolves podcast id from slug/id fields', () => {
@@ -31,6 +35,65 @@ describe('podcast-to-ui', () => {
     expect(episode?.title).toBe(samplePodcastItem.title);
     expect(episode?.href).toContain('/podcasts/');
     expect(mapPodcastItemToEpisode({ title: 'No id' })).toBeNull();
+  });
+
+  it('resolves category tags for journeys display and filters', () => {
+    expect(
+      resolvePodcastCategoryTags({
+        slug: 'detail-style',
+        title: 'T',
+        tags: ['Podcast', 'Informative Discussion', 'Youth & Opportunities'],
+      }),
+    ).toEqual([
+      'Podcast',
+      'Informative Discussion',
+      'Youth & Opportunities',
+    ]);
+
+    expect(
+      resolvePodcastCategoryTags({
+        slug: 'cat',
+        title: 'T',
+        categories: ['Success &amp; Achievements'],
+      }),
+    ).toEqual(['Success & Achievements']);
+
+    expect(
+      resolvePodcastCategoryTags({
+        slug: 'marker',
+        title: 'T',
+        description: '<!--ss-category:Volunteering-->\nTeaser',
+      }),
+    ).toEqual(['Volunteering']);
+
+    expect(
+      resolvePodcastCategoryTags({
+        slug: 'stash',
+        title: 'T',
+        interviewer_toggle: 0,
+        interviewer_designation: 'Youth Leadership',
+      }),
+    ).toEqual(['Youth Leadership']);
+
+    const episode = mapPodcastItemToEpisode({
+      slug: 'journey-cat',
+      title: 'Category Episode',
+      description: 'Body',
+      tags: ['Podcast', 'Informative Discussion', 'Youth & Opportunities'],
+    });
+    const journey = podcastEpisodeToJourneyItem(episode!);
+    expect(journey.tag).toBe('Podcast');
+    expect(journey.tags).toEqual([
+      'Podcast',
+      'Informative Discussion',
+      'Youth & Opportunities',
+    ]);
+    expect(
+      matchesJourneyFilters(journey, {
+        ...EMPTY_JOURNEY_FILTERS,
+        categories: ['Youth & Opportunities'],
+      }),
+    ).toBe(true);
   });
 
   it('extracts YouTube ids from watch, embed, shorts, and thumbnails', () => {

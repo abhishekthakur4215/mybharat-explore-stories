@@ -34,8 +34,11 @@ function PlaySmallIcon() {
 
 export function JourneyPodcastCard({ story, href }: JourneyPodcastCardProps) {
   const detailHref = href ?? story.href;
-  // Live podcast APIs currently omit categories/tags; keep design chips visible.
-  const tags = story.tags?.length ? story.tags : ['Podcast'];
+  const tags = story.tags?.length
+    ? story.tags
+    : story.tag?.trim()
+      ? [story.tag.trim()]
+      : [];
 
   const card = (
     <article
@@ -53,13 +56,15 @@ export function JourneyPodcastCard({ story, href }: JourneyPodcastCardProps) {
       </div>
 
       <div className={styles.podcastInfo}>
-        <div className={styles.podcastTags}>
-          {tags.map((tag) => (
-            <span key={tag} className={styles.podcastTag}>
-              {tag}
-            </span>
-          ))}
-        </div>
+        {tags.length > 0 ? (
+          <div className={styles.podcastTags}>
+            {tags.map((tag) => (
+              <span key={tag} className={styles.podcastTag}>
+                {tag}
+              </span>
+            ))}
+          </div>
+        ) : null}
 
         <h3 id={`journey-${story.id}-title`} className={styles.podcastTitle}>
           {story.title}
