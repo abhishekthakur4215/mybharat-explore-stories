@@ -1,22 +1,13 @@
 import type { AdminStoryRow } from '@/data/admin-stories';
-import { getArticleEngagementBrowser } from '@/lib/api/articles-engagement-client';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 
 import { enrichAdminStoryRowsWithEngagement } from './admin-row-engagement';
-
-jest.mock('@/lib/api/articles-engagement-client', () => ({
-  getArticleEngagementBrowser: jest.fn(),
-}));
 
 jest.mock('@/lib/api/blog-engagement-client', () => ({
   getBlogEngagementBrowser: jest.fn(),
   getBlogEngagementBatchBrowser: jest.fn(),
 }));
 
-const mockGetArticleEngagementBrowser =
-  getArticleEngagementBrowser as jest.MockedFunction<
-    typeof getArticleEngagementBrowser
-  >;
 const mockGetBlogEngagementBatchBrowser =
   getBlogEngagementBatchBrowser as jest.MockedFunction<
     typeof getBlogEngagementBatchBrowser
@@ -50,22 +41,14 @@ const blogRow: AdminStoryRow = {
 
 describe('enrichAdminStoryRowsWithEngagement', () => {
   beforeEach(() => {
-    mockGetArticleEngagementBrowser.mockReset();
     mockGetBlogEngagementBatchBrowser.mockReset();
   });
 
-  it('fetches article engagement counts for article rows', async () => {
-    mockGetArticleEngagementBrowser.mockResolvedValue({
-      article_id: 27,
-      view_count: 8,
-      like_count: 2,
-      liked_by_me: true,
-    });
-
+  it('keeps article engagement from my-articles payload', async () => {
     const [enriched] = await enrichAdminStoryRowsWithEngagement([articleRow]);
 
-    expect(mockGetArticleEngagementBrowser).toHaveBeenCalledWith(27);
-    expect(enriched).toMatchObject({ views: '8', likes: '2' });
+    expect(mockGetBlogEngagementBatchBrowser).not.toHaveBeenCalled();
+    expect(enriched).toMatchObject({ views: '—', likes: '—' });
   });
 
   it('batch-fetches blog engagement counts for written story rows', async () => {
@@ -89,11 +72,10 @@ describe('enrichAdminStoryRowsWithEngagement', () => {
     expect(enriched).toMatchObject({ views: '12', likes: '4' });
   });
 
-  it('keeps placeholders when engagement fetch fails', async () => {
-    mockGetArticleEngagementBrowser.mockRejectedValue(new Error('network'));
-
+  it('keeps placeholders for articles without engagement', async () => {
     const [enriched] = await enrichAdminStoryRowsWithEngagement([articleRow]);
 
+    expect(mockGetBlogEngagementBatchBrowser).not.toHaveBeenCalled();
     expect(enriched).toMatchObject({ views: '—', likes: '—' });
   });
 });
