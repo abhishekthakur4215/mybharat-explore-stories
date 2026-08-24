@@ -10,6 +10,7 @@ import {
   hydrateFeaturedPodcastEpisodes,
   hydrateFeaturedStoryCards,
   listFeatured,
+  toFeaturedDateString,
 } from '@/lib/api/featured';
 import { fetchAllPodcastListing } from '@/lib/api/podcasts';
 import { mapPodcastItemsToEpisodes } from '@/lib/mappers/podcast-to-ui';
@@ -43,11 +44,16 @@ async function loadFeaturedStoriesStrip(token?: string): Promise<BlogStoryCard[]
         category: FEATURED_DEFAULT_CATEGORY,
         featured: true,
         include_expired: false,
+        to_date: toFeaturedDateString(),
         limit: FEATURED_ACTIVE_LIMIT_PER_TYPE,
       },
       { token },
     );
-    return hydrateFeaturedStoryCards(placements, { token });
+    const homepageSlots = placements.filter(
+      (item) =>
+        item.position >= 1 && item.position <= FEATURED_ACTIVE_LIMIT_PER_TYPE,
+    );
+    return hydrateFeaturedStoryCards(homepageSlots, { token });
   } catch (error) {
     console.warn('[home] Featured stories strip fallback to default:', error);
     return [];

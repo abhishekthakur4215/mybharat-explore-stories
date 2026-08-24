@@ -3,13 +3,13 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { listAllFeatured } from '@/lib/api/featured';
+import { listAllFeatured, toFeaturedDateString } from '@/lib/api/featured';
 import { FEATURED_ACTIVE_LIMIT_PER_TYPE, FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured';
 import {
   moderationContentTypeToFeatured,
   parseFeaturedContentId,
 } from '@/lib/api/featured';
-import { buildFeaturedPositionOptions, availableFeaturedPositionOptions, isFeaturedPositionAvailable } from '@/lib/moderation/featured-positions';
+import { buildFeaturedPositionOptions, availableFeaturedPositionOptions, isFeaturedPositionInRange } from '@/lib/moderation/featured-positions';
 import {
   EMPTY_PUBLISHING_SETTINGS,
   type PublishingSettings,
@@ -56,14 +56,6 @@ function InfoBannerIcon() {
       />
     </svg>
   );
-}
-
-function featuredLimitLabel(typeLabel: string): string {
-  const trimmed = typeLabel.trim();
-  if (!trimmed) return 'items';
-  if (/ies$/i.test(trimmed) || /s$/i.test(trimmed)) return trimmed;
-  if (/y$/i.test(trimmed)) return trimmed.replace(/y$/i, 'ies');
-  return `${trimmed}s`;
 }
 
 function StepperIcon() {
@@ -148,6 +140,7 @@ export function PublishingSettingsPopup({
         category: FEATURED_DEFAULT_CATEGORY,
         featured: true,
         include_expired: false,
+        to_date: toFeaturedDateString(),
       },
       undefined,
       undefined,
@@ -155,16 +148,16 @@ export function PublishingSettingsPopup({
     )
       .then((placements) => {
         if (cancelled) return;
+        const others = placements.filter(
+          (item) =>
+            !(
+              contentId != null &&
+              item.content_id === contentId &&
+              item.content_type === contentType
+            ),
+        );
         setOccupiedPositions(
-          placements
-            .filter(
-              (item) =>
-                !(
-                  contentId != null &&
-                  item.content_id === contentId &&
-                  item.content_type === contentType
-                ),
-            )
+          others
             .map((item) => item.position)
             .filter(
               (value) => value >= 1 && value <= FEATURED_ACTIVE_LIMIT_PER_TYPE,
@@ -182,25 +175,6 @@ export function PublishingSettingsPopup({
       cancelled = true;
     };
   }, [open, row, draft.featuredStory]);
-
-  useEffect(() => {
-    if (!draft.featuredStory || !draft.featuredPosition) return;
-    const selected = Number(draft.featuredPosition);
-    if (
-      !isFeaturedPositionAvailable(
-        selected,
-        occupiedPositions,
-        lockedCurrentPosition,
-      )
-    ) {
-      setDraft((prev) => ({ ...prev, featuredPosition: '' }));
-    }
-  }, [
-    occupiedPositions,
-    draft.featuredStory,
-    draft.featuredPosition,
-    lockedCurrentPosition,
-  ]);
 
   useEffect(() => {
     if (!open) return;
@@ -233,26 +207,16 @@ export function PublishingSettingsPopup({
       !draft.featuredPosition &&
       selectablePositionOptions.length > 0
     ) {
-      setErrorMessage('Select an available featured position.');
-      return;
-    }
-    if (draft.featuredStory && selectablePositionOptions.length === 0) {
-      setErrorMessage(
-        `All ${FEATURED_ACTIVE_LIMIT_PER_TYPE} featured slots are full. Remove an item from Featured content first.`,
-      );
+      setErrorMessage('Select a featured position (1–3).');
       return;
     }
     const selectedPosition = Number(draft.featuredPosition);
     if (
       draft.featuredStory &&
       draft.featuredPosition &&
-      !isFeaturedPositionAvailable(
-        selectedPosition,
-        occupiedPositions,
-        lockedCurrentPosition,
-      )
+      !isFeaturedPositionInRange(selectedPosition)
     ) {
-      setErrorMessage('That featured position is not available.');
+      setErrorMessage('Select a valid featured position.');
       return;
     }
     setSaving(true);
@@ -348,7 +312,7 @@ export function PublishingSettingsPopup({
               </span>
               <p className={styles.infoBannerText}>
                 <strong className={styles.infoBannerLabel}>Info</strong>
-                {` You can only add a maximum of ${FEATURED_ACTIVE_LIMIT_PER_TYPE} ${featuredLimitLabel(activeRow.typeLabel)} in the featured section`}
+                {` Homepage featured uses positions 1–${FEATURED_ACTIVE_LIMIT_PER_TYPE}. Choosing an occupied slot replaces whatever is there.`}
               </p>
             </div>
           </div>
@@ -373,9 +337,7 @@ export function PublishingSettingsPopup({
                     <option value="">
                       {positionsLoading
                         ? 'Loading available positions…'
-                        : selectablePositionOptions.length === 0
-                          ? 'No featured slots available'
-                          : 'Select the display position within the featured section'}
+                        : 'Select position 1, 2, or 3 (occupied slots will be replaced)'}
                     </option>
                     {positionOptions.map((option) => (
                       <option

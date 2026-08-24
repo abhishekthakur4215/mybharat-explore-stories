@@ -355,6 +355,8 @@ function fetchBody(params: FeaturedListParams = {}): string {
   if (params.include_expired !== undefined) {
     body.include_expired = params.include_expired;
   }
+  if (params.from_date !== undefined) body.from_date = params.from_date;
+  if (params.to_date !== undefined) body.to_date = params.to_date;
   if (params.limit !== undefined) body.limit = params.limit;
   if (params.per_page !== undefined) body.per_page = params.per_page;
   if (params.page !== undefined) body.page = params.page;
@@ -467,69 +469,20 @@ export async function deleteFeatured(
 }
 
 /**
- * Resolve placement id by content keys when UI holds a stale featured row id.
- */
-async function resolveFeaturedPlacementId(
-  payload: RemoveFeaturedPayload,
-  options?: { token?: string },
-): Promise<number> {
-  try {
-    const items = await listAllFeatured(
-      {
-        content_type: payload.content_type,
-        category: payload.category,
-        include_expired: true,
-      },
-      FEATURED_LIST_PAGE_SIZE,
-      10,
-      { token: options?.token, revalidate: false },
-    );
-    const match = items.find(
-      (item) =>
-        item.content_type === payload.content_type &&
-        item.content_id === payload.content_id &&
-        item.category === payload.category,
-    );
-    return match?.id ?? payload.id;
-  } catch {
-    return payload.id;
-  }
-}
-
-/**
- * Unfeature a placement (soft-off). Uses toggle + position park — not remove-featured.
- * `toggle-featured` sets status inactive; `update-featured` frees slots 1–3.
+ * Unfeature a placement (soft-off). Frees its homepage slot (1–3) for reuse.
  */
 export async function removeFeaturedPlacement(
   payload: RemoveFeaturedPayload,
   options?: { token?: string; featuredBy?: string },
 ): Promise<void> {
-  const placementId = await resolveFeaturedPlacementId(payload, options);
-  const featuredBy = options?.featuredBy;
-
   await toggleFeatured(
     {
-      id: placementId,
+      id: payload.id,
       featured: false,
-      featured_by: featuredBy,
+      featured_by: options?.featuredBy,
     },
     options,
   );
-
-  try {
-    await updateFeatured(
-      placementId,
-      {
-        featured: false,
-        position: 1000 + placementId,
-        featured_by: featuredBy,
-        category: payload.category,
-      },
-      options,
-    );
-  } catch {
-    // Toggle already unfeatured; parking position is best-effort.
-  }
 }
 
 export async function reorderFeatured(
@@ -901,6 +854,7 @@ export async function hydrateFeaturedPodcastEpisodes(
 /**
  * Map placement rows to moderation featured table rows with hydrated titles.
  * Skips placements whose source content is missing.
+ * Only calls blog / podcast / article APIs for content types present in placements.
  */
 export async function hydrateModerationFeaturedItems(
   placements: FeaturedContent[],
@@ -917,13 +871,19 @@ export async function hydrateModerationFeaturedItems(
 
   if (usable.length === 0) return [];
 
+  const needsBlogs = usable.some((item) => item.content_type === 'blog');
+  const needsPodcasts = usable.some((item) => item.content_type === 'podcast');
   const articleContentIds = usable
     .filter((item) => item.content_type === 'article')
     .map((item) => item.content_id);
 
   const [blogs, podcasts, articles] = await Promise.all([
-    getPublishedBlogs().catch(() => [] as BlogApiItem[]),
-    fetchPodcastListing().catch(() => [] as PodcastApiItem[]),
+    needsBlogs
+      ? getPublishedBlogs().catch(() => [] as BlogApiItem[])
+      : Promise.resolve([] as BlogApiItem[]),
+    needsPodcasts
+      ? fetchPodcastListing().catch(() => [] as PodcastApiItem[])
+      : Promise.resolve([] as PodcastApiItem[]),
     articleContentIds.length > 0
       ? fetchArticlesByContentIds(articleContentIds, options?.token)
       : Promise.resolve([] as ArticleApiItem[]),
@@ -942,8 +902,12 @@ export async function hydrateModerationFeaturedItems(
 
   // Articles may already have labels; blogs always prefer master ids.
   const [articleLocation, blogLocation] = await Promise.all([
-    loadLocationContext(articleLookups),
-    loadLocationContext(blogLookups, { preferMasterIds: true }),
+    articleLookups.length > 0
+      ? loadLocationContext(articleLookups)
+      : Promise.resolve({ states: [], districts: [] }),
+    blogLookups.length > 0
+      ? loadLocationContext(blogLookups, { preferMasterIds: true })
+      : Promise.resolve({ states: [], districts: [] }),
   ]);
 
   const districtById = new Map<number, (typeof articleLocation.districts)[number]>();
@@ -1099,100 +1063,118 @@ function isActivelyFeatured(item: FeaturedContent): boolean {
   return item.featured === true && !isFeaturedPlacementExpired(item);
 }
 
-function isDuplicatePositionError(error: unknown): boolean {
-  if (!isFeaturedApiError(error)) return false;
-  if (error.error_code === 'DUPLICATE_POSITION') return true;
-  return /position is already taken/i.test(error.message);
-}
-
-function isFeaturedPermissionError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  const message = error.message.toLowerCase();
-  const code =
-    isFeaturedApiError(error) && error.error_code
-      ? String(error.error_code).toUpperCase()
-      : '';
+function isHomepageFeaturedSlot(position: number): boolean {
   return (
-    code.includes('FORBIDDEN') ||
-    code.includes('NOT_ALLOWED') ||
-    code.includes('UNAUTHORIZED') ||
-    message.includes('not allowed') ||
-    message.includes('forbidden') ||
-    message.includes('permission')
+    Number.isFinite(position) &&
+    position >= 1 &&
+    position <= FEATURED_ACTIVE_LIMIT_PER_TYPE
   );
 }
 
-/** Parking slot outside homepage positions 1–3 to avoid unique(position) clashes. */
-function parkingPositionFor(contentId: number): number {
-  return 9000 + (Math.abs(contentId) % 1000);
+async function listActiveHomepageFeatured(
+  options?: { token?: string },
+): Promise<FeaturedContent[]> {
+  const today = toFeaturedDateString();
+  try {
+    const items = await listAllFeatured(
+      {
+        category: FEATURED_DEFAULT_CATEGORY,
+        featured: true,
+        include_expired: false,
+        to_date: today,
+      },
+      undefined,
+      undefined,
+      { token: options?.token, revalidate: false },
+    );
+    return items
+      .filter((item) => isHomepageFeaturedSlot(item.position))
+      .sort((a, b) => a.position - b.position);
+  } catch {
+    return [];
+  }
 }
 
 /**
- * Place a placement at the desired homepage slot by reordering the whole
- * category. Inactive/expired rows are pushed after active ones so they stop
- * blocking positions 1–3 even when individual update/delete is forbidden.
+ * Free homepage slot 1–3 by unfeaturing whoever currently holds it
+ * (unless it is the same content being assigned).
  */
-async function placeFeaturedAtPosition(options: {
-  placement: FeaturedContent;
-  position: number;
-  featuredBy: string;
-}): Promise<FeaturedContent> {
-  let all: FeaturedContent[] = [];
-  try {
-    all = await listAllFeatured({
-      category: FEATURED_DEFAULT_CATEGORY,
-      include_expired: true,
-    });
-  } catch {
-    return { ...options.placement, position: options.position, featured: true };
+export async function clearFeaturedSlot(
+  desiredPosition: number,
+  featuredBy: string,
+  options?: {
+    token?: string;
+    except?: { content_type: FeaturedContentType; content_id: number };
+  },
+): Promise<void> {
+  const position = Math.trunc(desiredPosition);
+  if (!isHomepageFeaturedSlot(position)) {
+    throw new Error(
+      `Featured position must be between 1 and ${FEATURED_ACTIVE_LIMIT_PER_TYPE}.`,
+    );
   }
 
-  const target =
-    all.find((item) => item.id === options.placement.id) ?? options.placement;
-  if (!all.some((item) => item.id === target.id)) {
-    all = [...all, target];
-  }
+  const active = await listActiveHomepageFeatured({ token: options?.token });
+  const occupant = active.find((item) => {
+    if (item.position !== position) return false;
+    if (
+      options?.except &&
+      item.content_type === options.except.content_type &&
+      item.content_id === options.except.content_id
+    ) {
+      return false;
+    }
+    return true;
+  });
 
-  const active = all
-    .filter(
-      (item) => item.id === target.id || isActivelyFeatured(item),
-    )
-    .sort((a, b) => a.position - b.position);
+  if (!occupant) return;
 
-  const withoutTarget = active.filter((item) => item.id !== target.id);
-  const insertAt = Math.max(
-    0,
-    Math.min(options.position - 1, withoutTarget.length),
+  await toggleFeatured(
+    {
+      id: occupant.id,
+      featured: false,
+      featured_by: featuredBy,
+    },
+    { token: options?.token },
   );
-  const orderedActive = [...withoutTarget];
-  orderedActive.splice(insertAt, 0, target);
+}
 
-  const orderedIds = orderedActive.map((item) => item.id);
-  const orderedSet = new Set(orderedIds);
-  const remainder = all
-    .map((item) => item.id)
-    .filter((id) => !orderedSet.has(id));
+/** @deprecated Use clearFeaturedSlot + createFeatured (post-featured). */
+export async function assignFeaturedSlot(
+  _placement: FeaturedContent,
+  desiredPosition: number,
+  featuredBy: string,
+  options?: { token?: string },
+): Promise<FeaturedContent> {
+  await clearFeaturedSlot(desiredPosition, featuredBy, options);
+  return _placement;
+}
 
-  try {
-    const reordered = await reorderFeatured({
-      category: FEATURED_DEFAULT_CATEGORY,
-      ordered_ids: [...orderedIds, ...remainder],
-      featured_by: options.featuredBy,
-    });
+/** @deprecated Use clearFeaturedSlot + createFeatured (post-featured). */
+export async function claimFeaturedPosition(
+  placement: FeaturedContent,
+  desiredPosition: number,
+  featuredBy: string,
+  options?: { token?: string },
+): Promise<FeaturedContent> {
+  return assignFeaturedSlot(
+    placement,
+    desiredPosition,
+    featuredBy,
+    options,
+  );
+}
 
-    const fromReorder = reordered.find((item) => item.id === target.id);
-    return {
-      ...target,
-      position: fromReorder?.position ?? options.position,
-      featured: true,
-    };
-  } catch {
-    return { ...target, position: options.position, featured: true };
-  }
+function isDuplicateFeaturedContentError(error: unknown): boolean {
+  if (!isFeaturedApiError(error)) return false;
+  if (error.error_code === 'DUPLICATE_FEATURED_CONTENT') return true;
+  return /already featured/i.test(error.message);
 }
 
 /**
- * Create / update / remove a featured placement from Publishing Settings.
+ * Create / remove a featured placement from Publishing Settings.
+ * Adding always uses post-featured (never update-featured).
+ * Homepage slots are 1–3; a taken slot is cleared then the new item is posted.
  * `publishStory` is handled separately by WP / podcast moderation APIs.
  */
 export async function syncFeaturedPlacementFromSettings(
@@ -1256,9 +1238,15 @@ export async function syncFeaturedPlacementFromSettings(
     );
     const positionRaw = Number(settings.featuredPosition);
     const position =
-      Number.isFinite(positionRaw) && positionRaw >= 1 && positionRaw <= 3
+      Number.isFinite(positionRaw) && isHomepageFeaturedSlot(positionRaw)
         ? Math.trunc(positionRaw)
         : undefined;
+
+    if (position === undefined) {
+      throw new Error(
+        `Select a featured position between 1 and ${FEATURED_ACTIVE_LIMIT_PER_TYPE}.`,
+      );
+    }
 
     if (!actorUserId) {
       throw new Error(
@@ -1266,93 +1254,53 @@ export async function syncFeaturedPlacementFromSettings(
       );
     }
 
-    // Avoid unique(position) on write: park outside 1–3, then reorder into place.
-    const writePosition =
-      position !== undefined ? parkingPositionFor(contentId) : undefined;
+    // Free the target slot if another item holds it.
+    await clearFeaturedSlot(position, actorUserId, {
+      except: { content_type: contentType, content_id: contentId },
+    });
 
-    let placement: FeaturedContent | null = null;
-
-    if (existing) {
-      try {
-        placement = await updateFeatured(existing.id, {
-          featured: true,
-          from_date,
-          to_date,
-          ...(writePosition !== undefined ? { position: writePosition } : {}),
-          category: FEATURED_DEFAULT_CATEGORY,
-          featured_by: actorUserId,
-        });
-      } catch (updateError) {
-        if (isDuplicatePositionError(updateError) && writePosition !== undefined) {
-          placement = await updateFeatured(existing.id, {
-            featured: true,
-            from_date,
-            to_date,
-            category: FEATURED_DEFAULT_CATEGORY,
-            featured_by: actorUserId,
-          });
-        } else if (
-          isFeaturedPermissionError(updateError) &&
-          !isActivelyFeatured(existing)
-        ) {
-          try {
-            await deleteFeatured({
-              id: existing.id,
-              content_type: existing.content_type,
-              content_id: existing.content_id,
-              category: existing.category || FEATURED_DEFAULT_CATEGORY,
-            });
-          } catch {
-            // fall through to create
-          }
-        } else {
-          throw updateError;
-        }
-      }
-    }
-
-    if (!placement) {
-      try {
-        placement = await createFeatured({
-          content_type: contentType,
-          content_id: contentId,
-          category: FEATURED_DEFAULT_CATEGORY,
-          featured: true,
-          from_date,
-          to_date,
-          ...(writePosition !== undefined ? { position: writePosition } : {}),
-          posted_by: actorUserId,
-          featured_by: actorUserId,
-          approved_at: nowApprovedAt(),
-        });
-      } catch (createError) {
-        if (
-          isDuplicatePositionError(createError) &&
-          writePosition !== undefined
-        ) {
-          placement = await createFeatured({
-            content_type: contentType,
-            content_id: contentId,
-            category: FEATURED_DEFAULT_CATEGORY,
-            featured: true,
-            from_date,
-            to_date,
-            posted_by: actorUserId,
-            featured_by: actorUserId,
-            approved_at: nowApprovedAt(),
-          });
-        } else {
-          throw createError;
-        }
-      }
-    }
-
-    if (position !== undefined && placement) {
-      placement = await placeFeaturedAtPosition({
-        placement,
-        position,
-        featuredBy: actorUserId,
+    // Soft-off this content's prior placement so post-featured can own the slot.
+    if (existing && isActivelyFeatured(existing)) {
+      await toggleFeatured({
+        id: existing.id,
+        featured: false,
+        featured_by: actorUserId,
       });
+    }
+
+    const createPayload = {
+      content_type: contentType,
+      content_id: contentId,
+      category: FEATURED_DEFAULT_CATEGORY,
+      featured: true as const,
+      from_date,
+      to_date,
+      position,
+      posted_by: actorUserId,
+      featured_by: actorUserId,
+      approved_at: nowApprovedAt(),
+    };
+
+    let placement: FeaturedContent;
+    try {
+      placement = await createFeatured(createPayload);
+    } catch (createError) {
+      // Stale inactive row for this content — remove then post again.
+      if (isDuplicateFeaturedContentError(createError) && existing) {
+        try {
+          await deleteFeatured({
+            id: existing.id,
+            content_type: existing.content_type,
+            content_id: existing.content_id,
+            category: existing.category || FEATURED_DEFAULT_CATEGORY,
+          });
+        } catch {
+          // fall through — rethrow original if post still fails
+        }
+        placement = await createFeatured(createPayload);
+      } else {
+        throw createError;
+      }
     }
 
     return {

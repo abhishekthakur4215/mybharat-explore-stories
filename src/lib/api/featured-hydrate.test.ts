@@ -125,7 +125,7 @@ describe('featured-hydrate', () => {
     expect(items[1]?.position).toBe(2);
   });
 
-  it('hydrates article featured rows by article_id', async () => {
+  it('hydrates article featured rows by article_id without needing other types', async () => {
     const items = await hydrateModerationFeaturedItems([articlePlacement]);
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({

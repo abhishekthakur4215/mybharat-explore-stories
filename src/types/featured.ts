@@ -45,6 +45,10 @@ export type FeaturedListParams = {
   content_type?: FeaturedContentType;
   featured?: boolean;
   include_expired?: boolean;
+  /** Filter placements still valid on/after this date (YYYY-MM-DD). */
+  from_date?: string;
+  /** Filter placements still valid on/before this date (YYYY-MM-DD). */
+  to_date?: string;
   limit?: number;
   per_page?: number;
   page?: number;
