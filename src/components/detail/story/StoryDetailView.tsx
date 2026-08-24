@@ -485,6 +485,7 @@ export function StoryDetailView({
                     shareLabel="Share this Story"
                     likeLabel="Like this Story"
                     title={content.title}
+                    description={content.description}
                     showLike={!fromManagement}
                     articleId={
                       articleEngagementOn && engagementId

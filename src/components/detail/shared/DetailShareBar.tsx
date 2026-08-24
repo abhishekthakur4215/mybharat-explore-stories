@@ -16,6 +16,11 @@ import {
   unlikeArticleBrowser,
 } from '@/lib/api/articles-engagement-client';
 import {
+  clipShareDescription,
+  getSocialShareUrl,
+  type SocialSharePlatform,
+} from '@/lib/share/social-share-urls';
+import {
   addBlogLikeBrowser,
   getBlogEngagementBrowser,
   removeBlogLikeBrowser,
@@ -35,6 +40,8 @@ type DetailShareBarProps = {
   shareLabel?: string;
   likeLabel?: string;
   title?: string;
+  /** Short text included in WhatsApp / Facebook quote; OG preview uses the page meta. */
+  description?: string;
   /** When set, like/unlike hit the articles engagement API. */
   articleId?: string;
   /** When set (and no articleId), like/unlike hit the WP blog engagement API. */
@@ -49,21 +56,7 @@ type DetailShareBarProps = {
   onEngagementChange?: (next: DetailShareEngagementChange) => void;
 };
 
-type SharePlatform = 'whatsapp' | 'linkedin' | 'facebook';
-
-function getShareUrl(platform: SharePlatform, pageUrl: string, title: string): string {
-  const encodedUrl = encodeURIComponent(pageUrl);
-  const encodedTitle = encodeURIComponent(title);
-
-  switch (platform) {
-    case 'whatsapp':
-      return `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`;
-    case 'linkedin':
-      return `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
-    case 'facebook':
-      return `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`;
-  }
-}
+type SharePlatform = SocialSharePlatform;
 
 function openShareWindow(url: string) {
   window.open(url, '_blank', 'noopener,noreferrer,width=640,height=640');
@@ -96,6 +89,7 @@ export function DetailShareBar({
   shareLabel = 'Share this Story',
   likeLabel = 'Like this Story',
   title,
+  description,
   articleId,
   blogId,
   initialLiked = false,
@@ -132,7 +126,10 @@ export function DetailShareBar({
       title?.trim() ||
       document.title ||
       'Check this out on MY Bharat';
-    openShareWindow(getShareUrl(platform, pageUrl, shareTitle));
+    const shareDescription = clipShareDescription(description ?? '');
+    openShareWindow(
+      getSocialShareUrl(platform, pageUrl, shareTitle, shareDescription),
+    );
   };
 
   const handleLike = () => {
