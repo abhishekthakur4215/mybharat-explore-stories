@@ -7,6 +7,7 @@ import {
 } from '@/lib/api/podcast-config';
 import { writePodcastMetaCache } from '@/lib/admin/podcast-meta-cache';
 import { podcastAuthHeadersFromToken, readAuthToken } from '@/lib/auth-token';
+import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { firstString } from '@/lib/strings';
 import type { PodcastApiGuest, PodcastApiItem } from '@/types/podcast';
 
@@ -552,5 +553,42 @@ export function mapPodcastItemToUploadPrefill(
     ),
     status: item.status?.trim() ?? '',
     guests: Array.isArray(item.guests) ? item.guests.map(mapGuest) : [],
+  };
+}
+
+const PODCAST_TITLE_MAX = 100;
+
+export function duplicatePodcastTitle(title: string): string {
+  const trimmed = title.trim() || 'Untitled';
+  if (trimmed.toLowerCase().startsWith('copy of ')) {
+    return trimmed.slice(0, PODCAST_TITLE_MAX);
+  }
+  return `Copy of ${trimmed}`.slice(0, PODCAST_TITLE_MAX);
+}
+
+/** Map an existing podcast into a new draft create (no postId). */
+export function mapPodcastItemToDuplicateFormInput(
+  item: PodcastApiItem,
+  options?: { authorName?: string },
+): SavePodcastFormInput | null {
+  const prefill = mapPodcastItemToUploadPrefill(item);
+  if (!prefill) return null;
+
+  return {
+    mode: 'draft',
+    title: duplicatePodcastTitle(prefill.title),
+    shortDescription: prefill.shortDescription,
+    aboutHtml: prefill.aboutHtml,
+    podcastLink: prefill.podcastLink,
+    publishDate: todayIstIsoDate(),
+    category: prefill.category,
+    authorName: options?.authorName,
+    thumbnailUrl: prefill.thumbnailUrl || undefined,
+    guests: prefill.guests.map((guest) => ({
+      name: guest.name,
+      designation: guest.designation,
+      location: guest.location,
+      thumbUrl: guest.thumbUrl || undefined,
+    })),
   };
 }

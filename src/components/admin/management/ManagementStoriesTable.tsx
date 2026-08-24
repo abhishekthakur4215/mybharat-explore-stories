@@ -10,6 +10,7 @@ import {
   buildMyStoriesManagementHref,
 } from '@/lib/admin/my-stories-type';
 import { buildAdminStoryViewHref } from '@/lib/mappers/article-to-admin-row';
+import { stripHtml } from '@/lib/mappers/blog-to-story';
 import { markReturnParent } from '@/lib/navigation/return-nav';
 
 import {
@@ -51,7 +52,8 @@ function TruncatedCell({
   value: string;
   className?: string;
 }) {
-  const text = value.trim() ? value : '—';
+  const decoded = stripHtml(value);
+  const text = decoded || '—';
   const textRef = useRef<HTMLSpanElement>(null);
   const [tip, setTip] = useState<{
     top: number;
@@ -330,7 +332,8 @@ export function ManagementStoriesTable({
                         )}
 
                         {row.type === 'Article' ||
-                        row.type === 'Blog' ? (
+                        row.type === 'Blog' ||
+                        row.type === 'Podcast' ? (
                           <span
                             className={styles.tooltipWrapper}
                             data-tooltip={duplicatingId === row.id ? 'Duplicating...' : 'Duplicate'}

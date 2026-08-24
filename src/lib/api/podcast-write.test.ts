@@ -4,6 +4,7 @@ import {
   extractPodcastPostId,
   getPodcastImagePresignedUrl,
   mapPodcastItemToUploadPrefill,
+  mapPodcastItemToDuplicateFormInput,
   publishPodcastFromForm,
   savePodcastFromForm,
   updatePodcast,
@@ -128,6 +129,50 @@ describe('podcast-write API', () => {
       category: 'Volunteering',
       status: 'draft',
     });
+  });
+
+  it('maps an existing podcast into a duplicate draft form input', () => {
+    const input = mapPodcastItemToDuplicateFormInput(
+      {
+        encoded_id: 'enc-1',
+        title: 'Episode',
+        short_description: 'Short blurb about episode.',
+        description: '<!--ss-category:Volunteering-->\n<p>About body</p>',
+        video_link: 'https://youtu.be/abc',
+        thumbnail: 'https://cdn.test/thumb.jpg',
+        status: 'active',
+        guests: [
+          {
+            name: 'Asha',
+            intro: 'Delhi',
+            designation: 'Host',
+            thumb: 'https://cdn.test/g.jpg',
+          },
+        ],
+      },
+      { authorName: 'Test User' },
+    );
+
+    expect(input).toMatchObject({
+      mode: 'draft',
+      title: 'Copy of Episode',
+      shortDescription: 'Short blurb about episode.',
+      aboutHtml: '<p>About body</p>',
+      podcastLink: 'https://youtu.be/abc',
+      category: 'Volunteering',
+      authorName: 'Test User',
+      thumbnailUrl: 'https://cdn.test/thumb.jpg',
+    });
+    expect(input?.postId).toBeUndefined();
+    expect(input?.publishDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(input?.guests).toEqual([
+      {
+        name: 'Asha',
+        location: 'Delhi',
+        designation: 'Host',
+        thumbUrl: 'https://cdn.test/g.jpg',
+      },
+    ]);
   });
 
   it('requests image presigned URL', async () => {

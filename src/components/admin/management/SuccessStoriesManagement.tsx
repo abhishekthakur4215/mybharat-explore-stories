@@ -28,6 +28,11 @@ import {
 } from '@/lib/api/blog-moderation';
 import { fetchPodcastManagementItems } from '@/lib/api/podcast-moderation';
 import {
+  fetchPodcastAdminItem,
+  mapPodcastItemToDuplicateFormInput,
+  savePodcastFromForm,
+} from '@/lib/api/podcast-write';
+import {
   adminContentTypeToQueryParam,
   isMyStoriesTypeParam,
   readCachedMyStoriesTypeParam,
@@ -482,7 +487,13 @@ export function SuccessStoriesManagement() {
   }, [includePodcast, activeRows, safePage, pageSize]);
 
   async function duplicateStory(row: AdminStoryRow) {
-    if (row.type !== 'Article' && row.type !== 'Blog') return;
+    if (
+      row.type !== 'Article' &&
+      row.type !== 'Blog' &&
+      row.type !== 'Podcast'
+    ) {
+      return;
+    }
 
     setActionToast(null);
     setDuplicatingId(row.id);
@@ -518,6 +529,40 @@ export function SuccessStoriesManagement() {
         });
         invalidateMyStoriesListCache('article');
         await loadArticles({ bypassCache: true });
+        return;
+      }
+
+      if (row.type === 'Podcast') {
+        const sourceId = row.podcastId?.trim() || row.id?.trim() || '';
+        if (!sourceId) {
+          setActionToast({
+            type: 'error',
+            message: 'Cannot duplicate: podcast id is missing.',
+          });
+          return;
+        }
+
+        const item = await fetchPodcastAdminItem(sourceId);
+        const input = item
+          ? mapPodcastItemToDuplicateFormInput(item, {
+              authorName: user?.name,
+            })
+          : null;
+        if (!input) {
+          throw new Error('Failed to load podcast for duplicate.');
+        }
+
+        await savePodcastFromForm(input);
+        setActionToast({
+          type: 'success',
+          message: `Draft copy created for “${input.title}”.`,
+        });
+        invalidateMyStoriesListCache('podcast');
+        try {
+          await loadPodcasts({ bypassCache: true });
+        } catch {
+          // Keep the success toast even if the list refresh fails.
+        }
         return;
       }
 

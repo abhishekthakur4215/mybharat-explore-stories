@@ -2,12 +2,17 @@ import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { parseAdminCreatedAtMs } from '@/data/admin-stories';
 import type { PodcastEpisode } from '@/data/podcasts';
 import { readPodcastMetaCache } from '@/lib/admin/podcast-meta-cache';
+import { stripHtml } from '@/lib/mappers/blog-to-story';
 import {
   formatPodcastDate,
   resolvePodcastId,
 } from '@/lib/mappers/podcast-to-ui';
 import { firstString } from '@/lib/strings';
 import type { PodcastApiItem } from '@/types/podcast';
+
+function decodeAdminText(value?: string | null): string {
+  return stripHtml(value ?? '');
+}
 
 function shortAdminDate(raw?: string): string {
   if (!raw) return '—';
@@ -64,7 +69,7 @@ export function mapPodcastItemToAdminStoryRow(
   options?: { createdByFallback?: string },
 ): AdminStoryRow | null {
   const id = resolvePodcastId(item);
-  const title = firstString(item.title, item.post_title);
+  const title = decodeAdminText(firstString(item.title, item.post_title));
   if (!id || !title) return null;
 
   const cached = readPodcastMetaCache([
@@ -78,19 +83,22 @@ export function mapPodcastItemToAdminStoryRow(
   // Prefer real taxonomy fields; interviewer_designation is an interim stash
   // because list-podcasts does not return categories yet.
   const category =
-    item.categories?.[0]?.trim() ||
-    item.tags?.[0]?.trim() ||
-    item.interviewer_designation?.trim() ||
-    cached?.category?.trim() ||
-    '—';
+    decodeAdminText(
+      item.categories?.[0] ||
+        item.tags?.[0] ||
+        item.interviewer_designation ||
+        cached?.category,
+    ) || '—';
   const createdBy =
-    firstString(
-      item.author_name,
-      item.author,
-      item.created_by,
-      item.interviewer_name,
-      cached?.authorName,
-      options?.createdByFallback,
+    decodeAdminText(
+      firstString(
+        item.author_name,
+        item.author,
+        item.created_by,
+        item.interviewer_name,
+        cached?.authorName,
+        options?.createdByFallback,
+      ),
     ) || '—';
   const dateRaw = firstString(
     item.publish_date,
@@ -135,9 +143,9 @@ export function mapPodcastEpisodeToAdminStoryRow(
 ): AdminStoryRow {
   return {
     id: episode.id,
-    title: episode.title,
+    title: decodeAdminText(episode.title) || episode.title,
     type: 'Podcast',
-    category: episode.tags[0] ?? '—',
+    category: decodeAdminText(episode.tags[0]) || '—',
     createdBy: '—',
     dateCreated: shortAdminDate(episode.date),
     createdAtMs: parseAdminCreatedAtMs(episode.date),

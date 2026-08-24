@@ -21,6 +21,10 @@ import {
   postBlog,
 } from '@/lib/api/blog-moderation';
 import { fetchPodcastManagementItems } from '@/lib/api/podcast-moderation';
+import {
+  fetchPodcastAdminItem,
+  savePodcastFromForm,
+} from '@/lib/api/podcast-write';
 import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 import { mapBlogsToAdminStoryRows } from '@/lib/mappers/blog-to-admin-row';
@@ -79,6 +83,18 @@ jest.mock('@/lib/api/podcast-moderation', () => ({
   fetchPodcastManagementItems: jest.fn(),
 }));
 
+jest.mock('@/lib/api/podcast-write', () => {
+  const actual = jest.requireActual('@/lib/api/podcast-write') as Record<
+    string,
+    unknown
+  >;
+  return {
+    ...actual,
+    fetchPodcastAdminItem: jest.fn(),
+    savePodcastFromForm: jest.fn(),
+  };
+});
+
 jest.mock('@/lib/api/blog-engagement-client', () => ({
   getBlogEngagementBrowser: jest.fn(),
   getBlogEngagementBatchBrowser: jest.fn(),
@@ -101,6 +117,12 @@ const mockFetchPodcastManagementItems =
   fetchPodcastManagementItems as jest.MockedFunction<
     typeof fetchPodcastManagementItems
   >;
+const mockFetchPodcastAdminItem = fetchPodcastAdminItem as jest.MockedFunction<
+  typeof fetchPodcastAdminItem
+>;
+const mockSavePodcastFromForm = savePodcastFromForm as jest.MockedFunction<
+  typeof savePodcastFromForm
+>;
 const mockGetBlogEngagementBatchBrowser =
   getBlogEngagementBatchBrowser as jest.MockedFunction<
     typeof getBlogEngagementBatchBrowser
@@ -214,6 +236,9 @@ describe('SuccessStoriesManagement', () => {
       total: 1,
     });
     mockFetchPodcastManagementItems.mockResolvedValue([]);
+    mockFetchPodcastAdminItem.mockReset();
+    mockSavePodcastFromForm.mockReset();
+    mockSavePodcastFromForm.mockResolvedValue({});
     mockGetArticle.mockResolvedValue(sampleArticle);
     mockCreateArticle.mockResolvedValue({ id: 'new-draft' });
     mockFetchWrittenStoryDetails.mockResolvedValue({
@@ -584,6 +609,61 @@ describe('SuccessStoriesManagement', () => {
       'href',
       '/podcasts/my-journey?from=management&type=podcast',
     );
+  });
+
+  it('duplicates a podcast as a new draft', async () => {
+    mockFetchPodcastManagementItems.mockResolvedValue([
+      {
+        encoded_id: 'pod-enc-1',
+        slug: samplePodcast.slug,
+        title: samplePodcast.title,
+        categories: samplePodcast.categories,
+        likes: samplePodcast.likes,
+        views: samplePodcast.views,
+        publish_date: samplePodcast.publish_date,
+        status: 'active',
+      },
+    ]);
+    mockFetchPodcastAdminItem.mockResolvedValue({
+      encoded_id: 'pod-enc-1',
+      title: samplePodcast.title,
+      short_description: 'A short intro to the episode.',
+      description: '<!--ss-category:Volunteering-->\n<p>About the episode</p>',
+      video_link: 'https://youtu.be/abc123',
+      thumbnail: 'https://cdn.test/thumb.jpg',
+      status: 'active',
+    });
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    const user = await selectContentType('Podcast');
+
+    await waitFor(() => {
+      expect(screen.getByText(samplePodcast.title)).toBeInTheDocument();
+    });
+
+    await user.click(
+      screen.getByRole('button', {
+        name: `Duplicate ${samplePodcast.title}`,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockFetchPodcastAdminItem).toHaveBeenCalledWith('pod-enc-1');
+      expect(mockSavePodcastFromForm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mode: 'draft',
+          title: `Copy of ${samplePodcast.title}`,
+          podcastLink: 'https://youtu.be/abc123',
+          shortDescription: 'A short intro to the episode.',
+        }),
+      );
+      expect(screen.getByText(/Draft copy created/i)).toBeInTheDocument();
+    });
   });
 
   it('syncs URL from session tab cache when type param is missing', async () => {

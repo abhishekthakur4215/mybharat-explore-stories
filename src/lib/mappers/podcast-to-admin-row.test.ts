@@ -40,6 +40,20 @@ describe('podcast-to-admin-row mapper', () => {
     expect(row?.views).toBe('0');
   });
 
+  it('decodes HTML entities in category and title', () => {
+    const row = mapPodcastItemToAdminStoryRow({
+      slug: 'yoga-ep',
+      title: 'Yoga &amp; wellness',
+      categories: ['Success &amp; Achievements'],
+      status: 'active',
+    });
+
+    expect(row).toMatchObject({
+      title: 'Yoga & wellness',
+      category: 'Success & Achievements',
+    });
+  });
+
   it('uses interviewer_designation as category and author fallback', () => {
     const row = mapPodcastItemToAdminStoryRow(
       {
