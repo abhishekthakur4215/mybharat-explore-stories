@@ -73,6 +73,11 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+function idCandidate(value: unknown): string | number | undefined {
+  if (typeof value === 'string' || typeof value === 'number') return value;
+  return undefined;
+}
+
 export function extractPodcastPostId(payload: unknown): string {
   const roots: unknown[] = [payload];
   const rec = asRecord(payload);
@@ -86,11 +91,11 @@ export function extractPodcastPostId(payload: unknown): string {
     const item = asRecord(root);
     if (!item) continue;
     const id = firstString(
-      item.encoded_id,
-      item.podcast_key,
-      item.post_id,
-      item.podcast_id,
-      item.id,
+      idCandidate(item.encoded_id),
+      idCandidate(item.podcast_key),
+      idCandidate(item.post_id),
+      idCandidate(item.podcast_id),
+      idCandidate(item.id),
     );
     if (id) return id;
   }
