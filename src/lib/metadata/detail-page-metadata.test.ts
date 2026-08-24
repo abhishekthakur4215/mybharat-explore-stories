@@ -1,9 +1,38 @@
+import { CDN_BASE_URL } from '@/constants/constants';
 import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
+import type { DetailPageContent } from '@/types/detail';
 
 import {
   buildArticleDetailCanonicalUrl,
+  buildDetailPageMetadata,
   buildStoryDetailCanonicalUrl,
 } from './detail-page-metadata';
+
+function cdnAssetUrl(path: string): string {
+  const base = CDN_BASE_URL.replace(/\/+$/, '');
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${normalized}`;
+}
+
+const sampleCoverPath = '/cover.jpg';
+const sampleCoverUrl = cdnAssetUrl(sampleCoverPath);
+
+const sampleContent: DetailPageContent = {
+  id: '1',
+  type: 'story',
+  tag: 'Youth',
+  title: 'Yoga camp in the village',
+  description: 'Youth lead a wellness session for their community.',
+  body: ['Youth lead a wellness session for their community.'],
+  author: 'Aishwarya',
+  location: 'India',
+  date: '24 Aug 2026',
+  likes: '0',
+  imageSrc: sampleCoverPath,
+  imageAlt: 'Yoga camp',
+  heroMediaType: 'image',
+  relatedIds: [],
+};
 
 describe('detail-page-metadata', () => {
   it('builds encoded story canonical URL', () => {
@@ -22,5 +51,29 @@ describe('detail-page-metadata', () => {
     expect(buildArticleDetailCanonicalUrl(42)).toContain(
       `/articles/${encodeArticleIdParam(42)}`,
     );
+  });
+
+  it('includes Open Graph title, description, and thumbnail from NEXT_PUBLIC_CDN_BASE_URL', () => {
+    const metadata = buildDetailPageMetadata(
+      sampleContent,
+      'https://example.test/success-stories/stories/abc',
+    );
+    expect(sampleCoverUrl).toContain(
+      (process.env.NEXT_PUBLIC_CDN_BASE_URL ?? '').replace(/\/+$/, ''),
+    );
+    expect(metadata.openGraph).toMatchObject({
+      title: 'Yoga camp in the village',
+      description: 'Youth lead a wellness session for their community.',
+      images: [
+        {
+          url: sampleCoverUrl,
+          alt: 'Yoga camp',
+        },
+      ],
+    });
+    expect(metadata.twitter).toMatchObject({
+      card: 'summary_large_image',
+      images: [sampleCoverUrl],
+    });
   });
 });

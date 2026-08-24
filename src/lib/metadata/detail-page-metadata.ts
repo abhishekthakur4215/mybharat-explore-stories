@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { appBasePath, baseUrl } from '@/constants/constants';
+import { appBasePath, baseUrl, CDN_BASE_URL } from '@/constants/constants';
 import {
   encodeArticleIdParam,
   encodeBlogIdParam,
@@ -10,6 +10,8 @@ import {
   resolveArticleRouteId,
   resolveBlogRouteId,
 } from '@/lib/id-crypto/route-id';
+import { SITE_NAME } from '@/lib/constants';
+import { clipShareDescription } from '@/lib/share/social-share-urls';
 import type { DetailPageContent } from '@/types/detail';
 
 function absoluteDetailUrl(pathSegment: string): string {
@@ -38,10 +40,26 @@ export function buildArticleDetailCanonicalUrl(resolvedArticleId: number): strin
   return absoluteDetailUrl(`/articles/${encodeArticleIdParam(resolvedArticleId)}`);
 }
 
+function originFromCanonical(canonical: string): string | undefined {
+  try {
+    return new URL(canonical).origin;
+  } catch {
+    return undefined;
+  }
+}
+
 function resolveOgImageUrl(content: DetailPageContent): string | undefined {
   const src = content.imageSrc?.trim();
   if (!src) return undefined;
   if (/^https?:\/\//i.test(src)) return src;
+  if (src.startsWith('//')) return `https:${src}`;
+
+  const path = src.startsWith('/') ? src : `/${src}`;
+  const cdn = CDN_BASE_URL.replace(/\/$/, '');
+  if (cdn) return `${cdn}${path}`;
+
+  const origin = baseUrl.replace(/\/$/, '');
+  if (origin) return `${origin}${path}`;
   return undefined;
 }
 
@@ -51,19 +69,32 @@ export function buildDetailPageMetadata(
   canonical: string,
 ): Metadata {
   const title = content.title;
-  const description = content.description;
+  const description = clipShareDescription(content.description ?? '');
   const imageUrl = resolveOgImageUrl(content);
+  const origin = originFromCanonical(canonical);
+  const imageAlt = content.imageAlt?.trim() || title;
 
   return {
     title,
     description,
+    ...(origin ? { metadataBase: new URL(origin) } : {}),
     alternates: { canonical },
     openGraph: {
       type: 'article',
       url: canonical,
+      siteName: SITE_NAME,
       title,
       description,
-      ...(imageUrl ? { images: [{ url: imageUrl }] } : {}),
+      ...(imageUrl
+        ? {
+            images: [
+              {
+                url: imageUrl,
+                alt: imageAlt,
+              },
+            ],
+          }
+        : {}),
     },
     twitter: {
       card: 'summary_large_image',
