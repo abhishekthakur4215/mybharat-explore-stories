@@ -7,6 +7,7 @@ import { server } from '@/mocks/server';
 import {
   approveWrittenStory,
   fetchApprovedWrittenStories,
+  fetchBlogDetailsById,
   fetchBlogModerationKpi,
   fetchBlogModerationList,
   fetchPendingWrittenStories,
@@ -116,6 +117,41 @@ describe('blog-moderation API', () => {
     expect(detail?.meta.id).toBe(`written-${sampleBlogItem.blog_id}`);
   });
 
+  it('fetchBlogDetailsById posts blog_id to fetch-blog-details', async () => {
+    let detailsBody: { blog_id?: number } | undefined;
+    server.use(
+      rest.post('https://wp.test/fetch-blog-details', async (req, res, ctx) => {
+        detailsBody = (await req.json()) as { blog_id?: number };
+        expect(req.headers.get('token')).toBe('cookie-token');
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: samplePendingBlogItem,
+          }),
+        );
+      }),
+    );
+
+    const blog = await fetchBlogDetailsById(samplePendingBlogItem.blog_id);
+    expect(detailsBody).toEqual({ blog_id: samplePendingBlogItem.blog_id });
+    expect(blog?.blog_id).toBe(samplePendingBlogItem.blog_id);
+  });
+
+  it('fetchBlogDetailsById returns null on non-200 status', async () => {
+    server.use(
+      rest.post('https://wp.test/fetch-blog-details', (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 403,
+            message: 'You are not allowed to view this blog',
+          }),
+        ),
+      ),
+    );
+
+    await expect(fetchBlogDetailsById(samplePendingBlogItem.blog_id)).resolves.toBeNull();
+  });
+
   it('posts a blog with status 4 for duplicate-as-draft', async () => {
     let lastBody: Record<string, unknown> | undefined;
     server.use(
@@ -148,6 +184,31 @@ describe('blog-moderation API', () => {
         blog_status: 4,
       }),
     );
+  });
+
+  it('accepts queued post-blog responses as success', async () => {
+    server.use(
+      rest.post('https://wp.test/post-blog', (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 202,
+            message: 'Blog queued for approval',
+          }),
+        ),
+      ),
+    );
+
+    await expect(
+      postBlog({
+        blog_title: 'Copy',
+        blog_status: 4,
+        blog_description: '<p>x</p>',
+        category_id: 1,
+        category_name: 'Edu',
+        blog_cover_image: 'blogs/cover.webp',
+        author_country: 'India',
+      }),
+    ).resolves.toBeTruthy();
   });
 
   it('updates blog content via update-blog with blog_id', async () => {

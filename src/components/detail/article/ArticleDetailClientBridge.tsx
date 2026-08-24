@@ -1,17 +1,23 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { notFound } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { notFound, useSearchParams } from 'next/navigation';
 
 import { DetailPageView } from '@/components/detail/DetailPageView';
-import { getArticleDetailContent } from '@/lib/api/articles';
+import {
+  fetchArticleDetailFromElkInBrowser,
+  fetchArticleDetailFromManagementInBrowser,
+} from '@/lib/api/articles';
+import { SITE_NAME } from '@/lib/constants';
 import type { DetailPageContent } from '@/types/detail';
 
 type ArticleDetailClientBridgeProps = {
   id: string;
 };
 
-export function ArticleDetailClientBridge({ id }: ArticleDetailClientBridgeProps) {
+function ArticleDetailClientBridgeInner({ id }: ArticleDetailClientBridgeProps) {
+  const searchParams = useSearchParams();
+  const fromManagement = searchParams.get('from') === 'management';
   const [content, setContent] = useState<DetailPageContent | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -22,7 +28,9 @@ export function ArticleDetailClientBridge({ id }: ArticleDetailClientBridgeProps
 
     void (async () => {
       try {
-        const detail = await getArticleDetailContent(id);
+        const detail = fromManagement
+          ? await fetchArticleDetailFromManagementInBrowser(id)
+          : await fetchArticleDetailFromElkInBrowser(id);
         if (cancelled) return;
 
         if (detail) setContent(detail);
@@ -39,7 +47,13 @@ export function ArticleDetailClientBridge({ id }: ArticleDetailClientBridgeProps
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [fromManagement, id]);
+
+  useEffect(() => {
+    if (!content?.title?.trim()) return;
+    const nextTitle = `${content.title.trim()} | ${SITE_NAME}`;
+    document.title = nextTitle;
+  }, [content?.title]);
 
   if (failed) notFound();
 
@@ -56,4 +70,22 @@ export function ArticleDetailClientBridge({ id }: ArticleDetailClientBridgeProps
   }
 
   return <DetailPageView content={content} />;
+}
+
+export function ArticleDetailClientBridge({ id }: ArticleDetailClientBridgeProps) {
+  return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          aria-live="polite"
+          style={{ padding: '4rem 1.5rem', textAlign: 'center' }}
+        >
+          Loading article...
+        </div>
+      }
+    >
+      <ArticleDetailClientBridgeInner id={id} />
+    </Suspense>
+  );
 }

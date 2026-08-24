@@ -72,7 +72,9 @@ import {
   shouldIncludeWrittenStories,
   type FilterKey,
   type FiltersState,
+  type MyStoriesActionToast,
   type OpenFilter,
+  normalizeMyStoriesActionMessage,
 } from './management-helpers';
 import { PlusIcon } from './AdminIcons';
 import styles from './admin-management.module.css';
@@ -107,8 +109,9 @@ export function SuccessStoriesManagement() {
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionToast, setActionToast] = useState<MyStoriesActionToast | null>(
+    null,
+  );
   const [categoryOptions, setCategoryOptions] = useState<readonly string[]>(
     [],
   );
@@ -152,7 +155,13 @@ export function SuccessStoriesManagement() {
   useEffect(() => {
     if (msgFromUrl) {
       invalidateMyStoriesListCache(managementTypeParam);
-      setActionMessage(decodeURIComponent(msgFromUrl));
+      setActionToast({
+        type: 'success',
+        message: normalizeMyStoriesActionMessage(
+          msgFromUrl,
+          managementTypeParam,
+        ),
+      });
       replaceBrowserSearchParams((params) => {
         params.delete('msg');
         params.delete('message');
@@ -174,7 +183,9 @@ export function SuccessStoriesManagement() {
   const includeWritten = shouldIncludeWrittenStories(filters);
   const includePodcast = shouldIncludePodcasts(filters);
 
-  const loadArticles = useCallback(async () => {
+  type LoadListOptions = { bypassCache?: boolean };
+
+  const loadArticles = useCallback(async (options?: LoadListOptions) => {
     if (!includeArticles) {
       setArticleRows([]);
       return;
@@ -193,7 +204,10 @@ export function SuccessStoriesManagement() {
       authorUserId,
     });
 
-    if (!isMyStoriesListCacheStale('article')) {
+    if (
+      !options?.bypassCache &&
+      !isMyStoriesListCacheStale('article')
+    ) {
       const cached = readMyStoriesListCache(cacheKey);
       if (cached) {
         setArticleRows(cached.rows);
@@ -243,7 +257,7 @@ export function SuccessStoriesManagement() {
     authorUserId,
   ]);
 
-  const loadBlogs = useCallback(async () => {
+  const loadBlogs = useCallback(async (options?: LoadListOptions) => {
     if (!includeWritten) {
       setBlogRows([]);
       return;
@@ -268,7 +282,10 @@ export function SuccessStoriesManagement() {
       authorUserId,
     });
 
-    if (!isMyStoriesListCacheStale('written')) {
+    if (
+      !options?.bypassCache &&
+      !isMyStoriesListCacheStale('written')
+    ) {
       const cached = readMyStoriesListCache(cacheKey);
       if (cached) {
         setBlogRows(cached.rows);
@@ -326,7 +343,7 @@ export function SuccessStoriesManagement() {
     listCacheFilters,
   ]);
 
-  const loadPodcasts = useCallback(async () => {
+  const loadPodcasts = useCallback(async (options?: LoadListOptions) => {
     if (!includePodcast) {
       setPodcastRows([]);
       return;
@@ -345,7 +362,10 @@ export function SuccessStoriesManagement() {
       authorUserId,
     });
 
-    if (!isMyStoriesListCacheStale('podcast')) {
+    if (
+      !options?.bypassCache &&
+      !isMyStoriesListCacheStale('podcast')
+    ) {
       const cached = readMyStoriesListCache(cacheKey);
       if (cached) {
         setPodcastRows(cached.rows);
@@ -383,6 +403,38 @@ export function SuccessStoriesManagement() {
       setListLoading(false);
     }
   }, [includePodcast, pageSize, listCacheFilters, authorUserId, user?.name]);
+
+  const handleEditRow = useCallback((row: AdminStoryRow) => {
+    const cacheType = adminContentTypeToQueryParam(row.type);
+    if (!cacheType) return;
+    invalidateMyStoriesListCache(cacheType);
+  }, []);
+
+  useEffect(() => {
+    function refetchStaleLists() {
+      if (includeArticles && isMyStoriesListCacheStale('article')) {
+        void loadArticles({ bypassCache: true });
+        return;
+      }
+      if (includeWritten && isMyStoriesListCacheStale('written')) {
+        void loadBlogs({ bypassCache: true });
+        return;
+      }
+      if (includePodcast && isMyStoriesListCacheStale('podcast')) {
+        void loadPodcasts({ bypassCache: true });
+      }
+    }
+
+    window.addEventListener('pageshow', refetchStaleLists);
+    return () => window.removeEventListener('pageshow', refetchStaleLists);
+  }, [
+    includeArticles,
+    includeWritten,
+    includePodcast,
+    loadArticles,
+    loadBlogs,
+    loadPodcasts,
+  ]);
 
   useEffect(() => {
     void loadArticles();
@@ -432,9 +484,13 @@ export function SuccessStoriesManagement() {
   async function duplicateStory(row: AdminStoryRow) {
     if (row.type !== 'Article' && row.type !== 'Blog') return;
 
-    setActionMessage(null);
-    setActionError(null);
+    setActionToast(null);
     setDuplicatingId(row.id);
+
+    const cacheType = adminContentTypeToQueryParam(row.type);
+    if (cacheType) {
+      invalidateMyStoriesListCache(cacheType);
+    }
 
     try {
       if (row.type === 'Article') {
@@ -442,7 +498,10 @@ export function SuccessStoriesManagement() {
           row.id?.trim() ||
           (row.articleId != null ? String(row.articleId) : '');
         if (!sourceId) {
-          setActionError('Cannot duplicate: article id is missing.');
+          setActionToast({
+            type: 'error',
+            message: 'Cannot duplicate: article id is missing.',
+          });
           return;
         }
 
@@ -453,9 +512,12 @@ export function SuccessStoriesManagement() {
           isDuplicate: true,
         });
         await createArticle(payload);
-        setActionMessage(`Draft copy created for “${payload.article_title}”.`);
+        setActionToast({
+          type: 'success',
+          message: `Draft copy created for “${payload.article_title}”.`,
+        });
         invalidateMyStoriesListCache('article');
-        await loadArticles();
+        await loadArticles({ bypassCache: true });
         return;
       }
 
@@ -464,7 +526,10 @@ export function SuccessStoriesManagement() {
         ? raw.slice('written-'.length)
         : raw;
       if (!blogId) {
-        setActionError('Cannot duplicate: blog id is missing.');
+        setActionToast({
+          type: 'error',
+          message: 'Cannot duplicate: blog id is missing.',
+        });
         return;
       }
 
@@ -479,13 +544,21 @@ export function SuccessStoriesManagement() {
         isDuplicate: true,
       });
       await postBlog(payload);
-      setActionMessage(`Draft copy created for “${payload.blog_title}”.`);
+      setActionToast({
+        type: 'success',
+        message: `Draft copy created for “${payload.blog_title}”.`,
+      });
       invalidateMyStoriesListCache('written');
-      await loadBlogs();
-    } catch (error) {
-      setActionError(
-        error instanceof Error ? error.message : 'Failed to duplicate story.',
-      );
+      try {
+        await loadBlogs({ bypassCache: true });
+      } catch {
+        // Keep the success toast even if the list refresh fails.
+      }
+    } catch {
+      setActionToast({
+        type: 'error',
+        message: 'Failed to duplicate story. Please try again.',
+      });
     } finally {
       setDuplicatingId(null);
     }
@@ -659,20 +732,13 @@ export function SuccessStoriesManagement() {
             managementTypeParam={managementTypeParam}
           />
 
-          {actionMessage ? (
+          {actionToast ? (
             <Toast
-              message={actionMessage}
+              message={actionToast.message}
+              type={actionToast.type}
               duration={3000}
-              onClose={() => setActionMessage(null)}
+              onClose={() => setActionToast(null)}
             />
-          ) : null}
-          {actionError ? (
-            <p
-              className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.actionError}`}
-              role="alert"
-            >
-              {actionError}
-            </p>
           ) : null}
 
           <ManagementStoriesTable
@@ -693,6 +759,7 @@ export function SuccessStoriesManagement() {
             onDuplicate={(row) => {
               void duplicateStory(row);
             }}
+            onEditRow={handleEditRow}
           />
         </div>
       </div>

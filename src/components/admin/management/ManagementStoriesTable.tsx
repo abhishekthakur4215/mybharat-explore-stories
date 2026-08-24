@@ -41,6 +41,7 @@ export type ManagementStoriesTableProps = {
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   onDuplicate: (row: AdminStoryRow) => void;
+  onEditRow?: (row: AdminStoryRow) => void;
 };
 
 function TruncatedCell({
@@ -134,6 +135,7 @@ export function ManagementStoriesTable({
   onPageChange,
   onPageSizeChange,
   onDuplicate,
+  onEditRow,
 }: ManagementStoriesTableProps) {
   const visiblePages = getVisiblePages(safePage, totalPages);
 
@@ -367,7 +369,10 @@ export function ManagementStoriesTable({
                               prefetch={false}
                               className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
                               aria-label={`Edit ${row.title}`}
-                              onClick={markParentReturn}
+                              onClick={() => {
+                                onEditRow?.(row);
+                                markParentReturn();
+                              }}
                             >
                               <EditIcon />
                             </Link>

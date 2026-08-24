@@ -6,6 +6,7 @@ import { SuccessStoriesManagement } from '@/components/admin/management/SuccessS
 import { MY_STORIES_TYPE_STORAGE_KEY } from '@/constants/constants';
 import {
   buildMyStoriesListCacheKey,
+  isMyStoriesListCacheStale,
   resetMyStoriesListCacheForTests,
   writeMyStoriesListCache,
 } from '@/lib/admin/my-stories-list-cache';
@@ -457,10 +458,51 @@ describe('SuccessStoriesManagement', () => {
           posted_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         }),
       );
+      expect(mockFetchBlogModerationList.mock.calls.length).toBeGreaterThan(1);
       expect(
-        screen.getByText(/Draft copy created/i),
+        screen.getByText(
+          `Draft copy created for “Copy of ${sampleBlog.blog_title}”.`,
+        ),
       ).toBeInTheDocument();
     });
+  });
+
+  it('invalidates written list cache when edit is clicked', async () => {
+    const user = userEvent.setup();
+    writeMyStoriesListCache(
+      buildMyStoriesListCacheKey({
+        type: 'written',
+        page: 1,
+        pageSize: 10,
+        filters: {
+          category: [],
+          status: [],
+          dateFrom: '',
+          dateTo: '',
+        },
+        authorUserId: '42',
+      }),
+      {
+        rows: mapBlogsToAdminStoryRows([sampleBlog]),
+        listTotal: 1,
+      },
+    );
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    expect(isMyStoriesListCacheStale('written')).toBe(false);
+
+    await user.click(
+      screen.getByRole('link', {
+        name: `Edit ${sampleBlog.blog_title}`,
+      }),
+    );
+
+    expect(isMyStoriesListCacheStale('written')).toBe(true);
   });
 
   it('applies additive UX4G classes on create CTA, table, status, and actions', async () => {
@@ -619,6 +661,23 @@ describe('SuccessStoriesManagement', () => {
 
     await waitFor(() => {
       expect(mockFetchMyArticles).toHaveBeenCalled();
+    });
+  });
+
+  it('maps API return messages to app-authored toast copy', async () => {
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('type=written&msg=Blog%20queued%20for%20approval'),
+    );
+
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Blog submitted for review successfully.'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('Blog queued for approval'),
+      ).not.toBeInTheDocument();
     });
   });
 });

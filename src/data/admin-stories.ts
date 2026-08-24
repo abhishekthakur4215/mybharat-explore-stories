@@ -1,6 +1,11 @@
 import { parseIstTimestampMs } from '@/lib/datetime/ist';
 
-export type AdminStoryStatus = 'Published' | 'Draft' | 'Pending' | 'Rejected';
+export type AdminStoryStatus =
+  | 'Published'
+  | 'Unpublished'
+  | 'Draft'
+  | 'Pending'
+  | 'Rejected';
 
 export type AdminStoryType =
   | 'Article'
@@ -67,6 +72,7 @@ export const ADMIN_CATEGORIES = [
 export const ADMIN_STATUSES = [
   'All',
   'Published',
+  'Unpublished',
   'Draft',
   'Pending',
   'Rejected',

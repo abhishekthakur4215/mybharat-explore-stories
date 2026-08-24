@@ -170,6 +170,20 @@ function extractMessage(
   return fallback;
 }
 
+function isBlogPostAccepted(envelope: WpEnvelope): boolean {
+  const statusCode = String(envelope.status_code ?? '200');
+  if (statusCode === '200' || statusCode === '201') return true;
+
+  const message = extractMessage(envelope.message, '').toLowerCase();
+  return (
+    message.includes('queued successfully') ||
+    message.includes('queued for approval') ||
+    message.includes('created successfully') ||
+    message.includes('submitted successfully') ||
+    message.includes('saved successfully')
+  );
+}
+
 function compactPayload(
   payload: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -507,6 +521,34 @@ async function findBlogInModerationLists(
 }
 
 /**
+ * Fetch a single blog via POST /fetch-blog-details (`{ blog_id }`).
+ * Returns null when WP is unconfigured, id is invalid, or status is not 200.
+ */
+export async function fetchBlogDetailsById(
+  blogId: string | number,
+  options?: { token?: string },
+): Promise<BlogApiItem | null> {
+  if (!isBlogWpApiConfigured()) return null;
+
+  const resolvedBlogId = resolveBlogIdParam(String(blogId));
+  if (resolvedBlogId <= 0) return null;
+
+  try {
+    const envelope = await postWpJson<WpEnvelope>(
+      BLOG_MODERATION_REST.fetchBlogDetails,
+      { blog_id: resolvedBlogId },
+      { token: options?.token },
+    );
+
+    if (String(envelope.status_code ?? '') !== '200') return null;
+
+    return asBlogApiItem(envelope.data);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Single written-story detail for Review Submission.
  * Prefers POST /fetch-blog-details; falls back to fetch-blog-list when the
  * details endpoint denies access for the current moderator token.
@@ -527,16 +569,14 @@ export async function fetchWrittenStoryDetails(
   let detailsError: Error | null = null;
 
   try {
+    const blog = await fetchBlogDetailsById(resolvedBlogId, options);
+    if (blog) return toDetailResult(blog);
+
     const envelope = await postWpJson<WpEnvelope>(
       BLOG_MODERATION_REST.fetchBlogDetails,
       { blog_id: resolvedBlogId },
       { token: options?.token },
     );
-
-    if (String(envelope.status_code ?? '') === '200') {
-      const blog = asBlogApiItem(envelope.data);
-      if (blog) return toDetailResult(blog);
-    }
 
     detailsError = new Error(
       extractMessage(envelope.message, 'Failed to fetch blog details'),
@@ -622,8 +662,7 @@ export async function postBlog(
     { token: options?.token },
   );
 
-  const statusCode = String(envelope.status_code ?? '200');
-  if (statusCode !== '200' && statusCode !== '201') {
+  if (!isBlogPostAccepted(envelope)) {
     throw new Error(
       extractMessage(envelope.message, 'Failed to create blog'),
     );

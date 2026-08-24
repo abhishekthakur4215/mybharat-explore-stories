@@ -1,17 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
 import { DetailPageView } from '@/components/detail/DetailPageView';
-import { fetchStoryDetailFromElkInBrowser } from '@/lib/api/blogs';
+import {
+  fetchStoryDetailFromElkInBrowser,
+  fetchStoryDetailFromManagementInBrowser,
+} from '@/lib/api/blogs';
+import { SITE_NAME } from '@/lib/constants';
 import type { DetailPageContent } from '@/types/detail';
 
 type StoryDetailClientBridgeProps = {
   id: string;
 };
 
-export function StoryDetailClientBridge({ id }: StoryDetailClientBridgeProps) {
+function StoryDetailClientBridgeInner({ id }: StoryDetailClientBridgeProps) {
+  const searchParams = useSearchParams();
+  const fromManagement = searchParams.get('from') === 'management';
   const [content, setContent] = useState<DetailPageContent | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -22,7 +29,9 @@ export function StoryDetailClientBridge({ id }: StoryDetailClientBridgeProps) {
 
     void (async () => {
       try {
-        const detail = await fetchStoryDetailFromElkInBrowser(id);
+        const detail = fromManagement
+          ? await fetchStoryDetailFromManagementInBrowser(id)
+          : await fetchStoryDetailFromElkInBrowser(id);
         if (cancelled) return;
 
         if (detail) setContent(detail);
@@ -39,7 +48,13 @@ export function StoryDetailClientBridge({ id }: StoryDetailClientBridgeProps) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [fromManagement, id]);
+
+  useEffect(() => {
+    if (!content?.title?.trim()) return;
+    const nextTitle = `${content.title.trim()} | ${SITE_NAME}`;
+    document.title = nextTitle;
+  }, [content?.title]);
 
   if (failed) notFound();
 
@@ -56,4 +71,22 @@ export function StoryDetailClientBridge({ id }: StoryDetailClientBridgeProps) {
   }
 
   return <DetailPageView content={content} />;
+}
+
+export function StoryDetailClientBridge({ id }: StoryDetailClientBridgeProps) {
+  return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          aria-live="polite"
+          style={{ padding: '4rem 1.5rem', textAlign: 'center' }}
+        >
+          Loading story...
+        </div>
+      }
+    >
+      <StoryDetailClientBridgeInner id={id} />
+    </Suspense>
+  );
 }
