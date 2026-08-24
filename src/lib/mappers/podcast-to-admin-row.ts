@@ -159,7 +159,19 @@ export function mapPodcastItemsToAdminStoryRows(
   items: PodcastApiItem[],
   options?: { createdByFallback?: string },
 ): AdminStoryRow[] {
-  return items
+  const rows = items
     .map((item) => mapPodcastItemToAdminStoryRow(item, options))
     .filter((row): row is AdminStoryRow => row !== null);
+
+  const seen = new Set<string>();
+  const unique: AdminStoryRow[] = [];
+  for (const row of rows) {
+    const keys = [row.podcastId, row.id]
+      .map((value) => String(value ?? '').trim().toLowerCase())
+      .filter(Boolean);
+    if (keys.some((key) => seen.has(key))) continue;
+    for (const key of keys) seen.add(key);
+    unique.push(row);
+  }
+  return unique;
 }

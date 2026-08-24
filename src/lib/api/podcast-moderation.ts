@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/podcast-write';
 import { podcastAuthHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import {
+  dedupePodcastApiItems,
   dedupePodcastModerationRows,
   mapPodcastToModerationRow,
   mapPodcastsToModerationRows,
@@ -121,15 +122,17 @@ async function listByStatus(
 
     let added = 0;
     for (const item of batch) {
-      const id = firstString(
-        item.encoded_id,
-        item.slug,
-        item.post_id,
-        item.id,
-      );
-      const key = id || titleKey(item);
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
+      const keys = podcastItemIdentityKeys(item);
+      if (keys.length > 0 && keys.some((key) => seen.has(key))) continue;
+      if (keys.length === 0) {
+        const fallback =
+          firstString(item.encoded_id, item.slug, item.post_id, item.id) ||
+          titleKey(item);
+        if (!fallback || seen.has(fallback)) continue;
+        seen.add(fallback);
+      } else {
+        for (const key of keys) seen.add(key);
+      }
       all.push(item);
       added += 1;
     }
@@ -328,19 +331,21 @@ export async function fetchPodcastManagementItems(options?: {
   }
 
   try {
+    // Prefer published, then rejected, then pending, then draft when the same
+    // podcast still appears in more than one list-podcasts status bucket.
     const settled = await Promise.allSettled([
       listByStatus(PODCAST_MODERATION_STATUS.active, options),
+      listByStatus(PODCAST_MODERATION_STATUS.rejected, options),
       listByStatus(PODCAST_MODERATION_STATUS.inactive, options),
       listByStatus(PODCAST_MODERATION_STATUS.draft, options),
-      listByStatus(PODCAST_MODERATION_STATUS.rejected, options),
     ]);
     const items: PodcastApiItem[] = [];
     const seen = new Set<string>();
     const buckets = [
       PODCAST_MODERATION_STATUS.active,
+      PODCAST_MODERATION_STATUS.rejected,
       PODCAST_MODERATION_STATUS.inactive,
       PODCAST_MODERATION_STATUS.draft,
-      PODCAST_MODERATION_STATUS.rejected,
     ] as const;
     let anyFulfilled = false;
     for (let index = 0; index < settled.length; index += 1) {
@@ -349,18 +354,27 @@ export async function fetchPodcastManagementItems(options?: {
       if (result.status !== 'fulfilled') continue;
       anyFulfilled = true;
       for (const item of result.value) {
-        const key =
-          firstString(item.encoded_id, item.slug, item.post_id, item.id) ||
-          titleKey(item);
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
+        const keys = podcastItemIdentityKeys(item);
+        if (keys.length > 0 && keys.some((key) => seen.has(key))) continue;
+        if (keys.length === 0) {
+          const fallback =
+            firstString(item.encoded_id, item.slug, item.post_id, item.id) ||
+            titleKey(item);
+          if (!fallback || seen.has(fallback)) continue;
+          seen.add(fallback);
+        } else {
+          for (const key of keys) seen.add(key);
+        }
         items.push({ ...item, status: bucket });
       }
     }
     // Auth worked (even if every bucket is empty) — do not mix in public catalog rows.
     if (anyFulfilled) {
       const enriched = await enrichPodcastListItems(items, options);
-      return overlayPublicListingEngagement(enriched);
+      // Enrichment fills encoded_id / post_id, which can reveal cross-bucket duplicates
+      // that only shared a slug or numeric id after detail fetch.
+      const deduped = dedupePodcastApiItems(enriched);
+      return overlayPublicListingEngagement(deduped);
     }
     const first = settled[0];
     if (first.status === 'rejected') throw first.reason;

@@ -1,4 +1,5 @@
 import {
+  dedupePodcastApiItems,
   dedupePodcastModerationRows,
   mapPodcastToModerationRow,
 } from '@/lib/mappers/podcast-to-moderation';
@@ -57,6 +58,36 @@ describe('podcast-to-moderation', () => {
 
   it('returns null without id/title', () => {
     expect(mapPodcastToModerationRow({ title: '' })).toBeNull();
+  });
+
+  it('dedupes API items across slug and encoded_id for the same podcast', () => {
+    const deduped = dedupePodcastApiItems([
+      {
+        slug: 'yoga-episode',
+        title: 'Yoga',
+        status: 'active',
+        post_id: '100',
+      },
+      {
+        encoded_id: 'enc-yoga',
+        slug: 'yoga-episode',
+        title: 'Yoga',
+        status: 'rejected',
+        post_id: '100',
+      },
+      {
+        encoded_id: 'enc-other',
+        slug: 'other-episode',
+        title: 'Yoga',
+        status: 'active',
+        post_id: '101',
+      },
+    ]);
+
+    expect(deduped).toHaveLength(2);
+    expect(deduped[0]?.status).toBe('active');
+    expect(deduped[0]?.slug).toBe('yoga-episode');
+    expect(deduped[1]?.encoded_id).toBe('enc-other');
   });
 
   it('dedupes repeated ids but keeps distinct episodes with the same title', () => {

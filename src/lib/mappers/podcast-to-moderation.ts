@@ -62,6 +62,27 @@ export function podcastItemIdentityKeys(item: PodcastApiItem): string[] {
 }
 
 /**
+ * Collapse duplicate API items for the same podcast (slug vs encoded_id vs
+ * post_id across status buckets). Keeps first occurrence — callers should
+ * pass items in preferred status order.
+ */
+export function dedupePodcastApiItems(
+  items: PodcastApiItem[],
+): PodcastApiItem[] {
+  const seenIds = new Set<string>();
+  const unique: PodcastApiItem[] = [];
+
+  for (const item of items) {
+    const keys = podcastItemIdentityKeys(item);
+    if (keys.length > 0 && keys.some((key) => seenIds.has(key))) continue;
+    for (const key of keys) seenIds.add(key);
+    unique.push(item);
+  }
+
+  return unique;
+}
+
+/**
  * Collapse duplicate moderation rows for the same podcast id
  * (inactive+draft double fetch, or repeated list pages).
  * Do not collapse by title alone — many episodes share titles.
