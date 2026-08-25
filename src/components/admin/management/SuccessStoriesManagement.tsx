@@ -511,7 +511,7 @@ export function SuccessStoriesManagement() {
         if (!sourceId) {
           setActionToast({
             type: 'error',
-            message: 'Cannot duplicate: article id is missing.',
+            message: 'Failed to duplicate story. Please try again.',
           });
           return;
         }
@@ -537,7 +537,7 @@ export function SuccessStoriesManagement() {
         if (!sourceId) {
           setActionToast({
             type: 'error',
-            message: 'Cannot duplicate: podcast id is missing.',
+            message: 'Failed to duplicate story. Please try again.',
           });
           return;
         }
@@ -573,7 +573,7 @@ export function SuccessStoriesManagement() {
       if (!blogId) {
         setActionToast({
           type: 'error',
-          message: 'Cannot duplicate: blog id is missing.',
+          message: 'Failed to duplicate story. Please try again.',
         });
         return;
       }

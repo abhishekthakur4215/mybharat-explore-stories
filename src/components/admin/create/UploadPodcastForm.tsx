@@ -543,13 +543,11 @@ export function UploadPodcastForm() {
       if (mode === 'submit') setHasSubmitted(true);
       if (mode === 'draft') setDraftSaved(true);
       router.replace(`${myStoriesHref}${sep}msg=${encodeURIComponent(msg)}`);
-    } catch (error) {
+    } catch {
       setSaveError(
-        error instanceof Error
-          ? error.message
-          : mode === 'draft'
-            ? 'Failed to save podcast draft.'
-            : 'Failed to submit podcast.',
+        mode === 'draft'
+          ? 'Failed to save podcast draft. Please try again.'
+          : 'Failed to submit podcast. Please try again.',
       );
     } finally {
       setSaving(false);
@@ -1167,13 +1165,15 @@ export function UploadPodcastForm() {
       </div>
       {draftSaved ? (
         <Toast
-          message="Draft saved successfully."
+          type="success"
+          message="Podcast saved as draft successfully."
           duration={3000}
           onClose={() => setDraftSaved(false)}
         />
       ) : null}
       {saveError ? (
         <Toast
+          type="error"
           message={saveError}
           duration={5000}
           onClose={() => setSaveError('')}

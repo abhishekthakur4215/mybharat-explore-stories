@@ -330,12 +330,8 @@ function ReviewSubmissionViewInner({
       }
       approve(row);
       router.push(MODERATION_PATHS.approved);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Approve failed. Please try again.',
-      );
+    } catch {
+      setErrorMessage('Failed to approve submission. Please try again.');
       setBusy(false);
     }
   }
@@ -362,12 +358,8 @@ function ReviewSubmissionViewInner({
       }
       disapprove(row);
       router.push(MODERATION_PATHS.pending);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Reject failed. Please try again.',
-      );
+    } catch {
+      setErrorMessage('Failed to reject submission. Please try again.');
       setBusy(false);
     }
   }

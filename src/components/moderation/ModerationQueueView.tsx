@@ -598,11 +598,8 @@ export function ModerationQueueView({
       setStatusMessage(msg);
       setToast({ message: msg, type: 'success' });
       void reloadQueues();
-    } catch (error) {
-      const errMsg =
-        error instanceof Error
-          ? error.message
-          : 'Approve failed. Please try again.';
+    } catch {
+      const errMsg = 'Failed to approve submission. Please try again.';
       setStatusMessage(errMsg);
       setToast({ message: errMsg, type: 'error' });
     } finally {
@@ -640,16 +637,13 @@ export function ModerationQueueView({
         next.delete(rejectRow.id);
         return next;
       });
-      const msg = `“${rejectRow.title}” rejected (${payload.reason}).`;
+      const msg = `“${rejectRow.title}” rejected successfully.`;
       setStatusMessage(msg);
-      setToast({ message: msg, type: 'error' });
+      setToast({ message: msg, type: 'success' });
       setRejectRow(null);
       void reloadQueues();
-    } catch (error) {
-      const errMsg =
-        error instanceof Error
-          ? error.message
-          : 'Reject failed. Please try again.';
+    } catch {
+      const errMsg = 'Failed to reject submission. Please try again.';
       setStatusMessage(errMsg);
       setToast({ message: errMsg, type: 'error' });
     } finally {
