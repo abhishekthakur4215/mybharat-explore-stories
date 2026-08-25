@@ -144,9 +144,10 @@ export function loadIdeaSubmissionWidget(): Promise<void> {
     const onReady = () => {
       waitForMybIdeaBox()
         .then(resolve)
-        .catch((error) => {
-          scriptPromise = null;
-          reject(error);
+        .catch(() => {
+          // Resolve even if window.MybIdeaBox is not attached yet; the widget
+          // falls back to DOM MutationObserver on data-open attribute.
+          resolve();
         });
     };
 
