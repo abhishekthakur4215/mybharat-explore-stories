@@ -26,7 +26,7 @@ import {
   fetchWrittenStoryDetails,
   postBlog,
 } from '@/lib/api/blog-moderation';
-import { fetchPodcastManagementItems } from '@/lib/api/podcast-moderation';
+import { fetchPodcastManagementList } from '@/lib/api/podcast-moderation';
 import {
   fetchPodcastAdminItem,
   mapPodcastItemToDuplicateFormInput,
@@ -65,6 +65,7 @@ import {
 import { mapBlogApiToCreatePayload } from '@/lib/mappers/blog-to-create-payload';
 import {
   mapPodcastItemsToAdminStoryRows,
+  adminStatusToPodcastListStatus,
 } from '@/lib/mappers/podcast-to-admin-row';
 
 import { DateRangeFilter, MultiSelectFilter } from './ManagementFilters';
@@ -94,6 +95,14 @@ export function SuccessStoriesManagement() {
   const titleId = useId();
   const filtersRef = useRef<HTMLDivElement>(null);
   const contentTypeFromUrlRef = useRef(contentTypeFromUrl);
+  const podcastInflightRef = useRef<{
+    key: string;
+    promise: Promise<void>;
+  } | null>(null);
+  const articleInflightRef = useRef<{
+    key: string;
+    promise: Promise<void>;
+  } | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [filters, setFilters] = useState<FiltersState>(() =>
     createEmptyFilters(contentTypeFromUrl),
@@ -196,10 +205,11 @@ export function SuccessStoriesManagement() {
       return;
     }
 
-    setListLoading(true);
-    setListError(null);
-    setBlogRows([]);
-    setPodcastRows([]);
+    if (!authorUserId) {
+      setArticleRows([]);
+      setListTotal(0);
+      return;
+    }
 
     const cacheKey = buildMyStoriesListCacheKey({
       type: 'article',
@@ -222,44 +232,74 @@ export function SuccessStoriesManagement() {
       }
     }
 
+    if (
+      !options?.bypassCache &&
+      articleInflightRef.current?.key === cacheKey
+    ) {
+      await articleInflightRef.current.promise;
+      const cached = readMyStoriesListCache(cacheKey);
+      if (cached) {
+        setArticleRows(cached.rows);
+        setListTotal(cached.listTotal);
+      }
+      return;
+    }
+
+    const run = async () => {
+      setListLoading(true);
+      setListError(null);
+      setBlogRows([]);
+      setPodcastRows([]);
+
+      try {
+        const categoryName =
+          filters.category.length === 1 ? filters.category[0] : undefined;
+        const articleStatus = adminStatusToArticleStatus(filters.status);
+        const result = await fetchMyArticles({
+          page: currentPage,
+          offset: pageSize,
+          category_name: categoryName,
+          article_status: articleStatus,
+        });
+        const rows = result.data
+          .map(mapArticleToAdminStoryRow)
+          .filter((row): row is NonNullable<typeof row> => row != null);
+        const enriched = await enrichAdminStoryRowsWithEngagement(rows);
+        setArticleRows(enriched);
+        setListTotal(result.meta.total);
+        writeMyStoriesListCache(cacheKey, {
+          rows: enriched,
+          listTotal: result.meta.total,
+        });
+        clearMyStoriesListCacheStale('article');
+      } catch (error) {
+        setArticleRows([]);
+        setListTotal(0);
+        setListError(
+          error instanceof Error ? error.message : 'Failed to load articles.',
+        );
+      } finally {
+        setListLoading(false);
+      }
+    };
+
+    const promise = run();
+    articleInflightRef.current = { key: cacheKey, promise };
     try {
-      const categoryName =
-        filters.category.length === 1 ? filters.category[0] : undefined;
-      const articleStatus = adminStatusToArticleStatus(filters.status);
-      const result = await fetchMyArticles({
-        page: currentPage,
-        offset: pageSize,
-        category_name: categoryName,
-        article_status: articleStatus,
-      });
-      const rows = result.data
-        .map(mapArticleToAdminStoryRow)
-        .filter((row): row is NonNullable<typeof row> => row != null);
-      const enriched = await enrichAdminStoryRowsWithEngagement(rows);
-      setArticleRows(enriched);
-      setListTotal(result.meta.total);
-      writeMyStoriesListCache(cacheKey, {
-        rows: enriched,
-        listTotal: result.meta.total,
-      });
-      clearMyStoriesListCacheStale('article');
-    } catch (error) {
-      setArticleRows([]);
-      setListTotal(0);
-      setListError(
-        error instanceof Error ? error.message : 'Failed to load articles.',
-      );
+      await promise;
     } finally {
-      setListLoading(false);
+      if (articleInflightRef.current?.promise === promise) {
+        articleInflightRef.current = null;
+      }
     }
   }, [
     includeArticles,
+    authorUserId,
     filters.category,
     filters.status,
     currentPage,
     pageSize,
     listCacheFilters,
-    authorUserId,
   ]);
 
   const loadBlogs = useCallback(async (options?: LoadListOptions) => {
@@ -354,14 +394,15 @@ export function SuccessStoriesManagement() {
       return;
     }
 
-    setListLoading(true);
-    setListError(null);
-    setArticleRows([]);
-    setBlogRows([]);
+    if (!authorUserId) {
+      setPodcastRows([]);
+      setListTotal(0);
+      return;
+    }
 
     const cacheKey = buildMyStoriesListCacheKey({
       type: 'podcast',
-      page: 1,
+      page: currentPage,
       pageSize,
       filters: listCacheFilters,
       authorUserId,
@@ -380,34 +421,76 @@ export function SuccessStoriesManagement() {
       }
     }
 
-    try {
-      let rows: AdminStoryRow[] = [];
-      try {
-        const items = await fetchPodcastManagementItems({ pageSize: 100 });
-        rows = mapPodcastItemsToAdminStoryRows(items, {
-          createdByFallback: user?.name?.trim() || undefined,
-        });
-      } catch {
-        rows = [];
+    if (
+      !options?.bypassCache &&
+      podcastInflightRef.current?.key === cacheKey
+    ) {
+      await podcastInflightRef.current.promise;
+      const cached = readMyStoriesListCache(cacheKey);
+      if (cached) {
+        setPodcastRows(cached.rows);
+        setListTotal(cached.listTotal);
       }
-
-      setPodcastRows(rows);
-      setListTotal(rows.length);
-      writeMyStoriesListCache(cacheKey, {
-        rows,
-        listTotal: rows.length,
-      });
-      clearMyStoriesListCacheStale('podcast');
-    } catch (error) {
-      setPodcastRows([]);
-      setListTotal(0);
-      setListError(
-        error instanceof Error ? error.message : 'Failed to load podcasts.',
-      );
-    } finally {
-      setListLoading(false);
+      return;
     }
-  }, [includePodcast, pageSize, listCacheFilters, authorUserId, user?.name]);
+
+    const run = async () => {
+      setListLoading(true);
+      setListError(null);
+      setArticleRows([]);
+      setBlogRows([]);
+
+      try {
+        let rows: AdminStoryRow[] = [];
+        try {
+          const result = await fetchPodcastManagementList({
+            page: currentPage,
+            pageSize,
+            status: adminStatusToPodcastListStatus(filters.status),
+          });
+          rows = mapPodcastItemsToAdminStoryRows(result.items, {
+            createdByFallback: user?.name?.trim() || undefined,
+          });
+          setListTotal(result.total);
+          writeMyStoriesListCache(cacheKey, {
+            rows,
+            listTotal: result.total,
+          });
+        } catch {
+          rows = [];
+          setListTotal(0);
+        }
+
+        setPodcastRows(rows);
+        clearMyStoriesListCacheStale('podcast');
+      } catch (error) {
+        setPodcastRows([]);
+        setListTotal(0);
+        setListError(
+          error instanceof Error ? error.message : 'Failed to load podcasts.',
+        );
+      } finally {
+        setListLoading(false);
+      }
+    };
+
+    const promise = run();
+    podcastInflightRef.current = { key: cacheKey, promise };
+    try {
+      await promise;
+    } finally {
+      if (podcastInflightRef.current?.promise === promise) {
+        podcastInflightRef.current = null;
+      }
+    }
+  }, [
+    includePodcast,
+    authorUserId,
+    currentPage,
+    pageSize,
+    listCacheFilters,
+    filters.status,
+  ]);
 
   const handleEditRow = useCallback((row: AdminStoryRow) => {
     const cacheType = adminContentTypeToQueryParam(row.type);
@@ -473,18 +556,11 @@ export function SuccessStoriesManagement() {
     filters,
   ]);
 
-  const totalItems = includePodcast ? activeRows.length : listTotal;
+  const totalItems = listTotal;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
   const safePage = Math.min(currentPage, totalPages);
 
-  const pageRows = useMemo(() => {
-    if (includePodcast) {
-      const rangeStart = (safePage - 1) * pageSize;
-      return activeRows.slice(rangeStart, rangeStart + pageSize);
-    }
-    // Article / Blog: API already returned the current page.
-    return activeRows;
-  }, [includePodcast, activeRows, safePage, pageSize]);
+  const pageRows = useMemo(() => activeRows, [activeRows]);
 
   async function duplicateStory(row: AdminStoryRow) {
     if (

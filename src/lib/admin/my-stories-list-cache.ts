@@ -32,7 +32,7 @@ function stableJoin(values: readonly string[]): string {
  * Bump when list fetch semantics change so in-memory snapshots from a prior
  * broken auth path (e.g. Bearer → empty/public fallback) are not reused.
  */
-const LIST_CACHE_REVISION = 'v5-podcast-status-dedupe';
+const LIST_CACHE_REVISION = 'v8-podcast-single-list';
 
 /** Deterministic cache key for a list query snapshot. */
 export function buildMyStoriesListCacheKey(

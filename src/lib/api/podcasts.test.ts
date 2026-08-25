@@ -7,11 +7,18 @@ import {
   fetchPodcastByEncodedId,
   fetchPodcastBySlug,
   fetchPodcastDetail,
+  fetchPodcastDetailFromManagementInBrowser,
   fetchPodcastEpisodes,
   fetchAllPodcastListing,
   fetchPodcastListing,
 } from './podcasts';
 import { parsePodcastAjaxHtml } from './podcast-config';
+
+jest.mock('js-cookie', () => ({
+  get: jest.fn((key: string) =>
+    key === 'token' ? 'test-podcast-token' : undefined,
+  ),
+}));
 
 describe('podcasts API', () => {
   it('parses AJAX HTML cards', () => {
@@ -141,5 +148,64 @@ describe('podcasts API', () => {
     );
 
     await expect(fetchPodcastDetail('missing-detail-ep')).resolves.toBeNull();
+  });
+
+  it('loads My Stories podcast detail via get-detail-admin only', async () => {
+    const seoCalls: string[] = [];
+    const adminCalls: string[] = [];
+    const ajaxCalls: string[] = [];
+
+    server.use(
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/get-podcast-detail-seo',
+        (req, res, ctx) => {
+          seoCalls.push(req.url.searchParams.get('podcast_id') ?? '');
+          return res(
+            ctx.status(400),
+            ctx.json({ status_code: 400, error: 'podcast is not found' }),
+          );
+        },
+      ),
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/get-detail-admin',
+        (req, res, ctx) => {
+          adminCalls.push(req.url.searchParams.get('encoded_id') ?? '');
+          return res(
+            ctx.json({
+              data: {
+                encoded_id: 'pending-podcast-id',
+                title: 'Pending podcast from management',
+                status: '3',
+              },
+            }),
+          );
+        },
+      ),
+      rest.post(PODCAST_AJAX_URL, (_req, res, ctx) => {
+        ajaxCalls.push('ajax');
+        return res(ctx.status(500));
+      }),
+    );
+
+    const detail =
+      await fetchPodcastDetailFromManagementInBrowser('pending-podcast-id');
+    expect(detail?.title).toBe('Pending podcast from management');
+    expect(adminCalls).toEqual(['pending-podcast-id']);
+    expect(seoCalls).toEqual([]);
+    expect(ajaxCalls).toEqual([]);
+  });
+
+  it('returns null for My Stories podcast detail when get-detail-admin fails', async () => {
+    server.use(
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/get-detail-admin',
+        (_req, res, ctx) =>
+          res(ctx.status(403), ctx.json({ message: 'Forbidden' })),
+      ),
+    );
+
+    await expect(
+      fetchPodcastDetailFromManagementInBrowser('pending-podcast-id'),
+    ).resolves.toBeNull();
   });
 });

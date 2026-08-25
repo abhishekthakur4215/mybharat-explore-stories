@@ -59,7 +59,14 @@ export type PodcastApiItem = {
   episode_number?: string | number;
   tags?: string[];
   categories?: string[];
-  status?: string;
+  status?: string | number;
+};
+
+export type PodcastListingMeta = {
+  page?: number;
+  limit?: number;
+  total?: number;
+  totalPages?: number;
 };
 
 export type PodcastListingResponse = {
@@ -68,6 +75,17 @@ export type PodcastListingResponse = {
   items?: PodcastApiItem[];
   results?: PodcastApiItem[];
   total?: number;
+  page?: number;
+  limit?: number;
+  meta?: PodcastListingMeta;
   status_code?: number;
   success?: boolean;
+};
+
+export type PodcastListPage = {
+  items: PodcastApiItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 };

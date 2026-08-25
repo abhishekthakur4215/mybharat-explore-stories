@@ -1,4 +1,4 @@
-import { unwrapPodcastList } from '@/lib/api/podcast-config';
+import { unwrapPodcastList, unwrapPodcastListResponse } from '@/lib/api/podcast-config';
 import type { PodcastApiItem } from '@/types/podcast';
 
 const sampleItem: PodcastApiItem = {
@@ -46,5 +46,24 @@ describe('unwrapPodcastList', () => {
   it('returns empty array for unrecognized shapes', () => {
     expect(unwrapPodcastList({ data: { other: [] } })).toEqual([]);
     expect(unwrapPodcastList({ message: 'ok' })).toEqual([]);
+  });
+});
+
+describe('unwrapPodcastListResponse', () => {
+  it('reads meta.total page limit like my-articles preview', () => {
+    const page = unwrapPodcastListResponse(
+      {
+        podcasts: [sampleItem],
+        meta: { page: 2, limit: 10, total: 157, totalPages: 16 },
+      },
+      { page: 2, limit: 10 },
+    );
+    expect(page).toMatchObject({
+      total: 157,
+      page: 2,
+      limit: 10,
+      totalPages: 16,
+    });
+    expect(page.items).toHaveLength(1);
   });
 });

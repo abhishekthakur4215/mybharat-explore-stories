@@ -1,7 +1,11 @@
 import { COMMON_CDN_BASE_URL, withAppBasePath } from '@/constants/constants';
 import { resolveYuvaBaseUrl } from '@/lib/env';
 import { getCdnAssetUrl } from '@/utils/cdn';
-import type { PodcastApiItem, PodcastListingResponse } from '@/types/podcast';
+import type {
+  PodcastApiItem,
+  PodcastListingResponse,
+  PodcastListPage,
+} from '@/types/podcast';
 
 /** WordPress podcast plugin host — env only, no hardcoded fallback. */
 export function resolvePodcastApiBase(): string {
@@ -44,6 +48,7 @@ export const PODCAST_REST = {
   getPodcastAdmin: '/wp-json/mybpm/v1/get-detail-admin',
   listPodcasts: '/wp-json/mybpm/v1/list-podcasts',
   changePodcastStatus: '/wp-json/mybpm/v1/change-podcast-status',
+  deletePost: '/wp-json/mybpm/v1/delete-post',
   getImagePresignedUrl: '/wp-json/mybpm/v1/get-image-presigned-url',
   getPodcastSeo: '/wp-json/mybpm/v1/get-podcast-detail-seo',
   loadMoreAjax: '/wp-admin/admin-ajax.php',
@@ -58,6 +63,14 @@ export const PODCAST_AJAX_ACTIONS = {
 
 /** Same-origin route that forwards podcast AJAX actions (see `app/api/podcast-ajax`). */
 export const PODCAST_AJAX_PROXY_PATH = '/api/podcast-ajax/';
+
+/** Same-origin My Stories list — POST `{ page, offset }` → WP GET list-podcasts. */
+export const PODCAST_LIST_PROXY_PATH = '/api/podcast-list/';
+
+/** Browser POST target for My Stories podcast list (article/my-articles payload shape). */
+export function resolvePodcastManagementListUrl(): string {
+  return withAppBasePath(PODCAST_LIST_PROXY_PATH);
+}
 
 /** Same-origin proxy for Yuva `/pages/podcasts/{slug}` HTML (guest/interviewer). */
 export const PODCAST_PAGES_PROXY_PATH = '/api/podcast-pages';
@@ -80,12 +93,99 @@ export function resolvePodcastPagesHtmlUrl(slug: string): string {
   return withAppBasePath(`${PODCAST_PAGES_PROXY_PATH}/${encoded}/`);
 }
 
+/**
+ * Align with article/blog UI codes: 0 unpublished, 1 published, 2 rejected, 3 pending, 4 draft.
+ * WordPress `change-podcast-status` still only accepts string aliases (see toPodcastApiStatusWire).
+ * Sending integer `4` returns HTTP 400 `{ "error": "Invalid status" }` on wp-beta.
+ */
 export const PODCAST_MODERATION_STATUS = {
-  active: 'active',
-  inactive: 'inactive',
-  draft: 'draft',
-  rejected: 'rejected',
+  unpublished: 0,
+  published: 1,
+  rejected: 2,
+  pending: 3,
+  draft: 4,
 } as const;
+
+export type PodcastModerationStatusCode =
+  (typeof PODCAST_MODERATION_STATUS)[keyof typeof PODCAST_MODERATION_STATUS];
+
+/** WordPress change-podcast-status / list-podcasts wire values. */
+export type PodcastApiStatusWire =
+  | 'active'
+  | 'inactive'
+  | 'draft'
+  | 'rejected';
+
+/**
+ * UI integer → WP string status.
+ * Required: wp-beta rejects bare integers with "Invalid status".
+ */
+export function toPodcastApiStatusWire(
+  status: PodcastModerationStatusCode,
+): PodcastApiStatusWire {
+  switch (status) {
+    case PODCAST_MODERATION_STATUS.published:
+      return 'active';
+    case PODCAST_MODERATION_STATUS.pending:
+      return 'inactive';
+    case PODCAST_MODERATION_STATUS.rejected:
+      return 'rejected';
+    case PODCAST_MODERATION_STATUS.draft:
+    case PODCAST_MODERATION_STATUS.unpublished:
+    default:
+      return 'draft';
+  }
+}
+
+/** Normalize API/list status (integer or WP string alias) to a moderation code. */
+export function normalizePodcastStatusCode(
+  status: string | number | null | undefined,
+): PodcastModerationStatusCode | null {
+  if (typeof status === 'number' && Number.isFinite(status)) {
+    const code = Math.trunc(status);
+    if (
+      code === PODCAST_MODERATION_STATUS.unpublished ||
+      code === PODCAST_MODERATION_STATUS.published ||
+      code === PODCAST_MODERATION_STATUS.rejected ||
+      code === PODCAST_MODERATION_STATUS.pending ||
+      code === PODCAST_MODERATION_STATUS.draft
+    ) {
+      return code;
+    }
+    return null;
+  }
+
+  const normalized = String(status ?? '').trim().toLowerCase();
+  if (normalized === '4' || normalized === 'draft') {
+    return PODCAST_MODERATION_STATUS.draft;
+  }
+  if (
+    normalized === '3' ||
+    normalized === 'inactive' ||
+    normalized === 'pending'
+  ) {
+    return PODCAST_MODERATION_STATUS.pending;
+  }
+  if (
+    normalized === '2' ||
+    normalized === 'rejected' ||
+    normalized === 'disapproved'
+  ) {
+    return PODCAST_MODERATION_STATUS.rejected;
+  }
+  if (
+    normalized === '1' ||
+    normalized === 'active' ||
+    normalized === 'published' ||
+    normalized === 'publish'
+  ) {
+    return PODCAST_MODERATION_STATUS.published;
+  }
+  if (normalized === '0' || normalized === 'unpublished') {
+    return PODCAST_MODERATION_STATUS.unpublished;
+  }
+  return null;
+}
 
 export const PODCAST_MODERATION_PAGE_SIZE = Number(
   process.env.NEXT_PUBLIC_PODCAST_MODERATION_PAGE_SIZE ?? 100,
@@ -185,6 +285,35 @@ export function unwrapPodcastList(payload: unknown): PodcastApiItem[] {
   }
 
   return items.map(normalizePodcastListItem);
+}
+
+/** Parse list-podcasts payload with pagination meta (My Stories). */
+export function unwrapPodcastListResponse(
+  payload: unknown,
+  fallback: { page: number; limit: number },
+): PodcastListPage {
+  const items = unwrapPodcastList(payload);
+  if (!payload || typeof payload !== 'object') {
+    const total = items.length;
+    return {
+      items,
+      total,
+      page: fallback.page,
+      limit: fallback.limit,
+      totalPages: Math.max(1, Math.ceil(total / fallback.limit) || 1),
+    };
+  }
+
+  const root = payload as PodcastListingResponse;
+  const meta = root.meta;
+  const total = Number(root.total ?? meta?.total ?? items.length);
+  const page = Number(meta?.page ?? root.page ?? fallback.page);
+  const limit = Number(meta?.limit ?? root.limit ?? fallback.limit);
+  const totalPages = Number(
+    meta?.totalPages ?? Math.max(1, Math.ceil(total / limit) || 1),
+  );
+
+  return { items, total, page, limit, totalPages };
 }
 
 export function unwrapPodcastPayload(payload: unknown): PodcastApiItem | null {

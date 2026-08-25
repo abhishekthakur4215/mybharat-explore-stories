@@ -1,5 +1,9 @@
 import { buildModerationReviewHref } from '@/lib/api/moderation';
 import {
+  PODCAST_MODERATION_STATUS,
+  normalizePodcastStatusCode,
+} from '@/lib/api/podcast-config';
+import {
   formatPodcastDate,
   resolvePodcastId,
   resolvePodcastNumericId,
@@ -20,29 +24,12 @@ function guessUserType(name: string): ModerationUserType {
 }
 
 function resolveQueue(
-  status?: string,
+  status?: string | number,
 ): Extract<ModerationQueue, 'pending' | 'approved'> {
-  const normalized = status?.trim().toLowerCase() ?? '';
-  if (
-    normalized === 'pending' ||
-    normalized === 'draft' ||
-    normalized === 'inactive' ||
-    normalized === '0' ||
-    normalized === '3'
-  ) {
-    return 'pending';
-  }
-
-  // Published / active only — missing status must not imply approved.
-  if (
-    normalized === 'active' ||
-    normalized === 'publish' ||
-    normalized === 'published' ||
-    normalized === '1'
-  ) {
+  const code = normalizePodcastStatusCode(status);
+  if (code === PODCAST_MODERATION_STATUS.published) {
     return 'approved';
   }
-
   return 'pending';
 }
 
@@ -61,6 +48,57 @@ export function podcastItemIdentityKeys(item: PodcastApiItem): string[] {
     .filter(Boolean);
 }
 
+function podcastTitleKey(item: PodcastApiItem): string {
+  return firstString(item.title, item.post_title)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+function hasStablePodcastIdentity(item: PodcastApiItem): boolean {
+  return Boolean(
+    item.encoded_id?.trim() ||
+      item.podcast_key?.trim() ||
+      item.slug?.trim() ||
+      item.post_name?.trim(),
+  );
+}
+
+/** Content signature for list rows that only have unstable numeric ids. */
+function podcastContentSignature(item: PodcastApiItem): string | null {
+  const title = podcastTitleKey(item);
+  if (!title) return null;
+  const date = firstString(
+    item.publish_date,
+    item.published_date,
+    item.posted_date,
+    item.date,
+  )
+    .trim()
+    .slice(0, 10);
+  const category = firstString(
+    item.categories?.[0],
+    item.interviewer_designation,
+  )
+    .trim()
+    .toLowerCase();
+  const status = String(item.status ?? '').trim();
+  return `sig:${title}|${date}|${category}|${status}`;
+}
+
+/**
+ * Dedupe keys for My Stories list — identity ids plus content signature when
+ * the API omits slug/encoded_id and repeats the same row with new numeric ids.
+ */
+export function collectPodcastListDedupeKeys(item: PodcastApiItem): string[] {
+  const keys = podcastItemIdentityKeys(item);
+  if (hasStablePodcastIdentity(item)) {
+    return [...new Set(keys)];
+  }
+  const sig = podcastContentSignature(item);
+  return [...new Set(sig ? [sig, ...keys] : keys)];
+}
+
 /**
  * Collapse duplicate API items for the same podcast (slug vs encoded_id vs
  * post_id across status buckets). Keeps first occurrence — callers should
@@ -73,8 +111,9 @@ export function dedupePodcastApiItems(
   const unique: PodcastApiItem[] = [];
 
   for (const item of items) {
-    const keys = podcastItemIdentityKeys(item);
-    if (keys.length > 0 && keys.some((key) => seenIds.has(key))) continue;
+    const keys = collectPodcastListDedupeKeys(item);
+    if (keys.length === 0) continue;
+    if (keys.some((key) => seenIds.has(key))) continue;
     for (const key of keys) seenIds.add(key);
     unique.push(item);
   }

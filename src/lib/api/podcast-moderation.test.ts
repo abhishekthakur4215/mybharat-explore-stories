@@ -2,11 +2,14 @@ import Cookies from 'js-cookie';
 import { rest } from 'msw';
 
 import { samplePodcastItem } from '@/fixtures/podcast';
+import { PODCAST_MODERATION_STATUS } from '@/lib/api/podcast-config';
+import { resolvePodcastManagementListUrl } from '@/lib/api/podcast-config';
 import { PODCAST_AJAX_URL } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
 
 import {
   changePodcastModerationStatus,
+  fetchPodcastManagementList,
   fetchPodcastModerationDetail,
   fetchPodcastModerationRows,
 } from './podcast-moderation';
@@ -27,18 +30,18 @@ describe('podcast-moderation API', () => {
     );
   });
 
-  it('loads pending rows from inactive status only', async () => {
+  it('loads pending rows from pending status only', async () => {
     server.use(
       rest.get(
         'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
         (req, res, ctx) => {
           const status = req.url.searchParams.get('status');
-          if (status === 'draft') {
+          if (status === String(PODCAST_MODERATION_STATUS.draft)) {
             return res(ctx.json({ podcasts: [] }));
           }
           const item = {
             ...samplePodcastItem,
-            status: status ?? 'inactive',
+            status: status ?? String(PODCAST_MODERATION_STATUS.pending),
             id: `pod-${status}`,
           };
           return res(ctx.json({ podcasts: [item] }));
@@ -51,14 +54,19 @@ describe('podcast-moderation API', () => {
     expect(rows.every((row) => row.queue === 'pending')).toBe(true);
   });
 
-  it('loads approved rows from active status', async () => {
+  it('loads approved rows from published status', async () => {
     server.use(
       rest.get(
         'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
         (_req, res, ctx) =>
           res(
             ctx.json({
-              podcasts: [{ ...samplePodcastItem, status: 'active' }],
+              podcasts: [
+                {
+                  ...samplePodcastItem,
+                  status: String(PODCAST_MODERATION_STATUS.published),
+                },
+              ],
             }),
           ),
       ),
@@ -75,7 +83,10 @@ describe('podcast-moderation API', () => {
 
   it('changes podcast status and surfaces API failure', async () => {
     await expect(
-      changePodcastModerationStatus({ postId: '1', status: 'active' }),
+      changePodcastModerationStatus({
+        postId: '1',
+        status: PODCAST_MODERATION_STATUS.published,
+      }),
     ).resolves.toBeUndefined();
 
     server.use(
@@ -86,7 +97,10 @@ describe('podcast-moderation API', () => {
       ),
     );
     await expect(
-      changePodcastModerationStatus({ postId: '1', status: 'inactive' }),
+      changePodcastModerationStatus({
+        postId: '1',
+        status: PODCAST_MODERATION_STATUS.pending,
+      }),
     ).rejects.toThrow(/Cannot change/);
   });
 
@@ -128,5 +142,94 @@ describe('podcast-moderation API', () => {
     const rows = await fetchPodcastModerationRows('approved');
     expect(rows.length).toBeGreaterThan(0);
     expect(rows[0]?.title).toMatch(/Bridging Cultures/);
+  });
+
+  it('fetchPodcastManagementList POSTs page/offset to same-origin proxy (article parity)', async () => {
+    let listCalls = 0;
+    server.use(
+      rest.post(resolvePodcastManagementListUrl(), async (req, res, ctx) => {
+        listCalls += 1;
+        const body = (await req.json()) as {
+          page?: number;
+          offset?: number;
+          status?: number;
+        };
+        expect(body.page).toBe(1);
+        expect(body.offset).toBe(10);
+        expect(body.status).toBeUndefined();
+        return res(
+            ctx.json({
+              podcasts: [
+                {
+                  ...samplePodcastItem,
+                  slug: 'draft-ep',
+                  encoded_id: 'enc-draft',
+                  id: 'enc-draft',
+                  podcast_id: 301,
+                  post_id: 301,
+                  title: 'Draft episode',
+                  status: String(PODCAST_MODERATION_STATUS.draft),
+                },
+                {
+                  ...samplePodcastItem,
+                  slug: 'published-ep',
+                  encoded_id: 'enc-published',
+                  id: 'enc-published',
+                  podcast_id: 302,
+                  post_id: 302,
+                  title: 'Published episode',
+                  status: String(PODCAST_MODERATION_STATUS.published),
+                },
+              ],
+              meta: { page: 1, limit: 10, total: 2, totalPages: 1 },
+            }),
+          );
+      }),
+    );
+
+    const result = await fetchPodcastManagementList({ page: 1, pageSize: 10 });
+    expect(listCalls).toBe(1);
+    expect(result.items).toHaveLength(2);
+    expect(result.total).toBe(2);
+    expect(result.page).toBe(1);
+    expect(result.limit).toBe(10);
+  });
+
+  it('fetchPodcastManagementList passes status in POST body when filtered', async () => {
+    server.use(
+      rest.post(resolvePodcastManagementListUrl(), async (req, res, ctx) => {
+        const body = (await req.json()) as {
+          page?: number;
+          offset?: number;
+          status?: number;
+        };
+        expect(body).toEqual({
+          page: 1,
+          offset: 10,
+          status: 'draft',
+        });
+        return res(
+            ctx.json({
+              podcasts: [
+                {
+                  ...samplePodcastItem,
+                  slug: 'draft-only',
+                  title: 'Draft Only',
+                  status: String(PODCAST_MODERATION_STATUS.draft),
+                },
+              ],
+              total: 1,
+            }),
+          );
+      }),
+    );
+
+    const result = await fetchPodcastManagementList({
+      page: 1,
+      pageSize: 10,
+      status: PODCAST_MODERATION_STATUS.draft,
+    });
+    expect(result.items).toHaveLength(1);
+    expect(result.total).toBe(1);
   });
 });

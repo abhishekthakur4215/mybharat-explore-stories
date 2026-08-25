@@ -161,7 +161,14 @@ export function shouldIncludePodcasts(filters: FiltersState): boolean {
 }
 
 export function canEditStoryRow(row: AdminStoryRow): boolean {
-  if (row.status !== 'Pending' && row.status !== 'Draft') return false;
+  // Rejected allowed so mis-labeled drafts can be opened and re-saved as Draft.
+  if (
+    row.status !== 'Pending' &&
+    row.status !== 'Draft' &&
+    row.status !== 'Rejected'
+  ) {
+    return false;
+  }
   return (
     row.type === 'Article' ||
     row.type === 'Blog' ||

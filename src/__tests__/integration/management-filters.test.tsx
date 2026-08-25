@@ -49,7 +49,13 @@ jest.mock('@/lib/api/blog-moderation', () => ({
 }));
 
 jest.mock('@/lib/api/podcast-moderation', () => ({
-  fetchPodcastManagementItems: jest.fn().mockResolvedValue([]),
+  fetchPodcastManagementList: jest.fn().mockResolvedValue({
+    items: [],
+    total: 0,
+    page: 1,
+    limit: 10,
+    totalPages: 1,
+  }),
 }));
 
 jest.mock('@/lib/api/articles-engagement-client', () => ({

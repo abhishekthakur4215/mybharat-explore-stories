@@ -1,8 +1,12 @@
 import {
+  adminStatusToPodcastListStatus,
+  adminStatusToPodcastStatuses,
   mapPodcastEpisodeToAdminStoryRow,
   mapPodcastItemToAdminStoryRow,
   mapPodcastItemsToAdminStoryRows,
+  mapPodcastStatusToAdmin,
 } from './podcast-to-admin-row';
+import { PODCAST_MODERATION_STATUS } from '@/lib/api/podcast-config';
 
 describe('podcast-to-admin-row mapper', () => {
   it('maps API item with slug to admin row', () => {
@@ -83,6 +87,61 @@ describe('podcast-to-admin-row mapper', () => {
       status: 'pending',
     });
     expect(row?.status).toBe('Pending');
+  });
+
+  it('maps numeric and legacy string statuses', () => {
+    expect(mapPodcastStatusToAdmin(4)).toBe('Draft');
+    expect(mapPodcastStatusToAdmin(3)).toBe('Pending');
+    expect(mapPodcastStatusToAdmin(2)).toBe('Rejected');
+    expect(mapPodcastStatusToAdmin(1)).toBe('Published');
+    expect(mapPodcastStatusToAdmin(0)).toBe('Unpublished');
+    expect(mapPodcastStatusToAdmin('draft')).toBe('Draft');
+    expect(mapPodcastStatusToAdmin('inactive')).toBe('Pending');
+  });
+
+  it('maps adminStatusToPodcastListStatus like article single-filter parity', () => {
+    expect(adminStatusToPodcastListStatus(['Draft'])).toBe(4);
+    expect(adminStatusToPodcastListStatus(['Rejected'])).toBe(2);
+    expect(adminStatusToPodcastListStatus(['Pending'])).toBe(3);
+    expect(adminStatusToPodcastListStatus(['Published'])).toBe(1);
+    expect(adminStatusToPodcastListStatus(['Unpublished'])).toBe(0);
+    expect(adminStatusToPodcastListStatus([])).toBeUndefined();
+    expect(adminStatusToPodcastListStatus(['Draft', 'Pending'])).toBeUndefined();
+  });
+
+  it('maps adminStatusToPodcastStatuses for single filter', () => {
+    expect(adminStatusToPodcastStatuses(['Draft'])).toEqual([4]);
+    expect(adminStatusToPodcastStatuses(['Rejected'])).toEqual([2]);
+    expect(adminStatusToPodcastStatuses(['Pending'])).toEqual([3]);
+    expect(adminStatusToPodcastStatuses(['Published'])).toEqual([1]);
+    expect(adminStatusToPodcastStatuses(['Unpublished'])).toEqual([0]);
+  });
+
+  it('maps empty status filter to default management buckets', () => {
+    expect(adminStatusToPodcastStatuses([])).toEqual([1, 2, 3, 4]);
+  });
+
+  it('dedupes admin rows when API repeats unstable numeric ids', () => {
+    const rows = mapPodcastItemsToAdminStoryRows([
+      {
+        id: '9001',
+        title: 'Posting Podcast on 25:08:26',
+        publish_date: '2026-08-25',
+        interviewer_designation: 'Youth Leadership',
+        status: '4',
+      },
+      {
+        id: '9002',
+        title: 'Posting Podcast on 25:08:26',
+        publish_date: '2026-08-25',
+        interviewer_designation: 'Youth Leadership',
+        status: '4',
+      },
+    ]);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.title).toBe('Posting Podcast on 25:08:26');
+    expect(rows[0]?.status).toBe('Draft');
   });
 
   it('maps inactive status to Pending and draft to Draft', () => {

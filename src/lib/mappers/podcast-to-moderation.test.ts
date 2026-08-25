@@ -17,8 +17,8 @@ describe('podcast-to-moderation', () => {
     expect(row?.statusDisplay).toBe('Approved');
   });
 
-  it('maps pending statuses', () => {
-    for (const status of ['pending', 'draft', 'inactive', '0', '3']) {
+  it('maps pending statuses including rejected code 2', () => {
+    for (const status of ['pending', 'draft', 'inactive', '0', '3', 4, 2]) {
       expect(
         mapPodcastToModerationRow({ ...samplePodcastItem, status })?.queue,
       ).toBe('pending');
@@ -88,6 +88,34 @@ describe('podcast-to-moderation', () => {
     expect(deduped[0]?.status).toBe('active');
     expect(deduped[0]?.slug).toBe('yoga-episode');
     expect(deduped[1]?.encoded_id).toBe('enc-other');
+  });
+
+  it('dedupes unstable numeric ids with the same title, date, category, and status', () => {
+    const duplicateRows = [
+      {
+        id: '9001',
+        title: 'Posting Podcast on 25:08:26',
+        publish_date: '2026-08-25',
+        interviewer_designation: 'Youth Leadership',
+        status: '4',
+      },
+      {
+        id: '9002',
+        title: 'Posting Podcast on 25:08:26',
+        publish_date: '2026-08-25',
+        interviewer_designation: 'Youth Leadership',
+        status: '4',
+      },
+      {
+        id: '9003',
+        title: 'Posting Podcast on 25:08:26',
+        publish_date: '2026-08-25',
+        interviewer_designation: 'Youth Leadership',
+        status: '4',
+      },
+    ];
+
+    expect(dedupePodcastApiItems(duplicateRows)).toHaveLength(1);
   });
 
   it('dedupes repeated ids but keeps distinct episodes with the same title', () => {

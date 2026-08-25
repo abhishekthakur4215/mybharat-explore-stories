@@ -2,7 +2,10 @@ import { rest } from 'msw';
 
 import { sampleBlogItem, samplePendingBlogItem } from '@/fixtures/blog';
 import { samplePodcastItem } from '@/fixtures/podcast';
-import { resolvePodcastAjaxUrl } from '@/lib/api/podcast-config';
+import {
+  resolvePodcastAjaxUrl,
+  resolvePodcastManagementListUrl,
+} from '@/lib/api/podcast-config';
 
 const WP = 'https://wp.test';
 const CDN = 'https://cdn.test';
@@ -10,6 +13,7 @@ const API = 'https://api.test';
 const PODCAST_API = 'https://podcast-api.test';
 /** Browser code posts AJAX actions to the same-origin proxy, not to WordPress. */
 export const PODCAST_AJAX_URL = resolvePodcastAjaxUrl();
+export const PODCAST_LIST_URL = resolvePodcastManagementListUrl();
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, '');
@@ -435,6 +439,24 @@ export const handlers = [
     res(ctx.json({ podcasts: [samplePodcastItem] })),
   ),
 
+  rest.post(`${PODCAST_API}/wp-json/mybpm/v1/list-podcasts`, (_req, res, ctx) =>
+    res(
+      ctx.json({
+        podcasts: [samplePodcastItem],
+        meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      }),
+    ),
+  ),
+
+  rest.post(PODCAST_LIST_URL, (_req, res, ctx) =>
+    res(
+      ctx.json({
+        podcasts: [samplePodcastItem],
+        meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      }),
+    ),
+  ),
+
   rest.get(
     `${PODCAST_API}/wp-json/mybpm/v1/get-podcast-detail-seo`,
     (_req, res, ctx) => res(ctx.json({ data: samplePodcastItem })),
@@ -452,6 +474,10 @@ export const handlers = [
   rest.post(
     `${PODCAST_API}/wp-json/mybpm/v1/change-podcast-status`,
     (_req, res, ctx) => res(ctx.json({ success: true })),
+  ),
+
+  rest.post(`${PODCAST_API}/wp-json/mybpm/v1/delete-post`, (_req, res, ctx) =>
+    res(ctx.json({ success: true })),
   ),
 
   rest.post(`${PODCAST_API}/wp-json/mybmoduleauth/v1/getauth`, (_req, res, ctx) =>

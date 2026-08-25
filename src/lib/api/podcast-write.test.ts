@@ -270,6 +270,49 @@ describe('podcast-write API', () => {
     expect(statusCall?.[1]?.body).toContain('"status":"draft"');
   });
 
+  it('rolls back create when draft status change fails', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: { encoded_id: 'enc-orphan' },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: async () => ({ status_code: 400, error: 'Invalid status' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true }),
+      });
+    global.fetch = fetchMock;
+
+    await expect(
+      savePodcastFromForm(
+        {
+          mode: 'draft',
+          title: 'Orphan episode',
+          shortDescription: '',
+          aboutHtml: '',
+          podcastLink: '',
+          publishDate: '',
+          guests: [],
+        },
+        'test-token',
+      ),
+    ).rejects.toThrow(/Invalid status|400/i);
+
+    expect(
+      fetchMock.mock.calls.some((call) =>
+        String(call[0]).includes('delete-post'),
+      ),
+    ).toBe(true);
+  });
+
   it('changes write status', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -278,9 +321,11 @@ describe('podcast-write API', () => {
     await expect(
       changePodcastWriteStatus({
         postId: 'enc-1',
-        status: 'inactive',
+        status: 3,
         token: 'test-token',
       }),
     ).resolves.toBeUndefined();
+    const statusCall = (global.fetch as jest.Mock).mock.calls[0];
+    expect(statusCall?.[1]?.body).toContain('"status":"inactive"');
   });
 });

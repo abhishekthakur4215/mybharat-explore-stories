@@ -20,7 +20,7 @@ import {
   fetchWrittenStoryDetails,
   postBlog,
 } from '@/lib/api/blog-moderation';
-import { fetchPodcastManagementItems } from '@/lib/api/podcast-moderation';
+import { fetchPodcastManagementList } from '@/lib/api/podcast-moderation';
 import {
   fetchPodcastAdminItem,
   savePodcastFromForm,
@@ -51,12 +51,14 @@ jest.mock('next/navigation', () => ({
   useSearchParams: jest.fn(() => new URLSearchParams()),
 }));
 
+const mockAppContext = {
+  user: { userId: 42, name: 'Test User' } as { userId: number; name: string } | null,
+  isLogin: true,
+  isLoading: false,
+};
+
 jest.mock('@/contexts/context', () => ({
-  useApp: () => ({
-    user: { userId: 42, name: 'Test User' },
-    isLogin: true,
-    isLoading: false,
-  }),
+  useApp: () => mockAppContext,
 }));
 
 jest.mock('@/lib/api/articles', () => ({
@@ -80,7 +82,7 @@ jest.mock('@/lib/api/blog-moderation', () => ({
 }));
 
 jest.mock('@/lib/api/podcast-moderation', () => ({
-  fetchPodcastManagementItems: jest.fn(),
+  fetchPodcastManagementList: jest.fn(),
 }));
 
 jest.mock('@/lib/api/podcast-write', () => {
@@ -113,9 +115,9 @@ const mockFetchWrittenStoryDetails =
     typeof fetchWrittenStoryDetails
   >;
 const mockPostBlog = postBlog as jest.MockedFunction<typeof postBlog>;
-const mockFetchPodcastManagementItems =
-  fetchPodcastManagementItems as jest.MockedFunction<
-    typeof fetchPodcastManagementItems
+const mockFetchPodcastManagementList =
+  fetchPodcastManagementList as jest.MockedFunction<
+    typeof fetchPodcastManagementList
   >;
 const mockFetchPodcastAdminItem = fetchPodcastAdminItem as jest.MockedFunction<
   typeof fetchPodcastAdminItem
@@ -224,6 +226,8 @@ describe('SuccessStoriesManagement', () => {
   beforeEach(() => {
     sessionStorage.clear();
     resetMyStoriesListCacheForTests();
+    mockAppContext.user = { userId: 42, name: 'Test User' };
+    mockAppContext.isLogin = true;
     mockReplace.mockClear();
     mockReplaceBrowserSearchParams.mockClear();
     mockUseSearchParams.mockReturnValue(new URLSearchParams());
@@ -235,7 +239,13 @@ describe('SuccessStoriesManagement', () => {
       blogs: [sampleBlog],
       total: 1,
     });
-    mockFetchPodcastManagementItems.mockResolvedValue([]);
+    mockFetchPodcastManagementList.mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+    });
     mockFetchPodcastAdminItem.mockReset();
     mockSavePodcastFromForm.mockReset();
     mockSavePodcastFromForm.mockResolvedValue({});
@@ -283,7 +293,7 @@ describe('SuccessStoriesManagement', () => {
       sampleBlog.blog_id,
     ]);
     expect(mockFetchMyArticles).not.toHaveBeenCalled();
-    expect(mockFetchPodcastManagementItems).not.toHaveBeenCalled();
+    expect(mockFetchPodcastManagementList).not.toHaveBeenCalled();
     expect(screen.queryByText(sampleArticle.title)).not.toBeInTheDocument();
 
     const row = screen.getByText(sampleBlog.blog_title).closest('tr');
@@ -300,7 +310,13 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
     });
 
-    expect(mockFetchMyArticles).toHaveBeenCalled();
+    expect(mockFetchMyArticles).toHaveBeenCalledTimes(1);
+    expect(mockFetchMyArticles).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        offset: 10,
+      }),
+    );
     expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
     expect(screen.queryByText(sampleBlog.blog_title)).not.toBeInTheDocument();
   });
@@ -335,7 +351,7 @@ describe('SuccessStoriesManagement', () => {
       }),
     );
     expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
-    expect(mockFetchPodcastManagementItems).not.toHaveBeenCalled();
+    expect(mockFetchPodcastManagementList).not.toHaveBeenCalled();
     expect(screen.queryByText(sampleBlog.blog_title)).not.toBeInTheDocument();
     const row = screen.getByText(sampleArticle.title).closest('tr');
     expect(row).not.toBeNull();
@@ -398,7 +414,7 @@ describe('SuccessStoriesManagement', () => {
     });
 
     const publishedEdit = screen.getByRole('button', {
-      name: `Edit ${sampleArticle.title} (available for Pending or Draft only)`,
+      name: `Edit ${sampleArticle.title} (available for Pending, Draft, or Rejected)`,
     });
     expect(publishedEdit).toBeDisabled();
 
@@ -571,17 +587,23 @@ describe('SuccessStoriesManagement', () => {
   });
 
   it('loads live podcasts and shows them when Content Type is Podcast', async () => {
-    mockFetchPodcastManagementItems.mockResolvedValue([
-      {
-        slug: samplePodcast.slug,
-        title: samplePodcast.title,
-        categories: samplePodcast.categories,
-        likes: samplePodcast.likes,
-        views: samplePodcast.views,
-        publish_date: samplePodcast.publish_date,
-        status: 'active',
-      },
-    ]);
+    mockFetchPodcastManagementList.mockResolvedValue({
+      items: [
+        {
+          slug: samplePodcast.slug,
+          title: samplePodcast.title,
+          categories: samplePodcast.categories,
+          likes: samplePodcast.likes,
+          views: samplePodcast.views,
+          publish_date: samplePodcast.publish_date,
+          status: 'active',
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+    });
 
     render(<SuccessStoriesManagement />);
 
@@ -598,7 +620,13 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(samplePodcast.title)).toBeInTheDocument();
     });
 
-    expect(mockFetchPodcastManagementItems).toHaveBeenCalled();
+    expect(mockFetchPodcastManagementList).toHaveBeenCalledTimes(1);
+    expect(mockFetchPodcastManagementList).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        pageSize: 10,
+      }),
+    );
     expect(mockFetchMyArticles).not.toHaveBeenCalled();
     expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
 
@@ -611,19 +639,90 @@ describe('SuccessStoriesManagement', () => {
     );
   });
 
+  it('fetches articles once after the user profile is available', async () => {
+    mockAppContext.user = null;
+    mockAppContext.isLogin = false;
+    mockUseSearchParams.mockReturnValue(new URLSearchParams('type=article'));
+
+    const { rerender } = render(<SuccessStoriesManagement />);
+
+    expect(mockFetchMyArticles).not.toHaveBeenCalled();
+
+    mockAppContext.user = { userId: 42, name: 'Test User' };
+    mockAppContext.isLogin = true;
+    rerender(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
+    });
+    expect(mockFetchMyArticles).toHaveBeenCalledTimes(1);
+    expect(mockFetchMyArticles).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        offset: 10,
+      }),
+    );
+  });
+
+  it('fetches podcasts once after the user profile is available', async () => {
+    mockAppContext.user = null;
+    mockAppContext.isLogin = false;
+    mockUseSearchParams.mockReturnValue(new URLSearchParams('type=podcast'));
+    mockFetchPodcastManagementList.mockResolvedValue({
+      items: [
+        {
+          slug: samplePodcast.slug,
+          title: samplePodcast.title,
+          categories: samplePodcast.categories,
+          publish_date: samplePodcast.publish_date,
+          status: '4',
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+    });
+
+    const { rerender } = render(<SuccessStoriesManagement />);
+
+    expect(mockFetchPodcastManagementList).not.toHaveBeenCalled();
+
+    mockAppContext.user = { userId: 42, name: 'Test User' };
+    mockAppContext.isLogin = true;
+    rerender(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(samplePodcast.title)).toBeInTheDocument();
+    });
+    expect(mockFetchPodcastManagementList).toHaveBeenCalledTimes(1);
+    expect(mockFetchPodcastManagementList).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        pageSize: 10,
+      }),
+    );
+  });
+
   it('duplicates a podcast as a new draft', async () => {
-    mockFetchPodcastManagementItems.mockResolvedValue([
-      {
-        encoded_id: 'pod-enc-1',
-        slug: samplePodcast.slug,
-        title: samplePodcast.title,
-        categories: samplePodcast.categories,
-        likes: samplePodcast.likes,
-        views: samplePodcast.views,
-        publish_date: samplePodcast.publish_date,
-        status: 'active',
-      },
-    ]);
+    mockFetchPodcastManagementList.mockResolvedValue({
+      items: [
+        {
+          encoded_id: 'pod-enc-1',
+          slug: samplePodcast.slug,
+          title: samplePodcast.title,
+          categories: samplePodcast.categories,
+          likes: samplePodcast.likes,
+          views: samplePodcast.views,
+          publish_date: samplePodcast.publish_date,
+          status: 'active',
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+    });
     mockFetchPodcastAdminItem.mockResolvedValue({
       encoded_id: 'pod-enc-1',
       title: samplePodcast.title,

@@ -18,6 +18,7 @@ import { syncFeaturedPlacementFromSettings } from '@/lib/api/featured';
 import {
   changePodcastModerationStatus,
   fetchPodcastModerationRows,
+  PODCAST_MODERATION_STATUS,
 } from '@/lib/api/podcast-moderation';
 import {
   countModerationFilterSelections,
@@ -578,7 +579,7 @@ export function ModerationQueueView({
       if (row.contentType === 'podcast') {
         await changePodcastModerationStatus({
           postId: row.sourceId,
-          status: 'active',
+          status: PODCAST_MODERATION_STATUS.published,
         });
       } else {
         await applyWrittenModerationAction({
@@ -619,10 +620,9 @@ export function ModerationQueueView({
     setActionBusyId(rejectRow.id);
     try {
       if (rejectRow.contentType === 'podcast') {
-        // Podcast API has no rejected status; draft is the closest non-public state.
         await changePodcastModerationStatus({
           postId: rejectRow.sourceId,
-          status: 'draft',
+          status: PODCAST_MODERATION_STATUS.rejected,
         });
       } else {
         await applyWrittenModerationAction({

@@ -19,6 +19,7 @@ import {
 import {
   changePodcastModerationStatus,
   fetchPodcastModerationDetail,
+  PODCAST_MODERATION_STATUS,
 } from '@/lib/api/podcast-moderation';
 import { fetchPodcastDetail } from '@/lib/api/podcasts';
 import { mapArticleItemToDetailContent } from '@/lib/mappers/article-to-detail';
@@ -318,7 +319,7 @@ function ReviewSubmissionViewInner({
       if (row.contentType === 'podcast') {
         await changePodcastModerationStatus({
           postId: row.sourceId,
-          status: 'active',
+          status: PODCAST_MODERATION_STATUS.published,
         });
       } else {
         await applyWrittenModerationAction({
@@ -349,7 +350,7 @@ function ReviewSubmissionViewInner({
       if (row.contentType === 'podcast') {
         await changePodcastModerationStatus({
           postId: row.sourceId,
-          status: 'draft',
+          status: PODCAST_MODERATION_STATUS.rejected,
         });
       } else {
         await applyWrittenModerationAction({

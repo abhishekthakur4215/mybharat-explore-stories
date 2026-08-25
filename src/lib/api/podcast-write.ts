@@ -3,7 +3,9 @@
 import {
   PODCAST_MODERATION_STATUS,
   PODCAST_REST,
+  type PodcastModerationStatusCode,
   buildPodcastRestUrl,
+  toPodcastApiStatusWire,
 } from '@/lib/api/podcast-config';
 import { writePodcastMetaCache } from '@/lib/admin/podcast-meta-cache';
 import { podcastAuthHeadersFromToken, readAuthToken } from '@/lib/auth-token';
@@ -183,15 +185,16 @@ export async function updatePodcast(
 
 export async function changePodcastWriteStatus(params: {
   postId: string;
-  status: 'active' | 'inactive' | 'draft';
+  status: PodcastModerationStatusCode;
   token?: string;
 }): Promise<void> {
+  // wp-beta rejects integer status (400 "Invalid status"); send WP string aliases.
   const payload = await requestPodcastJson(PODCAST_REST.changePodcastStatus, {
     token: params.token,
     method: 'POST',
     body: {
       post_id: params.postId,
-      status: params.status,
+      status: toPodcastApiStatusWire(params.status),
     },
   });
 
@@ -204,6 +207,27 @@ export async function changePodcastWriteStatus(params: {
     throw new Error(
       extractApiMessage(payload, 'Failed to change podcast status'),
     );
+  }
+}
+
+/** Best-effort delete when create succeeded but status could not be applied. */
+export async function deletePodcastPost(
+  postId: string,
+  token?: string,
+): Promise<void> {
+  const payload = await requestPodcastJson(PODCAST_REST.deletePost, {
+    token,
+    method: 'POST',
+    body: { post_id: postId },
+  });
+
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    'success' in payload &&
+    (payload as { success?: boolean }).success === false
+  ) {
+    throw new Error(extractApiMessage(payload, 'Failed to delete podcast'));
   }
 }
 
@@ -415,7 +439,7 @@ export async function savePodcastFromForm(
 
   const nextStatus =
     input.mode === 'submit'
-      ? PODCAST_MODERATION_STATUS.inactive
+      ? PODCAST_MODERATION_STATUS.pending
       : PODCAST_MODERATION_STATUS.draft;
 
   try {
@@ -425,6 +449,19 @@ export async function savePodcastFromForm(
       token,
     });
   } catch (error) {
+    // create-podcast already ran — WP default is often publish/active. If we
+    // leave the orphan, My Stories shows extra Published rows the user never
+    // meant to publish. Roll back new creates when status cannot be applied.
+    if (!existingId && postId) {
+      try {
+        await deletePodcastPost(postId, token);
+      } catch (cleanupError) {
+        console.warn(
+          '[podcasts] Failed to roll back create after status error:',
+          cleanupError instanceof Error ? cleanupError.message : cleanupError,
+        );
+      }
+    }
     const message = error instanceof Error ? error.message : String(error);
     if (/signature verification failed/i.test(message)) {
       throw new Error(

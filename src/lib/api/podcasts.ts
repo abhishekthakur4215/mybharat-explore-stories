@@ -235,48 +235,27 @@ function titleKey(value: string): string {
 async function fetchAuthPodcastCatalog(
   token: string,
 ): Promise<PodcastApiItem[]> {
-  const statuses = [
-    PODCAST_MODERATION_STATUS.active,
-    PODCAST_MODERATION_STATUS.inactive,
-    PODCAST_MODERATION_STATUS.draft,
-  ] as const;
-  const all: PodcastApiItem[] = [];
-  const seen = new Set<string>();
-
-  await Promise.all(
-    statuses.map(async (status) => {
-      try {
-        const response = await fetch(
-          buildPodcastRestUrl(PODCAST_REST.listPodcasts, {
-            page: 1,
-            limit: 100,
-            status,
-          }),
-          {
-            cache: 'no-store',
-            headers: {
-              Accept: 'application/json',
-              ...podcastAuthHeadersFromToken(token),
-            },
-          },
-        );
-        if (!response.ok) return;
-        const payload = (await response.json().catch(() => null)) as unknown;
-        for (const item of unwrapPodcastList(payload)) {
-          const key =
-            firstString(item.encoded_id, item.slug, item.post_id, item.id) ||
-            titleKey(firstString(item.title, item.post_title));
-          if (!key || seen.has(key)) continue;
-          seen.add(key);
-          all.push(item);
-        }
-      } catch {
-        // ignore per-status failures
-      }
-    }),
-  );
-
-  return all;
+  try {
+    const response = await fetch(
+      buildPodcastRestUrl(PODCAST_REST.listPodcasts, {
+        page: 1,
+        limit: 100,
+        status: PODCAST_MODERATION_STATUS.published,
+      }),
+      {
+        cache: 'no-store',
+        headers: {
+          Accept: 'application/json',
+          ...podcastAuthHeadersFromToken(token),
+        },
+      },
+    );
+    if (!response.ok) return [];
+    const payload = (await response.json().catch(() => null)) as unknown;
+    return unwrapPodcastList(payload);
+  } catch {
+    return [];
+  }
 }
 
 function findAuthCoverMatch(
@@ -826,6 +805,29 @@ async function fetchPodcastDetailItem(id: string): Promise<PodcastApiItem | null
 
   // SEO often omits guests/interviewer — fill from auth admin / WP HTML.
   return mergePodcastPeopleFields(item, id);
+}
+
+/** My Stories view — load detail via get-detail-admin (auth required). */
+export async function fetchPodcastDetailFromManagementInBrowser(
+  id: string,
+): Promise<DetailPageContent | null> {
+  const routeId = id.split('?')[0]?.split('#')[0]?.trim() ?? '';
+  if (!routeId || routeId === 'undefined' || routeId === 'null') return null;
+
+  const token = readAuthToken();
+  if (!token) return null;
+
+  try {
+    const item = await fetchPodcastAdminItem(routeId, token);
+    if (!item) return null;
+    return mapPodcastItemToDetailContent(item) ?? null;
+  } catch (error) {
+    console.error(
+      `[podcasts] Management detail fetch failed for id=${id}:`,
+      error,
+    );
+    return null;
+  }
 }
 
 /**
