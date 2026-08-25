@@ -107,6 +107,9 @@ export function mapPodcastItemToAdminStoryRow(
     item.date,
   );
 
+  const status = resolvePodcastAdminStatus(item.status);
+  const isPublished = status === 'Published';
+
   return {
     id,
     podcastId: firstString(
@@ -123,17 +126,21 @@ export function mapPodcastItemToAdminStoryRow(
     createdBy,
     dateCreated: shortAdminDate(dateRaw),
     createdAtMs: parseAdminCreatedAtMs(dateRaw),
-    status: resolvePodcastAdminStatus(item.status),
-    views: resolvePodcastEngagementCount(
-      item.views,
-      item.view_count,
-      item.views_count,
-    ),
-    likes: resolvePodcastEngagementCount(
-      item.likes,
-      item.like_count,
-      item.likes_count,
-    ),
+    status,
+    views: isPublished
+      ? resolvePodcastEngagementCount(
+          item.views,
+          item.view_count,
+          item.views_count,
+        )
+      : '—',
+    likes: isPublished
+      ? resolvePodcastEngagementCount(
+          item.likes,
+          item.like_count,
+          item.likes_count,
+        )
+      : '—',
   };
 }
 

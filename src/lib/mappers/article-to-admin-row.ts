@@ -80,6 +80,9 @@ export function mapArticleToAdminStoryRow(
 
   const dateRaw = resolveArticleDateRaw(item);
 
+  const status = mapArticleStatusToAdmin(resolveAdminArticleStatus(item));
+  const isPublished = status === 'Published';
+
   return {
     id: detailId,
     articleId,
@@ -89,9 +92,9 @@ export function mapArticleToAdminStoryRow(
     createdBy,
     dateCreated: formatIstAdminDateOnly(dateRaw),
     createdAtMs: parseAdminCreatedAtMs(dateRaw),
-    status: mapArticleStatusToAdmin(resolveAdminArticleStatus(item)),
-    views: formatEngagementCount(item.engagement?.view_count),
-    likes: formatEngagementCount(item.engagement?.like_count),
+    status,
+    views: isPublished ? formatEngagementCount(item.engagement?.view_count) : '—',
+    likes: isPublished ? formatEngagementCount(item.engagement?.like_count) : '—',
   };
 }
 
