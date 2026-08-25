@@ -2,6 +2,8 @@ import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
 import { formatTagFieldsForApi } from '@/lib/mappers/tag-fields';
 import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation';
+import { normalizePlainTextField } from '@/lib/form/sanitizedTextHandlers';
+import { toPlainAuthorBio } from '@/lib/validation/written-story';
 
 import { sanitizeBlogHtml, sanitizeInput } from '@/utils/sanitizeBlogHtml';
 
@@ -154,7 +156,10 @@ export function mapWrittenStoryToCreateBlog(
 
     author_address: buildAuthorAddress(user),
 
-    author_bio: sanitizeBlogHtml(input.authorBioHtml),
+    author_bio: normalizePlainTextField(
+      toPlainAuthorBio(input.authorBioHtml),
+      'multiLine',
+    ),
 
     author_district: user?.district ? String(user.district) : user?.city ? String(user.city) : '',
 
@@ -211,7 +216,10 @@ export function mapWrittenStoryToUpdateBlog(
     blog_status: input.blogStatus,
     blog_title: sanitizeInput(input.title).trim(),
     blog_description: sanitizeBlogHtml(input.bodyHtml),
-    author_bio: sanitizeBlogHtml(input.authorBioHtml),
+    author_bio: normalizePlainTextField(
+      toPlainAuthorBio(input.authorBioHtml),
+      'multiLine',
+    ),
     blog_cover_image: asText(input.blogCoverImage),
     category_id: categoryId === 0 ? '' : categoryId,
     category_name: categoryName,

@@ -101,6 +101,11 @@ describe('mapBlogApiToCreatePayload', () => {
 });
 
 describe('mapBlogApiToFormPrefill', () => {
+  it('strips HTML from author_bio when prefilling the form', () => {
+    const prefill = mapBlogApiToFormPrefill(fullSourceBlog);
+    expect(prefill.authorBio).toBe('Share your thoughts...');
+  });
+
   it('maps fetch-blog-details fields into form defaults', () => {
     const prefill = mapBlogApiToFormPrefill(fullSourceBlog);
     expect(prefill).toEqual({
@@ -108,7 +113,7 @@ describe('mapBlogApiToFormPrefill', () => {
       bodyHtml: '<p>Share your thoughts...</p>',
       category: 'Testing',
       tags: [],
-      authorBio: '<p><strong>Share your thoughts...</strong></p>',
+      authorBio: 'Share your thoughts...',
       authorName: 'Nitin',
       publishDate: '2026-06-01',
       blogCoverImagePath: '/blogs/blog_images/blog6_1786097999.webp',

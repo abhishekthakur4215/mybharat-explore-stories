@@ -13,9 +13,10 @@ import {
   createSanitizedPasteHandler,
 } from '@/lib/form/sanitizedTextHandlers';
 
+import { toPlainAuthorBio } from '@/lib/validation/written-story';
+
 import { PlainShortDescriptionInput } from './PlainShortDescriptionInput';
 import { MediaFileUploadZone } from '../MediaFileUploadZone';
-import { StoryRichTextEditor } from '../StoryRichTextEditor';
 import styles from '../written-story.module.css';
 
 import type { UseWrittenStoryFormResult } from './useWrittenStoryForm';
@@ -450,22 +451,19 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             Author Bio
             <span className={styles.optionalHint}> (optional)</span>
           </label>
-          <StoryRichTextEditor
+          <PlainShortDescriptionInput
             id={ids.authorBio}
             value={authorBio}
-            onChange={(html) => {
-              setAuthorBio(html);
+            onChange={(value) => {
+              setAuthorBio(toPlainAuthorBio(value));
               clearFieldError('authorBio');
             }}
+            placeholder="Write a short author bio"
+            maxLength={500}
             invalid={Boolean(errors.authorBio)}
             describedBy={errors.authorBio ? ids.authorBioError : undefined}
-            placeholderVariant="plain"
-            placeholder="Write a short author bio"
             ariaLabel="Author bio"
-            maxLength={500}
-            allowImages={false}
-            showListControls={false}
-            toolbarMode="minimal"
+            rows={4}
           />
           {errors.authorBio ? (
             <p

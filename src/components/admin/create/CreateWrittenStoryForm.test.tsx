@@ -49,6 +49,11 @@ describe('CreateWrittenStoryForm', () => {
     expect(
       screen.getByLabelText(/Author Bio/i),
     ).toBeInTheDocument();
+    const authorBioField = screen.getByLabelText(/Author Bio/i);
+    expect(authorBioField.tagName).toBe('TEXTAREA');
+    expect(
+      screen.queryByRole('button', { name: 'Bold' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/Cover Image Upload/i)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Blog$/i })).not.toBeInTheDocument();
   });

@@ -61,6 +61,7 @@ import {
 } from '@/lib/mappers/written-story-to-blog';
 import {
   firstErrorField,
+  toPlainAuthorBio,
   validateWrittenStoryStep,
   type WrittenStoryErrors,
   type WrittenStoryField,
@@ -211,6 +212,13 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [coverUploading, setCoverUploading] = useState(false);
   const [authorBio, setAuthorBio] = useState('');
   const [authorBioPlain, setAuthorBioPlain] = useState('');
+
+  useEffect(() => {
+    if (!authorBio || !/[<>]/.test(authorBio)) return;
+    const plain = toPlainAuthorBio(authorBio);
+    if (plain !== authorBio) setAuthorBio(plain);
+  }, [authorBio]);
+
   const [categoryTagsMap, setCategoryTagsMap] =
     useState<WrittenStoryCategoryTagsMap>(EMPTY_WRITTEN_STORY_CATEGORY_TAGS);
 
@@ -474,7 +482,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
           setBody(prefill.bodyHtml);
           setCategory(prefill.category);
           setTags(prefill.tags);
-          setAuthorBio(prefill.authorBio);
+          setAuthorBio(toPlainAuthorBio(prefill.authorBio));
           setAuthorName(prefill.authorName);
           setPublishDate(todayIsoDate());
           setBlogCoverImagePath(prefill.blogCoverImagePath);
@@ -531,7 +539,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         setShortDescription(
           prefill.shortDescription ? prefill.shortDescription.slice(0, 250) : '',
         );
-        setAuthorBio(prefill.authorBio || '');
+        setAuthorBio(toPlainAuthorBio(prefill.authorBio || ''));
         setBody(prefill.bodyHtml);
         setCategory(prefill.category);
         setTags(prefill.tags);

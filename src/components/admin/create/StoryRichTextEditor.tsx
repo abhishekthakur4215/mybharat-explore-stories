@@ -17,7 +17,7 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { Extension, type Editor } from '@tiptap/core';
 import { Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model';
 import { NodeSelection, Plugin } from '@tiptap/pm/state';
-import { EditorContent, useEditor } from '@tiptap/react';
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import DOMPurify from 'dompurify';
 
@@ -745,8 +745,16 @@ export function StoryRichTextEditor({
     typeof textStyleAttrs.color === 'string' ? textStyleAttrs.color : undefined;
 
   const activeFormatLabel = active.h3 ? 'H3' : active.h2 ? 'H2' : active.h1 ? 'H1' : 'P';
-  const currentTextLength = editor ? plainTextLen(editor.state.doc) : 0;
-  const currentImageCount = editor ? countImagesInDoc(editor.state.doc) : 0;
+  const currentTextLength =
+    useEditorState({
+      editor,
+      selector: ({ editor: ed }) => (ed ? plainTextLen(ed.state.doc) : 0),
+    }) ?? 0;
+  const currentImageCount =
+    useEditorState({
+      editor,
+      selector: ({ editor: ed }) => (ed ? countImagesInDoc(ed.state.doc) : 0),
+    }) ?? 0;
   const showPlaceholder = isEmptyHtml(value) && !focused;
 
   return (

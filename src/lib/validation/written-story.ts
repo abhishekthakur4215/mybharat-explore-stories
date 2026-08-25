@@ -3,6 +3,7 @@ import {
   containsBlockedHtmlPayload,
   containsBlockedPlainText,
   containsMarkupOrCodeContent,
+  decodeHtmlEntitiesForSanitize,
   MARKUP_NOT_ALLOWED_MSG,
 } from '@/utils/sanitizeBlogHtml';
 
@@ -71,6 +72,11 @@ export function stripHtmlText(html: string): string {
     .trim();
 }
 
+/** Plain author bio for textarea display and API payloads (strips tags and entities). */
+export function toPlainAuthorBio(raw: string): string {
+  return stripHtmlText(decodeHtmlEntitiesForSanitize(raw ?? ''));
+}
+
 function requiredMessage(label: string): string {
   return `${label} is required.`;
 }
@@ -130,7 +136,7 @@ export function validateWrittenStoryStep(
       }
     }
 
-    const bioText = stripHtmlText(values.authorBioHtml);
+    const bioText = toPlainAuthorBio(values.authorBioHtml);
     if (bioText) {
       if (containsBlockedHtmlPayload(values.authorBioHtml)) {
         errors.authorBio = BLOCKED_CONTENT_MSG;

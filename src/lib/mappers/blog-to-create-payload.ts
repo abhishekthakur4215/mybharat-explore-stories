@@ -5,6 +5,7 @@ import {
   formatTagFieldsForApi,
   parseTagNamesFromApi,
 } from "@/lib/mappers/tag-fields";
+import { toPlainAuthorBio } from "@/lib/validation/written-story";
 import type { BlogApiItem, CreateBlogPayload } from "@/types/blog";
 
 function todayIsoDate(now = new Date()): string {
@@ -55,7 +56,7 @@ export function mapBlogApiToFormPrefill(item: BlogApiItem): BlogFormPrefill {
     bodyHtml: item.blog_description ?? "",
     category: asText(item.category_name),
     tags: parseTagNamesFromApi(item),
-    authorBio: item.author_bio ?? "",
+    authorBio: toPlainAuthorBio(item.author_bio ?? ""),
     authorName: asText(item.author_name),
     publishDate: toPostedDate(item.posted_date),
     blogCoverImagePath: asText(item.blog_cover_image),
