@@ -123,7 +123,7 @@ describe('management filters integration', () => {
 
     await user.click(screen.getByRole('button', { name: /^Status$/i }));
     await user.click(
-      within(screen.getByRole('group', { name: 'Status' })).getByText('Draft'),
+      within(screen.getByRole('listbox', { name: 'Status' })).getByText('Draft'),
     );
 
     expect(

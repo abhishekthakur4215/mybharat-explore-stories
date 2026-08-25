@@ -29,7 +29,7 @@ function stripUnit(value: string): string {
   return value.replace(/\s*(Views?|Likes?)\s*$/i, '').trim() || '—';
 }
 
-function resolvePodcastEngagementCount(
+export function resolvePodcastEngagementCount(
   ...candidates: Array<string | number | null | undefined>
 ): string {
   for (const candidate of candidates) {

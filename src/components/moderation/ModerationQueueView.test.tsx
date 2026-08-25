@@ -109,7 +109,7 @@ describe('ModerationQueueView', () => {
       screen.getByRole('heading', { name: /Pending submissions/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Article' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Written Stories' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Blog' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(
@@ -195,6 +195,12 @@ describe('ModerationQueueView', () => {
       screen.getByRole('columnheader', { name: /Approved on/i }),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole('columnheader', { name: /Views/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: /Likes/i }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole('columnheader', { name: /Published/i }),
     ).toBeInTheDocument();
     expect(screen.getByText('New Delhi')).toBeInTheDocument();
@@ -205,6 +211,34 @@ describe('ModerationQueueView', () => {
     });
     expect(starBtn.className).toMatch(/ux4g-icon-btn/);
     expect(starBtn.className).toMatch(/ux4g-icon-btn-sm/);
+  });
+
+  it('does not render Views and Likes columns in pending mode', async () => {
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="pending"
+            title="Pending submissions"
+            subtitle="Review queue"
+            stats={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Learning Today, Leading Tomorrow'),
+      ).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole('columnheader', { name: /Views/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('columnheader', { name: /Likes/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('displays a success toast when a submission is approved', async () => {

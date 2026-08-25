@@ -1,4 +1,5 @@
 import { buildModerationReviewHref } from '@/lib/api/moderation';
+import { resolvePodcastEngagementCount } from '@/lib/mappers/podcast-to-admin-row';
 import {
   formatPodcastDate,
   resolvePodcastId,
@@ -154,6 +155,16 @@ export function mapPodcastToModerationRow(
     published: queue === 'approved',
     statusDisplay: queue === 'approved' ? 'Approved' : 'Pending',
     reviewHref: buildModerationReviewHref('podcast', routeId),
+    views: resolvePodcastEngagementCount(
+      item.views,
+      item.views_count,
+      item.view_count,
+    ),
+    likes: resolvePodcastEngagementCount(
+      item.likes,
+      item.likes_count,
+      item.like_count,
+    ),
   };
 }
 

@@ -64,6 +64,8 @@ export function mapBlogToModerationRow(
     queue,
     published: isPublished,
     reviewHref: buildModerationReviewHref('written', id),
+    views: '—',
+    likes: '—',
   };
 }
 
