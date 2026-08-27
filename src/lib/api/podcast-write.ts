@@ -588,7 +588,7 @@ export function mapPodcastItemToUploadPrefill(
       item.featured_image,
       item.image,
     ),
-    status: item.status?.trim() ?? '',
+    status: firstString(item.status),
     guests: Array.isArray(item.guests) ? item.guests.map(mapGuest) : [],
   };
 }

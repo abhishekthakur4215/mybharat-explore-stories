@@ -4,6 +4,7 @@ import type { PodcastEpisode } from '@/data/podcasts';
 import {
   PODCAST_MODERATION_STATUS,
   normalizePodcastStatusCode,
+  type PodcastModerationStatusCode,
 } from '@/lib/api/podcast-config';
 import { readPodcastMetaCache } from '@/lib/admin/podcast-meta-cache';
 import { stripHtml } from '@/lib/mappers/blog-to-story';
@@ -66,7 +67,7 @@ export function mapPodcastStatusToAdmin(
  */
 export function adminStatusToPodcastListStatus(
   statuses: string[],
-): number | undefined {
+): PodcastModerationStatusCode | undefined {
   if (statuses.length !== 1) return undefined;
   if (statuses[0] === 'Draft') return PODCAST_MODERATION_STATUS.draft;
   if (statuses[0] === 'Unpublished') {
