@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useSearchParams } from 'next/navigation';
 
 import { SuccessStoriesManagement } from '@/components/admin/management/SuccessStoriesManagement';
-import { fetchBlogModerationList } from '@/lib/api/blog-moderation';
+import { fetchMyBlogs } from '@/lib/api/blog-moderation';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 
 const mockReplace = jest.fn();
@@ -43,7 +43,7 @@ jest.mock('@/lib/api/blog-moderation', () => ({
     pending: 3,
     draft: 4,
   },
-  fetchBlogModerationList: jest.fn(),
+  fetchMyBlogs: jest.fn(),
   fetchWrittenStoryDetails: jest.fn(),
   postBlog: jest.fn(),
 }));
@@ -73,8 +73,8 @@ jest.mock('@/lib/api/written-story-categories', () => ({
 }));
 
 const mockUseSearchParams = useSearchParams as jest.Mock;
-const mockFetchBlogModerationList =
-  fetchBlogModerationList as jest.MockedFunction<typeof fetchBlogModerationList>;
+const mockFetchMyBlogs =
+  fetchMyBlogs as jest.MockedFunction<typeof fetchMyBlogs>;
 const mockGetBlogEngagementBatchBrowser =
   getBlogEngagementBatchBrowser as jest.MockedFunction<
     typeof getBlogEngagementBatchBrowser
@@ -110,7 +110,7 @@ const draftBlogTwo = {
 describe('management filters integration', () => {
   beforeEach(() => {
     mockUseSearchParams.mockReturnValue(new URLSearchParams());
-    mockFetchBlogModerationList.mockResolvedValue({
+    mockFetchMyBlogs.mockResolvedValue({
       blogs: [publishedBlog, draftBlogOne, draftBlogTwo],
       total: 3,
     });

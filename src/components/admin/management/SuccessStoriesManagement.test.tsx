@@ -16,7 +16,7 @@ import {
   getArticle,
 } from '@/lib/api/articles';
 import {
-  fetchBlogModerationList,
+  fetchMyBlogs,
   fetchWrittenStoryDetails,
   postBlog,
 } from '@/lib/api/blog-moderation';
@@ -76,7 +76,7 @@ jest.mock('@/lib/api/blog-moderation', () => ({
     pending: 3,
     draft: 4,
   },
-  fetchBlogModerationList: jest.fn(),
+  fetchMyBlogs: jest.fn(),
   fetchWrittenStoryDetails: jest.fn(),
   postBlog: jest.fn(),
 }));
@@ -108,8 +108,8 @@ const mockFetchMyArticles = fetchMyArticles as jest.MockedFunction<
 >;
 const mockGetArticle = getArticle as jest.MockedFunction<typeof getArticle>;
 const mockCreateArticle = createArticle as jest.MockedFunction<typeof createArticle>;
-const mockFetchBlogModerationList =
-  fetchBlogModerationList as jest.MockedFunction<typeof fetchBlogModerationList>;
+const mockFetchMyBlogs =
+  fetchMyBlogs as jest.MockedFunction<typeof fetchMyBlogs>;
 const mockFetchWrittenStoryDetails =
   fetchWrittenStoryDetails as jest.MockedFunction<
     typeof fetchWrittenStoryDetails
@@ -235,7 +235,7 @@ describe('SuccessStoriesManagement', () => {
       data: [sampleArticle, samplePendingArticle],
       meta: { page: 1, limit: 10, total: 2, totalPages: 1 },
     });
-    mockFetchBlogModerationList.mockResolvedValue({
+    mockFetchMyBlogs.mockResolvedValue({
       blogs: [sampleBlog],
       total: 1,
     });
@@ -271,7 +271,7 @@ describe('SuccessStoriesManagement', () => {
     });
   });
 
-  it('loads Blog only on mount with author_user_id and page/offset', async () => {
+  it('loads Blog only on mount via fetch-my-blogs with page/offset', async () => {
     render(<SuccessStoriesManagement />);
     expect(
       screen.getByRole('heading', { name: /My Stories/i }),
@@ -281,12 +281,16 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
-    expect(mockFetchBlogModerationList).toHaveBeenCalledTimes(1);
-    expect(mockFetchBlogModerationList).toHaveBeenCalledWith(
+    expect(mockFetchMyBlogs).toHaveBeenCalledTimes(1);
+    expect(mockFetchMyBlogs).toHaveBeenCalledWith(
       expect.objectContaining({
         page: 1,
         offset: 10,
-        author_user_id: '42',
+      }),
+    );
+    expect(mockFetchMyBlogs).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        author_user_id: expect.anything(),
       }),
     );
     expect(mockGetBlogEngagementBatchBrowser).toHaveBeenCalledWith([
@@ -316,7 +320,7 @@ describe('SuccessStoriesManagement', () => {
         offset: 10,
       }),
     );
-    expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
+    expect(mockFetchMyBlogs).not.toHaveBeenCalled();
     expect(screen.queryByText(sampleBlog.blog_title)).not.toBeInTheDocument();
   });
 
@@ -327,7 +331,7 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
-    mockFetchBlogModerationList.mockClear();
+    mockFetchMyBlogs.mockClear();
     await selectContentType('Article');
 
     await waitFor(() => {
@@ -349,7 +353,7 @@ describe('SuccessStoriesManagement', () => {
         offset: 10,
       }),
     );
-    expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
+    expect(mockFetchMyBlogs).not.toHaveBeenCalled();
     expect(mockFetchPodcastManagementList).not.toHaveBeenCalled();
     expect(screen.queryByText(sampleBlog.blog_title)).not.toBeInTheDocument();
     const row = screen.getByText(sampleArticle.title).closest('tr');
@@ -495,7 +499,7 @@ describe('SuccessStoriesManagement', () => {
           posted_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         }),
       );
-      expect(mockFetchBlogModerationList.mock.calls.length).toBeGreaterThan(1);
+      expect(mockFetchMyBlogs.mock.calls.length).toBeGreaterThan(1);
       expect(
         screen.getByText(
           `Draft copy created for “Copy of ${sampleBlog.blog_title}”.`,
@@ -610,7 +614,7 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
-    mockFetchBlogModerationList.mockClear();
+    mockFetchMyBlogs.mockClear();
     mockFetchMyArticles.mockClear();
     await selectContentType('Podcast');
 
@@ -627,7 +631,7 @@ describe('SuccessStoriesManagement', () => {
       }),
     );
     expect(mockFetchMyArticles).not.toHaveBeenCalled();
-    expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
+    expect(mockFetchMyBlogs).not.toHaveBeenCalled();
 
     const viewLink = screen.getByRole('link', {
       name: `View ${samplePodcast.title}`,
@@ -805,7 +809,7 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
     });
 
-    expect(mockFetchBlogModerationList).not.toHaveBeenCalled();
+    expect(mockFetchMyBlogs).not.toHaveBeenCalled();
     expect(mockGetBlogEngagementBatchBrowser).not.toHaveBeenCalled();
   });
 

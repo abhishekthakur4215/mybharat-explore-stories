@@ -36,7 +36,8 @@ export type BlogApiItem = {
 
 /**
  * Payload for POST /post-blog (create / duplicate).
- * Matches the platform post-blog body; duplicate uses blog_status 4 (draft).
+ * Matches the platform post-blog body. Author drafts persist as pending (3)
+ * so they appear in fetch-my-blogs.
  */
 export type CreateBlogPayload = {
   blog_title: string;
@@ -101,26 +102,19 @@ export type BlogViewRecord = {
 };
 
 /**
- * Payload for POST /update-blog content edit (blogs frontend parity).
- * Only the form-editable fields — author profile fields stay as stored on WP.
- * `posted_date` is always today and not user-editable.
+ * Payload for POST /update-my-blog (content edit).
+ * Matches the WP update-my-blog body: title, description, cover, category,
+ * author name/country, blog_id, and posted_date (always today).
  */
 export type UpdateBlogContentPayload = {
   blog_id: number;
-  blog_status: number;
   blog_title: string;
-  blog_description: string;
-  author_bio: string;
-  blog_cover_image: string;
-  category_id: number | string;
-  category_name: string;
-  /** Comma-separated tag ids when multiple tags are selected. */
-  tag_id?: string;
-  /** Comma-separated tag names when multiple tags are selected. */
-  tag_name?: string;
-  /** YYYY-MM-DD — always today on edit save. */
   posted_date: string;
-  status_changed_by?: string;
+  blog_description: string;
+  author_name: string;
+  blog_cover_image: string;
+  category_name: string;
+  author_country: string;
 };
 
 export type BlogListingResponse = {

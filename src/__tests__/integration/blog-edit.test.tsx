@@ -106,7 +106,7 @@ describe('blog edit flow', () => {
     });
   });
 
-  it('saves edits via update-blog with blog_id and content fields', async () => {
+  it('saves edits via update-my-blog with blog_id and content fields', async () => {
     const user = userEvent.setup();
     let updateBody: Record<string, unknown> | undefined;
 
@@ -127,7 +127,7 @@ describe('blog edit flow', () => {
           }),
         ),
       ),
-      rest.post('https://wp.test/update-blog', async (req, res, ctx) => {
+      rest.post('https://wp.test/update-my-blog', async (req, res, ctx) => {
         updateBody = (await req.json()) as Record<string, unknown>;
         return res(
           ctx.json({
@@ -178,17 +178,17 @@ describe('blog edit flow', () => {
         expect.objectContaining({
           blog_id: samplePendingBlogItem.blog_id,
           blog_title: samplePendingBlogItem.blog_title,
-          blog_status: 3,
+          author_name: samplePendingBlogItem.author_name,
+          author_country: 'India',
         }),
       );
       expect(Object.keys(updateBody ?? {}).sort()).toEqual([
-        'author_bio',
+        'author_country',
+        'author_name',
         'blog_cover_image',
         'blog_description',
         'blog_id',
-        'blog_status',
         'blog_title',
-        'category_id',
         'category_name',
         'posted_date',
       ]);

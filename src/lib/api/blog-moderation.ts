@@ -1,7 +1,9 @@
 /**
  * WordPress Voices blog moderation APIs (mybharat_blog_frontend dashboard):
  * POST /fetch-blog-list — pending (3) / approved (0,1) / rejected (2)
- * POST /update-blog — approve (1) / reject (2); also full content edit
+ * POST /fetch-my-blogs — signed-in author's blogs including drafts
+ * POST /update-blog — approve (1) / reject (2)
+ * POST /update-my-blog — full content edit
  *
  * Status codes (same as mybharat_blog_frontend BlogModerationStatus):
  * 0 = unpublished · 1 = published (approved) · 2 = rejected · 3 = pending
@@ -35,8 +37,10 @@ export const BLOG_MODERATION_MAX_PAGES = 50;
 
 export const BLOG_MODERATION_REST = {
   fetchBlogList: '/fetch-blog-list',
+  fetchMyBlogs: '/fetch-my-blogs',
   fetchBlogKpi: '/fetch-blog-kpi',
   updateBlog: '/update-blog',
+  updateMyBlog: '/update-my-blog',
   fetchBlogDetails: '/fetch-blog-details',
   postBlog: '/post-blog',
   fetchBlogEngagement: '/fetch-blog-engagement',
@@ -59,6 +63,24 @@ export const BLOG_MODERATION_STATUS = {
 
 export type BlogModerationStatusCode =
   (typeof BLOG_MODERATION_STATUS)[keyof typeof BLOG_MODERATION_STATUS];
+
+/**
+ * Save as Draft keeps WP draft status 4 so My Stories can show Draft.
+ */
+export function toPersistedDraftBlogStatus(
+  status: number,
+):
+  | typeof BLOG_MODERATION_STATUS.unpublished
+  | typeof BLOG_MODERATION_STATUS.pending
+  | typeof BLOG_MODERATION_STATUS.draft {
+  if (status === BLOG_MODERATION_STATUS.pending) {
+    return BLOG_MODERATION_STATUS.pending;
+  }
+  if (status === BLOG_MODERATION_STATUS.draft) {
+    return BLOG_MODERATION_STATUS.draft;
+  }
+  return BLOG_MODERATION_STATUS.unpublished;
+}
 
 export function isBlogWpApiConfigured(): boolean {
   return Boolean(resolveBlogWpApiBase());
@@ -141,7 +163,9 @@ type WpEnvelope = {
     | {
         blogs?: BlogApiItem[];
         pagination?: { total?: number };
+        total?: number;
       }
+    | BlogApiItem[]
     | BlogApiItem;
 };
 
@@ -172,15 +196,30 @@ function extractMessage(
 
 function isBlogPostAccepted(envelope: WpEnvelope): boolean {
   const statusCode = String(envelope.status_code ?? '200');
-  if (statusCode === '200' || statusCode === '201') return true;
+  // 202 = queued/async create; WP often returns this with HTTP 200.
+  if (statusCode === '200' || statusCode === '201' || statusCode === '202') {
+    return true;
+  }
 
   const message = extractMessage(envelope.message, '').toLowerCase();
-  return (
+  if (
     message.includes('queued successfully') ||
     message.includes('queued for approval') ||
+    message.includes('queued as draft') ||
     message.includes('created successfully') ||
     message.includes('submitted successfully') ||
     message.includes('saved successfully')
+  ) {
+    return true;
+  }
+
+  const data = envelope.data;
+  return Boolean(
+    data &&
+      typeof data === 'object' &&
+      'blog_id' in data &&
+      data.blog_id != null &&
+      String(data.blog_id).trim() !== '',
   );
 }
 
@@ -202,7 +241,7 @@ function compactPayload(
 async function postWpJson<T>(
   path: string,
   body: Record<string, unknown>,
-  options?: { token?: string; revalidate?: number },
+  options?: { token?: string; revalidate?: number; compact?: boolean },
 ): Promise<T> {
   const token = resolveBlogToken(options?.token);
   if (!token) {
@@ -220,7 +259,9 @@ async function postWpJson<T>(
   const init: RequestInit & { next?: { revalidate: number } } = {
     method: 'POST',
     headers,
-    body: JSON.stringify(compactPayload(body)),
+    body: JSON.stringify(
+      options?.compact === false ? body : compactPayload(body),
+    ),
   };
 
   if (typeof window === 'undefined' && options?.revalidate != null) {
@@ -248,7 +289,8 @@ async function postWpJson<T>(
   return json;
 }
 
-export async function fetchBlogModerationList(
+async function fetchBlogListByPath(
+  path: string,
   payload: FetchBlogListPayload,
   options?: { token?: string },
 ): Promise<{ blogs: BlogApiItem[]; total: number }> {
@@ -257,7 +299,7 @@ export async function fetchBlogModerationList(
   }
 
   const envelope = await postWpJson<WpEnvelope>(
-    BLOG_MODERATION_REST.fetchBlogList,
+    path,
     payload,
     {
       token: options?.token,
@@ -267,8 +309,9 @@ export async function fetchBlogModerationList(
 
   const statusCode = String(envelope.status_code ?? '200');
   const data = envelope.data;
-  const blogs =
-    data && typeof data === 'object' && 'blogs' in data
+  const blogs = Array.isArray(data)
+    ? data.filter((item): item is BlogApiItem => Boolean(asBlogApiItem(item)))
+    : data && typeof data === 'object' && 'blogs' in data
       ? (data.blogs ?? [])
       : [];
   if (statusCode !== '200' && blogs.length === 0) {
@@ -279,11 +322,85 @@ export async function fetchBlogModerationList(
 
   const total =
     Number(
-      data && typeof data === 'object' && 'pagination' in data
+      data && typeof data === 'object' && !Array.isArray(data) && 'pagination' in data
         ? data.pagination?.total
-        : blogs.length,
+        : data && typeof data === 'object' && !Array.isArray(data) && 'total' in data
+          ? (data as { total?: number }).total
+          : blogs.length,
     ) || blogs.length;
   return { blogs, total };
+}
+
+export async function fetchBlogModerationList(
+  payload: FetchBlogListPayload,
+  options?: { token?: string },
+): Promise<{ blogs: BlogApiItem[]; total: number }> {
+  return fetchBlogListByPath(
+    BLOG_MODERATION_REST.fetchBlogList,
+    payload,
+    options,
+  );
+}
+
+/**
+ * POST /fetch-my-blogs — current user's blogs (token-scoped), including drafts.
+ * Distinct from moderator POST /fetch-blog-list.
+ */
+export async function fetchMyBlogs(
+  payload: FetchBlogListPayload,
+  options?: { token?: string },
+): Promise<{ blogs: BlogApiItem[]; total: number }> {
+  return fetchBlogListByPath(
+    BLOG_MODERATION_REST.fetchMyBlogs,
+    payload,
+    options,
+  );
+}
+
+function titlesMatch(left: string, right: string): boolean {
+  return left.trim().toLowerCase() === right.trim().toLowerCase();
+}
+
+/**
+ * post-blog is queued; poll fetch-my-blogs until the new title appears (or timeout).
+ */
+export async function waitForMyBlogByTitle(
+  title: string,
+  options?: { timeoutMs?: number; intervalMs?: number; token?: string },
+): Promise<BlogApiItem | null> {
+  const needle = title.trim();
+  if (!needle) return null;
+
+  const timeoutMs = options?.timeoutMs ?? 12000;
+  const intervalMs = options?.intervalMs ?? 1500;
+  const started = Date.now();
+
+  while (Date.now() - started <= timeoutMs) {
+    const result = await fetchMyBlogs(
+      {
+        page: 1,
+        offset: 20,
+        blog_status: [
+          BLOG_MODERATION_STATUS.pending,
+          BLOG_MODERATION_STATUS.unpublished,
+          BLOG_MODERATION_STATUS.draft,
+          BLOG_MODERATION_STATUS.published,
+          BLOG_MODERATION_STATUS.rejected,
+        ],
+      },
+      { token: options?.token },
+    );
+    const match = result.blogs.find((item) =>
+      titlesMatch(item.blog_title, needle),
+    );
+    if (match) return match;
+    if (Date.now() - started + intervalMs > timeoutMs) break;
+    await new Promise((resolve) => {
+      setTimeout(resolve, intervalMs);
+    });
+  }
+
+  return null;
 }
 
 /** Moderation dashboard KPI — POST /fetch-blog-kpi. */
@@ -617,8 +734,8 @@ export async function updateBlogModerationStatus(
 }
 
 /**
- * POST /update-blog — full content edit (blogs frontend parity).
- * Auth: Bearer / token header. Distinct from status-only moderation updates.
+ * POST /update-my-blog — content edit (title, body, cover, category, author).
+ * Auth: token header. Distinct from status-only POST /update-blog.
  */
 export async function updateBlogContent(
   payload: UpdateBlogContentPayload,
@@ -629,9 +746,9 @@ export async function updateBlogContent(
   }
 
   const envelope = await postWpJson<WpEnvelope>(
-    BLOG_MODERATION_REST.updateBlog,
+    BLOG_MODERATION_REST.updateMyBlog,
     payload as unknown as Record<string, unknown>,
-    { token: options?.token },
+    { token: options?.token, compact: false },
   );
 
   if (String(envelope.status_code ?? '') !== '200') {
@@ -644,11 +761,8 @@ export async function updateBlogContent(
   return blog ?? envelope.data ?? payload;
 }
 
-/**
- * POST /post-blog — create a blog (or duplicate as draft with blog_status 4).
- * Auth: Bearer / token header. Author fields are bound from the token server-side.
- */
-export async function postBlog(
+async function createBlogAtPath(
+  path: string,
   payload: CreateBlogPayload,
   options?: { token?: string },
 ): Promise<BlogApiItem | CreateBlogPayload | unknown> {
@@ -657,7 +771,7 @@ export async function postBlog(
   }
 
   const envelope = await postWpJson<WpEnvelope>(
-    BLOG_MODERATION_REST.postBlog,
+    path,
     payload as unknown as Record<string, unknown>,
     { token: options?.token },
   );
@@ -670,6 +784,18 @@ export async function postBlog(
 
   const blog = asBlogApiItem(envelope.data);
   return blog ?? envelope.data ?? payload;
+}
+
+/**
+ * POST /post-blog — create a blog. Author "Save as Draft" persists as pending (3)
+ * because WP does not list status 4/0 from this queue on fetch-my-blogs.
+ * Auth: Bearer / token header. Author fields are bound from the token server-side.
+ */
+export async function postBlog(
+  payload: CreateBlogPayload,
+  options?: { token?: string },
+): Promise<BlogApiItem | CreateBlogPayload | unknown> {
+  return createBlogAtPath(BLOG_MODERATION_REST.postBlog, payload, options);
 }
 
 export async function approveWrittenStory(params: {

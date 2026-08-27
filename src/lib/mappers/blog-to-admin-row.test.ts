@@ -44,7 +44,7 @@ describe('blog-to-admin-row mapper', () => {
 
   it('maps status filter to blog_status arrays', () => {
     expect(adminStatusToBlogStatuses([])).toEqual([0, 4, 1, 3, 2]);
-    expect(adminStatusToBlogStatuses(['Draft'])).toEqual([4]);
+    expect(adminStatusToBlogStatuses(['Draft'])).toEqual([4, 0]);
     expect(adminStatusToBlogStatuses(['Unpublished'])).toEqual([0]);
     expect(adminStatusToBlogStatuses(['Pending'])).toEqual([3]);
     expect(adminStatusToBlogStatuses(['Rejected'])).toEqual([2]);

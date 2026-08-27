@@ -10,13 +10,16 @@ import {
   fetchBlogDetailsById,
   fetchBlogModerationKpi,
   fetchBlogModerationList,
+  fetchMyBlogs,
   fetchPendingWrittenStories,
   fetchRejectedWrittenStories,
   fetchWrittenStoryDetails,
   postBlog,
   rejectWrittenStory,
+  toPersistedDraftBlogStatus,
   updateBlogContent,
   updateBlogModerationStatus,
+  waitForMyBlogByTitle,
 } from './blog-moderation';
 
 describe('blog-moderation API', () => {
@@ -36,6 +39,67 @@ describe('blog-moderation API', () => {
     });
     expect(result.blogs[0]?.blog_id).toBe(samplePendingBlogItem.blog_id);
     expect(result.total).toBe(1);
+  });
+
+  it('lists the signed-in author blogs via fetch-my-blogs', async () => {
+    let hitMyBlogs = false;
+    server.use(
+      rest.post('https://wp.test/fetch-my-blogs', async (_req, res, ctx) => {
+        hitMyBlogs = true;
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: {
+              blogs: [{ ...samplePendingBlogItem, blog_status: 4 }],
+              pagination: { total: 1 },
+            },
+          }),
+        );
+      }),
+    );
+
+    const result = await fetchMyBlogs({
+      page: 1,
+      offset: 10,
+      blog_status: [4, 0, 1, 3, 2],
+    });
+
+    expect(hitMyBlogs).toBe(true);
+    expect(result.blogs[0]?.blog_status).toBe(4);
+    expect(result.total).toBe(1);
+  });
+
+  it('maps draft form status 4 to WP draft 4', () => {
+    expect(toPersistedDraftBlogStatus(4)).toBe(4);
+    expect(toPersistedDraftBlogStatus(3)).toBe(3);
+  });
+
+  it('waits until fetch-my-blogs returns the created title', async () => {
+    server.use(
+      rest.post('https://wp.test/fetch-my-blogs', async (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 200,
+            data: {
+              blogs: [
+                {
+                  ...samplePendingBlogItem,
+                  blog_title: 'Heritage Draft',
+                  blog_status: 3,
+                },
+              ],
+              pagination: { total: 1 },
+            },
+          }),
+        ),
+      ),
+    );
+
+    const found = await waitForMyBlogByTitle('Heritage Draft', {
+      timeoutMs: 200,
+      intervalMs: 20,
+    });
+    expect(found?.blog_title).toBe('Heritage Draft');
   });
 
   it('maps pending / approved / rejected queue rows', async () => {
@@ -186,6 +250,37 @@ describe('blog-moderation API', () => {
     );
   });
 
+  it('accepts post-blog 202 queued-as-draft with title-only data', async () => {
+    server.use(
+      rest.post('https://wp.test/post-blog', (_req, res, ctx) =>
+        res(
+          ctx.json({
+            success: true,
+            status_code: 202,
+            data: { blog_title: 'Platforms for Talent and Leadership' },
+            message: 'Blog queued as draft',
+          }),
+        ),
+      ),
+    );
+
+    await expect(
+      postBlog({
+        blog_title: 'Platforms for Talent and Leadership',
+        blog_status: 4,
+        blog_description: '<p>x</p>',
+        category_id: 1,
+        category_name: 'Edu',
+        blog_cover_image: 'blogs/cover.webp',
+        author_country: 'India',
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        blog_title: 'Platforms for Talent and Leadership',
+      }),
+    );
+  });
+
   it('accepts queued post-blog responses as success', async () => {
     server.use(
       rest.post('https://wp.test/post-blog', (_req, res, ctx) =>
@@ -211,10 +306,55 @@ describe('blog-moderation API', () => {
     ).resolves.toBeTruthy();
   });
 
-  it('updates blog content via update-blog with blog_id', async () => {
+  it('accepts post-blog 202 even without a queued message', async () => {
+    server.use(
+      rest.post('https://wp.test/post-blog', (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 202,
+            message: 'OK',
+          }),
+        ),
+      ),
+    );
+
+    await expect(
+      postBlog({
+        blog_title: 'Copy',
+        blog_status: 4,
+        blog_description: '<p>x</p>',
+        category_id: 1,
+        category_name: 'Edu',
+        blog_cover_image: 'blogs/cover.webp',
+        author_country: 'India',
+      }),
+    ).resolves.toBeTruthy();
+  });
+
+  it('throws when post-blog returns a 4xx status_code', async () => {
+    server.use(
+      rest.post('https://wp.test/post-blog', (_req, res, ctx) =>
+        res(ctx.json({ status_code: 400, message: 'Title is required' })),
+      ),
+    );
+
+    await expect(
+      postBlog({
+        blog_title: 'Copy',
+        blog_status: 4,
+        blog_description: '<p>x</p>',
+        category_id: 1,
+        category_name: 'Edu',
+        blog_cover_image: 'blogs/cover.webp',
+        author_country: 'India',
+      }),
+    ).rejects.toThrow(/Title is required/);
+  });
+
+  it('updates blog content via update-my-blog with blog_id', async () => {
     let lastBody: Record<string, unknown> | undefined;
     server.use(
-      rest.post('https://wp.test/update-blog', async (req, res, ctx) => {
+      rest.post('https://wp.test/update-my-blog', async (req, res, ctx) => {
         lastBody = (await req.json()) as Record<string, unknown>;
         expect(req.headers.get('token')).toBeTruthy();
         return res(
@@ -230,33 +370,29 @@ describe('blog-moderation API', () => {
     await updateBlogContent({
       blog_id: 421,
       blog_title: 'Edited',
-      blog_status: 3,
       blog_description: '<p>Updated body</p>',
-      author_bio: '<p>Bio</p>',
-      category_id: 1,
+      author_name: 'Sonali',
       category_name: 'Volunteering',
       blog_cover_image: '/blogs/cover.webp',
       posted_date: '2026-08-11',
-      status_changed_by: '67220076',
+      author_country: 'India',
     });
 
     expect(lastBody).toEqual({
       blog_id: 421,
       blog_title: 'Edited',
-      blog_status: 3,
       blog_description: '<p>Updated body</p>',
-      author_bio: '<p>Bio</p>',
-      category_id: 1,
+      author_name: 'Sonali',
       category_name: 'Volunteering',
       blog_cover_image: '/blogs/cover.webp',
       posted_date: '2026-08-11',
-      status_changed_by: '67220076',
+      author_country: 'India',
     });
   });
 
-  it('throws when content update-blog returns non-200 status_code', async () => {
+  it('throws when content update-my-blog returns non-200 status_code', async () => {
     server.use(
-      rest.post('https://wp.test/update-blog', (_req, res, ctx) =>
+      rest.post('https://wp.test/update-my-blog', (_req, res, ctx) =>
         res(ctx.json({ status_code: 400, message: 'Update failed' })),
       ),
     );
@@ -264,13 +400,12 @@ describe('blog-moderation API', () => {
       updateBlogContent({
         blog_id: 421,
         blog_title: 'X',
-        blog_status: 3,
         blog_description: '<p>x</p>',
-        author_bio: '',
-        category_id: 1,
+        author_name: 'Sonali',
         category_name: 'Edu',
         blog_cover_image: '',
         posted_date: '2026-08-11',
+        author_country: 'India',
       }),
     ).rejects.toThrow(/Update failed/);
   });

@@ -22,7 +22,8 @@ import { ADMIN_CONTENT_TYPES, ADMIN_STATUSES } from '@/data/admin-stories';
 import type { AdminStoryRow } from '@/data/admin-stories';
 import { createArticle, fetchMyArticles, getArticle } from '@/lib/api/articles';
 import {
-  fetchBlogModerationList,
+  BLOG_MODERATION_STATUS,
+  fetchMyBlogs,
   fetchWrittenStoryDetails,
   postBlog,
 } from '@/lib/api/blog-moderation';
@@ -166,22 +167,8 @@ export function SuccessStoriesManagement() {
   }, [contentTypeFromUrl]);
 
   const msgFromUrl = searchParams.get('msg') || searchParams.get('message');
-  useEffect(() => {
-    if (msgFromUrl) {
-      invalidateMyStoriesListCache(managementTypeParam);
-      setActionToast({
-        type: 'success',
-        message: normalizeMyStoriesActionMessage(
-          msgFromUrl,
-          managementTypeParam,
-        ),
-      });
-      replaceBrowserSearchParams((params) => {
-        params.delete('msg');
-        params.delete('message');
-      });
-    }
-  }, [msgFromUrl, managementTypeParam]);
+  const returnRefreshTimersRef = useRef<number[]>([]);
+  const handledReturnMsgRef = useRef<string | null>(null);
 
   const listCacheFilters = useMemo(
     () => ({
@@ -344,7 +331,7 @@ export function SuccessStoriesManagement() {
       const categoryName =
         filters.category.length === 1 ? filters.category[0] : undefined;
       const blogStatuses = adminStatusToBlogStatuses(filters.status);
-      const result = await fetchBlogModerationList({
+      const result = await fetchMyBlogs({
         page: currentPage,
         offset: pageSize,
         blog_status: blogStatuses,
@@ -356,7 +343,6 @@ export function SuccessStoriesManagement() {
         blog_post_code: '',
         author_country: '',
         author_user_mbp_id: '',
-        author_user_id: authorUserId,
       });
       const rows = mapBlogsToAdminStoryRows(result.blogs);
       const enriched = await enrichAdminStoryRowsWithEngagement(rows);
@@ -536,6 +522,63 @@ export function SuccessStoriesManagement() {
     void loadPodcasts();
   }, [loadPodcasts]);
 
+  /** After create/edit save, force a fresh list (queued WP posts can lag). */
+  useEffect(() => {
+    if (!msgFromUrl) return;
+    if (handledReturnMsgRef.current === msgFromUrl) return;
+    handledReturnMsgRef.current = msgFromUrl;
+
+    invalidateMyStoriesListCache(managementTypeParam);
+    setFilters((prev) => ({
+      ...createEmptyFilters(prev.contentType[0] ?? 'Blog'),
+      contentType: prev.contentType,
+    }));
+    setCurrentPage(1);
+    setActionToast({
+      type: 'success',
+      message: normalizeMyStoriesActionMessage(
+        msgFromUrl,
+        managementTypeParam,
+      ),
+    });
+
+    const refetch = () => {
+      if (managementTypeParam === 'article') {
+        void loadArticles({ bypassCache: true });
+        return;
+      }
+      if (managementTypeParam === 'podcast') {
+        void loadPodcasts({ bypassCache: true });
+        return;
+      }
+      void loadBlogs({ bypassCache: true });
+    };
+
+    refetch();
+    returnRefreshTimersRef.current.forEach((id) => window.clearTimeout(id));
+    returnRefreshTimersRef.current = [
+      window.setTimeout(refetch, 2500),
+      window.setTimeout(refetch, 8000),
+    ];
+
+    replaceBrowserSearchParams((params) => {
+      params.delete('msg');
+      params.delete('message');
+    });
+  }, [
+    msgFromUrl,
+    managementTypeParam,
+    loadArticles,
+    loadBlogs,
+    loadPodcasts,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      returnRefreshTimersRef.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
   /** Active content-type rows only (single type at a time). */
   const activeRows = useMemo(() => {
     const rows: AdminStoryRow[] = [];
@@ -660,7 +703,7 @@ export function SuccessStoriesManagement() {
       }
 
       const payload = mapBlogApiToCreatePayload(details.blog, {
-        blogStatus: 4,
+        blogStatus: BLOG_MODERATION_STATUS.draft,
         useTodayPostedDate: true,
         isDuplicate: true,
       });

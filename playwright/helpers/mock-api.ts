@@ -129,7 +129,9 @@ function shouldMockCms(url: string): boolean {
     url.includes('/blogs/') ||
     url.includes('wp-json') ||
     url.includes('fetch-blog') ||
+    url.includes('fetch-my-blogs') ||
     url.includes('update-blog') ||
+    url.includes('update-my-blog') ||
     url.includes('ws-beta.mybharats.in') ||
     url.includes('podcast_listing') ||
     url.includes('wp-beta.mybharats.in') ||
@@ -207,7 +209,7 @@ export async function mockExternalApis(page: Page) {
     }
 
     if (shouldMockCms(url)) {
-      if (url.includes('update-blog')) {
+      if (url.includes('update-blog') || url.includes('update-my-blog')) {
         await fulfillJson(route, { status_code: 200, message: 'ok' });
         return;
       }
@@ -219,7 +221,7 @@ export async function mockExternalApis(page: Page) {
         await fulfillJson(route, { podcast: samplePodcastSeo, data: samplePodcastSeo });
         return;
       }
-      if (url.includes('fetch-blog-list')) {
+      if (url.includes('fetch-blog-list') || url.includes('fetch-my-blogs')) {
         await fulfillJson(route, {
           status_code: 200,
           data: { blogs: [sampleBlogItem], total: 1 },

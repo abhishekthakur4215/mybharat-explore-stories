@@ -310,7 +310,48 @@ export const handlers = [
     );
   }),
 
+  rest.post(`${WP}/fetch-my-blogs`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as {
+      blog_status?: number[];
+    };
+    const statuses = body.blog_status ?? [];
+    const items = statuses.includes(4)
+      ? [{ ...samplePendingBlogItem, blog_status: 4 }]
+      : statuses.includes(3)
+        ? [samplePendingBlogItem]
+        : [sampleBlogItem];
+    return res(
+      ctx.json({
+        status_code: 200,
+        data: { blogs: items, pagination: { total: items.length } },
+      }),
+    );
+  }),
+
   rest.post(`${WP}/update-blog`, async (req, res, ctx) => {
+    const body = (await req.json().catch(() => ({}))) as {
+      blog_id?: number;
+      blog_status?: number;
+      blog_title?: string;
+      blog_description?: string;
+    };
+    return res(
+      ctx.json({
+        status_code: 200,
+        message: 'Updated',
+        data: {
+          ...sampleBlogItem,
+          blog_id: body.blog_id ?? sampleBlogItem.blog_id,
+          blog_status: body.blog_status ?? sampleBlogItem.blog_status,
+          blog_title: body.blog_title ?? sampleBlogItem.blog_title,
+          blog_description:
+            body.blog_description ?? sampleBlogItem.blog_description,
+        },
+      }),
+    );
+  }),
+
+  rest.post(`${WP}/update-my-blog`, async (req, res, ctx) => {
     const body = (await req.json().catch(() => ({}))) as {
       blog_id?: number;
       blog_status?: number;

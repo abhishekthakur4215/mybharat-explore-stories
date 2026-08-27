@@ -33,9 +33,10 @@ import { uploadArticleImageToS3, uploadBlogImageToS3 } from '@/lib/api/blogs';
 import {
   fetchWrittenStoryDetails,
   postBlog,
+  toPersistedDraftBlogStatus,
   updateBlogContent,
+  BLOG_MODERATION_STATUS,
 } from '@/lib/api/blog-moderation';
-import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation';
 import {
   fetchMasterDistricts,
   fetchMasterStates,
@@ -56,6 +57,7 @@ import {
 } from '@/lib/mappers/blog-to-create-payload';
 import { mapWrittenStoryToCreateArticle } from '@/lib/mappers/written-story-to-article';
 import {
+  ensurePostableBlogPayload,
   mapWrittenStoryToCreateBlog,
   mapWrittenStoryToUpdateBlog,
 } from '@/lib/mappers/written-story-to-blog';
@@ -224,6 +226,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
 
   const [body, setBody] = useState('');
   const [authorName, setAuthorName] = useState('');
+  const authorCountryRef = useRef('');
   const [authorType, setAuthorType] = useState('youth');
   const [state, setState] = useState('');
   const [district, setDistrict] = useState('');
@@ -484,6 +487,9 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
           setTags(prefill.tags);
           setAuthorBio(toPlainAuthorBio(prefill.authorBio));
           setAuthorName(prefill.authorName);
+          authorCountryRef.current = String(
+            details.blog.author_country ?? '',
+          ).trim();
           setPublishDate(todayIsoDate());
           setBlogCoverImagePath(prefill.blogCoverImagePath);
           const existingCover = existingCoverFileFromBlog(details.blog);
@@ -828,6 +834,8 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       setIsSubmitting(true);
     }
 
+    const persistStatus = toPersistedDraftBlogStatus(status);
+
     try {
       if (isBlog) {
         if (isEditMode && editBlogId) {
@@ -837,34 +845,34 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
               title,
               bodyHtml: body,
               category,
-              tags,
-              authorBioHtml: authorBio,
               blogCoverImage: blogCoverImagePath,
-              blogStatus: status,
+              authorName,
+              authorCountry: authorCountryRef.current,
               user,
             }),
           );
         } else {
-          const payload = mapWrittenStoryToCreateBlog({
-            title,
-            bodyHtml: body,
-            category,
-            tags,
-            authorBioHtml: authorBio,
-            blogCoverImage: blogCoverImagePath,
-            blogStatus: status,
-            authorName,
-            authorStateId: selectedStateId ?? 0,
-            authorState: selectedStateLabel,
-            authorCityId: selectedDistrictId,
-            authorCity: selectedDistrictLabel,
-            user,
-          });
-          await postBlog({
-            ...payload,
-            blog_status: status,
+          const payload = ensurePostableBlogPayload({
+            ...mapWrittenStoryToCreateBlog({
+              title,
+              bodyHtml: body,
+              category,
+              tags,
+              authorBioHtml: authorBio,
+              blogCoverImage: blogCoverImagePath,
+              blogStatus: status,
+              authorName,
+              authorStateId: selectedStateId ?? 0,
+              authorState: selectedStateLabel,
+              authorCityId: selectedDistrictId,
+              authorCity: selectedDistrictLabel,
+              user,
+            }),
+            blog_status: persistStatus,
             posted_date: todayIsoDate(),
+            is_admin: 0,
           });
+          await postBlog(payload);
         }
       } else {
         const payload = mapWrittenStoryToCreateArticle({
@@ -906,13 +914,19 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       invalidateMyStoriesListCache(returnType);
 
       const sep = myStoriesHref.includes('?') ? '&' : '?';
-
-    } catch {
-      const message =
+      if (status === BLOG_MODERATION_STATUS.pending) setHasSubmitted(true);
+      if (status === BLOG_MODERATION_STATUS.draft) setDraftSaved(true);
+      router.replace(`${myStoriesHref}${sep}msg=${encodeURIComponent(msg)}`);
+    } catch (error) {
+      const fallback =
         status === BLOG_MODERATION_STATUS.draft
           ? `Failed to save ${isBlog ? 'blog' : 'article'} draft. Please try again.`
           : `Failed to submit ${isBlog ? 'blog' : 'article'}. Please try again.`;
-      setSubmitError(message);
+      const apiMessage =
+        error instanceof Error && error.message.trim()
+          ? error.message.trim()
+          : '';
+      setSubmitError(apiMessage || fallback);
     } finally {
       setIsSavingDraft(false);
       setIsSubmitting(false);

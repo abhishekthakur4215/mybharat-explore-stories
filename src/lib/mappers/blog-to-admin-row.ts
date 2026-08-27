@@ -37,7 +37,10 @@ export function adminStatusToBlogStatuses(
     ];
   }
   if (statuses[0] === 'Draft') {
-    return [BLOG_MODERATION_STATUS.draft];
+    return [
+      BLOG_MODERATION_STATUS.draft,
+      BLOG_MODERATION_STATUS.unpublished,
+    ];
   }
   if (statuses[0] === 'Unpublished') {
     return [BLOG_MODERATION_STATUS.unpublished];

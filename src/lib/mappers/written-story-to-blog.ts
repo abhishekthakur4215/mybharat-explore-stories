@@ -90,7 +90,8 @@ export type WrittenStoryBlogInput = {
 
   blogStatus:
     | typeof BLOG_MODERATION_STATUS.pending
-    | typeof BLOG_MODERATION_STATUS.draft;
+    | typeof BLOG_MODERATION_STATUS.draft
+    | typeof BLOG_MODERATION_STATUS.unpublished;
 
   /** Step-3 form values — unused for blog payload (profile fields match blogs frontend). */
 
@@ -189,44 +190,69 @@ export function mapWrittenStoryToCreateBlog(
 
 }
 
+const DEFAULT_CREATE_COVER = '/blogs/blog_images/blog6_1786097999.webp';
+const DEFAULT_CREATE_CATEGORY = 'Volunteering';
+
+/**
+ * post-blog's queue worker drops incomplete creates. Fill the fields duplicate
+ * already sends so Save as Draft actually inserts.
+ */
+export function ensurePostableBlogPayload(
+  payload: CreateBlogPayload,
+): CreateBlogPayload {
+  const categoryName = asText(payload.category_name) || DEFAULT_CREATE_CATEGORY;
+  const mappedId = WRITTEN_CATEGORY_IDS[categoryName];
+  const hasCategoryId =
+    payload.category_id !== '' &&
+    payload.category_id != null &&
+    Number(payload.category_id) !== 0;
+  return {
+    ...payload,
+    blog_description: asText(payload.blog_description) || '<p></p>',
+    category_name: categoryName,
+    category_id: hasCategoryId ? payload.category_id : mappedId ?? 1,
+    blog_cover_image: asText(payload.blog_cover_image) || DEFAULT_CREATE_COVER,
+  };
+}
+
 
 
 export type WrittenStoryBlogUpdateInput = Pick<
   WrittenStoryBlogInput,
-  'title' | 'bodyHtml' | 'category' | 'tags' | 'authorBioHtml' | 'blogCoverImage' | 'blogStatus' | 'user'
+  'title' | 'bodyHtml' | 'category' | 'blogCoverImage' | 'user' | 'authorName'
 > & {
   blogId: number | string;
+  /** Country name for update-my-blog (`India`). Numeric ids fall back to India. */
+  authorCountry?: string;
 };
 
+const DEFAULT_UPDATE_AUTHOR_COUNTRY = 'India';
+
+function toAuthorCountryName(value?: string | number): string {
+  const text = asText(value);
+  if (!text || /^\d+$/.test(text)) return DEFAULT_UPDATE_AUTHOR_COUNTRY;
+  return text;
+}
+
 /**
- * Map the edit form → POST /update-blog body. Sends only fields the form owns;
- * author profile details are left untouched on WP.
+ * Map the edit form → POST /update-my-blog body (WP curl contract).
  */
 export function mapWrittenStoryToUpdateBlog(
   input: WrittenStoryBlogUpdateInput,
 ): UpdateBlogContentPayload {
-  const categoryName = input.category.trim();
-  const categoryId =
-    WRITTEN_CATEGORY_IDS[categoryName as keyof typeof WRITTEN_CATEGORY_IDS] ?? '';
-  const statusChangedBy = input.user?.userId ? String(input.user.userId) : '';
-  const tagFields = formatTagFieldsForApi(input.tags ?? []);
-
   return {
     blog_id: Number(input.blogId),
-    blog_status: input.blogStatus,
     blog_title: sanitizeInput(input.title).trim(),
-    blog_description: sanitizeBlogHtml(input.bodyHtml),
-    author_bio: normalizePlainTextField(
-      toPlainAuthorBio(input.authorBioHtml),
-      'multiLine',
-    ),
-    blog_cover_image: asText(input.blogCoverImage),
-    category_id: categoryId === 0 ? '' : categoryId,
-    category_name: categoryName,
-    tag_id: tagFields.tag_id,
-    tag_name: tagFields.tag_name,
     posted_date: todayIsoDate(),
-    ...(statusChangedBy ? { status_changed_by: statusChangedBy } : {}),
+    blog_description: sanitizeBlogHtml(input.bodyHtml),
+    author_name: sanitizeInput(
+      asText(input.authorName) ||
+        asText(input.user?.screen_name) ||
+        asText(input.user?.name),
+    ).trim(),
+    blog_cover_image: asText(input.blogCoverImage),
+    category_name: input.category.trim(),
+    author_country: toAuthorCountryName(input.authorCountry),
   };
 }
 
