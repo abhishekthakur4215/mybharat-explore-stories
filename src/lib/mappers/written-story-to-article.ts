@@ -8,6 +8,7 @@ import {
   formatArticleTagFieldsForApi,
 } from '@/lib/mappers/tag-fields';
 import { normalizePlainTextField } from '@/lib/form/sanitizedTextHandlers';
+import { toPlainAuthorBio } from '@/lib/validation/written-story';
 import { sanitizeBlogHtml } from '@/utils/sanitizeBlogHtml';
 import { authorImageDisplaySrc } from '@/utils/authorImage';
 import type { CreateArticlePayload } from '@/types/articles';
@@ -120,7 +121,7 @@ export function mapWrittenStoryToCreateArticle(
       normalizePlainTextField(input.authorName, 'singleLine') ||
       normalizePlainTextField(input.user?.name ?? '', 'singleLine'),
     author_img: resolveAuthorImg(input.user),
-    author_bio: sanitizeBlogHtml(input.authorBio),
+    author_bio: normalizePlainTextField(toPlainAuthorBio(input.authorBio), 'multiLine'),
     author_type: authorType,
     author_state_id: input.authorStateId,
     author_state: input.authorState.trim(),

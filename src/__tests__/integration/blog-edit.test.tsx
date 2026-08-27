@@ -99,6 +99,11 @@ describe('blog edit flow', () => {
     });
 
     expect(screen.getByLabelText(/Author Bio/i)).toBeInTheDocument();
+    const authorBioField = screen.getByLabelText(/Author Bio/i);
+    expect(authorBioField.tagName).toBe('TEXTAREA');
+    await waitFor(() => {
+      expect(authorBioField).toHaveValue('Author bio for edit');
+    });
   });
 
   it('saves edits via update-blog with blog_id and content fields', async () => {

@@ -1,5 +1,6 @@
 import { buildModerationReviewHref } from '@/lib/api/moderation';
 import { resolveArticleDateRaw } from '@/lib/datetime/ist';
+import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import { formatBlogDate } from '@/lib/mappers/blog-to-story';
 import { resolveArticleLocation } from '@/lib/mappers/resolve-article-location';
 import { firstNonEmpty } from '@/lib/strings';
@@ -180,6 +181,8 @@ export function mapArticleToModerationRow(
     published: isPublished,
     statusDisplay,
     reviewHref: buildModerationReviewHref('article', reviewId),
+    views: formatEngagementCount(item.engagement?.view_count),
+    likes: formatEngagementCount(item.engagement?.like_count),
   };
 }
 

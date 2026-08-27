@@ -57,6 +57,21 @@ function findTextRange(editor: Editor, text: string): { from: number; to: number
 }
 
 describe('StoryRichTextEditor integration', () => {
+  it('shows the character counter for prefilled content without focusing the editor', async () => {
+    const prefilledText = 'Prefilled body text for counter.';
+    render(
+      <StoryRichTextEditor
+        value={`<p>${prefilledText}</p>`}
+        onChange={() => {}}
+        maxLength={500}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(`${prefilledText.length}/500`)).toBeInTheDocument();
+    });
+  });
+
   it('applies bullet list to a saved partial selection after toolbar click', async () => {
     const user = userEvent.setup();
     const onChange = jest.fn();

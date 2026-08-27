@@ -4,6 +4,8 @@ import { StoryRichTextEditor } from './StoryRichTextEditor';
 
 jest.mock('@tiptap/react', () => ({
   useEditor: () => null,
+  useEditorState: ({ selector }: { selector: (ctx: { editor: null }) => unknown }) =>
+    selector({ editor: null }),
   EditorContent: () => <div data-testid="editor-content" />,
 }));
 

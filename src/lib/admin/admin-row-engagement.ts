@@ -22,7 +22,7 @@ async function enrichBlogRows(rows: AdminStoryRow[]): Promise<AdminStoryRow[]> {
   try {
     const engagementById = await getBlogEngagementBatchBrowser(blogIds);
     return rows.map((row) => {
-      if (row.type !== 'Blog') return row;
+      if (row.type !== 'Blog' || row.status !== 'Published') return row;
       const blogId = resolveBlogRowId(row);
       const engagement = engagementById.get(blogId);
       if (!engagement) return row;

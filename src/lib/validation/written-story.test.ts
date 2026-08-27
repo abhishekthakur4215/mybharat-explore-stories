@@ -1,6 +1,7 @@
 import {
   firstErrorField,
   stripHtmlText,
+  toPlainAuthorBio,
   validateWrittenStoryStep,
   type WrittenStoryFormValues,
 } from '@/lib/validation/written-story';
@@ -47,6 +48,26 @@ describe('stripHtmlText', () => {
   it('returns empty for markup-only content', () => {
     expect(stripHtmlText('<p></p>')).toBe('');
     expect(stripHtmlText('<p></p>')).toBe('');
+  });
+});
+
+describe('toPlainAuthorBio', () => {
+  it('strips HTML tags from stored rich-text author bios', () => {
+    expect(
+      toPlainAuthorBio(
+        '<p><strong>Share inspiring journeys, achievements, and impact stories through articles.</strong></p>',
+      ),
+    ).toBe(
+      'Share inspiring journeys, achievements, and impact stories through articles.',
+    );
+  });
+
+  it('strips entity-encoded HTML tags', () => {
+    expect(
+      toPlainAuthorBio(
+        '&lt;p&gt;&lt;strong&gt;Community volunteer&lt;/strong&gt;&lt;/p&gt;',
+      ),
+    ).toBe('Community volunteer');
   });
 });
 

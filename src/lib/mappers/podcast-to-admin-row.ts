@@ -36,7 +36,7 @@ function stripUnit(value: string): string {
   return value.replace(/\s*(Views?|Likes?)\s*$/i, '').trim() || '—';
 }
 
-function resolvePodcastEngagementCount(
+export function resolvePodcastEngagementCount(
   ...candidates: Array<string | number | null | undefined>
 ): string {
   for (const candidate of candidates) {
@@ -160,6 +160,9 @@ export function mapPodcastItemToAdminStoryRow(
     item.date,
   );
 
+  const status = mapPodcastStatusToAdmin(item.status);
+  const isPublished = status === 'Published';
+
   return {
     id,
     podcastId: firstString(
@@ -176,17 +179,21 @@ export function mapPodcastItemToAdminStoryRow(
     createdBy,
     dateCreated: shortAdminDate(dateRaw),
     createdAtMs: parseAdminCreatedAtMs(dateRaw),
-    status: mapPodcastStatusToAdmin(item.status),
-    views: resolvePodcastEngagementCount(
-      item.views,
-      item.view_count,
-      item.views_count,
-    ),
-    likes: resolvePodcastEngagementCount(
-      item.likes,
-      item.like_count,
-      item.likes_count,
-    ),
+    status,
+    views: isPublished
+      ? resolvePodcastEngagementCount(
+          item.views,
+          item.view_count,
+          item.views_count,
+        )
+      : '—',
+    likes: isPublished
+      ? resolvePodcastEngagementCount(
+          item.likes,
+          item.like_count,
+          item.likes_count,
+        )
+      : '—',
   };
 }
 

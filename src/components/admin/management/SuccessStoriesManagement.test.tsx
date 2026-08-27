@@ -298,8 +298,7 @@ describe('SuccessStoriesManagement', () => {
 
     const row = screen.getByText(sampleBlog.blog_title).closest('tr');
     expect(row).not.toBeNull();
-    expect(within(row as HTMLElement).getByText('12')).toBeInTheDocument();
-    expect(within(row as HTMLElement).getByText('3')).toBeInTheDocument();
+    expect(within(row as HTMLElement).getAllByText('—').length).toBeGreaterThanOrEqual(2);
   });
 
   it('restores Article list when mounted with ?type=article', async () => {
@@ -359,7 +358,7 @@ describe('SuccessStoriesManagement', () => {
     expect(within(row as HTMLElement).getByText('5')).toBeInTheDocument();
   });
 
-  it('shows 0 engagement for rejected article when API returns zeros', async () => {
+  it('hides views and likes for non-published articles and shows dash', async () => {
     mockFetchMyArticles.mockResolvedValueOnce({
       data: [sampleRejectedArticleWithZeroEngagement],
       meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
@@ -383,7 +382,7 @@ describe('SuccessStoriesManagement', () => {
       .getByText(sampleRejectedArticleWithZeroEngagement.title)
       .closest('tr');
     expect(row).not.toBeNull();
-    expect(within(row as HTMLElement).getAllByText('0').length).toBeGreaterThanOrEqual(2);
+    expect(within(row as HTMLElement).getAllByText('—').length).toBeGreaterThanOrEqual(2);
   });
 
   it('enables edit for pending articles and pending/draft blogs', async () => {

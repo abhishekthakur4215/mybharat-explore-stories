@@ -55,6 +55,7 @@ export default function RootLayout({
       lang="en"
       data-theme="light"
       className={`${notoSans.variable} ${notoMeeteiMayek.variable}`}
+      suppressHydrationWarning
     >
       <body>
         <Ux4gProvider>

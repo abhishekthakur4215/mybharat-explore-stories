@@ -273,7 +273,7 @@ describe('mapWrittenStoryToUpdateBlog', () => {
       blog_status: 3,
       blog_title: 'demo update from SS blog',
       blog_description: '<p>Updated body</p>',
-      author_bio: '<p>Updated bio</p>',
+      author_bio: 'Updated bio',
       blog_cover_image: '/blogs/blog_images/cover_1786099721.webp',
       category_id: WRITTEN_CATEGORY_IDS['Youth Leadership'],
       category_name: 'Youth Leadership',

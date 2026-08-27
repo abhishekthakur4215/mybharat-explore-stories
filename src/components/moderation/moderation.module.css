@@ -655,16 +655,21 @@
   width: 140px;
 }
 
+.table col.colViews,
+.table col.colLikes {
+  width: 70px;
+}
+
 .tableApproved col.colTitle {
-  width: 30%;
+  width: 24%;
 }
 
 .tableApproved col.colType {
-  width: 9%;
+  width: 8%;
 }
 
 .tableApproved col.colSubmittedBy {
-  width: 11%;
+  width: 10%;
 }
 
 .tableApproved col.colUserType {
@@ -672,15 +677,23 @@
 }
 
 .tableApproved col.colState {
-  width: 9%;
+  width: 8%;
 }
 
 .tableApproved col.colDistrict {
-  width: 9%;
+  width: 8%;
 }
 
 .tableApproved col.colDate {
-  width: 150px;
+  width: 140px;
+}
+
+.tableApproved col.colViews {
+  width: 70px;
+}
+
+.tableApproved col.colLikes {
+  width: 70px;
 }
 
 .tableApproved col.colPublished {

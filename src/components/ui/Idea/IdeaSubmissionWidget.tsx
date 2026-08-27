@@ -20,8 +20,8 @@ export default function IdeaSubmissionWidget() {
       box.setAttribute('data-activity_name', 'My Bharat Idea Submission');
       box.setAttribute('data-activity_url', YUVA_API_BASE_URL);
     }
-    loadIdeaSubmissionWidget().catch((error: Error) => {
-      console.error(error.message);
+    loadIdeaSubmissionWidget().catch(() => {
+      // Non-blocking background widget preload
     });
   }, []);
 

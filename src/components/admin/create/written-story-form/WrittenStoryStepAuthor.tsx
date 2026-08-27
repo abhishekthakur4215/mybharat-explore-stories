@@ -350,7 +350,8 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
       ) : null}
       {draftSaved && !submitError ? (
         <Toast
-          message="Draft saved successfully."
+          type="success"
+          message="Story saved as draft successfully."
           duration={3000}
           onClose={() => {}}
         />

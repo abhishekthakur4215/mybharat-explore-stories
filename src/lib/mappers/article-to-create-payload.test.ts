@@ -72,6 +72,14 @@ describe('article-to-create-payload mapper', () => {
     expect(payload.posted_date).not.toBe('2026-07-20');
   });
 
+  it('strips HTML from author_bio when prefilling the form', () => {
+    const prefill = mapArticleApiToFormPrefill({
+      ...sampleItem,
+      author_bio: '<p>Community <strong>volunteer</strong></p>',
+    });
+    expect(prefill.authorBio).toBe('Community volunteer');
+  });
+
   it('maps API item to form prefill', () => {
     const prefill = mapArticleApiToFormPrefill(sampleItem);
     expect(prefill).toMatchObject({

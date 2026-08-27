@@ -39,6 +39,8 @@ export type ModerationSubmissionRow = {
   /** Pre-built href to Review Submission (never hardcode in JSX). */
   reviewHref: string;
   sourceId: string;
+  views?: string;
+  likes?: string;
 };
 
 export type ModerationStatCard = {

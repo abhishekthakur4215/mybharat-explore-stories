@@ -55,7 +55,7 @@ describe('written-story-to-article mapper', () => {
     expect(payload.author_bio).not.toBe(payload.article_summary);
   });
 
-  it('sanitizes rich author bio HTML for articles', () => {
+  it('normalizes author bio as plain text for articles', () => {
     const payload = mapWrittenStoryToCreateArticle({
       title: 'Title line one\r\nTitle line two',
       shortDescription: 'Summary line one\nSummary line two',
@@ -75,9 +75,8 @@ describe('written-story-to-article mapper', () => {
 
     expect(payload.article_title).toBe('Title line one Title line two');
     expect(payload.article_summary).toBe('Summary line one\nSummary line two');
-    expect(payload.author_bio).toContain('Bio line one');
-    expect(payload.author_bio).toContain('Bio');
-    expect(payload.author_bio).toMatch(/<(p|strong)\b/i);
+    expect(payload.author_bio).toBe('Bio line oneBio line two');
+    expect(payload.author_bio).not.toMatch(/<[^>]+>/);
   });
 
   it('forces posted_date to today', () => {

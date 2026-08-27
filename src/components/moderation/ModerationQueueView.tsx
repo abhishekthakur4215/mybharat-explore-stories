@@ -599,11 +599,8 @@ export function ModerationQueueView({
       setStatusMessage(msg);
       setToast({ message: msg, type: 'success' });
       void reloadQueues();
-    } catch (error) {
-      const errMsg =
-        error instanceof Error
-          ? error.message
-          : 'Approve failed. Please try again.';
+    } catch {
+      const errMsg = 'Failed to approve submission. Please try again.';
       setStatusMessage(errMsg);
       setToast({ message: errMsg, type: 'error' });
     } finally {
@@ -640,16 +637,13 @@ export function ModerationQueueView({
         next.delete(rejectRow.id);
         return next;
       });
-      const msg = `“${rejectRow.title}” rejected (${payload.reason}).`;
+      const msg = `“${rejectRow.title}” rejected successfully.`;
       setStatusMessage(msg);
-      setToast({ message: msg, type: 'error' });
+      setToast({ message: msg, type: 'success' });
       setRejectRow(null);
       void reloadQueues();
-    } catch (error) {
-      const errMsg =
-        error instanceof Error
-          ? error.message
-          : 'Reject failed. Please try again.';
+    } catch {
+      const errMsg = 'Failed to reject submission. Please try again.';
       setStatusMessage(errMsg);
       setToast({ message: errMsg, type: 'error' });
     } finally {
@@ -751,6 +745,8 @@ export function ModerationQueueView({
                     <>
                       <col className={styles.colDistrict} />
                       <col className={styles.colDate} />
+                      <col className={styles.colViews} />
+                      <col className={styles.colLikes} />
                       <col className={styles.colPublished} />
                     </>
                   ) : (
@@ -816,6 +812,20 @@ export function ModerationQueueView({
                             Approved on
                           </span>
                         </th>
+                        <th scope="col">
+                          <span
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                          >
+                            Views
+                          </span>
+                        </th>
+                        <th scope="col">
+                          <span
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                          >
+                            Likes
+                          </span>
+                        </th>
                         <th scope="col" className={styles.colPublished}>
                           <span
                             className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
@@ -855,7 +865,7 @@ export function ModerationQueueView({
                   {pageRows.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={mode === 'approved' ? 9 : 8}
+                        colSpan={mode === 'approved' ? 11 : 8}
                         className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
                       >
                         {loading
@@ -922,6 +932,12 @@ export function ModerationQueueView({
                               className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.dateCell}`}
                             >
                               {row.dateLabel}
+                            </td>
+                            <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                              {row.views ?? '—'}
+                            </td>
+                            <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
+                              {row.likes ?? '—'}
                             </td>
                             <td className={styles.colPublished}>
                               <button
