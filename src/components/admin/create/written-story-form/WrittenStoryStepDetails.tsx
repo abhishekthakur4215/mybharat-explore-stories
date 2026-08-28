@@ -13,7 +13,6 @@ import {
   createSanitizedPasteHandler,
 } from '@/lib/form/sanitizedTextHandlers';
 
-import { toPlainAuthorBio } from '@/lib/validation/written-story';
 
 import { PlainShortDescriptionInput } from './PlainShortDescriptionInput';
 import { MediaFileUploadZone } from '../MediaFileUploadZone';
@@ -455,7 +454,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             id={ids.authorBio}
             value={authorBio}
             onChange={(value) => {
-              setAuthorBio(toPlainAuthorBio(value));
+              setAuthorBio(value);
               clearFieldError('authorBio');
             }}
             placeholder="Write a short author bio"
