@@ -12,6 +12,8 @@ export type PlainTextFieldMode = 'singleLine' | 'multiLine';
 type NormalizePlainTextOptions = {
   /** Trim ends — use for API payloads; keep false during live typing. */
   trim?: boolean;
+  /** Collapse runs of spaces to one — keep false during live typing so the cursor doesn't jump. */
+  collapseSpaces?: boolean;
 };
 
 /** Collapse CR/LF/TAB runs; strip markup via sanitizeInput first. */
@@ -21,20 +23,24 @@ export function normalizePlainTextField(
   options?: NormalizePlainTextOptions,
 ): string {
   const shouldTrim = options?.trim ?? true;
+  const shouldCollapseSpaces = options?.collapseSpaces ?? true;
   const sanitized = sanitizeInput(raw);
   const collapsed = sanitized
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')
     .replace(/[\t\f\v]+/g, ' ');
-  const normalized =
-    mode === 'singleLine'
-      ? collapsed.replace(/\n+/g, ' ').replace(/ {2,}/g, ' ')
-      : collapsed.replace(/\n{2,}/g, '\n').replace(/ {2,}/g, ' ');
+  let normalized =
+    mode === 'singleLine' ? collapsed.replace(/\n+/g, ' ') : collapsed.replace(/\n{2,}/g, '\n');
+  if (shouldCollapseSpaces) {
+    normalized = normalized.replace(/ {2,}/g, ' ');
+  }
   return shouldTrim ? normalized.trim() : normalized;
 }
 
 type PlainTextFieldOptions = {
   mode?: PlainTextFieldMode;
+  /** Collapse runs of spaces to one — keep false during live typing so the cursor doesn't jump. */
+  collapseSpaces?: boolean;
 };
 
 /** Apply live plain-text sanitization; rejects markup/code bulk inserts. */
@@ -62,6 +68,7 @@ export function resolvePlainTextFieldValue(
 
   return normalizePlainTextField(sanitized, options?.mode ?? 'multiLine', {
     trim: false,
+    collapseSpaces: options?.collapseSpaces,
   });
 }
 
@@ -87,6 +94,8 @@ type SanitizedChangeOptions = {
   getValue?: () => string;
   onClearError?: () => void;
   mode?: PlainTextFieldMode;
+  /** Collapse runs of spaces to one — keep false during live typing so the cursor doesn't jump. */
+  collapseSpaces?: boolean;
 };
 
 /** Standard onChange for plain text inputs — sanitizes and rejects markup/code paste. */
@@ -98,6 +107,7 @@ export function createSanitizedChangeHandler(
     const previousValue = options?.getValue?.() ?? '';
     const next = resolvePlainTextFieldValue(event.target.value, previousValue, {
       mode: options?.mode,
+      collapseSpaces: options?.collapseSpaces,
     });
     setValue(next);
     if (next !== previousValue) {
