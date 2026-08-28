@@ -404,16 +404,19 @@ async function getPresignedUploadUrl(
   body.append('file_name', buildFileName(file));
   body.append('folder_name', folderName);
 
-  const res = await fetch(buildYuvaUrl('/tasks/get_file_presigned_url'), {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-      'X-Requested-With': 'XMLHttpRequest',
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
+  const res = await fetch(
+    buildYuvaUrl('/index.php/tasks/get_file_presigned_url'),
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body,
     },
-    body,
-  });
+  );
 
   if (!res.ok) {
     throw new Error(`Failed to get upload URL (${res.status})`);

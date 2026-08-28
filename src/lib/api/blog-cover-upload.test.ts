@@ -62,7 +62,7 @@ describe('uploadBlogImageToS3', () => {
 
     expect(mockedCompress).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith(
-      `${YUVA_API_BASE_URL}/tasks/get_file_presigned_url`,
+      `${YUVA_API_BASE_URL}/index.php/tasks/get_file_presigned_url`,
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({
@@ -89,7 +89,7 @@ describe('uploadBlogImageToS3', () => {
     const result = await uploadArticleImageToS3(makeFile());
 
     expect(fetchMock).toHaveBeenCalledWith(
-      `${YUVA_API_BASE_URL}/tasks/get_file_presigned_url`,
+      `${YUVA_API_BASE_URL}/index.php/tasks/get_file_presigned_url`,
       expect.objectContaining({
         method: 'POST',
         body: expect.any(URLSearchParams),
