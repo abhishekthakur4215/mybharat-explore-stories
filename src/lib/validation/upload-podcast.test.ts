@@ -144,14 +144,34 @@ describe('validateUploadPodcastStep', () => {
     expect(errors.publishDate).toBeTruthy();
   });
 
-  it('enforces about minimum length like blog body', () => {
+  it('enforces about length like article story description', () => {
     expect(
       validateUploadPodcastStep(
         3,
-        { ...valid, aboutHtml: `<p>${'B'.repeat(50)}</p>` },
+        { ...valid, aboutHtml: `<p>${'B'.repeat(20)}</p>` },
         'publish',
       ).about,
-    ).toMatch(/at least 200/);
+    ).toMatch(/at least 40/);
+    expect(
+      validateUploadPodcastStep(
+        3,
+        { ...valid, aboutHtml: `<p>${'B'.repeat(1001)}</p>` },
+        'publish',
+      ).about,
+    ).toMatch(/at most 1000/);
+  });
+
+  it('rejects images in about the episode', () => {
+    expect(
+      validateUploadPodcastStep(
+        3,
+        {
+          ...valid,
+          aboutHtml: `<p>${'B'.repeat(50)}</p><img src="episode.jpg" />`,
+        },
+        'publish',
+      ).about,
+    ).toMatch(/images are not allowed/i);
   });
 
   it('passes complete publish values', () => {
@@ -195,6 +215,15 @@ describe('validatePodcastGuestFields', () => {
         { name: '<script>x</script>', location: '', designation: '' },
       ]),
     ).toBe('Scripts and unsafe HTML are not allowed.');
+  });
+
+  it('rejects more than 5 guests', () => {
+    const guests = Array.from({ length: 6 }, (_, i) => ({
+      name: `Guest ${i + 1}`,
+      location: 'Delhi',
+      designation: 'Speaker',
+    }));
+    expect(validatePodcastGuestFields(guests)).toMatch(/at most 5 guests/i);
   });
 });
 

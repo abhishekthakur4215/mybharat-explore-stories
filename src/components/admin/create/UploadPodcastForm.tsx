@@ -6,7 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 
 import { Toast } from '@/components/ui/Toast/Toast';
 import { useApp } from '@/contexts/context';
-import { createEmptyGuest, type PodcastGuest } from '@/data/podcast-form';
+import { createEmptyGuest, createGuestId, MAX_PODCAST_GUESTS, removeGuestById, type PodcastGuest } from '@/data/podcast-form';
 import { listWrittenStoryCategories } from '@/data/written-story-form';
 import {
   COVER_IMAGE_ACCEPT,
@@ -35,6 +35,7 @@ import {
 } from '@/lib/api/podcast-write';
 import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import { invalidateMyStoriesListCache } from '@/lib/admin/my-stories-list-cache';
+import { todayIstIsoDate } from '@/lib/datetime/ist';
 import {
   buildMyStoriesManagementHref,
   isMyStoriesTypeParam,
@@ -42,6 +43,7 @@ import {
 } from '@/lib/admin/my-stories-type';
 
 import { PlainShortDescriptionInput } from './written-story-form/PlainShortDescriptionInput';
+import { PodcastGuestRow } from './PodcastGuestRow';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
 import { StoryRichTextEditor } from './StoryRichTextEditor';
 import { ValidatedDateInput } from './ValidatedDateInput';
@@ -64,40 +66,6 @@ const ALL_FIELD_ORDER: UploadPodcastField[] = [
   ...STEP_FIELD_ORDER[2],
   ...STEP_FIELD_ORDER[3],
 ];
-
-function PersonIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-      <circle cx="12" cy="8" r="3.25" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M5.5 19.25c1.6-3 4-4.5 6.5-4.5s4.9 1.5 6.5 4.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
-      <path
-        d="M4.5 6.5h11M8 6.5V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M15 6.5l-.7 9.1a1.5 1.5 0 0 1-1.5 1.4H7.2a1.5 1.5 0 0 1-1.5-1.4L5 6.5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M8.5 9.5v5M11.5 9.5v5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 function updateGuest(
   guests: PodcastGuest[],
@@ -157,14 +125,14 @@ export function UploadPodcastForm() {
   const [thumbUploading, setThumbUploading] = useState(false);
 
   const [podcastLink, setPodcastLink] = useState('');
-  const [guests, setGuests] = useState<PodcastGuest[]>([
-    createEmptyGuest('guest-1'),
+  const [guests, setGuests] = useState<PodcastGuest[]>(() => [
+    createEmptyGuest(),
   ]);
   const guestsRef = useRef(guests);
   guestsRef.current = guests;
 
   const [about, setAbout] = useState('');
-  const [publishDate, setPublishDate] = useState('');
+  const [publishDate, setPublishDate] = useState(() => todayIstIsoDate());
   const [guestImageError, setGuestImageError] = useState('');
 
   const [draftSaved, setDraftSaved] = useState(false);
@@ -211,7 +179,7 @@ export function UploadPodcastForm() {
         setCategory(prefill.category);
         setPodcastLink(prefill.podcastLink);
         setAbout(prefill.aboutHtml);
-        setPublishDate(prefill.publishDate);
+        setPublishDate(prefill.publishDate.trim() || todayIstIsoDate());
         setExistingThumbnailUrl(prefill.thumbnailUrl);
         if (prefill.thumbnailUrl) {
           setThumbFiles([
@@ -225,8 +193,8 @@ export function UploadPodcastForm() {
         }
         if (prefill.guests.length > 0) {
           setGuests(
-            prefill.guests.map((guest, index) => ({
-              id: `guest-${index + 1}`,
+            prefill.guests.slice(0, MAX_PODCAST_GUESTS).map((guest) => ({
+              id: createGuestId(),
               name: guest.name,
               location: guest.location,
               designation: guest.designation,
@@ -440,16 +408,15 @@ export function UploadPodcastForm() {
       });
   }
 
+  function patchGuest(guestId: string, patch: Partial<PodcastGuest>) {
+    setGuests((prev) => updateGuest(prev, guestId, patch));
+  }
+
   function removeGuest(guestId: string) {
     setGuests((prev) => {
-      if (prev.length <= 1) {
-        const [only] = prev;
-        revokePreview(only.imagePreviewUrl);
-        return [createEmptyGuest('guest-1')];
-      }
       const target = prev.find((guest) => guest.id === guestId);
       revokePreview(target?.imagePreviewUrl);
-      return prev.filter((guest) => guest.id !== guestId);
+      return removeGuestById(prev, guestId);
     });
   }
 
@@ -879,136 +846,18 @@ export function UploadPodcastForm() {
                 </h3>
 
                 <div className={styles.guestRows}>
-                  {guests.map((guest, index) => {
-                    const imageId = `${ids.link}-guest-img-${guest.id}`;
-                    const showRemove = guests.length > 1;
-                    return (
-                      <div key={guest.id} className={styles.guestRow}>
-                        <div className={styles.guestField}>
-                          <label
-                            className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.guestLabel}`}
-                            htmlFor={`${guest.id}-name`}
-                          >
-                            Guest Name
-                          </label>
-                          <PlainShortDescriptionInput
-                            id={`${guest.id}-name`}
-                            singleLine
-                            showCounter={false}
-                            value={guest.name}
-                            onChange={(value) =>
-                              setGuests((prev) =>
-                                updateGuest(prev, guest.id, { name: value }),
-                              )
-                            }
-                            placeholder="Enter guest name"
-                            maxLength={120}
-                            ariaLabel="Guest Name"
-                          />
-                        </div>
-
-                        <div className={styles.guestField}>
-                          <label
-                            className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.guestLabel}`}
-                            htmlFor={`${guest.id}-location`}
-                          >
-                            Location
-                          </label>
-                          <PlainShortDescriptionInput
-                            id={`${guest.id}-location`}
-                            singleLine
-                            showCounter={false}
-                            value={guest.location}
-                            onChange={(value) =>
-                              setGuests((prev) =>
-                                updateGuest(prev, guest.id, { location: value }),
-                              )
-                            }
-                            placeholder="Enter location"
-                            maxLength={120}
-                            ariaLabel="Location"
-                          />
-                        </div>
-
-                        <div className={styles.guestField}>
-                          <label
-                            className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.guestLabel}`}
-                            htmlFor={`${guest.id}-designation`}
-                          >
-                            Designation
-                          </label>
-                          <PlainShortDescriptionInput
-                            id={`${guest.id}-designation`}
-                            singleLine
-                            showCounter={false}
-                            value={guest.designation}
-                            onChange={(value) =>
-                              setGuests((prev) =>
-                                updateGuest(prev, guest.id, {
-                                  designation: value,
-                                }),
-                              )
-                            }
-                            placeholder="Enter designation"
-                            maxLength={120}
-                            ariaLabel="Designation"
-                          />
-                        </div>
-
-                        <div className={styles.guestField}>
-                          <span
-                            className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ux4g-lh-16 ${styles.guestLabel}`}
-                          >
-                            Profile Image
-                          </span>
-                          <label
-                            className={`${styles.profileUpload} ${
-                              guest.imagePreviewUrl
-                                ? styles.profileUploadHasImage
-                                : ''
-                            }`}
-                            htmlFor={imageId}
-                          >
-                            {guest.imagePreviewUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element -- local blob preview
-                              <img
-                                src={guest.imagePreviewUrl}
-                                alt=""
-                                className={styles.profileThumb}
-                              />
-                            ) : (
-                              <PersonIcon />
-                            )}
-                          </label>
-                          <input
-                            id={imageId}
-                            className={styles.fileInput}
-                            type="file"
-                            accept={COVER_IMAGE_ACCEPT}
-                            onChange={(event) => {
-                              setGuestImage(guest.id, event.target.files?.[0]);
-                              event.target.value = '';
-                            }}
-                          />
-                        </div>
-
-                        {showRemove ? (
-                          <div className={styles.guestRemoveWrap}>
-                            <button
-                              type="button"
-                              className={`ux4g-btn ux4g-btn-secondary ux4g-btn-sm ${styles.guestRemoveBtn}`}
-                              onClick={() => removeGuest(guest.id)}
-                              aria-label={`Remove guest ${index + 1}`}
-                              title="Remove guest"
-                            >
-                              <TrashIcon />
-                              Remove
-                            </button>
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+                  {guests.map((guest, index) => (
+                    <PodcastGuestRow
+                      key={guest.id}
+                      guest={guest}
+                      rowNumber={index + 1}
+                      canRemove={guests.length > 1}
+                      imageInputId={`${ids.link}-guest-img-${guest.id}`}
+                      onPatch={patchGuest}
+                      onRemove={removeGuest}
+                      onPickImage={setGuestImage}
+                    />
+                  ))}
                 </div>
 
                 {guestImageError ? (
@@ -1021,11 +870,23 @@ export function UploadPodcastForm() {
                   type="button"
                   className={`ux4g-btn ux4g-btn-secondary ux4g-btn-sm ${styles.addGuestBtn}`}
                   onClick={() =>
-                    setGuests((prev) => [...prev, createEmptyGuest()])
+                    setGuests((prev) =>
+                      prev.length >= MAX_PODCAST_GUESTS
+                        ? prev
+                        : [...prev, createEmptyGuest()],
+                    )
                   }
+                  disabled={guests.length >= MAX_PODCAST_GUESTS}
                 >
                   + Add Guest
                 </button>
+                {guests.length >= MAX_PODCAST_GUESTS ? (
+                  <p
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.sectionHint}`}
+                  >
+                    Maximum {MAX_PODCAST_GUESTS} guests allowed.
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -1077,6 +938,11 @@ export function UploadPodcastForm() {
                   About The Episode
                   <span className={styles.required}>*</span>
                 </label>
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
+                  Share the complete journey. Limit: 1000 characters.
+                </p>
                 <StoryRichTextEditor
                   id={ids.about}
                   value={about}
@@ -1085,11 +951,11 @@ export function UploadPodcastForm() {
                     clearFieldError('about');
                   }}
                   required
+                  maxLength={1000}
+                  allowImages={false}
                   invalid={Boolean(errors.about)}
                   describedBy={errors.about ? ids.aboutError : undefined}
                   ariaLabel="About the episode"
-                  placeholderVariant="plain"
-                  placeholder="Describe the episode journey, discussion highlights and key takeaways..."
                 />
                 {errors.about ? (
                   <p

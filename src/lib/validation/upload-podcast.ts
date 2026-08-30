@@ -1,4 +1,5 @@
 import { stripHtmlText } from '@/lib/validation/written-story';
+import { MAX_PODCAST_GUESTS } from '@/data/podcast-form';
 import {
   BLOCKED_CONTENT_MSG,
   containsBlockedHtmlPayload,
@@ -39,9 +40,9 @@ const TITLE_MIN = 3;
 const TITLE_MAX = 100;
 const SHORT_DESC_MIN = 20;
 const SHORT_DESC_MAX = 250;
-const ABOUT_MIN = 200;
-const ABOUT_MAX = 5000;
-const MAX_IMAGES = 5;
+/** Same limits as article story description. */
+const ABOUT_MIN = 40;
+const ABOUT_MAX = 1000;
 const LINK_CHECK_TIMEOUT_MS = 5000;
 
 function requiredMessage(label: string): string {
@@ -172,6 +173,9 @@ export type PodcastGuestFieldValues = {
 export function validatePodcastGuestFields(
   guests: PodcastGuestFieldValues[],
 ): string | null {
+  if (guests.length > MAX_PODCAST_GUESTS) {
+    return `You can add at most ${MAX_PODCAST_GUESTS} guests.`;
+  }
   for (const guest of guests) {
     const nameError = plainTextContentError(guest.name);
     if (nameError) return nameError;
@@ -257,8 +261,8 @@ export function validateUploadPodcastStep(
       errors.about = `About the episode must be at least ${ABOUT_MIN} characters.`;
     } else if (aboutText.length > ABOUT_MAX) {
       errors.about = `About the episode must be at most ${ABOUT_MAX} characters.`;
-    } else if (bodyImageCount > MAX_IMAGES) {
-      errors.about = `Maximum ${MAX_IMAGES} images are allowed in the episode description.`;
+    } else if (bodyImageCount > 0) {
+      errors.about = 'Images are not allowed in the episode description.';
     }
 
     if (mode === 'publish' && !values.publishDate.trim()) {
