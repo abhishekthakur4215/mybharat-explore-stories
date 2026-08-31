@@ -10,17 +10,20 @@ import styles from './stories-creating-change.module.css';
 type StoriesCreatingChangeSectionProps = {
   featured?: BlogStoryCard;
   sideStories: ChangeStorySideCard[];
+  isLoading?: boolean;
 };
 
 export function StoriesCreatingChangeSection({
   featured,
   sideStories,
+  isLoading = false,
 }: StoriesCreatingChangeSectionProps) {
   return (
     <section
       className={`ux4g-container-fluid ${styles.section}`}
       id="stories-creating-change"
       aria-labelledby="change-heading"
+      aria-busy={isLoading}
     >
       <div className={`ux4g-container-fluid ${styles.container}`}>
         <header className={styles.sectionHeader}>
@@ -50,7 +53,11 @@ export function StoriesCreatingChangeSection({
           </ScrollToJourneysCta>
         </header>
 
-        {featured ? (
+        {isLoading ? (
+          <p className={styles.loadingState} role="status" aria-live="polite">
+            Fetching stories…
+          </p>
+        ) : featured ? (
           <div className={styles.grid}>
             <ChangeStoryLargeCard story={featured} />
 

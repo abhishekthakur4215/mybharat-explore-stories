@@ -25,6 +25,8 @@ type LandingPageProps = {
   changeStories?: BlogStoryCard[];
   /** Published articles for Journeys › Article. */
   articleStories?: BlogStoryCard[];
+  /** True while the home catalog is still fetching. */
+  isLoading?: boolean;
 };
 
 /** Featured strip / carousel shows up to 3 episodes for now. */
@@ -37,6 +39,7 @@ export function LandingPage({
   featuredPodcasts = [],
   changeStories,
   articleStories = [],
+  isLoading = false,
 }: LandingPageProps) {
   const { journeys } = distributeBlogStories(blogStories);
   const changeSectionData = changeStories && changeStories.length > 0
@@ -53,16 +56,18 @@ export function LandingPage({
       <HeroSection />
       <FeaturedStoriesSection stories={featuredStories} />
       <CelebratingStoriesSection />
-      <PodcastsSection episodes={podcastStripEpisodes} />
+      <PodcastsSection episodes={podcastStripEpisodes} isLoading={isLoading} />
       <StoriesCreatingChangeSection
         featured={changeSectionData.changeFeatured}
         sideStories={changeSectionData.changeSide}
+        isLoading={isLoading}
       />
       {SHOW_MOMENTS_SECTION ? <MomentsSection /> : null}
       <JourneysSection
         writtenStories={journeys}
         articleStories={articleStories}
         podcastEpisodes={podcastEpisodes}
+        isLoading={isLoading}
       />
     </>
   );

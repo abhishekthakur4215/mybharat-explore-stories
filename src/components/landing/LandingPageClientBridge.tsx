@@ -133,11 +133,13 @@ export function LandingPageClientBridge() {
     };
   }, []);
 
+  const isLoading = data === null;
   const resolved = data ?? EMPTY_LANDING_DATA;
 
   return (
     <main id="main-content">
       <LandingPage
+        isLoading={isLoading}
         blogStories={resolved.blogStories}
         podcastEpisodes={resolved.podcastEpisodes}
         featuredStories={resolved.featuredStories}

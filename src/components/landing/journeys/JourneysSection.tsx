@@ -8,12 +8,14 @@ type JourneysSectionProps = {
   writtenStories: BlogStoryCard[];
   articleStories?: BlogStoryCard[];
   podcastEpisodes?: PodcastEpisode[];
+  isLoading?: boolean;
 };
 
 export function JourneysSection({
   writtenStories,
   articleStories = [],
   podcastEpisodes = [],
+  isLoading = false,
 }: JourneysSectionProps) {
   const podcastStories = podcastEpisodesToJourneyItems(podcastEpisodes);
 
@@ -23,6 +25,7 @@ export function JourneysSection({
       writtenStories={writtenStories}
       articleStories={articleStories}
       podcastStories={podcastStories}
+      isLoading={isLoading}
     />
   );
 }

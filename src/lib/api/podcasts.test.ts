@@ -3,6 +3,8 @@ import { rest } from 'msw';
 import { PODCAST_AJAX_URL } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
 
+import { resolvePodcastCategoryTags } from '@/lib/mappers/podcast-to-ui';
+
 import {
   fetchPodcastByEncodedId,
   fetchPodcastBySlug,
@@ -98,6 +100,80 @@ describe('podcasts API', () => {
 
     const detail = await fetchPodcastDetail('bridging-cultures');
     expect(detail?.title).toBeTruthy();
+  });
+
+  it('hydrates category from get-podcast when SEO omits tags/categories', async () => {
+    server.use(
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/get-podcast-detail-seo',
+        (req, res, ctx) => {
+          const podcastId = req.url.searchParams.get('podcast_id');
+          return res(
+            ctx.json({
+              data: {
+                id: 3559,
+                title: "Sonali's Podcast 001",
+                description:
+                  'Basic information displayed on podcast cards and detail page.',
+                thumbnail:
+                  'https://img.youtube.com/vi/RLw7AgyNSDg/sddefault.jpg',
+                slug: podcastId,
+              },
+            }),
+          );
+        },
+      ),
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/get-podcast',
+        (req, res, ctx) => {
+          const postId = req.url.searchParams.get('post_id');
+          const encodedId = req.url.searchParams.get('encoded_id');
+          // Plugin 404s when encoded_id is the numeric post id.
+          if (encodedId) {
+            return res(
+              ctx.status(404),
+              ctx.json({ code: 'rest_no_route' }),
+            );
+          }
+          if (postId === '3559') {
+            return res(
+              ctx.json({
+                data: {
+                  id: 3559,
+                  title: "Sonali's Podcast 001",
+                  interviewer_toggle: '0',
+                  interviewer_name: 'Sonali',
+                  interviewer_designation: 'Youth Leadership',
+                  guests: [{ name: 'Sonali', designation: 'GM' }],
+                },
+              }),
+            );
+          }
+          return res(ctx.status(400), ctx.json({ error: 'not found' }));
+        },
+      ),
+      rest.post(PODCAST_AJAX_URL, (_req, res, ctx) =>
+        res(
+          ctx.set('Content-Type', 'text/html'),
+          ctx.body(`
+            <div data-vid="RLw7AgyNSDg" data-slug="sonalis-podcast-001" data-post-id="3559"></div>
+            <h1 class="episode-title"><a href="/podcasts/sonalis-podcast-001">Sonali's Podcast 001</a></h1>
+            <div class="publish-date">31 August 2026</div>
+            <div class="publish_content">Basic information displayed on podcast cards. View More</div>
+            <div class="views">0 Views</div>
+          `),
+        ),
+      ),
+    );
+
+    const detail = await fetchPodcastDetail('sonalis-podcast-001');
+    expect(detail?.tag).toBe('Youth Leadership');
+    expect(detail?.tags).toEqual(['Youth Leadership']);
+
+    const listing = await fetchPodcastListing();
+    expect(resolvePodcastCategoryTags(listing[0] ?? {})).toEqual([
+      'Youth Leadership',
+    ]);
   });
 
   it('falls back to full AJAX listing when SEO REST is unavailable', async () => {

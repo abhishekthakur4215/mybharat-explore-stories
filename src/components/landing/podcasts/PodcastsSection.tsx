@@ -16,6 +16,7 @@ import styles from './podcasts.module.css';
 
 type PodcastsSectionProps = {
   episodes: PodcastEpisode[];
+  isLoading?: boolean;
 };
 
 const MOBILE_VISIBLE_COUNT = 2;
@@ -46,6 +47,7 @@ function getCardPosition(distance: number): CardPosition {
 
 export function PodcastsSection({
   episodes: initialEpisodes,
+  isLoading = false,
 }: PodcastsSectionProps) {
   const [episodes, setEpisodes] = useState(initialEpisodes);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -57,7 +59,7 @@ export function PodcastsSection({
 
   const count = episodes.length;
 
-  if (!count) return null;
+  if (!count && !isLoading) return null;
 
   const mobileEpisodes = episodes.slice(0, MOBILE_VISIBLE_COUNT);
 
@@ -96,6 +98,7 @@ export function PodcastsSection({
       className={`ux4g-container-fluid ${styles.section}`}
       id="podcasts-section"
       aria-labelledby="podcasts-heading"
+      aria-busy={isLoading}
     >
       <div className={styles.mandalaDecor} aria-hidden="true" />
 
@@ -129,6 +132,12 @@ export function PodcastsSection({
           <div className={styles.headerViewAll}>{viewAllLink}</div>
         </header>
 
+        {isLoading ? (
+          <p className={styles.loadingState} role="status" aria-live="polite">
+            Fetching podcasts…
+          </p>
+        ) : (
+          <>
         <div
           className={styles.carouselWrapper}
           role="region"
@@ -239,6 +248,8 @@ export function PodcastsSection({
 
           <div className={styles.mobileViewAll}>{viewAllLink}</div>
         </div>
+          </>
+        )}
       </div>
     </section>
   );

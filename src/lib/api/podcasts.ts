@@ -25,6 +25,7 @@ import {
   preferPodcastThumbnail,
   resolvePodcastCategoryTags,
   resolvePodcastId,
+  resolvePodcastNumericId,
   isYouTubeThumbnailUrl,
 } from '@/lib/mappers/podcast-to-ui';
 import { podcastAuthHeadersFromToken, readAuthToken } from '@/lib/auth-token';
@@ -190,7 +191,12 @@ function enrichPodcastItem(
       ? item.tags
       : item.categories?.length
         ? item.categories
-        : listMatch?.tags,
+        : listMatch?.tags?.length
+          ? listMatch.tags
+          : listMatch?.categories,
+    categories: item.categories?.length
+      ? item.categories
+      : listMatch?.categories,
     episode: item.episode ?? item.episode_number ?? listMatch?.episode,
     guests: item.guests?.length ? item.guests : listMatch?.guests,
     interviewer_name: item.interviewer_name || listMatch?.interviewer_name,
@@ -421,7 +427,8 @@ async function enrichPodcastListingWithDetailCategories(
             }
           }
           if (!detail) return;
-          next[index] = mergePodcastCategoryFields(item, detail);
+          const hydrated = await hydratePodcastSeoFromDetail(detail, routeId);
+          next[index] = mergePodcastCategoryFields(item, hydrated);
         } catch {
           // keep listing card as-is
         }
@@ -633,6 +640,52 @@ export async function fetchPodcastByEncodedId(
   return unwrapPodcastPayload(payload);
 }
 
+/**
+ * Public get-podcast by raw WP post id only.
+ * Sending encoded_id/podcast_id as the numeric id 404s on the plugin
+ * (hydrate must not reuse fetchPodcastByEncodedId).
+ */
+async function fetchPodcastByPostId(
+  postId: string,
+): Promise<PodcastApiItem | null> {
+  const url = buildPodcastRestUrl(PODCAST_REST.getPodcast, {
+    post_id: postId,
+  });
+  const payload = await fetchPodcastJson(url);
+  return unwrapPodcastPayload(payload);
+}
+
+/**
+ * SEO often returns only id/title/description/thumbnail. Public get-podcast
+ * still has the form category stash (`interviewer_designation`) plus guests
+ * and the uploaded cover. Hydrate when those are missing.
+ */
+async function hydratePodcastSeoFromDetail(
+  item: PodcastApiItem,
+  routeId?: string,
+): Promise<PodcastApiItem> {
+  const hasCategory = resolvePodcastCategoryTags(item).length > 0;
+  const hasPeople =
+    Boolean(item.guests?.length) && Boolean(item.interviewer_name?.trim());
+  const hasCover = hasUsableCover(item);
+  if (hasCategory && hasPeople && hasCover) return item;
+
+  const numericId = resolvePodcastNumericId(item);
+  if (!numericId) return item;
+
+  try {
+    const full = await fetchPodcastByPostId(numericId);
+    if (!full) return item;
+    return enrichPodcastItem(
+      item,
+      full,
+      routeId || resolvePodcastId(item),
+    );
+  } catch {
+    return item;
+  }
+}
+
 /** Public WP/Yuva detail HTML — source of guest + interviewer for legacy episodes. */
 async function fetchPodcastDetailFromPagesHtml(
   slug: string,
@@ -772,7 +825,9 @@ async function fetchPodcastDetailItem(id: string): Promise<PodcastApiItem | null
 
   try {
     const bySlug = await fetchPodcastBySlug(id);
-    if (bySlug && (bySlug.title || bySlug.post_title)) item = bySlug;
+    if (bySlug && (bySlug.title || bySlug.post_title)) {
+      item = await hydratePodcastSeoFromDetail(bySlug, id);
+    }
   } catch (error) {
     console.warn(
       `[podcasts] SEO detail failed for slug=${id}:`,

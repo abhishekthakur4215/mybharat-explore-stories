@@ -66,6 +66,50 @@ export type JourneysHeading = {
   subtitle: string;
 };
 
+type JourneyEmptyKind = 'blogs' | 'articles' | 'podcasts' | 'reels' | 'stories';
+
+function journeyLoadingCopy(tab: JourneyTabKey): string {
+  switch (tab) {
+    case 'articles':
+      return 'Fetching article…';
+    case 'podcasts':
+      return 'Fetching podcasts…';
+    case 'written':
+    default:
+      return 'Fetching stories…';
+  }
+}
+
+function journeyEmptyCopy(kind: JourneyEmptyKind, filtersActive: boolean): string {
+  if (filtersActive) {
+    switch (kind) {
+      case 'blogs':
+        return 'No blogs match the selected filters.';
+      case 'articles':
+        return 'No articles match the selected filters.';
+      case 'podcasts':
+        return 'No podcasts match the selected filters.';
+      case 'reels':
+        return 'No reels match the selected filters.';
+      default:
+        return 'No stories match the selected filters.';
+    }
+  }
+
+  switch (kind) {
+    case 'blogs':
+      return 'No blogs to show yet.';
+    case 'articles':
+      return 'No articles to show yet.';
+    case 'podcasts':
+      return 'No podcasts to show yet.';
+    case 'reels':
+      return 'No reels to show yet.';
+    default:
+      return 'No stories to show yet.';
+  }
+}
+
 export type JourneysExplorerProps = {
   embedded?: boolean;
   defaultTab?: JourneyTabKey;
@@ -76,6 +120,8 @@ export type JourneysExplorerProps = {
   articleStories?: BlogStoryCard[];
   /** Live podcasts (same source as Podcasts of Young India). Falls back to static. */
   podcastStories?: JourneyItem[];
+  /** True while the landing catalog is still fetching. */
+  isLoading?: boolean;
 };
 
 export function JourneysExplorer({
@@ -86,6 +132,7 @@ export function JourneysExplorer({
   writtenStories = [],
   articleStories = [],
   podcastStories,
+  isLoading = false,
 }: JourneysExplorerProps) {
   const [activeTab, setActiveTab] = useState<JourneyTabKey>(defaultTab);
   const [currentPage, setCurrentPage] = useState(1);
@@ -161,7 +208,9 @@ export function JourneysExplorer({
   const podcastSource =
     podcastStories && podcastStories.length > 0
       ? podcastStories
-      : JOURNEY_STORIES.podcasts;
+      : isLoading
+        ? []
+        : JOURNEY_STORIES.podcasts;
 
   const filteredStaticStories = useMemo(() => {
     if (activeTab === 'written' || activeTab === 'articles' || activeTab === 'reels') return [];
@@ -271,6 +320,7 @@ export function JourneysExplorer({
           id={`${sectionId}-tabpanel-${activeTab}`}
           role="tabpanel"
           aria-labelledby={`${sectionId}-tab-${activeTab}`}
+          aria-busy={isLoading}
           className={
             activeTab === 'written' || activeTab === 'articles'
               ? styles.tabContent
@@ -279,7 +329,11 @@ export function JourneysExplorer({
                 : `${styles.tabContent} ${GRID_CLASS[activeTab]}`
           }
         >
-          {activeTab === 'reels' ? (
+          {isLoading ? (
+            <p className={styles.emptyState} role="status" aria-live="polite">
+              {journeyLoadingCopy(activeTab)}
+            </p>
+          ) : activeTab === 'reels' ? (
             filteredReelMoments.length > 0 ? (
               filteredReelMoments.map((moment) => (
                 <MomentReelCard
@@ -290,7 +344,9 @@ export function JourneysExplorer({
                 />
               ))
             ) : (
-              <p className={styles.emptyState}>No reels match the selected filters.</p>
+              <p className={styles.emptyState}>
+                {journeyEmptyCopy('reels', filtersActive)}
+              </p>
             )
           ) : activeTab === 'written' ? (
             paginatedWrittenStories.length > 0 ? (
@@ -306,7 +362,7 @@ export function JourneysExplorer({
               </div>
             ) : (
               <p className={styles.emptyState}>
-                No blogs match the selected filters.
+                {journeyEmptyCopy('blogs', filtersActive)}
               </p>
             )
           ) : activeTab === 'articles' ? (
@@ -323,7 +379,7 @@ export function JourneysExplorer({
               </div>
             ) : (
               <p className={styles.emptyState}>
-                No articles match the selected filters.
+                {journeyEmptyCopy('articles', filtersActive)}
               </p>
             )
           ) : paginatedStaticStories.length > 0 ? (
@@ -341,12 +397,15 @@ export function JourneysExplorer({
             })
           ) : (
             <p className={styles.emptyState}>
-              No stories match the selected filters.
+              {journeyEmptyCopy(
+                activeTab === 'podcasts' ? 'podcasts' : 'stories',
+                filtersActive,
+              )}
             </p>
           )}
         </div>
 
-        {activeTab !== 'reels' ? (
+        {!isLoading && activeTab !== 'reels' ? (
           <JourneysPagination
             currentPage={currentPage}
             totalItems={totalItems}

@@ -43,6 +43,15 @@
   color: #091b5d;
 }
 
+.loadingState {
+  margin: 0;
+  padding: 48px 24px;
+  color: #718096;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .viewAllBtn {
   display: inline-flex !important;
   align-items: center;
