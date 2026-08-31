@@ -24,6 +24,20 @@ type WrittenStoryStepDetailsProps = {
   form: UseWrittenStoryFormResult;
 };
 
+/** Turn a just-typed double space into ". "; a space right after that is ignored. */
+function applyTitleDoubleSpaceRule(
+  value: string,
+  cursor: number,
+): { value: string; cursor: number } {
+  if (cursor < 2 || value[cursor - 1] !== ' ' || value[cursor - 2] !== ' ') {
+    return { value, cursor };
+  }
+  if (value[cursor - 3] === '.') {
+    return { value: value.slice(0, cursor - 1) + value.slice(cursor), cursor: cursor - 1 };
+  }
+  return { value: `${value.slice(0, cursor - 2)}. ${value.slice(cursor)}`, cursor };
+}
+
 export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) {
   const {
     ids,
@@ -154,13 +168,28 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
               id={ids.title}
               className="ux4g-input-input"
               value={title}
-              onChange={createSanitizedChangeHandler(setTitle, {
-                getValue: () => title,
-                mode: 'singleLine',
-                onClearError: () => {
-                  if (errors.title) clearFieldError('title');
-                },
-              })}
+              onChange={(event) => {
+                const input = event.target;
+                const cursor = input.selectionStart ?? input.value.length;
+                const adjusted = applyTitleDoubleSpaceRule(input.value, cursor);
+                const changed = adjusted.value !== input.value;
+                if (changed) input.value = adjusted.value;
+
+                createSanitizedChangeHandler(setTitle, {
+                  getValue: () => title,
+                  mode: 'singleLine',
+                  collapseSpaces: false,
+                  onClearError: () => {
+                    if (errors.title) clearFieldError('title');
+                  },
+                })(event);
+
+                if (changed) {
+                  requestAnimationFrame(() =>
+                    input.setSelectionRange(adjusted.cursor, adjusted.cursor),
+                  );
+                }
+              }}
               onPaste={createSanitizedPasteHandler(title, setTitle, {
                 mode: 'singleLine',
                 onClearError: () => {
