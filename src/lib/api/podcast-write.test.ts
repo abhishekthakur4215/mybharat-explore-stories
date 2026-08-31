@@ -131,6 +131,44 @@ describe('podcast-write API', () => {
     });
   });
 
+  it('splits concatenated short + about out of WP description on edit', () => {
+    const prefill = mapPodcastItemToUploadPrefill({
+      encoded_id: 'enc-1',
+      title: 'Episode',
+      short_description: 'Short blurb about episode.',
+      description:
+        '<!--ss-category:Volunteering-->\nShort blurb about episode.\n\n<p>About body</p>',
+      video_link: 'https://youtu.be/abc',
+      status: 'draft',
+    });
+    expect(prefill?.shortDescription).toBe('Short blurb about episode.');
+    expect(prefill?.aboutHtml).toBe('<p>About body</p>');
+    expect(prefill?.aboutHtml).not.toContain('Short blurb about episode.');
+  });
+
+  it('leaves About empty when description is only the short blurb', () => {
+    const prefill = mapPodcastItemToUploadPrefill({
+      encoded_id: 'enc-1',
+      title: 'Episode',
+      short_description: 'Short blurb about episode.',
+      description: '<!--ss-category:Volunteering-->\nShort blurb about episode.',
+    });
+    expect(prefill?.shortDescription).toBe('Short blurb about episode.');
+    expect(prefill?.aboutHtml).toBe('');
+  });
+
+  it('strips images from About HTML on edit prefill', () => {
+    const prefill = mapPodcastItemToUploadPrefill({
+      encoded_id: 'enc-1',
+      title: 'Episode',
+      short_description: 'Short blurb about episode.',
+      description:
+        '<!--ss-category:Volunteering-->\nShort blurb about episode.\n\n<p>About body<img src="https://cdn.test/x.jpg" /></p>',
+    });
+    expect(prefill?.aboutHtml).toBe('<p>About body</p>');
+    expect(prefill?.aboutHtml).not.toMatch(/<img/i);
+  });
+
   it('maps an existing podcast into a duplicate draft form input', () => {
     const input = mapPodcastItemToDuplicateFormInput(
       {

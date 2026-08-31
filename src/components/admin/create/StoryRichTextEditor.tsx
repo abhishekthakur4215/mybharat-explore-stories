@@ -33,6 +33,10 @@ import {
   stripPasteFormatting,
 } from '@/lib/editor/sanitizePastedHtml';
 import {
+  prepareIncomingEditorHtml,
+  toTruncatedParagraph,
+} from '@/lib/editor/prepareIncomingEditorHtml';
+import {
   isAllowedLinkHref,
   normalizeRichEditorHtmlWithDomPurify,
 } from '@/utils/sanitizeBlogHtml';
@@ -623,10 +627,28 @@ export function StoryRichTextEditor({
   useEffect(() => {
     if (!editor) return;
     if (value === lastEmittedHtmlRef.current) return;
-    const incoming = normalizeRichEditorHtmlWithDomPurify(value || '', DOMPurify);
-    if (incoming === editor.getHTML()) return;
-    editor.commands.setContent(incoming, { emitUpdate: false });
-  }, [value, editor]);
+    try {
+      const sanitized = normalizeRichEditorHtmlWithDomPurify(
+        value || '',
+        DOMPurify,
+      );
+      const incoming = prepareIncomingEditorHtml(sanitized, {
+        maxLength,
+        allowImages,
+      });
+      if (incoming === editor.getHTML()) return;
+      editor.commands.setContent(incoming, { emitUpdate: false });
+      if (incoming && editor.isEmpty) {
+        editor.commands.setContent(
+          toTruncatedParagraph(incoming, maxLength),
+          { emitUpdate: false },
+        );
+      }
+      lastEmittedHtmlRef.current = editor.getHTML();
+    } catch {
+      // Keep the current document so a bad payload cannot unmount the field.
+    }
+  }, [value, editor, maxLength, allowImages]);
 
   useEffect(() => {
     const closeMenus = (event: MouseEvent) => {

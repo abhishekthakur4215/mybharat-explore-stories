@@ -10,6 +10,7 @@ import {
 import { writePodcastMetaCache } from '@/lib/admin/podcast-meta-cache';
 import { podcastAuthHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import { todayIstIsoDate } from '@/lib/datetime/ist';
+import { stripHtmlImages } from '@/lib/editor/prepareIncomingEditorHtml';
 import { firstString } from '@/lib/strings';
 import type { PodcastApiGuest, PodcastApiItem } from '@/types/podcast';
 
@@ -526,6 +527,23 @@ function splitStoredDescription(raw: string): {
   return { shortDescription: '', aboutHtml: trimmed };
 }
 
+/** About is the body after the short blurb, not the full WP description blob. */
+function deriveAboutHtml(storedShort: string, storedBody: string): string {
+  const short = storedShort.trim();
+  const body = storedBody.trim();
+  if (!body) return '';
+  const split = splitStoredDescription(body);
+  if (!short) return split.aboutHtml;
+  if (body === short) return '';
+  if (split.shortDescription === short && split.aboutHtml) {
+    return split.aboutHtml;
+  }
+  if (body.startsWith(short)) {
+    return body.slice(short.length).trim();
+  }
+  return body;
+}
+
 function toPublishDateInput(raw: string): string {
   const match = raw.trim().match(/^(\d{4}-\d{2}-\d{2})/);
   return match?.[1] ?? '';
@@ -567,7 +585,7 @@ export function mapPodcastItemToUploadPrefill(
   const storedBody = stripPodcastCategoryMarker(storedBodyRaw);
   const split = splitStoredDescription(storedBody);
   const shortDescription = storedShort || split.shortDescription;
-  const aboutHtml = storedShort ? storedBody : split.aboutHtml;
+  const aboutHtml = stripHtmlImages(deriveAboutHtml(storedShort, storedBody));
 
   return {
     postId,

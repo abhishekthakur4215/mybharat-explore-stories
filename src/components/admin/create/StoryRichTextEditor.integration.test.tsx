@@ -72,6 +72,32 @@ describe('StoryRichTextEditor integration', () => {
     });
   });
 
+  it('shows truncated prefill instead of a blank editor when value exceeds maxLength', async () => {
+    const overLimit = 'A'.repeat(1200);
+    let tipTapEditor: Editor | null = null;
+
+    render(
+      <StoryRichTextEditor
+        value={`<p>${overLimit}<img src="https://cdn.test/x.jpg" /></p>`}
+        onChange={() => {}}
+        maxLength={1000}
+        allowImages={false}
+        onEditorCreate={(editor) => {
+          tipTapEditor = editor;
+        }}
+      />,
+    );
+
+    await waitFor(() => expect(tipTapEditor).not.toBeNull());
+    await waitFor(() => {
+      const text = tipTapEditor!.getText();
+      expect(text.length).toBeGreaterThan(0);
+      expect(text.length).toBeLessThanOrEqual(1000);
+      expect(tipTapEditor!.getHTML()).not.toMatch(/<img/i);
+      expect(screen.getByText(`${text.length}/1000`)).toBeInTheDocument();
+    });
+  });
+
   it('applies bullet list to a saved partial selection after toolbar click', async () => {
     const user = userEvent.setup();
     const onChange = jest.fn();
