@@ -116,6 +116,8 @@ export type UseWrittenStoryFormResult = WrittenStoryFormMeta &
   WrittenStoryFormFields &
   WrittenStoryFormActions & {
     setErrors: Dispatch<SetStateAction<WrittenStoryErrors>>;
+    setSubmitError: Dispatch<SetStateAction<string | null>>;
+    setSuccessToast: Dispatch<SetStateAction<string | null>>;
   };
 
 type EditTarget = { kind: 'blog' | 'article'; id: number };
@@ -169,6 +171,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitting = isSavingDraft || isSubmitting;
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [successToast, setSuccessToast] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingArticle, setLoadingArticle] = useState(isEditMode);
@@ -827,6 +830,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
 
     setErrors({});
     setSubmitError(null);
+    setSuccessToast(null);
     setDraftSaved(false);
     if (status === BLOG_MODERATION_STATUS.draft) {
       setIsSavingDraft(true);
@@ -846,8 +850,11 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
               bodyHtml: body,
               category,
               blogCoverImage: blogCoverImagePath,
-              authorName,
               authorCountry: authorCountryRef.current,
+              authorBioHtml: authorBio,
+              authorState: selectedStateLabel,
+              authorDistrict: selectedDistrictLabel,
+              blogStatus: persistStatus,
               user,
             }),
           );
@@ -916,6 +923,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
       const sep = myStoriesHref.includes('?') ? '&' : '?';
       if (status === BLOG_MODERATION_STATUS.pending) setHasSubmitted(true);
       if (status === BLOG_MODERATION_STATUS.draft) setDraftSaved(true);
+      setSuccessToast(msg);
       router.replace(`${myStoriesHref}${sep}msg=${encodeURIComponent(msg)}`);
     } catch (error) {
       const fallback =
@@ -945,6 +953,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     isSavingDraft,
     isSubmitting,
     submitError,
+    successToast,
     draftSaved,
     isDraftDisabled,
     ids,
@@ -997,5 +1006,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
     goNext,
     onPublish,
     onSaveDraft,
+    setSubmitError,
+    setSuccessToast,
   };
 }

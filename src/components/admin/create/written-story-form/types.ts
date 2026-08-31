@@ -52,6 +52,7 @@ export type WrittenStoryFormMeta = {
   isSavingDraft: boolean;
   isSubmitting: boolean;
   submitError: string | null;
+  successToast: string | null;
   draftSaved: boolean;
   isDraftDisabled: boolean;
   ids: WrittenStoryFormIds;

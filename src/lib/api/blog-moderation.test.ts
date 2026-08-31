@@ -371,23 +371,55 @@ describe('blog-moderation API', () => {
       blog_id: 421,
       blog_title: 'Edited',
       blog_description: '<p>Updated body</p>',
-      author_name: 'Sonali',
       category_name: 'Volunteering',
       blog_cover_image: '/blogs/cover.webp',
-      posted_date: '2026-08-11',
       author_country: 'India',
+      author_state: 'UTTAR PRADESH',
+      author_district: 'LUCKNOW',
+      author_bio: 'Author bio text',
+      blog_status: 3,
     });
 
     expect(lastBody).toEqual({
       blog_id: 421,
       blog_title: 'Edited',
       blog_description: '<p>Updated body</p>',
-      author_name: 'Sonali',
       category_name: 'Volunteering',
       blog_cover_image: '/blogs/cover.webp',
-      posted_date: '2026-08-11',
       author_country: 'India',
+      author_state: 'UTTAR PRADESH',
+      author_district: 'LUCKNOW',
+      author_bio: 'Author bio text',
+      blog_status: 3,
     });
+  });
+
+  it('accepts queued update-my-blog 202 as success', async () => {
+    server.use(
+      rest.post('https://wp.test/update-my-blog', (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 202,
+            message: 'Blog update queued successfully',
+          }),
+        ),
+      ),
+    );
+
+    await expect(
+      updateBlogContent({
+        blog_id: 421,
+        blog_title: 'Edited',
+        blog_description: '<p>Updated body</p>',
+        category_name: 'Volunteering',
+        blog_cover_image: '/blogs/cover.webp',
+        author_country: 'India',
+        author_state: 'UTTAR PRADESH',
+        author_district: 'LUCKNOW',
+        author_bio: 'Author bio text',
+        blog_status: 3,
+      }),
+    ).resolves.toBeTruthy();
   });
 
   it('throws when content update-my-blog returns non-200 status_code', async () => {
@@ -401,11 +433,13 @@ describe('blog-moderation API', () => {
         blog_id: 421,
         blog_title: 'X',
         blog_description: '<p>x</p>',
-        author_name: 'Sonali',
         category_name: 'Edu',
         blog_cover_image: '',
-        posted_date: '2026-08-11',
         author_country: 'India',
+        author_state: '',
+        author_district: '',
+        author_bio: '',
+        blog_status: 3,
       }),
     ).rejects.toThrow(/Update failed/);
   });

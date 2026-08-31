@@ -1,4 +1,3 @@
-import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
 import { formatTagFieldsForApi } from '@/lib/mappers/tag-fields';
 import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation';
@@ -26,12 +25,6 @@ function asText(value: unknown, fallback = ''): string {
   return text || fallback;
 
 }
-
-function todayIsoDate(now = new Date()): string {
-  return todayIstIsoDate(now);
-}
-
-
 
 /** Same reduce logic as mybharat_blog_frontend PostBlog. */
 
@@ -219,11 +212,22 @@ export function ensurePostableBlogPayload(
 
 export type WrittenStoryBlogUpdateInput = Pick<
   WrittenStoryBlogInput,
-  'title' | 'bodyHtml' | 'category' | 'blogCoverImage' | 'user' | 'authorName'
+  | 'title'
+  | 'bodyHtml'
+  | 'category'
+  | 'blogCoverImage'
+  | 'user'
+  | 'authorBioHtml'
 > & {
   blogId: number | string;
   /** Country name for update-my-blog (`India`). Numeric ids fall back to India. */
   authorCountry?: string;
+  authorState?: string;
+  authorDistrict?: string;
+  blogStatus:
+    | typeof BLOG_MODERATION_STATUS.pending
+    | typeof BLOG_MODERATION_STATUS.draft
+    | typeof BLOG_MODERATION_STATUS.unpublished;
 };
 
 const DEFAULT_UPDATE_AUTHOR_COUNTRY = 'India';
@@ -235,7 +239,8 @@ function toAuthorCountryName(value?: string | number): string {
 }
 
 /**
- * Map the edit form → POST /update-my-blog body (WP curl contract).
+ * Map the edit form → POST /update-my-blog body (WP contract).
+ * Omits `author_name` and `posted_date`.
  */
 export function mapWrittenStoryToUpdateBlog(
   input: WrittenStoryBlogUpdateInput,
@@ -243,16 +248,20 @@ export function mapWrittenStoryToUpdateBlog(
   return {
     blog_id: Number(input.blogId),
     blog_title: sanitizeInput(input.title).trim(),
-    posted_date: todayIsoDate(),
     blog_description: sanitizeBlogHtml(input.bodyHtml),
-    author_name: sanitizeInput(
-      asText(input.authorName) ||
-        asText(input.user?.screen_name) ||
-        asText(input.user?.name),
-    ).trim(),
     blog_cover_image: asText(input.blogCoverImage),
     category_name: input.category.trim(),
     author_country: toAuthorCountryName(input.authorCountry),
+    author_state: asText(input.authorState) || asText(input.user?.state),
+    author_district:
+      asText(input.authorDistrict) ||
+      asText(input.user?.district) ||
+      asText(input.user?.city),
+    author_bio: normalizePlainTextField(
+      toPlainAuthorBio(input.authorBioHtml),
+      'multiLine',
+    ),
+    blog_status: input.blogStatus,
   };
 }
 

@@ -103,18 +103,20 @@ export type BlogViewRecord = {
 
 /**
  * Payload for POST /update-my-blog (content edit).
- * Matches the WP update-my-blog body: title, description, cover, category,
- * author name/country, blog_id, and posted_date (always today).
+ * WP does not accept `author_name` or `posted_date` on this endpoint.
+ * `blog_status`: 3 on Submit, 4 on Save as Draft.
  */
 export type UpdateBlogContentPayload = {
   blog_id: number;
   blog_title: string;
-  posted_date: string;
   blog_description: string;
-  author_name: string;
   blog_cover_image: string;
   category_name: string;
   author_country: string;
+  author_state: string;
+  author_district: string;
+  author_bio: string;
+  blog_status: number;
 };
 
 export type BlogListingResponse = {

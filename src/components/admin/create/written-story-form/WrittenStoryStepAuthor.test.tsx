@@ -19,6 +19,7 @@ function buildForm(
     isSavingDraft: false,
     isSubmitting: false,
     submitError: null,
+    successToast: null,
     draftSaved: false,
     isDraftDisabled: false,
     ids: {
@@ -93,6 +94,8 @@ function buildForm(
     goNext: jest.fn(),
     onPublish: jest.fn(),
     onSaveDraft: jest.fn(),
+    setSubmitError: jest.fn(),
+    setSuccessToast: jest.fn(),
     ...overrides,
   };
 }
@@ -176,5 +179,20 @@ describe('WrittenStoryStepAuthor location locks', () => {
 
     await user.selectOptions(districtSelect, '193');
     expect(onDistrictChange).toHaveBeenCalledWith('193');
+  });
+
+  it('shows submit copy in a success toast', () => {
+    render(
+      <WrittenStoryStepAuthor
+        form={buildForm({
+          successToast: 'Blog submitted for review successfully.',
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByText('Blog submitted for review successfully.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

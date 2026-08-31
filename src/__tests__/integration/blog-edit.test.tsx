@@ -178,22 +178,104 @@ describe('blog edit flow', () => {
         expect.objectContaining({
           blog_id: samplePendingBlogItem.blog_id,
           blog_title: samplePendingBlogItem.blog_title,
-          author_name: samplePendingBlogItem.author_name,
           author_country: 'India',
+          author_bio: 'Author bio for edit',
+          blog_status: 3,
         }),
       );
       expect(Object.keys(updateBody ?? {}).sort()).toEqual([
+        'author_bio',
         'author_country',
-        'author_name',
+        'author_district',
+        'author_state',
         'blog_cover_image',
         'blog_description',
         'blog_id',
+        'blog_status',
         'blog_title',
         'category_name',
-        'posted_date',
       ]);
-      expect(updateBody?.posted_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Blog submitted for review successfully.'),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText(/Blog update queued successfully/i),
+    ).not.toBeInTheDocument();
+    expect(mockReplace).toHaveBeenCalledWith(
+      expect.stringContaining(
+        encodeURIComponent('Blog submitted for review successfully.'),
+      ),
+    );
+  });
+
+  it('treats queued update-my-blog as success and shows a toast', async () => {
+    const user = userEvent.setup();
+
+    server.use(
+      rest.post('https://wp.test/fetch-blog-details', async (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 200,
+            data: {
+              ...samplePendingBlogItem,
+              blog_cover_image: '/blogs/blog_images/cover.webp',
+              author_bio: '<p>Author bio for edit</p>',
+              author_state_id: '8',
+              author_city_id: '200',
+              blog_description:
+                '<p>Body content that is long enough to pass written story validation on publish with comprehensive details, background context, community engagement notes, and youth participant reflections across all stages.</p>',
+            },
+          }),
+        ),
+      ),
+      rest.post('https://wp.test/update-my-blog', async (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 202,
+            message: 'Blog update queued successfully',
+          }),
+        ),
+      ),
+    );
+
+    renderEditForm();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Story Title/i)).toHaveValue(
+        samplePendingBlogItem.blog_title,
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: /^Next$/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Story Content/i }),
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /^Next$/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Author & Publishing Details/i }),
+      ).toBeInTheDocument();
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: /^(Submit|Publish)$/i }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Blog submitted for review successfully.'),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText(/Blog update queued successfully/i),
+    ).not.toBeInTheDocument();
   });
 });
 

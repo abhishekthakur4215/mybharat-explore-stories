@@ -36,8 +36,10 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
     isSavingDraft,
     isSubmitting,
     submitError,
-    draftSaved,
+    successToast,
     isDraftDisabled,
+    setSubmitError,
+    setSuccessToast,
     goBack,
     onSaveDraft,
     onPublish,
@@ -341,19 +343,19 @@ export function WrittenStoryStepAuthor({ form }: WrittenStoryStepAuthorProps) {
         </div>
       </div>
       {submitError ? (
-        <p
-          className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.fieldError}`}
-          role="alert"
-        >
-          {submitError}
-        </p>
+        <Toast
+          type="error"
+          message={submitError}
+          duration={4000}
+          onClose={() => setSubmitError(null)}
+        />
       ) : null}
-      {draftSaved && !submitError ? (
+      {successToast && !submitError ? (
         <Toast
           type="success"
-          message="Story saved as draft successfully."
+          message={successToast}
           duration={3000}
-          onClose={() => {}}
+          onClose={() => setSuccessToast(null)}
         />
       ) : null}
       {disabledDraftToast ? (

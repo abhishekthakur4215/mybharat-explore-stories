@@ -734,8 +734,9 @@ export async function updateBlogModerationStatus(
 }
 
 /**
- * POST /update-my-blog — content edit (title, body, cover, category, author).
+ * POST /update-my-blog — content edit (title, body, cover, category, location, bio, status).
  * Auth: token header. Distinct from status-only POST /update-blog.
+ * Do not send author_name or posted_date.
  */
 export async function updateBlogContent(
   payload: UpdateBlogContentPayload,
@@ -751,7 +752,7 @@ export async function updateBlogContent(
     { token: options?.token, compact: false },
   );
 
-  if (String(envelope.status_code ?? '') !== '200') {
+  if (!isBlogPostAccepted(envelope)) {
     throw new Error(
       extractMessage(envelope.message, 'Failed to update blog'),
     );

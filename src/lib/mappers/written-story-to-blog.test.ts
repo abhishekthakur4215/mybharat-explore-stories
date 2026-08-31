@@ -246,15 +246,18 @@ describe('written-story-to-blog mapper', () => {
 });
 
 describe('mapWrittenStoryToUpdateBlog', () => {
-  it('sends the update-my-blog curl fields', () => {
+  it('sends update-my-blog fields including state, district, bio, and status 3', () => {
     const payload = mapWrittenStoryToUpdateBlog({
       blogId: '505',
       title: 'demo update from SS blog',
       bodyHtml: '<p>Updated body</p>',
       category: 'Youth Leadership',
       blogCoverImage: '/blogs/blog_images/cover_1786099721.webp',
-      authorName: 'Aishwarya singh',
+      authorBioHtml: 'Author bio text',
+      authorState: 'UTTAR PRADESH',
+      authorDistrict: 'LUCKNOW',
       authorCountry: 'India',
+      blogStatus: 3,
       user: {
         name: 'Aishwarya singh',
         screen_name: 'Aishwarya singh',
@@ -270,34 +273,42 @@ describe('mapWrittenStoryToUpdateBlog', () => {
       blog_id: 505,
       blog_title: 'demo update from SS blog',
       blog_description: '<p>Updated body</p>',
-      author_name: 'Aishwarya singh',
       blog_cover_image: '/blogs/blog_images/cover_1786099721.webp',
       category_name: 'Youth Leadership',
       author_country: 'India',
-      posted_date: (() => {
-        const now = new Date();
-        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      })(),
+      author_state: 'UTTAR PRADESH',
+      author_district: 'LUCKNOW',
+      author_bio: 'Author bio text',
+      blog_status: 3,
     });
+    expect(payload).not.toHaveProperty('author_name');
+    expect(payload).not.toHaveProperty('posted_date');
   });
 
-  it('defaults author_country to India and author_name from the user', () => {
+  it('sends blog_status 4 on save as draft', () => {
     const payload = mapWrittenStoryToUpdateBlog({
       blogId: 505,
-      title: 'T',
-      bodyHtml: '',
+      title: 'Draft title',
+      bodyHtml: '<p>Draft</p>',
       category: 'Volunteering',
       blogCoverImage: '',
+      authorBioHtml: 'Bio',
+      blogStatus: 4,
       user: {
         name: 'Sneha',
         screen_name: 'Sneha',
         type: 1,
+        state: 'DELHI',
+        city: 'New Delhi',
       },
     });
 
+    expect(payload.blog_status).toBe(4);
+    expect(payload.author_state).toBe('DELHI');
+    expect(payload.author_district).toBe('New Delhi');
     expect(payload.author_country).toBe('India');
-    expect(payload.author_name).toBe('Sneha');
-    expect(payload.posted_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(payload).not.toHaveProperty('author_name');
+    expect(payload).not.toHaveProperty('posted_date');
   });
 
   it('treats numeric author_country ids as India', () => {
@@ -307,14 +318,16 @@ describe('mapWrittenStoryToUpdateBlog', () => {
       bodyHtml: "This is the blog content. Sonali's blog",
       category: '',
       blogCoverImage: '/blogs/blog_images/favicon_1787652655.webp',
-      authorName: 'Sonali',
+      authorBioHtml: '',
       authorCountry: '99',
+      blogStatus: 3,
       user: null,
     });
 
     expect(payload.author_country).toBe('India');
-    expect(payload.author_name).toBe('Sonali');
     expect(payload.category_name).toBe('');
+    expect(payload.author_state).toBe('');
+    expect(payload.author_district).toBe('');
   });
 });
 
