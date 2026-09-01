@@ -289,3 +289,37 @@ describe('DetailShareBar engagement', () => {
     });
   });
 });
+
+describe('DetailShareBar social share', () => {
+  const originalOpen = window.open;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    window.open = jest.fn();
+  });
+
+  afterEach(() => {
+    window.open = originalOpen;
+  });
+
+  it('opens WhatsApp with title, description, and page URL', async () => {
+    const user = userEvent.setup();
+    render(
+      <DetailShareBar
+        title="Bridging Cultures Through Art"
+        description="An episode about community art."
+        showLike={false}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Share on WhatsApp/i }));
+
+    expect(window.open).toHaveBeenCalled();
+    const shareUrl = String((window.open as jest.Mock).mock.calls[0]?.[0] ?? '');
+    const decoded = decodeURIComponent(shareUrl);
+    expect(shareUrl).toContain('wa.me');
+    expect(decoded).toContain('Bridging Cultures Through Art');
+    expect(decoded).toContain('An episode about community art.');
+    expect(decoded).toMatch(/https?:\/\//);
+  });
+});

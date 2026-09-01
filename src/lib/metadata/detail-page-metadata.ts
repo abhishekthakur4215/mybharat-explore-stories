@@ -12,6 +12,7 @@ import {
 } from '@/lib/id-crypto/route-id';
 import { SITE_NAME } from '@/lib/constants';
 import { clipShareDescription } from '@/lib/share/social-share-urls';
+import { buildPodcastDetailHref } from '@/lib/api/podcast-config';
 import type { DetailPageContent } from '@/types/detail';
 
 function absoluteDetailUrl(pathSegment: string): string {
@@ -63,7 +64,13 @@ function resolveOgImageUrl(content: DetailPageContent): string | undefined {
   return undefined;
 }
 
-/** Social/SEO metadata for story and article detail pages. */
+/** Canonical public URL for `/podcasts/[id]`. */
+export function buildPodcastDetailCanonicalUrl(routeId: string): string {
+  const trimmed = routeId.split('?')[0]?.split('#')[0]?.trim() ?? '';
+  return absoluteDetailUrl(buildPodcastDetailHref(trimmed));
+}
+
+/** Social/SEO metadata for story, article, and podcast detail pages. */
 export function buildDetailPageMetadata(
   content: DetailPageContent,
   canonical: string,
@@ -123,5 +130,13 @@ export function buildArticleDetailMetadata(
     resolvedArticleId > 0
       ? buildArticleDetailCanonicalUrl(resolvedArticleId)
       : absoluteDetailUrl(`/articles/${routeId.split('?')[0]?.split('#')[0]?.trim() ?? ''}`);
+  return buildDetailPageMetadata(content, canonical);
+}
+
+export function buildPodcastDetailMetadata(
+  routeId: string,
+  content: DetailPageContent,
+): Metadata {
+  const canonical = buildPodcastDetailCanonicalUrl(routeId);
   return buildDetailPageMetadata(content, canonical);
 }

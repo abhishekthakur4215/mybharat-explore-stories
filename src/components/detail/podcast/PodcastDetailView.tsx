@@ -169,7 +169,12 @@ export function PodcastDetailView({
                   </div>
 
                   {embedded ? null : (
-                    <DetailPodcastShareBar title={content.title} />
+                    <DetailPodcastShareBar
+                      title={content.title}
+                      description={
+                        content.description || content.body[0] || ''
+                      }
+                    />
                   )}
                 </div>
               </div>

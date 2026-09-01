@@ -5,6 +5,8 @@ import type { DetailPageContent } from '@/types/detail';
 import {
   buildArticleDetailCanonicalUrl,
   buildDetailPageMetadata,
+  buildPodcastDetailCanonicalUrl,
+  buildPodcastDetailMetadata,
   buildStoryDetailCanonicalUrl,
 } from './detail-page-metadata';
 
@@ -74,6 +76,39 @@ describe('detail-page-metadata', () => {
     expect(metadata.twitter).toMatchObject({
       card: 'summary_large_image',
       images: [sampleCoverUrl],
+    });
+  });
+
+  it('builds podcast canonical URL and OG thumbnail metadata', () => {
+    const canonical = buildPodcastDetailCanonicalUrl('bridging-cultures');
+    expect(canonical).toContain('/podcasts/bridging-cultures');
+
+    const podcastContent: DetailPageContent = {
+      ...sampleContent,
+      id: 'bridging-cultures',
+      type: 'podcast',
+      title: 'Bridging Cultures Through Art',
+      description: 'An episode about community art.',
+      imageSrc: sampleCoverPath,
+      imageAlt: 'Bridging Cultures Through Art',
+      heroMediaType: 'video',
+    };
+    const metadata = buildPodcastDetailMetadata(
+      'bridging-cultures',
+      podcastContent,
+    );
+    expect(metadata.alternates?.canonical).toContain(
+      '/podcasts/bridging-cultures',
+    );
+    expect(metadata.openGraph).toMatchObject({
+      title: 'Bridging Cultures Through Art',
+      description: 'An episode about community art.',
+      images: [
+        {
+          url: sampleCoverUrl,
+          alt: 'Bridging Cultures Through Art',
+        },
+      ],
     });
   });
 });
