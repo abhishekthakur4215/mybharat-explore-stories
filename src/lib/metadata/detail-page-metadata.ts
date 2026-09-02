@@ -80,6 +80,11 @@ export function buildDetailPageMetadata(
   const imageUrl = resolveOgImageUrl(content);
   const origin = originFromCanonical(canonical);
   const imageAlt = content.imageAlt?.trim() || title;
+  const imageType = imageUrl?.match(/\.png(?:$|\?)/i)
+    ? 'image/png'
+    : imageUrl?.match(/\.webp(?:$|\?)/i)
+      ? 'image/webp'
+      : 'image/jpeg';
 
   return {
     title,
@@ -97,7 +102,11 @@ export function buildDetailPageMetadata(
             images: [
               {
                 url: imageUrl,
+                secureUrl: imageUrl.replace(/^http:\/\//i, 'https://'),
                 alt: imageAlt,
+                width: 1200,
+                height: 630,
+                type: imageType,
               },
             ],
           }
