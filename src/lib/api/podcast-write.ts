@@ -5,7 +5,8 @@ import {
   PODCAST_REST,
   type PodcastModerationStatusCode,
   buildPodcastRestUrl,
-  toPodcastApiStatusWire,
+  isPodcastChangeStatusFailed,
+  toPodcastChangeStatusWire,
 } from '@/lib/api/podcast-config';
 import { writePodcastMetaCache } from '@/lib/admin/podcast-meta-cache';
 import { podcastAuthHeadersFromToken, readAuthToken } from '@/lib/auth-token';
@@ -65,10 +66,12 @@ function readToken(explicit?: string): string {
 
 function extractApiMessage(payload: unknown, fallback: string): string {
   if (!payload || typeof payload !== 'object') return fallback;
-  const message = (payload as { message?: unknown }).message;
-  return typeof message === 'string' && message.trim()
-    ? message.trim()
-    : fallback;
+  const root = payload as Record<string, unknown>;
+  for (const key of ['message', 'error'] as const) {
+    const value = root[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return fallback;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -189,22 +192,17 @@ export async function changePodcastWriteStatus(params: {
   status: PodcastModerationStatusCode;
   token?: string;
 }): Promise<void> {
-  // wp-beta rejects integer status (400 "Invalid status"); send WP string aliases.
+  // wp-beta rejects integer status and `rejected`; send active|inactive|draft.
   const payload = await requestPodcastJson(PODCAST_REST.changePodcastStatus, {
     token: params.token,
     method: 'POST',
     body: {
       post_id: params.postId,
-      status: toPodcastApiStatusWire(params.status),
+      status: toPodcastChangeStatusWire(params.status),
     },
   });
 
-  if (
-    payload &&
-    typeof payload === 'object' &&
-    'success' in payload &&
-    (payload as { success?: boolean }).success === false
-  ) {
+  if (isPodcastChangeStatusFailed(payload)) {
     throw new Error(
       extractApiMessage(payload, 'Failed to change podcast status'),
     );
@@ -338,11 +336,23 @@ export function stripPodcastCategoryMarker(description: string): string {
   return description.replace(CATEGORY_MARKER_RE, '').trim();
 }
 
-function formatPublishDate(value: string): string | undefined {
+function formatPublishDate(
+  value: string,
+  options?: { allowFuture?: boolean },
+): string | undefined {
   const trimmed = value.trim();
   if (!trimmed) return undefined;
-  if (trimmed.includes(':')) return trimmed.replace('T', ' ');
-  return `${trimmed} 10:00:00`;
+  const normalized = trimmed.includes(':')
+    ? trimmed.replace('T', ' ')
+    : `${trimmed} 10:00:00`;
+  if (options?.allowFuture === false) {
+    const parsed = Date.parse(`${normalized.replace(' ', 'T')}+05:30`);
+    if (Number.isFinite(parsed) && parsed > Date.now()) {
+      // Future dates become WP `future` and drop out of inactive/active lists.
+      return undefined;
+    }
+  }
+  return normalized;
 }
 
 function buildDescription(shortDescription: string, aboutHtml: string): string {
@@ -398,7 +408,9 @@ export async function savePodcastFromForm(
     video_type: 'link',
     video_link: input.podcastLink.trim() || undefined,
     thumbnail,
-    publish_date: formatPublishDate(input.publishDate),
+    publish_date: formatPublishDate(input.publishDate, {
+      allowFuture: input.mode !== 'submit',
+    }),
     show_publish_time: 1,
     views_toggle: 1,
     comments_toggle: 1,

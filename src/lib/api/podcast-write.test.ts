@@ -273,6 +273,40 @@ describe('podcast-write API', () => {
     expect(statusCall?.[1]?.body).toContain('"status":"inactive"');
   });
 
+  it('omits a future publish_date on submit so WP does not schedule', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: { encoded_id: 'enc-sched' },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true }),
+      });
+    global.fetch = fetchMock;
+
+    await publishPodcastFromForm(
+      {
+        title: 'Scheduled ep',
+        shortDescription: '',
+        aboutHtml: '',
+        podcastLink: '',
+        publishDate: '2099-12-01',
+        guests: [],
+      },
+      'test-token',
+    );
+
+    const createCall = fetchMock.mock.calls.find((call) =>
+      String(call[0]).includes('create-podcast'),
+    );
+    expect(String(createCall?.[1]?.body ?? '')).not.toContain('2099');
+  });
+
   it('saves draft with draft status', async () => {
     const fetchMock = jest
       .fn()
@@ -365,5 +399,22 @@ describe('podcast-write API', () => {
     ).resolves.toBeUndefined();
     const statusCall = (global.fetch as jest.Mock).mock.calls[0];
     expect(statusCall?.[1]?.body).toContain('"status":"inactive"');
+  });
+
+  it('maps write reject to draft', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true }),
+    });
+    await expect(
+      changePodcastWriteStatus({
+        postId: 'enc-1',
+        status: 2,
+        token: 'test-token',
+      }),
+    ).resolves.toBeUndefined();
+    const statusCall = (global.fetch as jest.Mock).mock.calls[0];
+    expect(statusCall?.[1]?.body).toContain('"status":"draft"');
+    expect(statusCall?.[1]?.body).not.toContain('"status":"rejected"');
   });
 });

@@ -54,6 +54,41 @@ describe('podcast-moderation API', () => {
     expect(rows.every((row) => row.queue === 'pending')).toBe(true);
   });
 
+  it('does not put WP draft podcasts back into the pending queue', async () => {
+    server.use(
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
+        (req, res, ctx) => {
+          const status = req.url.searchParams.get('status');
+          if (status === 'draft') {
+            return res(
+              ctx.json({
+                podcasts: [
+                  {
+                    ...samplePodcastItem,
+                    title: 'Rejected draft episode',
+                    encoded_id: 'enc-rejected-draft',
+                    id: 'enc-rejected-draft',
+                    status: 'draft',
+                  },
+                ],
+              }),
+            );
+          }
+          if (status === 'inactive') {
+            return res(ctx.json({ podcasts: [] }));
+          }
+          return res(ctx.json({ podcasts: [] }));
+        },
+      ),
+    );
+
+    const rows = await fetchPodcastModerationRows('pending');
+    expect(rows.some((row) => row.title === 'Rejected draft episode')).toBe(
+      false,
+    );
+  });
+
   it('loads approved rows from published status', async () => {
     server.use(
       rest.get(
@@ -82,12 +117,31 @@ describe('podcast-moderation API', () => {
   });
 
   it('changes podcast status and surfaces API failure', async () => {
+    const bodies: Array<{ status?: string }> = [];
+    server.use(
+      rest.post(
+        'https://podcast-api.test/wp-json/mybpm/v1/change-podcast-status',
+        async (req, res, ctx) => {
+          bodies.push((await req.json()) as { status?: string });
+          return res(ctx.json({ success: true }));
+        },
+      ),
+    );
+
     await expect(
       changePodcastModerationStatus({
         postId: '1',
         status: PODCAST_MODERATION_STATUS.published,
       }),
     ).resolves.toBeUndefined();
+    await expect(
+      changePodcastModerationStatus({
+        postId: '1',
+        status: PODCAST_MODERATION_STATUS.rejected,
+      }),
+    ).resolves.toBeUndefined();
+    expect(bodies[0]?.status).toBe('active');
+    expect(bodies[1]?.status).toBe('draft');
 
     server.use(
       rest.post(
@@ -102,6 +156,20 @@ describe('podcast-moderation API', () => {
         status: PODCAST_MODERATION_STATUS.pending,
       }),
     ).rejects.toThrow(/Cannot change/);
+
+    server.use(
+      rest.post(
+        'https://podcast-api.test/wp-json/mybpm/v1/change-podcast-status',
+        (_req, res, ctx) =>
+          res(ctx.json({ error: 'Invalid status' })),
+      ),
+    );
+    await expect(
+      changePodcastModerationStatus({
+        postId: '1',
+        status: PODCAST_MODERATION_STATUS.rejected,
+      }),
+    ).rejects.toThrow(/Invalid status/);
   });
 
   it('throws on HTTP error', async () => {

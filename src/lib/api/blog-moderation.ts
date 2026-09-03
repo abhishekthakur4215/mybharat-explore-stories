@@ -158,6 +158,7 @@ export type UpdateBlogStatusPayload = {
 
 type WpEnvelope = {
   status_code?: number | string;
+  success?: boolean;
   message?: string | Record<string, unknown>;
   data?:
     | {
@@ -194,10 +195,29 @@ function extractMessage(
   return fallback;
 }
 
+function isBlogEnvelopeError(envelope: WpEnvelope): boolean {
+  if (envelope.success === false) return true;
+  const code = Number(envelope.status_code);
+  return Number.isFinite(code) && code >= 400;
+}
+
 function isBlogPostAccepted(envelope: WpEnvelope): boolean {
+  if (isBlogEnvelopeError(envelope)) return false;
+  if (envelope.success === true) return true;
+
   const statusCode = String(envelope.status_code ?? '200');
   // 202 = queued/async create; WP often returns this with HTTP 200.
   if (statusCode === '200' || statusCode === '201' || statusCode === '202') {
+    return true;
+  }
+
+  // update-blog sometimes echoes the new blog_status (0–4) as status_code.
+  const numericStatus = Number(envelope.status_code);
+  if (
+    Number.isInteger(numericStatus) &&
+    numericStatus >= 0 &&
+    numericStatus <= 4
+  ) {
     return true;
   }
 
@@ -208,7 +228,10 @@ function isBlogPostAccepted(envelope: WpEnvelope): boolean {
     message.includes('queued as draft') ||
     message.includes('created successfully') ||
     message.includes('submitted successfully') ||
-    message.includes('saved successfully')
+    message.includes('saved successfully') ||
+    message.includes('updated') ||
+    message.includes('approved') ||
+    message.includes('rejected')
   ) {
     return true;
   }
@@ -726,7 +749,7 @@ export async function updateBlogModerationStatus(
     { token: options?.token },
   );
 
-  if (String(envelope.status_code ?? '') !== '200') {
+  if (!isBlogPostAccepted(envelope)) {
     throw new Error(
       extractMessage(envelope.message, 'Failed to update blog status'),
     );

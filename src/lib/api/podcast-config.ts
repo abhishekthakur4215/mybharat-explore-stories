@@ -117,8 +117,9 @@ export type PodcastApiStatusWire =
   | 'rejected';
 
 /**
- * UI integer → WP string status.
+ * UI integer → WP string status for list filters.
  * Required: wp-beta rejects bare integers with "Invalid status".
+ * List may send `rejected`; `change-podcast-status` must not (see toPodcastChangeStatusWire).
  */
 export function toPodcastApiStatusWire(
   status: PodcastModerationStatusCode,
@@ -135,6 +136,32 @@ export function toPodcastApiStatusWire(
     default:
       return 'draft';
   }
+}
+
+/** `POST change-podcast-status` only accepts these three aliases (curl §7). */
+export type PodcastChangeStatusWire = 'active' | 'inactive' | 'draft';
+
+/**
+ * Wire value for `POST /change-podcast-status` only.
+ * WP accepts `active` | `inactive` | `draft`. UI reject (2) maps to `draft`
+ * so the episode leaves pending without publishing.
+ */
+export function toPodcastChangeStatusWire(
+  status: PodcastModerationStatusCode,
+): PodcastChangeStatusWire {
+  if (status === PODCAST_MODERATION_STATUS.published) return 'active';
+  if (status === PODCAST_MODERATION_STATUS.pending) return 'inactive';
+  return 'draft';
+}
+
+export function isPodcastChangeStatusFailed(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') return false;
+  const record = payload as Record<string, unknown>;
+  if (record.success === false) return true;
+  const detail = [record.error, record.message]
+    .map((value) => String(value ?? '').toLowerCase())
+    .join(' ');
+  return detail.includes('invalid status');
 }
 
 /** Normalize API/list status (integer or WP string alias) to a moderation code. */

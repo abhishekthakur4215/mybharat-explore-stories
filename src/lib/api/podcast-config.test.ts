@@ -6,12 +6,37 @@ import {
   getPodcastApiHostname,
   getPodcastCdnHostname,
   isPodcastApiConfigured,
+  isPodcastChangeStatusFailed,
   parsePodcastDetailHtml,
+  PODCAST_MODERATION_STATUS,
   resolvePodcastApiBase,
   resolvePodcastPagesBases,
+  toPodcastApiStatusWire,
+  toPodcastChangeStatusWire,
 } from '@/lib/api/podcast-config';
 
 describe('podcast-config helpers', () => {
+  it('maps change-podcast-status reject to draft and list filter to rejected', () => {
+    expect(toPodcastChangeStatusWire(PODCAST_MODERATION_STATUS.published)).toBe(
+      'active',
+    );
+    expect(toPodcastChangeStatusWire(PODCAST_MODERATION_STATUS.pending)).toBe(
+      'inactive',
+    );
+    expect(toPodcastChangeStatusWire(PODCAST_MODERATION_STATUS.rejected)).toBe(
+      'draft',
+    );
+    expect(toPodcastChangeStatusWire(PODCAST_MODERATION_STATUS.draft)).toBe(
+      'draft',
+    );
+    expect(toPodcastApiStatusWire(PODCAST_MODERATION_STATUS.rejected)).toBe(
+      'rejected',
+    );
+    expect(isPodcastChangeStatusFailed({ success: false })).toBe(true);
+    expect(isPodcastChangeStatusFailed({ error: 'Invalid status' })).toBe(true);
+    expect(isPodcastChangeStatusFailed({ success: true })).toBe(false);
+  });
+
   it('reports API configured in test env', () => {
     expect(isPodcastApiConfigured()).toBe(true);
     expect(getPodcastCdnHostname().length).toBeGreaterThan(0);

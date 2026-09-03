@@ -2,11 +2,13 @@
 
 import {
   buildPodcastRestUrl,
+  isPodcastChangeStatusFailed,
   normalizePodcastStatusCode,
   unwrapPodcastList,
   unwrapPodcastListResponse,
   resolvePodcastManagementListUrl,
   toPodcastApiStatusWire,
+  toPodcastChangeStatusWire,
   PODCAST_MODERATION_PAGE_SIZE,
   PODCAST_MODERATION_STATUS,
   PODCAST_REST,
@@ -59,10 +61,11 @@ function unwrapPodcastDetail(payload: unknown): PodcastApiItem | null {
 function extractApiMessage(payload: unknown, fallback: string): string {
   if (!payload || typeof payload !== 'object') return fallback;
   const root = payload as Record<string, unknown>;
-  const message = root.message;
-  return typeof message === 'string' && message.trim()
-    ? message.trim()
-    : fallback;
+  for (const key of ['message', 'error'] as const) {
+    const value = root[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return fallback;
 }
 
 async function requestPodcastJson(
@@ -413,16 +416,11 @@ export async function changePodcastModerationStatus(params: {
     method: 'POST',
     body: {
       post_id: params.postId,
-      status: toPodcastApiStatusWire(params.status),
+      status: toPodcastChangeStatusWire(params.status),
     },
   });
 
-  if (
-    payload &&
-    typeof payload === 'object' &&
-    'success' in payload &&
-    (payload as { success?: boolean }).success === false
-  ) {
+  if (isPodcastChangeStatusFailed(payload)) {
     throw new Error(
       extractApiMessage(payload, 'Failed to change podcast status'),
     );

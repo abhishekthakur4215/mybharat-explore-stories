@@ -146,7 +146,7 @@ describe('blog-moderation API', () => {
     expect(lastStatus).toBe(2);
   });
 
-  it('throws when update-blog returns non-200 status_code', async () => {
+  it('throws when update-blog returns 400 status_code', async () => {
     server.use(
       rest.post('https://wp.test/update-blog', (_req, res, ctx) =>
         res(ctx.json({ status_code: 400, message: 'Nope' })),
@@ -155,6 +155,38 @@ describe('blog-moderation API', () => {
     await expect(
       updateBlogModerationStatus({ blog_id: 1, blog_status: 1 }),
     ).rejects.toThrow(/Nope/);
+  });
+
+  it('accepts HTTP 200 update-blog envelopes that are not status_code 200', async () => {
+    const cases: unknown[] = [
+      { status_code: 1, message: 'Published' },
+      { status_code: 2, message: 'Rejected' },
+      { status_code: 202, message: 'Queued' },
+      { success: true, message: 'Updated' },
+      { message: 'ok' },
+    ];
+
+    for (const body of cases) {
+      server.use(
+        rest.post('https://wp.test/update-blog', (_req, res, ctx) =>
+          res(ctx.json(body)),
+        ),
+      );
+      await expect(
+        updateBlogModerationStatus({ blog_id: 1, blog_status: 1 }),
+      ).resolves.toBeUndefined();
+    }
+  });
+
+  it('throws when update-blog returns success false', async () => {
+    server.use(
+      rest.post('https://wp.test/update-blog', (_req, res, ctx) =>
+        res(ctx.json({ success: false, message: 'Not allowed' })),
+      ),
+    );
+    await expect(
+      updateBlogModerationStatus({ blog_id: 1, blog_status: 1 }),
+    ).rejects.toThrow(/Not allowed/);
   });
 
   it('sends token header from cookie', async () => {
