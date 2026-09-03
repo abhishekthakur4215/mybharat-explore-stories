@@ -1005,7 +1005,7 @@ export function ModerationQueueView({
                                   <ModerationDisapproveIcon />
                                 </button>
                               </>
-                            ) : (
+                            ) : tab !== 'podcast' ? (
                               <button
                                 type="button"
                                 className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn} ${
@@ -1022,7 +1022,7 @@ export function ModerationQueueView({
                                   <ModerationStarIcon />
                                 )}
                               </button>
-                            )}
+                            ) : null}
                           </div>
                         </td>
                       </tr>

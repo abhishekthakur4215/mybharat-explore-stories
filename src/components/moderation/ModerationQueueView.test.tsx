@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { ModerationQueueView } from '@/components/moderation/ModerationQueueView';
 import { AppProvider } from '@/contexts/context';
@@ -54,6 +54,13 @@ jest.mock('@/lib/api/featured', () => ({
 }));
 
 jest.mock('@/lib/api/podcast-moderation', () => ({
+  PODCAST_MODERATION_STATUS: {
+    unpublished: 0,
+    published: 1,
+    rejected: 2,
+    pending: 3,
+    draft: 4,
+  },
   fetchPodcastModerationRows: jest.fn().mockResolvedValue([]),
   changePodcastModerationStatus: jest.fn(),
 }));
@@ -89,6 +96,11 @@ jest.mock('@/lib/moderation/moderation-kpi', () => ({
 describe('ModerationQueueView', () => {
   beforeEach(() => {
     setAuthToken('tok');
+    const { fetchPodcastModerationRows } = jest.requireMock(
+      '@/lib/api/podcast-moderation',
+    ) as { fetchPodcastModerationRows: jest.Mock };
+    fetchPodcastModerationRows.mockReset();
+    fetchPodcastModerationRows.mockResolvedValue([]);
   });
 
   it('renders pending heading, tabs, and loaded row', async () => {
@@ -211,6 +223,57 @@ describe('ModerationQueueView', () => {
     });
     expect(starBtn.className).toMatch(/ux4g-icon-btn/);
     expect(starBtn.className).toMatch(/ux4g-icon-btn-sm/);
+  });
+
+  it('hides the featured star on the approved podcasts tab', async () => {
+    const { fetchPodcastModerationRows } = jest.requireMock(
+      '@/lib/api/podcast-moderation',
+    ) as {
+      fetchPodcastModerationRows: jest.Mock;
+    };
+    fetchPodcastModerationRows.mockResolvedValueOnce([
+      {
+        id: 'podcast-1',
+        title: 'Youth Voices Episode',
+        contentType: 'podcast',
+        typeLabel: 'Podcast',
+        submittedBy: 'Asha Rao',
+        userType: 'Youth',
+        state: 'KARNATAKA',
+        district: 'Bengaluru',
+        dateLabel: '20 Jul 2026',
+        dateIso: '2026-07-20',
+        queue: 'approved',
+        reviewHref: '/review-submission/podcast/1',
+        sourceId: '1',
+      },
+    ]);
+
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="approved"
+            title="Approved submissions"
+            subtitle="Approved queue"
+            stats={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Podcasts' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Youth Voices Episode')).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getByRole('link', { name: /Review Youth Voices Episode/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Publishing settings/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('does not render Views and Likes columns in pending mode', async () => {
