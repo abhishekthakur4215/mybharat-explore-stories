@@ -15,6 +15,7 @@ import {
 import { fetchAllPodcastListing, fetchPodcastListing } from '@/lib/api/podcasts';
 import {
   mapPodcastItemsToEpisodes,
+  mergePodcastEpisodes,
   podcastEpisodesToJourneyItems,
 } from '@/lib/mappers/podcast-to-ui';
 import type { PodcastEpisode } from '@/data/podcasts';
@@ -111,8 +112,8 @@ export async function loadFeaturedStoriesStrip(
 export async function loadFeaturedPodcastStrip(
   token?: string,
 ): Promise<PodcastEpisode[]> {
+  const listingPromise = loadPublicPodcastListing(token);
   try {
-    const listingPromise = loadPublicPodcastListing(token);
     const placements = await listFeatured(
       {
         content_type: 'podcast',
@@ -122,10 +123,16 @@ export async function loadFeaturedPodcastStrip(
       { token },
     );
     const listing = await listingPromise;
-    return hydrateFeaturedPodcastEpisodes(placements, { podcastItems: listing });
+    const featured = await hydrateFeaturedPodcastEpisodes(placements, {
+      podcastItems: listing,
+    });
+    const catalog = mapPodcastItemsToEpisodes(listing);
+    // Same as pre-lazy-load home: featured first, then catalog, max 3 cards.
+    return mergePodcastEpisodes(featured, catalog).slice(0, PODCAST_STRIP_LIMIT);
   } catch (error) {
     console.warn('[home] Featured podcast strip fallback to default:', error);
-    return [];
+    const listing = await listingPromise.catch(() => [] as PodcastApiItem[]);
+    return mapPodcastItemsToEpisodes(listing).slice(0, PODCAST_STRIP_LIMIT);
   }
 }
 
