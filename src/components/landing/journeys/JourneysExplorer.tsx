@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   EMPTY_JOURNEY_FILTERS,
@@ -16,6 +16,13 @@ import {
   type JourneyTabKey,
 } from '@/data/journeys';
 import { COMMUNITY_MOMENTS } from '@/data/moments';
+import { useSectionInView } from '@/hooks/useSectionInView';
+import { readAuthToken } from '@/lib/auth-token';
+import {
+  loadJourneyArticleStoryCards,
+  loadJourneyBlogStories,
+  loadJourneyPodcastStories,
+} from '@/lib/api/landing-sections';
 import {
   filterBlogStories,
   filterJourneyItems,
@@ -37,6 +44,15 @@ const JOURNEY_REEL_MOMENTS = COMMUNITY_MOMENTS.slice(0, 3);
 const MOBILE_BREAKPOINT = 767;
 const DESKTOP_PAGE_SIZE = 4;
 const MOBILE_WRITTEN_PAGE_SIZE = 2;
+
+type FetchableJourneyTab = 'written' | 'articles' | 'podcasts';
+type TabLoadStatus = 'idle' | 'loading' | 'loaded';
+
+function isFetchableJourneyTab(
+  tab: JourneyTabKey | string | null | undefined,
+): tab is FetchableJourneyTab {
+  return tab === 'written' || tab === 'articles' || tab === 'podcasts';
+}
 
 const GRID_CLASS: Record<Exclude<JourneyTabKey, 'reels'>, string> = {
   written: styles.cardsGrid,
@@ -122,6 +138,8 @@ export type JourneysExplorerProps = {
   podcastStories?: JourneyItem[];
   /** True while the landing catalog is still fetching. */
   isLoading?: boolean;
+  /** Fetch the active tab when the section nears the viewport; other tabs load on click. */
+  lazy?: boolean;
 };
 
 export function JourneysExplorer({
@@ -133,13 +151,29 @@ export function JourneysExplorer({
   articleStories = [],
   podcastStories,
   isLoading = false,
+  lazy = false,
 }: JourneysExplorerProps) {
+  const { ref, hasBeenVisible } = useSectionInView({
+    sectionId,
+    enabled: lazy,
+  });
   const [activeTab, setActiveTab] = useState<JourneyTabKey>(defaultTab);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(DESKTOP_PAGE_SIZE);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [appliedFilters, setAppliedFilters] =
     useState<JourneyFiltersState>(EMPTY_JOURNEY_FILTERS);
+  const [lazyWrittenStories, setLazyWrittenStories] = useState<BlogStoryCard[]>([]);
+  const [lazyArticleStories, setLazyArticleStories] = useState<BlogStoryCard[]>([]);
+  const [lazyPodcastStories, setLazyPodcastStories] = useState<JourneyItem[]>([]);
+  const [tabStatus, setTabStatus] = useState<
+    Partial<Record<FetchableJourneyTab, TabLoadStatus>>
+  >({});
+  const tabStatusRef = useRef(tabStatus);
+  tabStatusRef.current = tabStatus;
+  const inflightRef = useRef<Partial<Record<FetchableJourneyTab, Promise<void>>>>(
+    {},
+  );
 
   useEffect(() => {
     const media = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT}px)`);
@@ -190,25 +224,92 @@ export function JourneysExplorer({
     };
   }, []);
 
+  useEffect(() => {
+    if (!lazy || !hasBeenVisible) return;
+    void loadJourneyPodcastStories(
+      readAuthToken() || undefined,
+      (partial) => {
+        setLazyPodcastStories(partial);
+        setTabStatus((prev) => ({ ...prev, podcasts: 'loaded' }));
+      },
+    );
+  }, [hasBeenVisible, lazy]);
+
+  useEffect(() => {
+    if (!lazy || !hasBeenVisible || !isFetchableJourneyTab(activeTab)) return;
+    if (tabStatusRef.current[activeTab] === 'loaded') return;
+    if (inflightRef.current[activeTab]) return;
+
+    const tab = activeTab;
+    setTabStatus((prev) => ({ ...prev, [tab]: 'loading' }));
+
+    const request = (async () => {
+      try {
+        if (tab === 'written') {
+          const cards = await loadJourneyBlogStories();
+          setLazyWrittenStories(cards);
+        } else if (tab === 'articles') {
+          const cards = await loadJourneyArticleStoryCards();
+          setLazyArticleStories(cards);
+        } else {
+          const items = await loadJourneyPodcastStories(
+            readAuthToken() || undefined,
+            (partial) => {
+              setLazyPodcastStories(partial);
+              setTabStatus((prev) => ({ ...prev, podcasts: 'loaded' }));
+            },
+          );
+          setLazyPodcastStories(items);
+        }
+      } finally {
+        setTabStatus((prev) => ({ ...prev, [tab]: 'loaded' }));
+        delete inflightRef.current[tab];
+      }
+    })();
+
+    inflightRef.current[tab] = request;
+  }, [activeTab, hasBeenVisible, lazy]);
+
+  const resolvedWrittenStories = lazy ? lazyWrittenStories : writtenStories;
+  const resolvedArticleStories = lazy ? lazyArticleStories : articleStories;
+  const resolvedPodcastStories = lazy ? lazyPodcastStories : podcastStories;
+  const currentTabHasItems =
+    activeTab === 'written'
+      ? resolvedWrittenStories.length > 0
+      : activeTab === 'articles'
+        ? resolvedArticleStories.length > 0
+        : activeTab === 'podcasts'
+          ? Boolean(resolvedPodcastStories && resolvedPodcastStories.length > 0)
+          : false;
+  const fetchableTabPending =
+    lazy &&
+    isFetchableJourneyTab(activeTab) &&
+    tabStatus[activeTab] !== 'loaded';
+  const tabIsLoading = lazy
+    ? fetchableTabPending && hasBeenVisible && !currentTabHasItems
+    : isLoading;
+  const awaitingFirstFetch =
+    lazy && fetchableTabPending && !hasBeenVisible;
+
   const titlePrefix = heading?.titlePrefix ?? JOURNEYS_CONTENT.titlePrefix;
   const titleHighlight = heading?.titleHighlight ?? JOURNEYS_CONTENT.titleHighlight;
   const subtitle = heading?.subtitle ?? JOURNEYS_CONTENT.subtitle;
   const filtersActive = hasActiveJourneyFilters(appliedFilters);
 
   const filteredWrittenStories = useMemo(
-    () => filterBlogStories(writtenStories, appliedFilters),
-    [writtenStories, appliedFilters],
+    () => filterBlogStories(resolvedWrittenStories, appliedFilters),
+    [resolvedWrittenStories, appliedFilters],
   );
 
   const filteredArticleStories = useMemo(
-    () => filterBlogStories(articleStories, appliedFilters),
-    [articleStories, appliedFilters],
+    () => filterBlogStories(resolvedArticleStories, appliedFilters),
+    [resolvedArticleStories, appliedFilters],
   );
 
   const podcastSource =
-    podcastStories && podcastStories.length > 0
-      ? podcastStories
-      : isLoading
+    resolvedPodcastStories && resolvedPodcastStories.length > 0
+      ? resolvedPodcastStories
+      : lazy || tabIsLoading
         ? []
         : JOURNEY_STORIES.podcasts;
 
@@ -320,7 +421,7 @@ export function JourneysExplorer({
           id={`${sectionId}-tabpanel-${activeTab}`}
           role="tabpanel"
           aria-labelledby={`${sectionId}-tab-${activeTab}`}
-          aria-busy={isLoading}
+          aria-busy={tabIsLoading}
           className={
             activeTab === 'written' || activeTab === 'articles'
               ? styles.tabContent
@@ -329,11 +430,11 @@ export function JourneysExplorer({
                 : `${styles.tabContent} ${GRID_CLASS[activeTab]}`
           }
         >
-          {isLoading ? (
+          {tabIsLoading ? (
             <p className={styles.emptyState} role="status" aria-live="polite">
               {journeyLoadingCopy(activeTab)}
             </p>
-          ) : activeTab === 'reels' ? (
+          ) : awaitingFirstFetch ? null : activeTab === 'reels' ? (
             filteredReelMoments.length > 0 ? (
               filteredReelMoments.map((moment) => (
                 <MomentReelCard
@@ -405,7 +506,7 @@ export function JourneysExplorer({
           )}
         </div>
 
-        {!isLoading && activeTab !== 'reels' ? (
+        {!awaitingFirstFetch && !tabIsLoading && activeTab !== 'reels' ? (
           <JourneysPagination
             currentPage={currentPage}
             totalItems={totalItems}
@@ -438,6 +539,7 @@ export function JourneysExplorer({
 
   return (
     <section
+      ref={ref}
       id={sectionId}
       className={`ux4g-container-fluid ${styles.section}`}
       aria-labelledby={`${sectionId}-heading`}

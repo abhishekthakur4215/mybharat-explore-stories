@@ -53,9 +53,11 @@ export function scrollToJourneysSection(tab?: JourneyTabKey) {
       '',
       `${url.pathname}${url.search}${url.hash}`,
     );
+    window.dispatchEvent(new Event('hashchange'));
     window.dispatchEvent(new CustomEvent('journeys:set-tab', { detail: tab }));
   } else {
     window.history.replaceState(null, '', `#${sectionId}`);
+    window.dispatchEvent(new Event('hashchange'));
   }
 
   const heading =

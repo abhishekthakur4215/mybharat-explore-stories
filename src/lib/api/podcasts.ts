@@ -123,6 +123,8 @@ export async function fetchAllPodcastListing(options?: {
   month?: string;
   maxPages?: number;
   token?: string;
+  /** Already-fetched page-1 items; remaining pages start at 2. */
+  seed?: PodcastApiItem[];
 }): Promise<PodcastApiItem[]> {
   if (!isPodcastApiConfigured()) return [];
 
@@ -130,7 +132,16 @@ export async function fetchAllPodcastListing(options?: {
   const all: PodcastApiItem[] = [];
   const seen = new Set<string>();
 
-  for (let page = 1; page <= maxPages; page += 1) {
+  for (const item of options?.seed ?? []) {
+    const id = resolvePodcastId(item);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    all.push(item);
+  }
+
+  const startPage = all.length > 0 ? 2 : 1;
+
+  for (let page = startPage; page <= maxPages; page += 1) {
     const html = await fetchPodcastAjaxHtml(PODCAST_AJAX_ACTIONS.loadMore, {
       page,
       month: options?.month,

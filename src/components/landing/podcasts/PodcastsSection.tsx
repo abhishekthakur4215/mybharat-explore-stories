@@ -6,16 +6,20 @@ import { useEffect, useState, type MouseEvent } from 'react';
 
 import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { YouTubePlayIcon } from '@/components/icons/YouTubePlayIcon';
-import { withAppBasePath } from '@/constants/constants';
 import { getCdnAssetUrl } from '@/utils/cdn';
 import { JOURNEYS_PODCASTS_HREF } from '@/data/journeys';
 import { PODCASTS_CONTENT, type PodcastEpisode } from '@/data/podcasts';
+import { useSectionInView } from '@/hooks/useSectionInView';
+import { readAuthToken } from '@/lib/auth-token';
+import { loadFeaturedPodcastStrip, PODCAST_STRIP_LIMIT } from '@/lib/api/landing-sections';
+import { scrollToJourneysSection } from '@/lib/scroll-to-journeys';
 
 import { PodcastCard, PodcastCardMeta, type CardPosition } from './PodcastCard';
 import styles from './podcasts.module.css';
 
 type PodcastsSectionProps = {
-  episodes: PodcastEpisode[];
+  /** When omitted, the section fetches the featured podcast strip when it nears the viewport. */
+  episodes?: PodcastEpisode[];
   isLoading?: boolean;
 };
 
@@ -46,20 +50,48 @@ function getCardPosition(distance: number): CardPosition {
 }
 
 export function PodcastsSection({
-  episodes: initialEpisodes,
-  isLoading = false,
+  episodes: controlledEpisodes,
+  isLoading: controlledLoading,
 }: PodcastsSectionProps) {
-  const [episodes, setEpisodes] = useState(initialEpisodes);
+  const isControlled = controlledEpisodes !== undefined;
+  const { ref, hasBeenVisible } = useSectionInView({
+    sectionId: 'podcasts-section',
+    enabled: !isControlled,
+  });
+  const [loadedEpisodes, setLoadedEpisodes] = useState<PodcastEpisode[]>([]);
+  const [lazyLoading, setLazyLoading] = useState(false);
+  const [hasFetched, setHasFetched] = useState(isControlled);
+  const episodes = isControlled ? controlledEpisodes : loadedEpisodes;
+  const isLoading = isControlled ? Boolean(controlledLoading) : lazyLoading;
   const [activeIdx, setActiveIdx] = useState(0);
 
   useEffect(() => {
-    setEpisodes(initialEpisodes);
+    if (isControlled || !hasBeenVisible) return;
+    let cancelled = false;
+    setLazyLoading(true);
+    void loadFeaturedPodcastStrip(readAuthToken() || undefined).then(
+      (nextEpisodes) => {
+        if (cancelled) return;
+        setLoadedEpisodes(nextEpisodes.slice(0, PODCAST_STRIP_LIMIT));
+        setLazyLoading(false);
+        setHasFetched(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [hasBeenVisible, isControlled]);
+
+  useEffect(() => {
+    if (!isControlled) return;
     setActiveIdx(0);
-  }, [initialEpisodes]);
+  }, [controlledEpisodes, isControlled]);
 
   const count = episodes.length;
 
-  if (!count && !isLoading) return null;
+  if (!count && !isLoading) {
+    if (isControlled || hasFetched) return null;
+  }
 
   const mobileEpisodes = episodes.slice(0, MOBILE_VISIBLE_COUNT);
 
@@ -73,13 +105,7 @@ export function PodcastsSection({
 
   const openJourneysPodcasts = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    window.history.pushState(null, '', JOURNEYS_PODCASTS_HREF);
-    window.dispatchEvent(
-      new CustomEvent('journeys:set-tab', { detail: 'podcasts' }),
-    );
-    document
-      .getElementById('journeys-section')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToJourneysSection('podcasts');
   };
 
   const viewAllLink = (
@@ -95,6 +121,7 @@ export function PodcastsSection({
 
   return (
     <section
+      ref={ref}
       className={`ux4g-container-fluid ${styles.section}`}
       id="podcasts-section"
       aria-labelledby="podcasts-heading"

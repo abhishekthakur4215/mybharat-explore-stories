@@ -4,6 +4,22 @@
   padding-inline: 0 !important;
 }
 
+.loadingContainer {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 80px 48px;
+}
+
+.loadingState {
+  margin: 0;
+  padding: 24px 0 48px;
+  color: #718096;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .pinWrapper {
   width: 100%;
   z-index: 5;

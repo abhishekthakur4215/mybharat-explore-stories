@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -10,6 +11,9 @@ import {
 import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { ScrollToJourneysCta } from '@/components/landing/shared/ScrollToJourneysCta';
 import { FEATURED_STORIES_CONTENT } from '@/data/featured-stories';
+import { useSectionInView } from '@/hooks/useSectionInView';
+import { readAuthToken } from '@/lib/auth-token';
+import { loadFeaturedStoriesStrip } from '@/lib/api/landing-sections';
 import type { BlogStoryCard } from '@/types/blog';
 
 import { FeaturedStoryCard } from './FeaturedStoryCard';
@@ -25,7 +29,8 @@ type ScrollState = {
 type PinMode = 'before' | 'fixed' | 'after';
 
 type FeaturedStoriesSectionProps = {
-  stories: BlogStoryCard[];
+  /** When omitted, the section fetches featured stories when it nears the viewport. */
+  stories?: BlogStoryCard[];
 };
 
 function getScrollState(
@@ -62,10 +67,45 @@ function getCardState(
   return 'next';
 }
 
+function FeaturedHeader() {
+  return (
+    <header className={styles.header}>
+      <div className={styles.headerText}>
+        <h2
+          id="featured-stories-heading"
+          className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.title}`}
+        >
+          {FEATURED_STORIES_CONTENT.titlePrefix}{' '}
+          <span className="ux4g-text-primary">
+            {FEATURED_STORIES_CONTENT.titleHighlight}
+          </span>
+        </h2>
+        <p
+          className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
+        >
+          {FEATURED_STORIES_CONTENT.subtitle}
+        </p>
+      </div>
+
+      <ScrollToJourneysCta
+        className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.viewAllBtn}`}
+      >
+        {FEATURED_STORIES_CONTENT.viewAllLabel}
+        <CtaArrowIcon size={24} onPrimary />
+      </ScrollToJourneysCta>
+    </header>
+  );
+}
+
 export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps) {
-  const cardCount = stories.length;
-  const sectionRef = useRef<HTMLElement>(null);
-  const pinRef = useRef<HTMLDivElement>(null);
+  const isControlled = stories !== undefined;
+  const { ref: inViewRef, hasBeenVisible } = useSectionInView({
+    sectionId: 'featured-stories',
+    enabled: !isControlled,
+  });
+  const [loadedStories, setLoadedStories] = useState<BlogStoryCard[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasFetched, setHasFetched] = useState(isControlled);
   const [scrollState, setScrollState] = useState<ScrollState>({
     activeIdx: 0,
     transition: 0,
@@ -74,6 +114,33 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth <= MOBILE_BREAKPOINT : false,
   );
+  const resolvedStories = isControlled ? stories : loadedStories;
+  const cardCount = resolvedStories.length;
+  const sectionRef = useRef<HTMLElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
+
+  const setSectionRef = useCallback(
+    (node: HTMLElement | null) => {
+      sectionRef.current = node;
+      inViewRef(node);
+    },
+    [inViewRef],
+  );
+
+  useEffect(() => {
+    if (isControlled || !hasBeenVisible) return;
+    let cancelled = false;
+    setIsLoading(true);
+    void loadFeaturedStoriesStrip(readAuthToken() || undefined).then((cards) => {
+      if (cancelled) return;
+      setLoadedStories(cards);
+      setIsLoading(false);
+      setHasFetched(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasBeenVisible, isControlled]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -163,12 +230,31 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
   const { activeIdx, transition } = scrollState;
 
   if (cardCount === 0) {
-    return null;
+    if (isControlled || hasFetched) return null;
+
+    return (
+      <section
+        ref={setSectionRef}
+        id="featured-stories"
+        className={`ux4g-container-fluid ${styles.section}`}
+        aria-labelledby="featured-stories-heading"
+        aria-busy={isLoading}
+      >
+        <div className={`ux4g-container-fluid ${styles.loadingContainer}`}>
+          <FeaturedHeader />
+          {isLoading ? (
+            <p className={styles.loadingState} role="status" aria-live="polite">
+              Fetching stories…
+            </p>
+          ) : null}
+        </div>
+      </section>
+    );
   }
 
   return (
     <section
-      ref={sectionRef}
+      ref={setSectionRef}
       id="featured-stories"
       className={`ux4g-container-fluid ${styles.section}`}
       aria-labelledby="featured-stories-heading"
@@ -177,37 +263,13 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
       <div ref={pinRef} className={styles.pinWrapper}>
         <div className={styles.pinInner}>
           <div className={`ux4g-container-fluid ${styles.container}`}>
-            <header className={styles.header}>
-              <div className={styles.headerText}>
-                <h2
-                  id="featured-stories-heading"
-                  className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.title}`}
-                >
-                  {FEATURED_STORIES_CONTENT.titlePrefix}{' '}
-                  <span className="ux4g-text-primary">
-                    {FEATURED_STORIES_CONTENT.titleHighlight}
-                  </span>
-                </h2>
-                <p
-                  className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
-                >
-                  {FEATURED_STORIES_CONTENT.subtitle}
-                </p>
-              </div>
-
-              <ScrollToJourneysCta
-                className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.viewAllBtn}`}
-              >
-                {FEATURED_STORIES_CONTENT.viewAllLabel}
-                <CtaArrowIcon size={24} onPrimary />
-              </ScrollToJourneysCta>
-            </header>
+            <FeaturedHeader />
 
             <div
               className={isMobile ? styles.cardStack : styles.cardStage}
               aria-live="polite"
             >
-              {stories.map((story, idx) => {
+              {resolvedStories.map((story, idx) => {
                 if (isMobile) {
                   return (
                     <FeaturedStoryCard

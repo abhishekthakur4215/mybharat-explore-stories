@@ -5,7 +5,7 @@ import type { PodcastEpisode } from '@/data/podcasts';
 import { JourneysExplorer } from './JourneysExplorer';
 
 type JourneysSectionProps = {
-  writtenStories: BlogStoryCard[];
+  writtenStories?: BlogStoryCard[];
   articleStories?: BlogStoryCard[];
   podcastEpisodes?: PodcastEpisode[];
   isLoading?: boolean;
@@ -17,6 +17,12 @@ export function JourneysSection({
   podcastEpisodes = [],
   isLoading = false,
 }: JourneysSectionProps) {
+  const lazy = writtenStories === undefined;
+
+  if (lazy) {
+    return <JourneysExplorer sectionId="journeys-section" lazy />;
+  }
+
   const podcastStories = podcastEpisodesToJourneyItems(podcastEpisodes);
 
   return (

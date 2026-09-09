@@ -84,6 +84,16 @@ if (typeof window !== 'undefined' && !window.ResizeObserver) {
   window.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
 }
 
+if (typeof window !== 'undefined' && !window.IntersectionObserver) {
+  class IntersectionObserverMock {
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+  }
+  window.IntersectionObserver =
+    IntersectionObserverMock as unknown as typeof IntersectionObserver;
+}
+
 if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = jest.fn();
 }

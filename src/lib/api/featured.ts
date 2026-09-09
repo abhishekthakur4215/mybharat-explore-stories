@@ -831,8 +831,8 @@ export async function hydrateFeaturedPodcastEpisodes(
 
   if (podcastPlacements.length === 0) return [];
 
-  let items = options?.podcastItems ?? [];
-  if (items.length === 0) {
+  let items = options?.podcastItems;
+  if (items === undefined) {
     try {
       items = await fetchPodcastListing();
     } catch (error) {
