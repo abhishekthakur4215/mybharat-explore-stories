@@ -124,7 +124,6 @@ export async function fetchPodcastListing(options?: {
 export async function fetchPublicPodcastPage(options?: {
   page?: number;
   limit?: number;
-  token?: string;
 }): Promise<PodcastListPage> {
   const page = Math.max(1, Math.floor(options?.page ?? 1));
   const limit = Math.max(1, Math.min(100, Math.floor(options?.limit ?? 4)));
@@ -152,13 +151,8 @@ export async function fetchPublicPodcastPage(options?: {
     if (!response.ok) {
       throw new Error(`Podcast list failed (${response.status})`);
     }
-    const parsed = unwrapPodcastListResponse(payload, { page, limit });
-    return {
-      ...parsed,
-      items: await enrichPodcastListingWithAuthCovers(parsed.items, {
-        token: options?.token,
-      }),
-    };
+    // Listing-only: do not overlay GET list-podcasts?limit=100 (auth catalog).
+    return unwrapPodcastListResponse(payload, { page, limit });
   } catch (error) {
     console.warn(
       '[podcasts] Public list-podcasts page failed:',

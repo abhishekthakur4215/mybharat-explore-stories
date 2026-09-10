@@ -56,14 +56,11 @@ export function loadJourneyArticleStoryCards(): Promise<BlogStoryCard[]> {
 }
 
 /** First public listing page — featured strip. POST `{ page, limit }` like article/blog. */
-export function loadPublicPodcastListing(
-  token?: string,
-): Promise<PodcastApiItem[]> {
+export function loadPublicPodcastListing(): Promise<PodcastApiItem[]> {
   if (!publicPodcastListingPromise) {
     publicPodcastListingPromise = fetchPublicPodcastPage({
       page: 1,
       limit: 10,
-      token,
     })
       .then((page) => page.items)
       .catch((error) => {
@@ -111,7 +108,7 @@ export async function loadFeaturedStoriesStrip(
 export async function loadFeaturedPodcastStrip(
   token?: string,
 ): Promise<PodcastEpisode[]> {
-  const listingPromise = loadPublicPodcastListing(token);
+  const listingPromise = loadPublicPodcastListing();
   try {
     const placements = await listFeatured(
       {

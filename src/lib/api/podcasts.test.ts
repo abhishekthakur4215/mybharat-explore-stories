@@ -61,6 +61,7 @@ describe('podcasts API', () => {
 
   it('posts public list pages with page and limit like article/blog', async () => {
     let requestBody: { page?: number; limit?: number } | null = null;
+    let authCatalogCalls = 0;
     server.use(
       rest.post(PODCAST_LIST_URL, async (req, res, ctx) => {
         requestBody = (await req.json()) as typeof requestBody;
@@ -79,6 +80,13 @@ describe('podcasts API', () => {
           }),
         );
       }),
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
+        (_req, res, ctx) => {
+          authCatalogCalls += 1;
+          return res(ctx.json({ podcasts: [] }));
+        },
+      ),
     );
 
     const page = await fetchPublicPodcastPage({ page: 1, limit: 4 });
@@ -86,6 +94,7 @@ describe('podcasts API', () => {
     expect(page.total).toBe(18);
     expect(requestBody).toMatchObject({ page: 1, limit: 4 });
     expect(requestBody).not.toHaveProperty('action');
+    expect(authCatalogCalls).toBe(0);
   });
 
   it('loads listing from admin-ajax', async () => {
