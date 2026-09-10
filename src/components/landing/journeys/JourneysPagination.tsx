@@ -8,6 +8,8 @@ type JourneysPaginationProps = {
   pageSize: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
+  /** More catalog pages exist but are not loaded yet (Journeys › Podcasts). */
+  hasMore?: boolean;
 };
 
 /** Figma-style window: 1 2 3 4 5 6 … N (or surrounding current when deeper). */
@@ -61,8 +63,10 @@ export function JourneysPagination({
   pageSize,
   onPageChange,
   onPageSizeChange,
+  hasMore = false,
 }: JourneysPaginationProps) {
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const loadedPages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
+  const totalPages = hasMore ? loadedPages + 1 : loadedPages;
   const visiblePages = getVisiblePages(currentPage, totalPages);
   const itemsLabel = totalItems.toLocaleString('en-IN');
 
@@ -127,7 +131,10 @@ export function JourneysPagination({
               ))}
             </select>
           </label>
-          <span className={styles.pageMetaText}>of {itemsLabel} items</span>
+          <span className={styles.pageMetaText}>
+            of {itemsLabel}
+            {hasMore ? '+' : ''} items
+          </span>
         </div>
       </div>
     </div>

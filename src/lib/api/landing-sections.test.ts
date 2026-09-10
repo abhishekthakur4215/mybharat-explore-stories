@@ -1,15 +1,16 @@
 import { samplePodcastItem } from '@/fixtures/podcast';
 import { listFeatured } from '@/lib/api/featured';
-import { fetchPodcastListing } from '@/lib/api/podcasts';
+import { fetchPublicPodcastPage } from '@/lib/api/podcasts';
 import type { BlogStoryCard } from '@/types/blog';
 import type { FeaturedContent } from '@/types/featured';
-import type { PodcastApiItem } from '@/types/podcast';
+import type { PodcastApiItem, PodcastListPage } from '@/types/podcast';
 
 import {
   journeyArticleCatalog,
   loadChangeSectionStories,
   loadFeaturedPodcastStrip,
   loadJourneyArticleStoryCards,
+  loadJourneyPodcastPage,
   resetLandingSectionCaches,
 } from './landing-sections';
 
@@ -20,13 +21,25 @@ jest.mock('@/lib/api/featured', () => {
 
 jest.mock('@/lib/api/podcasts', () => {
   const actual = jest.requireActual('@/lib/api/podcasts');
-  return { ...actual, fetchPodcastListing: jest.fn() };
+  return {
+    ...actual,
+    fetchPublicPodcastPage: jest.fn(),
+  };
 });
 
 const mockedListFeatured = listFeatured as jest.MockedFunction<typeof listFeatured>;
-const mockedFetchPodcastListing = fetchPodcastListing as jest.MockedFunction<
-  typeof fetchPodcastListing
->;
+const mockedFetchPublicPodcastPage =
+  fetchPublicPodcastPage as jest.MockedFunction<typeof fetchPublicPodcastPage>;
+
+function podcastPage(items: PodcastApiItem[], page = 1, limit = 10): PodcastListPage {
+  return {
+    items,
+    total: items.length,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(items.length / limit) || 1),
+  };
+}
 
 function card(id: string): BlogStoryCard {
   return {
@@ -76,13 +89,14 @@ describe('loadFeaturedPodcastStrip', () => {
   afterEach(() => {
     resetLandingSectionCaches();
     mockedListFeatured.mockReset();
-    mockedFetchPodcastListing.mockReset();
+    mockedFetchPublicPodcastPage.mockReset();
   });
 
   it('fills the carousel from the public listing when no featured placements exist', async () => {
     mockedListFeatured.mockResolvedValue([]);
-    mockedFetchPodcastListing.mockResolvedValue([
-      samplePodcastItem,
+    mockedFetchPublicPodcastPage.mockResolvedValue(
+      podcastPage([
+        samplePodcastItem,
       {
         ...samplePodcastItem,
         id: 'pod-2',
@@ -104,7 +118,8 @@ describe('loadFeaturedPodcastStrip', () => {
         slug: 'fourth-episode',
         title: 'Fourth Episode',
       },
-    ]);
+    ]),
+    );
 
     const episodes = await loadFeaturedPodcastStrip();
 
@@ -149,7 +164,7 @@ describe('loadFeaturedPodcastStrip', () => {
       },
     ];
     mockedListFeatured.mockResolvedValue([featuredPlacement]);
-    mockedFetchPodcastListing.mockResolvedValue(catalog);
+    mockedFetchPublicPodcastPage.mockResolvedValue(podcastPage(catalog));
 
     const episodes = await loadFeaturedPodcastStrip();
 
@@ -158,5 +173,26 @@ describe('loadFeaturedPodcastStrip', () => {
       'Bridging Cultures Through Art',
       'Second Episode',
     ]);
+  });
+});
+
+describe('loadJourneyPodcastPage', () => {
+  afterEach(() => {
+    resetLandingSectionCaches();
+    mockedFetchPublicPodcastPage.mockReset();
+  });
+
+  it('requests the visible page with limit, not the full catalog', async () => {
+    mockedFetchPublicPodcastPage.mockResolvedValue(
+      podcastPage([samplePodcastItem], 1, 4),
+    );
+
+    const result = await loadJourneyPodcastPage(1, 4);
+
+    expect(result.items).toHaveLength(1);
+    expect(mockedFetchPublicPodcastPage).toHaveBeenCalledWith({
+      page: 1,
+      limit: 4,
+    });
   });
 });

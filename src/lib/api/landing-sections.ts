@@ -1,8 +1,8 @@
 import {
-  distributeBlogStories,
   distributeChangeStories,
-  fetchBlogStoryCardsInBrowser,
+  getJourneyArticlePage,
   getJourneyArticleStoryCards,
+  getJourneyBlogPage,
 } from '@/lib/api/blogs';
 import {
   FEATURED_ACTIVE_LIMIT_PER_TYPE,
@@ -12,7 +12,7 @@ import {
   listFeatured,
   toFeaturedDateString,
 } from '@/lib/api/featured';
-import { fetchAllPodcastListing, fetchPodcastListing } from '@/lib/api/podcasts';
+import { fetchPublicPodcastPage } from '@/lib/api/podcasts';
 import {
   mapPodcastItemsToEpisodes,
   mergePodcastEpisodes,
@@ -29,14 +29,21 @@ export const PODCAST_STRIP_LIMIT = 3;
 /** Stories Creating Change uses a short slice of the article catalog. */
 export const CHANGE_STORIES_LIMIT = 10;
 
+export type JourneyListPage<T> = {
+  items: T[];
+  total: number;
+};
+
 /** Overridable so tests can share the in-flight catalog without mocking ESM bindings. */
 export const journeyArticleCatalog = {
-  fetch: (): Promise<BlogStoryCard[]> => getJourneyArticleStoryCards(),
+  fetch: (): Promise<BlogStoryCard[]> =>
+    getJourneyArticleStoryCards({ limit: CHANGE_STORIES_LIMIT }),
 };
 
 let journeyArticlesPromise: Promise<BlogStoryCard[]> | null = null;
+let publicPodcastListingPromise: Promise<PodcastApiItem[]> | null = null;
 
-/** Shared in-flight article catalog for Stories Creating Change and Journeys › Article. */
+/** Shared in-flight article list for Stories Creating Change (limit 10, not the full catalog). */
 export function loadJourneyArticleStoryCards(): Promise<BlogStoryCard[]> {
   if (!journeyArticlesPromise) {
     journeyArticlesPromise = journeyArticleCatalog.fetch().catch((error) => {
@@ -48,28 +55,22 @@ export function loadJourneyArticleStoryCards(): Promise<BlogStoryCard[]> {
   return journeyArticlesPromise;
 }
 
-let journeyPodcastsPromise: Promise<JourneyItem[]> | null = null;
-let journeyPodcastsPartial: JourneyItem[] | null = null;
-let journeyPodcastsOnPartial: ((items: JourneyItem[]) => void) | undefined;
-let publicPodcastListingPromise: Promise<PodcastApiItem[]> | null = null;
-
-function emitJourneyPodcastsPartial(items: JourneyItem[]) {
-  journeyPodcastsPartial = items;
-  journeyPodcastsOnPartial?.(items);
-}
-
-/** First public listing page — shared by Featured podcasts and Journeys › Podcasts. */
+/** First public listing page — featured strip. POST `{ page, limit }` like article/blog. */
 export function loadPublicPodcastListing(
   token?: string,
 ): Promise<PodcastApiItem[]> {
   if (!publicPodcastListingPromise) {
-    publicPodcastListingPromise = fetchPodcastListing({ token }).catch(
-      (error) => {
+    publicPodcastListingPromise = fetchPublicPodcastPage({
+      page: 1,
+      limit: 10,
+      token,
+    })
+      .then((page) => page.items)
+      .catch((error) => {
         console.error('[home] Podcast listing failed:', error);
         publicPodcastListingPromise = null;
         return [] as PodcastApiItem[];
-      },
-    );
+      });
   }
   return publicPodcastListingPromise;
 }
@@ -77,10 +78,8 @@ export function loadPublicPodcastListing(
 /** Test-only: drop shared landing promises so specs can isolate cache behavior. */
 export function resetLandingSectionCaches(): void {
   journeyArticlesPromise = null;
-  journeyArticleCatalog.fetch = () => getJourneyArticleStoryCards();
-  journeyPodcastsPromise = null;
-  journeyPodcastsPartial = null;
-  journeyPodcastsOnPartial = undefined;
+  journeyArticleCatalog.fetch = () =>
+    getJourneyArticleStoryCards({ limit: CHANGE_STORIES_LIMIT });
   publicPodcastListingPromise = null;
 }
 
@@ -127,7 +126,6 @@ export async function loadFeaturedPodcastStrip(
       podcastItems: listing,
     });
     const catalog = mapPodcastItemsToEpisodes(listing);
-    // Same as pre-lazy-load home: featured first, then catalog, max 3 cards.
     return mergePodcastEpisodes(featured, catalog).slice(0, PODCAST_STRIP_LIMIT);
   } catch (error) {
     console.warn('[home] Featured podcast strip fallback to default:', error);
@@ -144,47 +142,44 @@ export async function loadChangeSectionStories(): Promise<{
   return distributeChangeStories(articles.slice(0, CHANGE_STORIES_LIMIT));
 }
 
-export async function loadJourneyBlogStories(): Promise<BlogStoryCard[]> {
-  const blogs = await fetchBlogStoryCardsInBrowser();
-  return distributeBlogStories(blogs).journeys;
+export async function loadJourneyBlogPage(
+  page: number,
+  limit: number,
+): Promise<JourneyListPage<BlogStoryCard>> {
+  try {
+    return await getJourneyBlogPage({ page, limit });
+  } catch (error) {
+    console.error('[home] Journey blogs failed:', error);
+    return { items: [], total: 0 };
+  }
 }
 
-export async function loadJourneyPodcastStories(
-  token?: string,
-  onPartial?: (items: JourneyItem[]) => void,
-): Promise<JourneyItem[]> {
-  if (onPartial) journeyPodcastsOnPartial = onPartial;
-  if (journeyPodcastsPartial) onPartial?.(journeyPodcastsPartial);
-
-  if (!journeyPodcastsPromise) {
-    journeyPodcastsPromise = (async () => {
-      try {
-        const firstPage = await loadPublicPodcastListing(token);
-        const firstMapped = podcastEpisodesToJourneyItems(
-          mapPodcastItemsToEpisodes(firstPage),
-        );
-        emitJourneyPodcastsPartial(firstMapped);
-        if (firstPage.length === 0) return firstMapped;
-
-        const all = await fetchAllPodcastListing({
-          token,
-          seed: firstPage,
-        }).catch((error) => {
-          console.error('[home] Podcast catalog failed:', error);
-          return firstPage;
-        });
-        const mapped = podcastEpisodesToJourneyItems(
-          mapPodcastItemsToEpisodes(all),
-        );
-        emitJourneyPodcastsPartial(mapped);
-        return mapped;
-      } catch (error) {
-        console.error('[home] Podcast listing failed:', error);
-        journeyPodcastsPromise = null;
-        return journeyPodcastsPartial ?? [];
-      }
-    })();
+export async function loadJourneyArticlePage(
+  page: number,
+  limit: number,
+): Promise<JourneyListPage<BlogStoryCard>> {
+  try {
+    return await getJourneyArticlePage({ page, limit });
+  } catch (error) {
+    console.error('[home] Journey articles failed:', error);
+    return { items: [], total: 0 };
   }
+}
 
-  return journeyPodcastsPromise;
+export async function loadJourneyPodcastPage(
+  page: number,
+  limit: number,
+): Promise<JourneyListPage<JourneyItem>> {
+  try {
+    const result = await fetchPublicPodcastPage({ page, limit });
+    return {
+      items: podcastEpisodesToJourneyItems(
+        mapPodcastItemsToEpisodes(result.items),
+      ),
+      total: result.total,
+    };
+  } catch (error) {
+    console.error('[home] Journey podcasts failed:', error);
+    return { items: [], total: 0 };
+  }
 }

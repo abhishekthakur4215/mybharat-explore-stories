@@ -1,6 +1,6 @@
 import { rest } from 'msw';
 
-import { PODCAST_AJAX_URL } from '@/mocks/handlers';
+import { PODCAST_AJAX_URL, PODCAST_LIST_URL } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
 
 import { resolvePodcastCategoryTags } from '@/lib/mappers/podcast-to-ui';
@@ -13,6 +13,7 @@ import {
   fetchPodcastEpisodes,
   fetchAllPodcastListing,
   fetchPodcastListing,
+  fetchPublicPodcastPage,
 } from './podcasts';
 import { parsePodcastAjaxHtml } from './podcast-config';
 
@@ -56,6 +57,35 @@ describe('podcasts API', () => {
     `);
     expect(withMarker[0]?.categories).toEqual(['Volunteering']);
     expect(withMarker[0]?.tags).toEqual(['Volunteering']);
+  });
+
+  it('posts public list pages with page and limit like article/blog', async () => {
+    let requestBody: { page?: number; limit?: number } | null = null;
+    server.use(
+      rest.post(PODCAST_LIST_URL, async (req, res, ctx) => {
+        requestBody = (await req.json()) as typeof requestBody;
+        return res(
+          ctx.json({
+            podcasts: [
+              {
+                id: 'pod-1',
+                podcast_id: 1,
+                slug: 'bridging-cultures',
+                title: 'Bridging Cultures Through Art',
+              },
+            ],
+            total: 18,
+            meta: { page: 1, limit: 4, total: 18, totalPages: 5 },
+          }),
+        );
+      }),
+    );
+
+    const page = await fetchPublicPodcastPage({ page: 1, limit: 4 });
+    expect(page.items).toHaveLength(1);
+    expect(page.total).toBe(18);
+    expect(requestBody).toMatchObject({ page: 1, limit: 4 });
+    expect(requestBody).not.toHaveProperty('action');
   });
 
   it('loads listing from admin-ajax', async () => {
@@ -171,9 +201,7 @@ describe('podcasts API', () => {
     expect(detail?.tags).toEqual(['Youth Leadership']);
 
     const listing = await fetchPodcastListing();
-    expect(resolvePodcastCategoryTags(listing[0] ?? {})).toEqual([
-      'Youth Leadership',
-    ]);
+    expect(resolvePodcastCategoryTags(listing[0] ?? {})).toEqual([]);
   });
 
   it('falls back to full AJAX listing when SEO REST is unavailable', async () => {

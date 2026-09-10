@@ -35,6 +35,12 @@ describe('podcasts client fetch', () => {
     expect(episodes).toHaveLength(1);
     expect(episodes[0]?.title).toBe('Youth Voices');
     expect(episodes[0]?.id).toBe('ep-1');
+    const urls = (global.fetch as jest.Mock).mock.calls.map((call) =>
+      String(call[0]),
+    );
+    expect(urls.some((url) => /get-podcast-detail-seo|get-podcast\?/.test(url))).toBe(
+      false,
+    );
   });
 
   it('throws when AJAX listing fails', async () => {

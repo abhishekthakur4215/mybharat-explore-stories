@@ -5,9 +5,9 @@ import {
   loadChangeSectionStories,
   loadFeaturedPodcastStrip,
   loadFeaturedStoriesStrip,
-  loadJourneyArticleStoryCards,
-  loadJourneyBlogStories,
-  loadJourneyPodcastStories,
+  loadJourneyArticlePage,
+  loadJourneyBlogPage,
+  loadJourneyPodcastPage,
 } from '@/lib/api/landing-sections';
 
 jest.mock('@/lib/api/landing-sections', () => ({
@@ -16,9 +16,9 @@ jest.mock('@/lib/api/landing-sections', () => ({
   loadChangeSectionStories: jest.fn(() =>
     Promise.resolve({ changeFeatured: undefined, changeSide: [] }),
   ),
-  loadJourneyArticleStoryCards: jest.fn(() => Promise.resolve([])),
-  loadJourneyBlogStories: jest.fn(() => Promise.resolve([])),
-  loadJourneyPodcastStories: jest.fn(() => Promise.resolve([])),
+  loadJourneyArticlePage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
+  loadJourneyBlogPage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
+  loadJourneyPodcastPage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
   PODCAST_STRIP_LIMIT: 3,
   CHANGE_STORIES_LIMIT: 10,
   resetLandingSectionCaches: jest.fn(),
@@ -86,9 +86,9 @@ describe('LandingPage lazy section fetch', () => {
     expect(loadFeaturedStoriesStrip).not.toHaveBeenCalled();
     expect(loadFeaturedPodcastStrip).not.toHaveBeenCalled();
     expect(loadChangeSectionStories).not.toHaveBeenCalled();
-    expect(loadJourneyBlogStories).not.toHaveBeenCalled();
-    expect(loadJourneyArticleStoryCards).not.toHaveBeenCalled();
-    expect(loadJourneyPodcastStories).not.toHaveBeenCalled();
+    expect(loadJourneyBlogPage).not.toHaveBeenCalled();
+    expect(loadJourneyArticlePage).not.toHaveBeenCalled();
+    expect(loadJourneyPodcastPage).not.toHaveBeenCalled();
 
     act(() => {
       observerFor(instances, 'featured-stories')?.trigger(true);
@@ -99,6 +99,6 @@ describe('LandingPage lazy section fetch', () => {
     });
     expect(loadFeaturedPodcastStrip).not.toHaveBeenCalled();
     expect(loadChangeSectionStories).not.toHaveBeenCalled();
-    expect(loadJourneyBlogStories).not.toHaveBeenCalled();
+    expect(loadJourneyBlogPage).not.toHaveBeenCalled();
   });
 });

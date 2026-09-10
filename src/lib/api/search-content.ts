@@ -282,14 +282,19 @@ export function isPublishedArticleItem(
   );
 }
 
+export type ElkListPage<T> = {
+  items: T[];
+  total: number;
+};
+
 /**
- * Fetch published articles from ELK search API (POST /articles).
+ * Fetch one published-article page from ELK (POST /articles `{ page, limit }`).
  */
-export async function fetchArticlesFromSearchApi(
+export async function fetchArticlesPageFromSearchApi(
   params?: ElkArticleListParams,
-): Promise<ArticleApiItem[]> {
+): Promise<ElkListPage<ArticleApiItem>> {
   if (!isSearchApiConfigured()) {
-    return [];
+    return { items: [], total: 0 };
   }
 
   const payload = {
@@ -312,12 +317,12 @@ export async function fetchArticlesFromSearchApi(
 
     if (!response.ok) {
       console.error(`[search-content] POST /articles failed: ${response.status}`);
-      return [];
+      return { items: [], total: 0 };
     }
 
     const body = (await response.json()) as ElkArticleResponse;
     const records = body.records ?? body.data ?? [];
-    if (!Array.isArray(records)) return [];
+    if (!Array.isArray(records)) return { items: [], total: 0 };
 
     const items: ArticleApiItem[] = [];
     for (const record of records) {
@@ -332,10 +337,83 @@ export async function fetchArticlesFromSearchApi(
         }
       }
     }
-    return items;
+    const total = Number(body.total);
+    return {
+      items,
+      total: Number.isFinite(total) && total >= 0 ? total : items.length,
+    };
   } catch (error) {
     console.error("[search-content] Failed to fetch articles from ELK:", error);
-    return [];
+    return { items: [], total: 0 };
+  }
+}
+
+/**
+ * Fetch published articles from ELK search API (POST /articles).
+ */
+export async function fetchArticlesFromSearchApi(
+  params?: ElkArticleListParams,
+): Promise<ArticleApiItem[]> {
+  const page = await fetchArticlesPageFromSearchApi(params);
+  return page.items;
+}
+
+type ElkBlogListParams = {
+  page?: number;
+  limit?: number;
+};
+
+/**
+ * Fetch one published-blog page from ELK (POST /blogs `{ page, limit }`).
+ */
+export async function fetchBlogsPageFromSearchApi(
+  params?: ElkBlogListParams,
+): Promise<ElkListPage<BlogApiItem>> {
+  if (!isSearchApiConfigured()) {
+    return { items: [], total: 0 };
+  }
+
+  const payload = {
+    page: params?.page ?? 1,
+    limit: params?.limit ?? 10,
+    sort: [{ posted_date: { order: "desc" } }],
+  };
+
+  try {
+    const response = await fetchWithTimeout(buildSearchApiUrl("/blogs"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/plain, */*",
+      },
+      body: JSON.stringify(payload),
+      next: { revalidate: 300 },
+    });
+
+    if (!response.ok) {
+      console.error(`[search-content] POST /blogs failed: ${response.status}`);
+      return { items: [], total: 0 };
+    }
+
+    const body = (await response.json()) as ElkBlogResponse;
+    const records = body.records ?? [];
+    if (!Array.isArray(records)) return { items: [], total: 0 };
+
+    const items: BlogApiItem[] = [];
+    for (const record of records) {
+      const source = record?._source;
+      if (!source || typeof source !== "object") continue;
+      const item = mapElkBlogSourceToApiItem(source);
+      if (item && isPublishedBlogItem(item)) items.push(item);
+    }
+    const total = Number(body.total);
+    return {
+      items,
+      total: Number.isFinite(total) && total >= 0 ? total : items.length,
+    };
+  } catch (error) {
+    console.error("[search-content] Failed to fetch blogs from ELK:", error);
+    return { items: [], total: 0 };
   }
 }
 

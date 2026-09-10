@@ -16,7 +16,9 @@ import {
   resolvePodcastPagesBases,
   resolvePodcastPagesHtmlUrl,
   unwrapPodcastList,
+  unwrapPodcastListResponse,
   unwrapPodcastPayload,
+  resolvePodcastManagementListUrl,
 } from '@/lib/api/podcast-config';
 import {
   mapPodcastItemToDetailContent,
@@ -32,7 +34,7 @@ import { podcastAuthHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import { readPodcastMetaCache } from '@/lib/admin/podcast-meta-cache';
 import { fetchPodcastAdminItem } from '@/lib/api/podcast-write';
 import { PODCAST_EPISODES, type PodcastEpisode } from '@/data/podcasts';
-import type { PodcastApiItem } from '@/types/podcast';
+import type { PodcastApiItem, PodcastListPage } from '@/types/podcast';
 import type { DetailPageContent } from '@/types/detail';
 import { firstString } from '@/lib/strings';
 
@@ -116,6 +118,54 @@ export async function fetchPodcastListing(options?: {
   const items = parsePodcastAjaxHtml(html);
   const sliced = limit === undefined ? items : items.slice(0, limit);
   return enrichPodcastListingWithAuthCovers(sliced, { token: options?.token });
+}
+
+/** Public Journeys listing — POST `{ page, limit }` like article/blog ELK lists. */
+export async function fetchPublicPodcastPage(options?: {
+  page?: number;
+  limit?: number;
+  token?: string;
+}): Promise<PodcastListPage> {
+  const page = Math.max(1, Math.floor(options?.page ?? 1));
+  const limit = Math.max(1, Math.min(100, Math.floor(options?.limit ?? 4)));
+  const empty: PodcastListPage = {
+    items: [],
+    total: 0,
+    page,
+    limit,
+    totalPages: 1,
+  };
+
+  if (!isPodcastApiConfigured()) return empty;
+
+  try {
+    const response = await fetch(resolvePodcastManagementListUrl(), {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ page, limit }),
+    });
+    const payload = (await response.json().catch(() => null)) as unknown;
+    if (!response.ok) {
+      throw new Error(`Podcast list failed (${response.status})`);
+    }
+    const parsed = unwrapPodcastListResponse(payload, { page, limit });
+    return {
+      ...parsed,
+      items: await enrichPodcastListingWithAuthCovers(parsed.items, {
+        token: options?.token,
+      }),
+    };
+  } catch (error) {
+    console.warn(
+      '[podcasts] Public list-podcasts page failed:',
+      error instanceof Error ? error.message : error,
+    );
+    return empty;
+  }
 }
 
 /** Walk admin-ajax pages until empty so Journeys can paginate the full catalog. */
@@ -403,57 +453,12 @@ function mergePodcastCategoryFields(
   };
 }
 
-/** Fill missing listing categories from the same SEO/detail APIs the detail page uses. */
-async function enrichPodcastListingWithDetailCategories(
-  items: PodcastApiItem[],
-): Promise<PodcastApiItem[]> {
-  const missing = items
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => resolvePodcastCategoryTags(item).length === 0)
-    // Bound cost: Journeys still shows chips for the first pages while filters
-    // cover whatever we could enrich without N×SEO for the whole catalog.
-    .slice(0, 40);
-  if (!missing.length) return items;
-
-  const next = [...items];
-  const concurrency = 6;
-  for (let i = 0; i < missing.length; i += concurrency) {
-    const batch = missing.slice(i, i + concurrency);
-    await Promise.all(
-      batch.map(async ({ item, index }) => {
-        const routeId = resolvePodcastId(item);
-        if (!routeId) return;
-        try {
-          let detail: PodcastApiItem | null = null;
-          try {
-            detail = await fetchPodcastBySlug(routeId);
-          } catch {
-            detail = null;
-          }
-          if (!detail?.title && !detail?.post_title) {
-            try {
-              detail = await fetchPodcastByEncodedId(routeId);
-            } catch {
-              detail = null;
-            }
-          }
-          if (!detail) return;
-          const hydrated = await hydratePodcastSeoFromDetail(detail, routeId);
-          next[index] = mergePodcastCategoryFields(item, hydrated);
-        } catch {
-          // keep listing card as-is
-        }
-      }),
-    );
-  }
-  return next;
-}
-
 /**
  * Overlay covers for upload-podcast form items (matched via auth/cache):
  * uploaded CDN → use it; no upload → PODCAST_FALLBACK_IMAGE.
  * Unmatched catalog items keep their AJAX thumbnails (legacy unchanged).
- * Also merges category/tags from auth catalog so Journeys matches detail chips.
+ * Listing stays listing-only — no get-podcast-detail-seo / get-podcast / get-detail-admin.
+ * Category chips come from AJAX HTML or the one auth catalog overlay.
  */
 export async function enrichPodcastListingWithAuthCovers(
   items: PodcastApiItem[],
@@ -468,77 +473,39 @@ export async function enrichPodcastListingWithAuthCovers(
   });
 
   const token = readAuthToken(options?.token);
-  if (token) {
-    const authItems = await fetchAuthPodcastCatalog(token);
-    next = next.map((item) => {
-      const hit = findAuthCoverMatch(item, authItems);
-      if (!hit) return item;
+  if (!token) return next;
 
-      let merged = mergePodcastCategoryFields(item, hit);
-      if (hasUsableCover(merged)) return merged;
+  const authItems = await fetchAuthPodcastCatalog(token);
+  return next.map((item) => {
+    const hit = findAuthCoverMatch(item, authItems);
+    if (!hit) return item;
 
-      const cover = preferPodcastThumbnail(
-        hit.thumbnail,
-        hit.featured_image,
-        hit.image,
-      );
-      if (cover && !isYouTubeThumbnailUrl(cover)) {
-        return {
-          ...merged,
-          thumbnail: cover,
-          interviewer_name: merged.interviewer_name || hit.interviewer_name,
-          interviewer_designation:
-            merged.interviewer_designation || hit.interviewer_designation,
-        };
-      }
-      // Form podcast matched in auth list but no uploaded thumb → CDN default.
+    const merged = mergePodcastCategoryFields(item, hit);
+    if (hasUsableCover(merged)) return merged;
+
+    const cover = preferPodcastThumbnail(
+      hit.thumbnail,
+      hit.featured_image,
+      hit.image,
+    );
+    if (cover && !isYouTubeThumbnailUrl(cover)) {
       return {
         ...merged,
-        thumbnail: PODCAST_FALLBACK_IMAGE,
+        thumbnail: cover,
         interviewer_name: merged.interviewer_name || hit.interviewer_name,
         interviewer_designation:
           merged.interviewer_designation || hit.interviewer_designation,
       };
-    });
-
-    const stillMissing = next
-      .map((item, index) => ({ item, index }))
-      .filter(({ item }) => !hasUsableCover(item))
-      .filter(({ item }) => Boolean(findAuthCoverMatch(item, authItems)))
-      .slice(0, 12);
-
-    if (stillMissing.length) {
-      await Promise.all(
-        stillMissing.map(async ({ item, index }) => {
-          const routeId = resolvePodcastId(item);
-          if (!routeId) return;
-          try {
-            const detail = await fetchPodcastAdminItem(routeId, token);
-            if (!detail) {
-              next[index] = { ...item, thumbnail: PODCAST_FALLBACK_IMAGE };
-              return;
-            }
-            const cover = preferPodcastThumbnail(
-              detail.thumbnail,
-              detail.featured_image,
-              detail.image,
-            );
-            next[index] = {
-              ...mergePodcastCategoryFields(item, detail),
-              thumbnail:
-                cover && !isYouTubeThumbnailUrl(cover)
-                  ? cover
-                  : PODCAST_FALLBACK_IMAGE,
-            };
-          } catch {
-            next[index] = { ...item, thumbnail: PODCAST_FALLBACK_IMAGE };
-          }
-        }),
-      );
     }
-  }
-
-  return enrichPodcastListingWithDetailCategories(next);
+    // Form podcast matched in auth list but no uploaded thumb → CDN default.
+    return {
+      ...merged,
+      thumbnail: PODCAST_FALLBACK_IMAGE,
+      interviewer_name: merged.interviewer_name || hit.interviewer_name,
+      interviewer_designation:
+        merged.interviewer_designation || hit.interviewer_designation,
+    };
+  });
 }
 
 /**

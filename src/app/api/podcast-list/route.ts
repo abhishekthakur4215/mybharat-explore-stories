@@ -1,4 +1,8 @@
 import {
+  fetchPublicAjaxCatalog,
+  slicePublicPodcastCatalog,
+} from '@/lib/api/podcast-ajax-catalog';
+import {
   buildPodcastRestUrl,
   PODCAST_REST,
   toPodcastApiStatusWire,
@@ -8,13 +12,15 @@ import {
 type PodcastListRequestBody = {
   page?: number;
   offset?: number;
+  /** Same as article/blog ELK list payload. */
+  limit?: number;
   /** WP string alias, or UI integer 0–4 (converted before upstream). */
   status?: number | string;
 };
 
 /**
- * My Stories list proxy — browser POST `{ page, offset }` (article/my-articles parity);
- * forwards to WordPress GET `list-podcasts?page=&limit=` (WP plugin is GET-only).
+ * My Stories list proxy — browser POST `{ page, limit }` (article/blog ELK parity);
+ * `offset` still accepted as the page size. Forwards to WordPress GET `list-podcasts?page=&limit=`.
  */
 export async function POST(request: Request): Promise<Response> {
   let body: PodcastListRequestBody | null = null;
@@ -27,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
   const page = Math.max(1, Math.floor(Number(body?.page ?? 1)));
   const limit = Math.max(
     1,
-    Math.min(100, Math.floor(Number(body?.offset ?? 10))),
+    Math.min(100, Math.floor(Number(body?.limit ?? body?.offset ?? 10))),
   );
 
   const query: Record<string, string | number | undefined> = {
@@ -80,7 +86,21 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  const hasAuth = Boolean(token?.trim() || authorization?.trim());
   const payload = await upstream.text();
+
+  // Public Journeys POSTs `{ page, limit }` with no token. WP list-podcasts
+  // requires auth, so convert the public AJAX catalog to the same JSON shape.
+  if (
+    !hasAuth &&
+    (upstream.status === 401 || upstream.status === 403)
+  ) {
+    const catalog = await fetchPublicAjaxCatalog();
+    return Response.json(slicePublicPodcastCatalog(catalog, page, limit), {
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
+
   return new Response(payload, {
     status: upstream.status,
     headers: {

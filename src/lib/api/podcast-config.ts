@@ -64,7 +64,7 @@ export const PODCAST_AJAX_ACTIONS = {
 /** Same-origin route that forwards podcast AJAX actions (see `app/api/podcast-ajax`). */
 export const PODCAST_AJAX_PROXY_PATH = '/api/podcast-ajax/';
 
-/** Same-origin My Stories list — POST `{ page, offset }` → WP GET list-podcasts. */
+/** Same-origin My Stories list — POST `{ page, limit }` → WP GET list-podcasts. */
 export const PODCAST_LIST_PROXY_PATH = '/api/podcast-list/';
 
 /** Browser POST target for My Stories podcast list (article/my-articles payload shape). */

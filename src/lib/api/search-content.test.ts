@@ -78,6 +78,60 @@ describe('search-content API', () => {
     expect(encoded?.blog_id).toBe(sampleBlogItem.blog_id);
   });
 
+  it('posts blog list pages with page and limit', async () => {
+    let requestBody: { page?: number; limit?: number } | null = null;
+    server.use(
+      rest.post('https://search-api.test/blogs', async (req, res, ctx) => {
+        requestBody = (await req.json()) as typeof requestBody;
+        return res(
+          ctx.json({
+            statusCode: 201,
+            total: 71,
+            records: [{ _source: sampleBlogItem }],
+          }),
+        );
+      }),
+    );
+
+    const { fetchBlogsPageFromSearchApi } = await import('./search-content');
+    const page = await fetchBlogsPageFromSearchApi({ page: 1, limit: 4 });
+    expect(page.total).toBe(71);
+    expect(page.items).toHaveLength(1);
+    expect(requestBody).toMatchObject({ page: 1, limit: 4 });
+  });
+
+  it('posts article list pages with page and limit', async () => {
+    let requestBody: { page?: number; limit?: number } | null = null;
+    server.use(
+      rest.post('https://search-api.test/articles', async (req, res, ctx) => {
+        requestBody = (await req.json()) as typeof requestBody;
+        return res(
+          ctx.json({
+            statusCode: 201,
+            total: 71,
+            records: [
+              {
+                _source: {
+                  article_id: 1,
+                  article_title: 'The Future of AI in Everyday Life',
+                  summary: 'Artificial intelligence',
+                  article_status: 1,
+                  published_at: '2026-01-01',
+                },
+              },
+            ],
+          }),
+        );
+      }),
+    );
+
+    const { fetchArticlesPageFromSearchApi } = await import('./search-content');
+    const page = await fetchArticlesPageFromSearchApi({ page: 1, limit: 4 });
+    expect(page.total).toBe(71);
+    expect(page.items).toHaveLength(1);
+    expect(requestBody).toMatchObject({ page: 1, limit: 4 });
+  });
+
   it('fetches articles from ELK search API', async () => {
     const { fetchArticlesFromSearchApi } = await import('./search-content');
     const articles = await fetchArticlesFromSearchApi({

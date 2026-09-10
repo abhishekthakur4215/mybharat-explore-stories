@@ -3,18 +3,15 @@ import userEvent from '@testing-library/user-event';
 
 import { JourneysSection } from '@/components/landing/journeys/JourneysSection';
 import {
-  loadJourneyArticleStoryCards,
-  loadJourneyBlogStories,
-  loadJourneyPodcastStories,
+  loadJourneyArticlePage,
+  loadJourneyBlogPage,
+  loadJourneyPodcastPage,
 } from '@/lib/api/landing-sections';
 
 jest.mock('@/lib/api/landing-sections', () => ({
-  loadJourneyArticleStoryCards: jest.fn(() => Promise.resolve([])),
-  loadJourneyBlogStories: jest.fn(() => Promise.resolve([])),
-  loadJourneyPodcastStories: jest.fn((_token, onPartial) => {
-    onPartial?.([]);
-    return Promise.resolve([]);
-  }),
+  loadJourneyArticlePage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
+  loadJourneyBlogPage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
+  loadJourneyPodcastPage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
 }));
 
 type TriggerableObserver = IntersectionObserver & {
@@ -66,28 +63,26 @@ describe('JourneysSection lazy per-tab fetch', () => {
     jest.clearAllMocks();
   });
 
-  it('prefetches podcasts in the background when Journeys enters view', async () => {
+  it('does not fetch podcasts when Journeys enters view on the Blog tab', async () => {
     const instances = installTriggerableObserver();
     render(<JourneysSection />);
 
-    expect(loadJourneyBlogStories).not.toHaveBeenCalled();
-    expect(loadJourneyArticleStoryCards).not.toHaveBeenCalled();
-    expect(loadJourneyPodcastStories).not.toHaveBeenCalled();
+    expect(loadJourneyBlogPage).not.toHaveBeenCalled();
+    expect(loadJourneyArticlePage).not.toHaveBeenCalled();
+    expect(loadJourneyPodcastPage).not.toHaveBeenCalled();
 
     act(() => {
       instances[0]?.trigger(true);
     });
 
     await waitFor(() => {
-      expect(loadJourneyBlogStories).toHaveBeenCalledTimes(1);
+      expect(loadJourneyBlogPage).toHaveBeenCalledTimes(1);
     });
-    await waitFor(() => {
-      expect(loadJourneyPodcastStories).toHaveBeenCalledTimes(1);
-    });
-    expect(loadJourneyArticleStoryCards).not.toHaveBeenCalled();
+    expect(loadJourneyPodcastPage).not.toHaveBeenCalled();
+    expect(loadJourneyArticlePage).not.toHaveBeenCalled();
   });
 
-  it('does not start a second podcast fetch when the Podcasts tab is opened', async () => {
+  it('fetches podcasts once when the Podcasts tab is opened', async () => {
     const user = userEvent.setup();
     const instances = installTriggerableObserver();
     render(<JourneysSection />);
@@ -96,13 +91,16 @@ describe('JourneysSection lazy per-tab fetch', () => {
     });
 
     await waitFor(() => {
-      expect(loadJourneyPodcastStories).toHaveBeenCalledTimes(1);
+      expect(loadJourneyBlogPage).toHaveBeenCalledTimes(1);
     });
+    expect(loadJourneyPodcastPage).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('tab', { name: 'Podcasts' }));
 
-    expect(loadJourneyPodcastStories).toHaveBeenCalledTimes(1);
-    expect(loadJourneyArticleStoryCards).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(loadJourneyPodcastPage).toHaveBeenCalledTimes(1);
+    });
+    expect(loadJourneyArticlePage).not.toHaveBeenCalled();
   });
 
   it('hides Fetching podcasts once the first page of episodes arrives', async () => {
@@ -120,24 +118,18 @@ describe('JourneysSection lazy per-tab fetch', () => {
         imageAlt: 'cover',
       },
     ];
-    let resolveCatalog!: (value: typeof firstPage) => void;
     (
-      loadJourneyPodcastStories as jest.MockedFunction<
-        typeof loadJourneyPodcastStories
+      loadJourneyPodcastPage as jest.MockedFunction<
+        typeof loadJourneyPodcastPage
       >
-    ).mockImplementation((_token, onPartial) => {
-      onPartial?.(firstPage);
-      return new Promise((resolve) => {
-        resolveCatalog = resolve;
-      });
-    });
+    ).mockResolvedValue({ items: firstPage, total: 1 });
 
     render(<JourneysSection />);
     act(() => {
       instances[0]?.trigger(true);
     });
     await waitFor(() => {
-      expect(loadJourneyBlogStories).toHaveBeenCalledTimes(1);
+      expect(loadJourneyBlogPage).toHaveBeenCalledTimes(1);
     });
 
     await user.click(screen.getByRole('tab', { name: 'Podcasts' }));
@@ -146,7 +138,6 @@ describe('JourneysSection lazy per-tab fetch', () => {
       expect(screen.getByText('First Page Episode')).toBeInTheDocument();
     });
     expect(screen.queryByText('Fetching podcasts…')).not.toBeInTheDocument();
-    resolveCatalog(firstPage);
   });
 
   it('fetches the Article tab from a ?tab=articles deep link when hashed to Journeys', async () => {
@@ -155,9 +146,21 @@ describe('JourneysSection lazy per-tab fetch', () => {
     render(<JourneysSection />);
 
     await waitFor(() => {
-      expect(loadJourneyArticleStoryCards).toHaveBeenCalledTimes(1);
+      expect(loadJourneyArticlePage).toHaveBeenCalledTimes(1);
     });
-    expect(loadJourneyBlogStories).not.toHaveBeenCalled();
-    expect(loadJourneyPodcastStories).toHaveBeenCalled();
+    expect(loadJourneyBlogPage).not.toHaveBeenCalled();
+    expect(loadJourneyPodcastPage).not.toHaveBeenCalled();
+  });
+
+  it('fetches podcasts from a ?tab=podcasts deep link when hashed to Journeys', async () => {
+    window.history.replaceState(null, '', '/?tab=podcasts#journeys-section');
+    installTriggerableObserver();
+    render(<JourneysSection />);
+
+    await waitFor(() => {
+      expect(loadJourneyPodcastPage).toHaveBeenCalledTimes(1);
+    });
+    expect(loadJourneyBlogPage).not.toHaveBeenCalled();
+    expect(loadJourneyArticlePage).not.toHaveBeenCalled();
   });
 });

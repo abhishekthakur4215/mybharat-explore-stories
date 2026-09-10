@@ -5,7 +5,9 @@ import { BLOG_CDN_BASE_URL as SHARED_BLOG_CDN_BASE_URL, YUVA_API_BASE_URL } from
 import {
   fetchAllArticlesFromSearchApi,
   fetchArticlesFromSearchApi,
+  fetchArticlesPageFromSearchApi,
   fetchBlogByIdFromSearchApi,
+  fetchBlogsPageFromSearchApi,
 } from '@/lib/api/search-content';
 import { fetchBlogDetailsById } from '@/lib/api/blog-moderation';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
@@ -242,6 +244,39 @@ export async function getCreatingChangeStoryCards(): Promise<BlogStoryCard[]> {
     );
   }
   return getBlogStoryCards();
+}
+
+/** Published articles for Journeys › Article (one ELK page: `{ page, limit }`). */
+export async function getJourneyArticlePage(options: {
+  page: number;
+  limit: number;
+}): Promise<{ items: BlogStoryCard[]; total: number }> {
+  const { items, total } = await fetchArticlesPageFromSearchApi({
+    page: options.page,
+    limit: options.limit,
+    sort: [{ published_at: 'desc' }],
+  });
+  return {
+    items: items
+      .map(mapArticleItemToCard)
+      .filter((card): card is BlogStoryCard => card !== null),
+    total,
+  };
+}
+
+/** Published blogs for Journeys › Blog (one ELK page: `{ page, limit }`). */
+export async function getJourneyBlogPage(options: {
+  page: number;
+  limit: number;
+}): Promise<{ items: BlogStoryCard[]; total: number }> {
+  const { items, total } = await fetchBlogsPageFromSearchApi({
+    page: options.page,
+    limit: options.limit,
+  });
+  return {
+    items: mapBlogItemsToCards(items),
+    total,
+  };
 }
 
 /** Published articles for Journeys › Article (full ELK catalog, UI paginates). */
