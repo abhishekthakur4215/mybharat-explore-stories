@@ -14,9 +14,9 @@ describe('JourneysExplorer', () => {
       />,
     );
 
-    expect(screen.getByRole('status')).toHaveTextContent('Fetching stories…');
+    expect(screen.getByRole('status')).toHaveTextContent('Fetching article…');
     expect(
-      screen.queryByText('No blogs match the selected filters.'),
+      screen.queryByText('No articles match the selected filters.'),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/of 0 items/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Showing')).not.toBeInTheDocument();
@@ -48,6 +48,7 @@ describe('JourneysExplorer', () => {
   it('shows a friendly empty message after load when there are no blogs', () => {
     render(
       <JourneysExplorer
+        defaultTab="written"
         writtenStories={[]}
         articleStories={[]}
         podcastStories={[]}

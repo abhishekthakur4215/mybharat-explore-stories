@@ -63,7 +63,7 @@ describe('JourneysSection lazy per-tab fetch', () => {
     jest.clearAllMocks();
   });
 
-  it('does not fetch podcasts when Journeys enters view on the Blog tab', async () => {
+  it('fetches only articles when Journeys enters view on the default Article tab', async () => {
     const instances = installTriggerableObserver();
     render(<JourneysSection />);
 
@@ -76,10 +76,10 @@ describe('JourneysSection lazy per-tab fetch', () => {
     });
 
     await waitFor(() => {
-      expect(loadJourneyBlogPage).toHaveBeenCalledTimes(1);
+      expect(loadJourneyArticlePage).toHaveBeenCalledTimes(1);
     });
+    expect(loadJourneyBlogPage).not.toHaveBeenCalled();
     expect(loadJourneyPodcastPage).not.toHaveBeenCalled();
-    expect(loadJourneyArticlePage).not.toHaveBeenCalled();
   });
 
   it('fetches podcasts once when the Podcasts tab is opened', async () => {
@@ -91,7 +91,7 @@ describe('JourneysSection lazy per-tab fetch', () => {
     });
 
     await waitFor(() => {
-      expect(loadJourneyBlogPage).toHaveBeenCalledTimes(1);
+      expect(loadJourneyArticlePage).toHaveBeenCalledTimes(1);
     });
     expect(loadJourneyPodcastPage).not.toHaveBeenCalled();
 
@@ -100,7 +100,7 @@ describe('JourneysSection lazy per-tab fetch', () => {
     await waitFor(() => {
       expect(loadJourneyPodcastPage).toHaveBeenCalledTimes(1);
     });
-    expect(loadJourneyArticlePage).not.toHaveBeenCalled();
+    expect(loadJourneyBlogPage).not.toHaveBeenCalled();
   });
 
   it('hides Fetching podcasts once the first page of episodes arrives', async () => {
@@ -129,7 +129,7 @@ describe('JourneysSection lazy per-tab fetch', () => {
       instances[0]?.trigger(true);
     });
     await waitFor(() => {
-      expect(loadJourneyBlogPage).toHaveBeenCalledTimes(1);
+      expect(loadJourneyArticlePage).toHaveBeenCalledTimes(1);
     });
 
     await user.click(screen.getByRole('tab', { name: 'Podcasts' }));

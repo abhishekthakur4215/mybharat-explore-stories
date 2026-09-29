@@ -143,7 +143,7 @@ export type JourneysExplorerProps = {
 
 export function JourneysExplorer({
   embedded = false,
-  defaultTab = 'written',
+  defaultTab = 'articles',
   sectionId = 'journeys-section',
   heading,
   writtenStories = [],

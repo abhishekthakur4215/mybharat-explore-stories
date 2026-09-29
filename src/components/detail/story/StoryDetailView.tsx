@@ -245,7 +245,9 @@ export function StoryDetailView({
   const [likeIconReady, setLikeIconReady] = useState(
     () => Boolean(embedded) || !liveEngagementOn || Boolean(content.likedByMe),
   );
-  const viewRecordedRef = useRef(false);
+  /** engagementId whose view we already recorded this page load (survives
+   *  StrictMode remounts so dev double-invoke does not count +2). */
+  const viewRecordedForIdRef = useRef<string | null>(null);
   const userEngagedRef = useRef(false);
   const engagementId = articleEngagementOn
     ? content.engagementArticleId?.trim() || content.id
@@ -275,7 +277,10 @@ export function StoryDetailView({
     setLikeIconReady(
       Boolean(embedded) || !liveEngagementOn || Boolean(content.likedByMe),
     );
-    viewRecordedRef.current = false;
+    // Do not reset the view-recorded guard here: this effect re-runs on
+    // StrictMode remounts, and clearing it would let the second dev pass
+    // record a duplicate (+2) view. The guard is keyed by engagementId in the
+    // record-view effect, so navigating to a different story still records.
     userEngagedRef.current = false;
   }, [content.id]);
 
@@ -294,10 +299,13 @@ export function StoryDetailView({
     void (async () => {
       const stored = readStoredViewRecord(storageKey);
       let recordedViewCount = stored?.viewCount;
-      let alreadyRecorded = viewRecordedRef.current || Boolean(stored?.recorded);
+      // Guard by engagementId so a StrictMode remount (dev double-invoke) for
+      // the same story does not record a duplicate (+2) view. A full page
+      // refresh is a fresh page load, so the ref starts null and records once.
+      const alreadyRecorded = viewRecordedForIdRef.current === engagementId;
 
       if (!alreadyRecorded && !fromManagement) {
-        viewRecordedRef.current = true;
+        viewRecordedForIdRef.current = engagementId;
         try {
           const record = articleEngagementOn
             ? await recordArticleViewBrowser(engagementId)
@@ -308,7 +316,7 @@ export function StoryDetailView({
           }
           writeStoredViewRecord(storageKey, recordedViewCount);
         } catch {
-          viewRecordedRef.current = false;
+          viewRecordedForIdRef.current = null;
         }
       }
 
@@ -343,15 +351,23 @@ export function StoryDetailView({
     userEngagedRef.current = true;
     setLikeIconReady(true);
     setLikedByMe(next.likedByMe);
-    if (typeof next.likeCount === 'number') {
-      setLikeCount(Math.max(0, Math.trunc(next.likeCount)));
-    } else {
-      setLikeCount((prev) =>
-        next.likedByMe ? prev + 1 : Math.max(0, prev - 1),
-      );
-    }
+    setLikeCount((prev) => {
+      const optimistic = next.likedByMe ? prev + 1 : Math.max(0, prev - 1);
+      if (typeof next.likeCount !== 'number') return optimistic;
+      const serverCount = Math.max(0, Math.trunc(next.likeCount));
+      // The like/unlike API sometimes returns a default `0` when it omits the
+      // real count. Ignore an implausible `0` on unlike and keep the optimistic
+      // value so the count decrements instead of collapsing to zero.
+      if (!next.likedByMe && serverCount === 0 && optimistic > 0) {
+        return optimistic;
+      }
+      return serverCount;
+    });
+    // A like/unlike action must never reduce or zero-out the view count.
+    // The like API can return view_count: 0, so only accept a higher value.
     if (typeof next.viewCount === 'number') {
-      setViewCount(Math.max(0, Math.trunc(next.viewCount)));
+      const incomingViews = Math.max(0, Math.trunc(next.viewCount));
+      setViewCount((prev) => Math.max(prev, incomingViews));
     }
   };
 
