@@ -125,11 +125,11 @@ describe('validateWrittenStoryStep', () => {
       1,
       {
         ...validBlog,
-        authorBioHtml: `<p>${'X'.repeat(501)}</p>`,
+        authorBioHtml: `<p>${'X'.repeat(256)}</p>`,
       },
       'next',
     );
-    expect(errors.authorBio).toMatch(/at most 500/);
+    expect(errors.authorBio).toMatch(/at most 255/);
   });
 
   it('validates optional author bio max length for article rich bio', () => {
@@ -137,11 +137,11 @@ describe('validateWrittenStoryStep', () => {
       1,
       {
         ...validArticle,
-        authorBioHtml: `<p>${'A'.repeat(501)}</p>`,
+        authorBioHtml: `<p>${'A'.repeat(256)}</p>`,
       },
       'next',
     );
-    expect(errors.authorBio).toMatch(/at most 500/);
+    expect(errors.authorBio).toMatch(/at most 255/);
   });
 
   it('enforces title 100, short description 250, long description 1000, and image 5 limits for articles', () => {

@@ -487,7 +487,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
               clearFieldError('authorBio');
             }}
             placeholder="Write a short author bio"
-            maxLength={500}
+            maxLength={255}
             invalid={Boolean(errors.authorBio)}
             describedBy={errors.authorBio ? ids.authorBioError : undefined}
             ariaLabel="Author bio"

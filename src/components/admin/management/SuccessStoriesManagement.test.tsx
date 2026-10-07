@@ -417,7 +417,7 @@ describe('SuccessStoriesManagement', () => {
     });
 
     const publishedEdit = screen.getByRole('button', {
-      name: `Edit ${sampleArticle.title} (available for Pending, Draft, or Rejected)`,
+      name: `Edit ${sampleArticle.title} (available for Pending or Draft)`,
     });
     expect(publishedEdit).toBeDisabled();
 

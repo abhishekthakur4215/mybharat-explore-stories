@@ -161,14 +161,19 @@ export function shouldIncludePodcasts(filters: FiltersState): boolean {
 }
 
 export function canEditStoryRow(row: AdminStoryRow): boolean {
-  // Rejected allowed so mis-labeled drafts can be opened and re-saved as Draft.
-  if (
-    row.status !== 'Pending' &&
-    row.status !== 'Draft' &&
-    row.status !== 'Rejected'
-  ) {
+  // Rejected stories can no longer be edited.
+  if (row.status !== 'Pending' && row.status !== 'Draft') {
     return false;
   }
+  return (
+    row.type === 'Article' ||
+    row.type === 'Blog' ||
+    row.type === 'Podcast'
+  );
+}
+
+/** Duplicate is available for all supported story types, regardless of status. */
+export function canDuplicateStoryRow(row: AdminStoryRow): boolean {
   return (
     row.type === 'Article' ||
     row.type === 'Blog' ||

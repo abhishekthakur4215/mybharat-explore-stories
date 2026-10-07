@@ -14,6 +14,7 @@ import { stripHtml } from '@/lib/mappers/blog-to-story';
 import { markReturnParent } from '@/lib/navigation/return-nav';
 
 import {
+  canDuplicateStoryRow,
   canEditStoryRow,
   getVisiblePages,
   PAGE_SIZE_OPTIONS,
@@ -181,13 +182,6 @@ export function ManagementStoriesTable({
                   Category
                 </span>
               </th>
-              <th scope="col" className={styles.thCreatedBy}>
-                <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                >
-                  Created By
-                </span>
-              </th>
               <th scope="col" className={styles.thDate}>
                 <span
                   className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
@@ -232,7 +226,7 @@ export function ManagementStoriesTable({
             {loading && rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={10}
+                  colSpan={9}
                   className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
                 >
                   Loading stories…
@@ -241,7 +235,7 @@ export function ManagementStoriesTable({
             ) : error && rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={10}
+                  colSpan={9}
                   className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
                   role="alert"
                 >
@@ -251,7 +245,7 @@ export function ManagementStoriesTable({
             ) : rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={10}
+                  colSpan={9}
                   className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
                 >
                   No stories match the selected filters.
@@ -282,9 +276,6 @@ export function ManagementStoriesTable({
                     </td>
                     <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
                       <TruncatedCell value={row.category} />
-                    </td>
-                    <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
-                      <TruncatedCell value={row.createdBy} />
                     </td>
                     <td
                       className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.dateCell}`}
@@ -331,9 +322,7 @@ export function ManagementStoriesTable({
                           </button>
                         )}
 
-                        {row.type === 'Article' ||
-                        row.type === 'Blog' ||
-                        row.type === 'Podcast' ? (
+                        {canDuplicateStoryRow(row) ? (
                           <span
                             className={styles.tooltipWrapper}
                             data-tooltip={duplicatingId === row.id ? 'Duplicating...' : 'Duplicate'}
@@ -388,7 +377,7 @@ export function ManagementStoriesTable({
                               row.type === 'Article' ||
                               row.type === 'Blog' ||
                               row.type === 'Podcast'
-                                ? `Edit ${row.title} (available for Pending, Draft, or Rejected)`
+                                ? `Edit ${row.title} (available for Pending or Draft)`
                                 : `Edit ${row.title} (not available)`
                             }
                             disabled

@@ -448,6 +448,8 @@ export function DateRangeFilter({
 }: DateRangeFilterProps) {
   const menuId = useId();
   const hasValue = Boolean(dateFrom || dateTo);
+  // Future dates are not valid for created-on filtering — cap selection at today.
+  const today = todayIso();
 
   return (
     <div className={`${styles.filterControl} ${styles.dateFilterControl}`}>
@@ -475,13 +477,14 @@ export function DateRangeFilter({
           <DateTextField
             label="From"
             isoValue={dateFrom}
-            maxIso={dateTo || DATE_INPUT_MAX}
+            maxIso={dateTo && dateTo < today ? dateTo : today}
             onChange={(value) => onChange("dateFrom", value)}
           />
           <DateTextField
             label="To"
             isoValue={dateTo}
             minIso={dateFrom || DATE_INPUT_MIN}
+            maxIso={today}
             onChange={(value) => onChange("dateTo", value)}
           />
         </div>
