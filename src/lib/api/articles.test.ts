@@ -109,6 +109,8 @@ describe("articles API client", () => {
       offset: 20,
       category_name: "Youth Stories",
       article_status: 1,
+      from_date: "2026-01-01",
+      to_date: "2026-01-31",
     });
 
     expect(captured).toEqual({
@@ -116,6 +118,8 @@ describe("articles API client", () => {
       offset: 20,
       category_name: "Youth Stories",
       article_status: 1,
+      from_date: "2026-01-01",
+      to_date: "2026-01-31",
     });
   });
 

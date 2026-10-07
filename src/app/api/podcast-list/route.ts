@@ -16,7 +16,34 @@ type PodcastListRequestBody = {
   limit?: number;
   /** WP string alias, or UI integer 0–4 (converted before upstream). */
   status?: number | string;
+  statuses?: Array<number | string>;
+  category_name?: string;
+  category_names?: string[];
+  from_date?: string;
+  to_date?: string;
 };
+
+function appendQueryString(
+  query: Record<string, string | number | undefined>,
+  key: string,
+  value: string | undefined,
+): void {
+  const trimmed = value?.trim();
+  if (trimmed) query[key] = trimmed;
+}
+
+function wireStatus(raw: number | string): string {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return String(toPodcastApiStatusWire(raw as PodcastModerationStatusCode));
+  }
+  const asNum = Number(raw);
+  if (Number.isFinite(asNum) && String(raw).trim() === String(asNum)) {
+    return String(
+      toPodcastApiStatusWire(asNum as PodcastModerationStatusCode),
+    );
+  }
+  return String(raw).trim().toLowerCase();
+}
 
 /**
  * My Stories list proxy — browser POST `{ page, limit }` (article/blog ELK parity);
@@ -40,21 +67,28 @@ export async function POST(request: Request): Promise<Response> {
     page,
     limit,
   };
-  if (body?.status !== undefined && body?.status !== null && body.status !== '') {
-    const raw = body.status;
-    if (typeof raw === 'number' && Number.isFinite(raw)) {
-      query.status = toPodcastApiStatusWire(raw as PodcastModerationStatusCode);
-    } else {
-      const asNum = Number(raw);
-      if (Number.isFinite(asNum) && String(raw).trim() === String(asNum)) {
-        query.status = toPodcastApiStatusWire(
-          asNum as PodcastModerationStatusCode,
-        );
-      } else {
-        query.status = String(raw).trim().toLowerCase();
-      }
-    }
+
+  if (
+    body?.status !== undefined &&
+    body?.status !== null &&
+    body.status !== ''
+  ) {
+    query.status = wireStatus(body.status);
+  } else if (body?.statuses && body.statuses.length > 0) {
+    query.status = body.statuses.map((item) => wireStatus(item)).join(',');
   }
+
+  if (body?.category_names && body.category_names.length > 1) {
+    query.category_name = body.category_names.join(',');
+  } else {
+    appendQueryString(
+      query,
+      'category_name',
+      body?.category_name ?? body?.category_names?.[0],
+    );
+  }
+  appendQueryString(query, 'from_date', body?.from_date);
+  appendQueryString(query, 'to_date', body?.to_date);
 
   const headers: Record<string, string> = {
     Accept: 'application/json',

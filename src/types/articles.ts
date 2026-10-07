@@ -53,14 +53,18 @@ export type ListMyArticlesParams = {
   page?: number;
   /** Page size (API field name is `offset`; default 20, max 100). */
   offset?: number;
-  article_status?: number | string;
+  article_status?: number | string | number[];
   article_title?: string;
   category_name?: string;
+  /** When multiple categories are selected in My Stories. */
+  category_names?: string[];
   tag_name?: string;
   author_name?: string;
   author_country?: string;
   author_state?: string;
   author_district?: string;
+  from_date?: string;
+  to_date?: string;
 };
 
 /** View/like counts on article list and get responses. */

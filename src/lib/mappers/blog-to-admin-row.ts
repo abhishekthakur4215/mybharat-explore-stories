@@ -21,42 +21,53 @@ export function mapBlogStatusToAdmin(
 }
 
 /**
- * Map UI status filter → WP `blog_status` array.
- * Empty filter → draft (0,4) + published + pending + rejected.
+ * Map UI status filter → WP `blog_status` array (one code per selected label).
+ * Empty filter → all moderation statuses.
  */
+const ALL_BLOG_MODERATION_STATUSES = [
+  BLOG_MODERATION_STATUS.unpublished,
+  BLOG_MODERATION_STATUS.draft,
+  BLOG_MODERATION_STATUS.published,
+  BLOG_MODERATION_STATUS.pending,
+  BLOG_MODERATION_STATUS.rejected,
+] as const;
+
+function blogStatusCodesForLabel(label: string): number[] {
+  if (label === 'Draft') {
+    return [BLOG_MODERATION_STATUS.draft];
+  }
+  if (label === 'Unpublished') {
+    return [BLOG_MODERATION_STATUS.unpublished];
+  }
+  if (label === 'Pending' || label === 'Submitted') {
+    return [BLOG_MODERATION_STATUS.pending];
+  }
+  if (label === 'Rejected') return [BLOG_MODERATION_STATUS.rejected];
+  if (label === 'Published') {
+    return [BLOG_MODERATION_STATUS.published];
+  }
+  return [];
+}
+
 export function adminStatusToBlogStatuses(
   statuses: string[],
 ): number[] | undefined {
-  if (statuses.length !== 1) {
-    return [
-      BLOG_MODERATION_STATUS.unpublished,
-      BLOG_MODERATION_STATUS.draft,
-      BLOG_MODERATION_STATUS.published,
-      BLOG_MODERATION_STATUS.pending,
-      BLOG_MODERATION_STATUS.rejected,
-    ];
+  if (statuses.length === 0) {
+    return [...ALL_BLOG_MODERATION_STATUSES];
   }
-  if (statuses[0] === 'Draft') {
-    return [
-      BLOG_MODERATION_STATUS.draft,
-      BLOG_MODERATION_STATUS.unpublished,
-    ];
+
+  const codes = new Set<number>();
+  for (const label of statuses) {
+    for (const code of blogStatusCodesForLabel(label)) {
+      codes.add(code);
+    }
   }
-  if (statuses[0] === 'Unpublished') {
-    return [BLOG_MODERATION_STATUS.unpublished];
+
+  if (codes.size === 0) {
+    return [...ALL_BLOG_MODERATION_STATUSES];
   }
-  if (statuses[0] === 'Pending') return [BLOG_MODERATION_STATUS.pending];
-  if (statuses[0] === 'Rejected') return [BLOG_MODERATION_STATUS.rejected];
-  if (statuses[0] === 'Published') {
-    return [BLOG_MODERATION_STATUS.published];
-  }
-  return [
-    BLOG_MODERATION_STATUS.unpublished,
-    BLOG_MODERATION_STATUS.draft,
-    BLOG_MODERATION_STATUS.published,
-    BLOG_MODERATION_STATUS.pending,
-    BLOG_MODERATION_STATUS.rejected,
-  ];
+
+  return [...codes];
 }
 
 /** Map WP blog list item → admin management table row (type Blog). */
