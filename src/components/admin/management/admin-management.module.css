@@ -626,6 +626,10 @@
   width: 12%;
 }
 
+.thCreatedBy {
+  width: 12%;
+}
+
 .thDate {
   width: 120px;
   min-width: 120px;

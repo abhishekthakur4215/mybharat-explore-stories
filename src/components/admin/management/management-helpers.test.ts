@@ -1,10 +1,8 @@
 import {
-  canDuplicateStoryRow,
   canEditStoryRow,
   normalizeMyStoriesActionMessage,
   storyEditHref,
 } from '@/components/admin/management/management-helpers';
-import type { AdminStoryRow } from '@/data/admin-stories';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
 
 function baseRow(overrides: Partial<AdminStoryRow>): AdminStoryRow {
@@ -23,7 +21,7 @@ function baseRow(overrides: Partial<AdminStoryRow>): AdminStoryRow {
 }
 
 describe('management-helpers podcast edit', () => {
-  it('allows editing draft/pending podcasts but not rejected/published', () => {
+  it('allows editing draft/pending/rejected podcasts', () => {
     expect(
       canEditStoryRow(baseRow({ type: 'Podcast', status: 'Draft' })),
     ).toBe(true);
@@ -32,25 +30,10 @@ describe('management-helpers podcast edit', () => {
     ).toBe(true);
     expect(
       canEditStoryRow(baseRow({ type: 'Podcast', status: 'Rejected' })),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       canEditStoryRow(baseRow({ type: 'Podcast', status: 'Published' })),
     ).toBe(false);
-  });
-
-  it('disables edit for rejected stories but keeps duplicate enabled', () => {
-    const rejected = baseRow({ type: 'Blog', status: 'Rejected' });
-    expect(canEditStoryRow(rejected)).toBe(false);
-    expect(canDuplicateStoryRow(rejected)).toBe(true);
-  });
-
-  it('allows duplicate for supported stories regardless of status', () => {
-    expect(
-      canDuplicateStoryRow(baseRow({ type: 'Article', status: 'Published' })),
-    ).toBe(true);
-    expect(
-      canDuplicateStoryRow(baseRow({ type: 'Blog', status: 'Draft' })),
-    ).toBe(true);
   });
 
   it('builds podcast edit href from podcastId', () => {

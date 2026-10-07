@@ -184,20 +184,6 @@ export function SuccessStoriesManagement() {
   const includeWritten = shouldIncludeWrittenStories(filters);
   const includePodcast = shouldIncludePodcasts(filters);
 
-  // Some filters can't be expressed to the list APIs:
-  //  - date range: the APIs accept no date field
-  //  - multiple categories: the APIs take a single category_name, so 2+ tags
-  //    can only be matched client-side
-  // In those cases we pull a large single page and filter/paginate on the
-  // client. 100 is the max page size the articles API accepts; blogs/podcasts
-  // honor the same bound.
-  const CLIENT_FILTER_FETCH_SIZE = 100;
-  const dateFilterActive = Boolean(filters.dateFrom || filters.dateTo);
-  const multiCategoryActive = filters.category.length > 1;
-  const clientFilterActive = dateFilterActive || multiCategoryActive;
-  const fetchPage = clientFilterActive ? 1 : currentPage;
-  const fetchSize = clientFilterActive ? CLIENT_FILTER_FETCH_SIZE : pageSize;
-
   type LoadListOptions = { bypassCache?: boolean };
 
   const loadArticles = useCallback(async (options?: LoadListOptions) => {
@@ -214,8 +200,8 @@ export function SuccessStoriesManagement() {
 
     const cacheKey = buildMyStoriesListCacheKey({
       type: 'article',
-      page: fetchPage,
-      pageSize: fetchSize,
+      page: currentPage,
+      pageSize,
       filters: listCacheFilters,
       authorUserId,
     });
@@ -257,8 +243,8 @@ export function SuccessStoriesManagement() {
           filters.category.length === 1 ? filters.category[0] : undefined;
         const articleStatus = adminStatusToArticleStatus(filters.status);
         const result = await fetchMyArticles({
-          page: fetchPage,
-          offset: fetchSize,
+          page: currentPage,
+          offset: pageSize,
           category_name: categoryName,
           article_status: articleStatus,
         });
@@ -322,8 +308,8 @@ export function SuccessStoriesManagement() {
 
     const cacheKey = buildMyStoriesListCacheKey({
       type: 'written',
-      page: fetchPage,
-      pageSize: fetchSize,
+      page: currentPage,
+      pageSize,
       filters: listCacheFilters,
       authorUserId,
     });
@@ -346,8 +332,8 @@ export function SuccessStoriesManagement() {
         filters.category.length === 1 ? filters.category[0] : undefined;
       const blogStatuses = adminStatusToBlogStatuses(filters.status);
       const result = await fetchMyBlogs({
-        page: fetchPage,
-        offset: fetchSize,
+        page: currentPage,
+        offset: pageSize,
         blog_status: blogStatuses,
         category_name: categoryName ?? '',
         blog_title: '',
@@ -402,8 +388,8 @@ export function SuccessStoriesManagement() {
 
     const cacheKey = buildMyStoriesListCacheKey({
       type: 'podcast',
-      page: fetchPage,
-      pageSize: fetchSize,
+      page: currentPage,
+      pageSize,
       filters: listCacheFilters,
       authorUserId,
     });
@@ -444,8 +430,8 @@ export function SuccessStoriesManagement() {
         let rows: AdminStoryRow[] = [];
         try {
           const result = await fetchPodcastManagementList({
-            page: fetchPage,
-            pageSize: fetchSize,
+            page: currentPage,
+            pageSize,
             status: adminStatusToPodcastListStatus(filters.status),
           });
           rows = mapPodcastItemsToAdminStoryRows(result.items, {
@@ -613,19 +599,11 @@ export function SuccessStoriesManagement() {
     filters,
   ]);
 
-  // When a client-only filter is active (date range or multiple categories),
-  // the server list can't apply it, so we fetch a large page (see loaders) and
-  // paginate the client-filtered rows locally. Otherwise we rely on the
-  // server's pagination + total.
-  const totalItems = clientFilterActive ? activeRows.length : listTotal;
+  const totalItems = listTotal;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
   const safePage = Math.min(currentPage, totalPages);
 
-  const pageRows = useMemo(() => {
-    if (!clientFilterActive) return activeRows;
-    const start = (safePage - 1) * pageSize;
-    return activeRows.slice(start, start + pageSize);
-  }, [clientFilterActive, activeRows, safePage, pageSize]);
+  const pageRows = useMemo(() => activeRows, [activeRows]);
 
   async function duplicateStory(row: AdminStoryRow) {
     if (

@@ -47,7 +47,7 @@ describe('PublishingSettingsPopup', () => {
     expect(cancelBtn.className).toMatch(/ux4g-btn-secondary/);
     expect(cancelBtn.className).toMatch(/ux4g-btn-md/);
 
-    const saveBtn = screen.getByRole('button', { name: /^Save$/i });
+    const saveBtn = screen.getByRole('button', { name: /Save as Draft/i });
     expect(saveBtn.className).toMatch(/ux4g-btn/);
     expect(saveBtn.className).toMatch(/ux4g-btn-primary/);
     expect(saveBtn.className).toMatch(/ux4g-btn-md/);

@@ -60,9 +60,7 @@ const ARTICLE_BODY_MAX = 1000;
 const BLOG_BODY_MAX = 5000;
 const MAX_IMAGES = 5;
 const AUTHOR_MAX = 120;
-// Backend enforces a 255-character limit on author_bio; keep the client in sync
-// so users are warned before submit instead of hitting a server-side error.
-const AUTHOR_BIO_MAX = 255;
+const AUTHOR_BIO_MAX = 500;
 
 export function stripHtmlText(html: string): string {
   return html

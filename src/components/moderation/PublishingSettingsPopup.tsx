@@ -30,6 +30,20 @@ type PublishingSettingsPopupProps = {
   ) => void | Promise<void>;
 };
 
+function InfoIcon() {
+  return (
+    <svg viewBox="0 0 14 14" width="14" height="14" fill="none" aria-hidden="true">
+      <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.2" />
+      <path
+        d="M7 6.2V10M7 4.2h.01"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function InfoBannerIcon() {
   return (
     <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
@@ -180,7 +194,11 @@ export function PublishingSettingsPopup({
 
   const activeRow = row;
 
-  const primaryLabel = saving ? 'Saving…' : 'Save';
+  const primaryLabel = saving
+    ? 'Saving…'
+    : draft.publishStory || draft.featuredStory
+      ? 'Save & Publish'
+      : 'Save as Draft';
 
   async function handleSave() {
     if (saving) return;
@@ -204,9 +222,7 @@ export function PublishingSettingsPopup({
     setSaving(true);
     setErrorMessage('');
     try {
-      // The Publish Story toggle was removed from the UI; approved content is
-      // always published on save, so force publishStory on.
-      await onSave(activeRow, { ...draft, publishStory: true });
+      await onSave(activeRow, draft);
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -243,6 +259,32 @@ export function PublishingSettingsPopup({
         </header>
 
         <div className={styles.body}>
+          <div className={styles.settingBlock}>
+            <div className={styles.settingRow}>
+              <span className={styles.settingLabel}>Publish Story</span>
+              <button
+                type="button"
+                className={`${styles.toggle} ${draft.publishStory ? styles.toggleOn : ''}`}
+                aria-pressed={draft.publishStory}
+                aria-label="Publish Story"
+                onClick={() =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    publishStory: !prev.publishStory,
+                  }))
+                }
+              >
+                <span className={styles.toggleKnob} />
+              </button>
+            </div>
+            <p className={styles.caption}>
+              <InfoIcon />
+              Publish this story on the website
+            </p>
+          </div>
+
+          <div className={styles.divider} />
+
           <div className={styles.settingBlock}>
             <div className={styles.settingRow}>
               <span className={styles.settingLabel}>Featured Story</span>
