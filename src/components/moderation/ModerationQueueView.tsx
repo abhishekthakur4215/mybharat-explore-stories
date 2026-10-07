@@ -651,6 +651,53 @@ export function ModerationQueueView({
     }
   }
 
+  async function handleTogglePublished(row: ModerationSubmissionRow) {
+    if (actionBusyId) return;
+
+    if (row.contentType === 'podcast') {
+      setPublishedMap((prev) => ({
+        ...prev,
+        [row.id]: !prev[row.id],
+      }));
+      return;
+    }
+
+    const nextPublished = !(publishedMap[row.id] ?? Boolean(row.published));
+    setPublishedMap((prev) => ({
+      ...prev,
+      [row.id]: nextPublished,
+    }));
+    setActionBusyId(row.id);
+
+    try {
+      const result = await applyWrittenModerationAction({
+        row,
+        action: nextPublished ? 'publish' : 'unpublish',
+        statusChangedBy:
+          user?.userId != null ? String(user.userId) : undefined,
+      });
+      const msg = nextPublished
+        ? `“${row.title}” published.`
+        : `“${row.title}” unpublished.`;
+      setStatusMessage(msg);
+      if (result.usedApi) {
+        setToast({ message: msg, type: 'success' });
+      }
+    } catch {
+      setPublishedMap((prev) => ({
+        ...prev,
+        [row.id]: !nextPublished,
+      }));
+      const errMsg = nextPublished
+        ? 'Failed to publish. Please try again.'
+        : 'Failed to unpublish. Please try again.';
+      setStatusMessage(errMsg);
+      setToast({ message: errMsg, type: 'error' });
+    } finally {
+      setActionBusyId(null);
+    }
+  }
+
   async function handleSavePublishingSettings(
     row: ModerationSubmissionRow,
     settings: PublishingSettings,
@@ -943,18 +990,20 @@ export function ModerationQueueView({
                               <button
                                 type="button"
                                 className={`${styles.publishToggle} ${
-                                  publishedMap[row.id]
+                                  (publishedMap[row.id] ??
+                                  Boolean(row.published))
                                     ? styles.publishToggleOn
                                     : ''
                                 }`}
-                                aria-pressed={Boolean(publishedMap[row.id])}
-                                aria-label={`Toggle published for ${row.title}`}
-                                onClick={() =>
-                                  setPublishedMap((prev) => ({
-                                    ...prev,
-                                    [row.id]: !prev[row.id],
-                                  }))
+                                aria-pressed={
+                                  publishedMap[row.id] ??
+                                  Boolean(row.published)
                                 }
+                                aria-label={`Toggle published for ${row.title}`}
+                                disabled={actionBusyId === row.id}
+                                onClick={() => {
+                                  void handleTogglePublished(row);
+                                }}
                               >
                                 <span className={styles.publishKnob} />
                               </button>

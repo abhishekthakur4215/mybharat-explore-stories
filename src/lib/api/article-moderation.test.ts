@@ -3,11 +3,13 @@ import { rest } from 'msw';
 import { server } from '@/mocks/server';
 
 import {
+  ARTICLE_APPROVED_LIST_STATUSES,
   ARTICLE_QUEUE_STATUS,
   approveArticle,
   fetchArticleModerationKpi,
   fetchArticleModerationRows,
   rejectArticle,
+  unpublishArticle,
 } from './articles';
 
 jest.mock('js-cookie', () => ({
@@ -40,6 +42,37 @@ describe('article-moderation', () => {
 
     expect(result.rows.every((row) => row.queue === 'approved')).toBe(true);
     expect(ARTICLE_QUEUE_STATUS.approved).toBe(1);
+    expect(ARTICLE_APPROVED_LIST_STATUSES).toEqual([1, 0]);
+  });
+
+  it('lists approved articles with published and unpublished statuses', async () => {
+    const statuses: unknown[] = [];
+    server.use(
+      rest.post(`${ARTICLES_API}/articles`, async (req, res, ctx) => {
+        const body = (await req.json()) as { article_status?: number };
+        statuses.push(body.article_status);
+        return res(
+          ctx.json({
+            data: [],
+            meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+          }),
+        );
+      }),
+    );
+
+    await fetchArticleModerationRows({
+      queue: 'approved',
+      page: 1,
+      pageSize: 20,
+    });
+
+    expect(statuses).toEqual(
+      expect.arrayContaining([
+        ARTICLE_APPROVED_LIST_STATUSES[0],
+        ARTICLE_APPROVED_LIST_STATUSES[1],
+      ]),
+    );
+    expect(statuses).toHaveLength(2);
   });
 
   it('passes author and MBP ID filters to POST /articles', async () => {
@@ -99,7 +132,7 @@ describe('article-moderation', () => {
     ).rejects.toBeTruthy();
   });
 
-  it('approve posts article_status 1 and reject posts article_status 2', async () => {
+  it('approve posts article_status 1, unpublish posts 0, and reject posts 2', async () => {
     const payloads: Array<Record<string, unknown>> = [];
     server.use(
       rest.post(`${ARTICLES_API}/articles/update-article`, async (req, res, ctx) => {
@@ -109,6 +142,7 @@ describe('article-moderation', () => {
     );
 
     await approveArticle({ articleId: 104 });
+    await unpublishArticle({ articleId: 104 });
     await rejectArticle({
       articleId: 101,
       reason: 'Duplicate submission',
@@ -120,6 +154,10 @@ describe('article-moderation', () => {
       article_status: 1,
     });
     expect(payloads[1]).toEqual({
+      article_id: 104,
+      article_status: 0,
+    });
+    expect(payloads[2]).toEqual({
       article_id: 101,
       article_status: 2,
       rejection_reason: 'Duplicate submission',

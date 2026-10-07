@@ -46,11 +46,15 @@ let publicPodcastListingPromise: Promise<PodcastApiItem[]> | null = null;
 /** Shared in-flight article list for Stories Creating Change (limit 10, not the full catalog). */
 export function loadJourneyArticleStoryCards(): Promise<BlogStoryCard[]> {
   if (!journeyArticlesPromise) {
-    journeyArticlesPromise = journeyArticleCatalog.fetch().catch((error) => {
-      console.error('[home] Journey articles failed:', error);
-      journeyArticlesPromise = null;
-      return [] as BlogStoryCard[];
-    });
+    journeyArticlesPromise = journeyArticleCatalog
+      .fetch()
+      .catch((error) => {
+        console.error('[home] Journey articles failed:', error);
+        return [] as BlogStoryCard[];
+      })
+      .finally(() => {
+        journeyArticlesPromise = null;
+      });
   }
   return journeyArticlesPromise;
 }

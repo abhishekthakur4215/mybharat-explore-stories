@@ -48,6 +48,28 @@ export function isArticlesApiConfigured(): boolean {
   return Boolean(ARTICLES_API_BASE);
 }
 
+/** Public catalog / detail: only `article_status` 1 is live. */
+export const ARTICLE_PUBLIC_PUBLISHED_STATUS = 1;
+
+export function isPubliclyPublishedArticle(
+  item: Pick<ArticleApiItem, "article_status" | "status">,
+): boolean {
+  if (
+    typeof item.article_status === "number" &&
+    Number.isFinite(item.article_status)
+  ) {
+    return item.article_status === ARTICLE_PUBLIC_PUBLISHED_STATUS;
+  }
+  const statusNum = Number(item.status);
+  if (Number.isFinite(statusNum) && String(item.status ?? "").trim() !== "") {
+    return statusNum === ARTICLE_PUBLIC_PUBLISHED_STATUS;
+  }
+  const statusStr = String(item.status ?? "")
+    .toLowerCase()
+    .trim();
+  return statusStr === "published" || statusStr === "1";
+}
+
 export function buildArticlesUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return `${ARTICLES_API_BASE}${normalized}`;
@@ -446,12 +468,13 @@ export async function createArticle(
 
 /**
  * POST /articles/update-article — status-only moderation update.
- * Approve: `{ article_id, article_status: 1 }`
+ * Publish: `{ article_id, article_status: 1 }`
+ * Unpublish: `{ article_id, article_status: 0 }`
  * Reject: `{ article_id, article_status: 2, rejection_reason?, rejection_description? }`.
  */
 export type UpdateArticleModerationStatusPayload = {
   article_id: number;
-  article_status: 1 | 2;
+  article_status: 0 | 1 | 2;
   rejection_reason?: string;
   rejection_description?: string;
 };
@@ -509,6 +532,35 @@ export async function listArticles(
     token: options?.token,
   });
   return normalizeListResponse(json);
+}
+
+/**
+ * Published-only page for the public home. Uses the articles API (source of
+ * truth for unpublish) when a portal token is available. Returns `null` when
+ * unauthenticated or the request fails so callers can fall back to ELK.
+ */
+export async function listPublishedArticlesPage(params: {
+  page: number;
+  limit: number;
+  token?: string;
+}): Promise<ArticlesListResponse | null> {
+  if (!isArticlesApiConfigured()) return null;
+  const token = readArticlesToken(params.token);
+  if (!token) return null;
+
+  try {
+    return await listArticles(
+      {
+        article_status: ARTICLE_PUBLIC_PUBLISHED_STATUS,
+        page: params.page,
+        offset: params.limit,
+      },
+      { token },
+    );
+  } catch (error) {
+    console.warn("[articles] Published list failed:", error);
+    return null;
+  }
 }
 
 /**
@@ -690,12 +742,30 @@ export async function fetchArticleDetailFromManagementInBrowser(
   }
 }
 
-/** Public article page — load detail from ELK search API in the browser. */
+/** Public article page — live status from articles API when signed in; ELK otherwise. */
 export async function fetchArticleDetailFromElkInBrowser(
   id: string,
 ): Promise<DetailPageContent | null> {
   const articleId = resolveArticleRouteId(id);
   if (!articleId) return null;
+
+  const token = readArticlesToken();
+  if (token) {
+    try {
+      const article = await getArticle(articleId, { token });
+      if (!isPubliclyPublishedArticle(article)) return null;
+      return mapArticleItemToDetailContent({
+        ...article,
+        article_id: article.article_id ?? articleId,
+      });
+    } catch (error) {
+      console.error(
+        `[articles] Published detail fetch failed for id=${id}:`,
+        error,
+      );
+      return null;
+    }
+  }
 
   try {
     const { fetchArticleByIdFromSearchApi } = await import(
@@ -731,10 +801,12 @@ export async function getArticleDetailContent(
   const routeArticleId = resolveArticleRouteId(trimmed);
   const fetchKey = routeArticleId > 0 ? routeArticleId : trimmed;
 
-  // Authenticated detail (My Stories): articles API first — ELK may omit drafts.
+  // Signed-in public detail: articles API is the publish-state source of truth.
+  // Do not fall through to ELK — it has no article_status and keeps unpublished docs.
   if (options?.token) {
     try {
       const article = await getArticle(fetchKey, options);
+      if (!isPubliclyPublishedArticle(article)) return null;
       const articleId =
         article.article_id ??
         (Number.isFinite(Number(trimmed)) && Number(trimmed) > 0
@@ -747,7 +819,7 @@ export async function getArticleDetailContent(
         engagement: article.engagement,
       });
     } catch {
-      // Fall through to ELK for published content
+      return null;
     }
   }
 
@@ -794,6 +866,7 @@ export async function getArticleDetailContent(
 // --- Moderation listing ---
 
 const ARTICLE_MODERATION_STATUS_CODES = {
+  unpublished: 0,
   published: 1,
   rejected: 2,
   pending: 3,
@@ -805,6 +878,12 @@ export const ARTICLE_QUEUE_STATUS: Record<ArticleModerationQueue, number> = {
   pending: ARTICLE_MODERATION_STATUS_CODES.pending,
   approved: ARTICLE_MODERATION_STATUS_CODES.published,
 };
+
+/** Approved submissions: published (1) and unpublished (0). */
+export const ARTICLE_APPROVED_LIST_STATUSES = [
+  ARTICLE_MODERATION_STATUS_CODES.published,
+  ARTICLE_MODERATION_STATUS_CODES.unpublished,
+] as const;
 
 export type FetchArticleModerationRowsParams = {
   queue: ArticleModerationQueue;
@@ -833,18 +912,26 @@ export async function fetchArticleModerationRows(
     ),
   );
 
-  const result = await listArticles(
-    {
-      page,
-      offset: pageSize,
-      article_status: ARTICLE_QUEUE_STATUS[params.queue],
-      article_title: params.title,
-      category_name: params.category,
-      author_name: params.authorName,
-      author_user_mbp_id: params.mbpId,
-    },
-    { token: params.token },
-  );
+  const listFilters = {
+    page,
+    offset: pageSize,
+    article_title: params.title,
+    category_name: params.category,
+    author_name: params.authorName,
+    author_user_mbp_id: params.mbpId,
+  };
+  const listOptions = { token: params.token };
+
+  const result =
+    params.queue === 'approved'
+      ? await listApprovedArticles(listFilters, listOptions)
+      : await listArticles(
+          {
+            ...listFilters,
+            article_status: ARTICLE_QUEUE_STATUS.pending,
+          },
+          listOptions,
+        );
 
   const locationContext = await loadLocationContext(
     result.data.map((item) => ({
@@ -864,6 +951,37 @@ export async function fetchArticleModerationRows(
   };
 }
 
+async function listApprovedArticles(
+  filters: Omit<ListArticlesParams, 'article_status'>,
+  options?: { token?: string },
+): Promise<ArticlesListResponse> {
+  const pages = await Promise.all(
+    ARTICLE_APPROVED_LIST_STATUSES.map((article_status) =>
+      listArticles({ ...filters, article_status }, options),
+    ),
+  );
+
+  const seen = new Set<string>();
+  const data: ArticleApiItem[] = [];
+  for (const page of pages) {
+    for (const item of page.data) {
+      const id = String(item.article_id ?? item.id ?? '').trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      data.push(item);
+    }
+  }
+
+  const total = pages.reduce((sum, page) => sum + (page.meta.total ?? 0), 0);
+  return {
+    data,
+    meta: {
+      ...pages[0]!.meta,
+      total,
+    },
+  };
+}
+
 function resolveModerationArticleId(id: string | number): number {
   const cleanId = String(id).split('?')[0]?.split('#')[0]?.trim() ?? '';
   if (!cleanId || cleanId === 'undefined' || cleanId === 'null') {
@@ -879,7 +997,7 @@ function resolveModerationArticleId(id: string | number): number {
 export async function moderateArticleStatus(
   payload: {
     article_id: number;
-    article_status: 1 | 2;
+    article_status: 0 | 1 | 2;
     rejection_reason?: string;
     rejection_description?: string;
   },
@@ -900,6 +1018,19 @@ export async function approveArticle(params: {
     {
       article_id: resolveModerationArticleId(params.articleId),
       article_status: ARTICLE_MODERATION_STATUS_CODES.published,
+    },
+    { token: params.token },
+  );
+}
+
+export async function unpublishArticle(params: {
+  articleId: number | string;
+  token?: string;
+}): Promise<void> {
+  await moderateArticleStatus(
+    {
+      article_id: resolveModerationArticleId(params.articleId),
+      article_status: ARTICLE_MODERATION_STATUS_CODES.unpublished,
     },
     { token: params.token },
   );

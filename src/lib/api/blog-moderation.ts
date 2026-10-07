@@ -839,6 +839,23 @@ export async function approveWrittenStory(params: {
   );
 }
 
+export async function unpublishWrittenStory(params: {
+  blogId: number | string;
+  statusChangedBy?: string;
+  token?: string;
+}): Promise<void> {
+  await updateBlogModerationStatus(
+    {
+      blog_id: Number(params.blogId),
+      blog_status: BLOG_MODERATION_STATUS.unpublished,
+      ...(params.statusChangedBy
+        ? { status_changed_by: params.statusChangedBy }
+        : {}),
+    },
+    { token: params.token },
+  );
+}
+
 export async function rejectWrittenStory(params: {
   blogId: number | string;
   reason: string;

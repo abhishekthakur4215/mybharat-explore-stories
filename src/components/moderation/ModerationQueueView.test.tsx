@@ -26,6 +26,7 @@ jest.mock('@/lib/api/articles', () => ({
         queue: 'pending',
         reviewHref: '/review-submission/article/101',
         sourceId: '101',
+        published: true,
       },
     ],
     total: 1,
@@ -96,11 +97,17 @@ jest.mock('@/lib/moderation/moderation-kpi', () => ({
 describe('ModerationQueueView', () => {
   beforeEach(() => {
     setAuthToken('tok');
+    window.localStorage.clear();
     const { fetchPodcastModerationRows } = jest.requireMock(
       '@/lib/api/podcast-moderation',
     ) as { fetchPodcastModerationRows: jest.Mock };
     fetchPodcastModerationRows.mockReset();
     fetchPodcastModerationRows.mockResolvedValue([]);
+    const { applyWrittenModerationAction } = jest.requireMock(
+      '@/lib/moderation/apply-written-action',
+    ) as { applyWrittenModerationAction: jest.Mock };
+    applyWrittenModerationAction.mockReset();
+    applyWrittenModerationAction.mockResolvedValue({ usedApi: true });
   });
 
   it('renders pending heading, tabs, and loaded row', async () => {
@@ -334,5 +341,73 @@ describe('ModerationQueueView', () => {
         screen.getByText(/approved and moved to Approved submissions/i),
       ).toBeInTheDocument();
     });
+  });
+
+  it('unpublishes an approved article through the publish toggle', async () => {
+    const { applyWrittenModerationAction } = jest.requireMock(
+      '@/lib/moderation/apply-written-action',
+    ) as { applyWrittenModerationAction: jest.Mock };
+    applyWrittenModerationAction.mockResolvedValue({ usedApi: true });
+
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="approved"
+            title="Approved submissions"
+            subtitle="Approved queue"
+            stats={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    const toggle = await screen.findByRole('button', {
+      name: /Toggle published for Learning Today, Leading Tomorrow/i,
+    });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(toggle);
+
+    await waitFor(() => {
+      expect(applyWrittenModerationAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'unpublish',
+          row: expect.objectContaining({ id: 'article-101' }),
+        }),
+      );
+    });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('reverts the publish toggle when the API fails', async () => {
+    const { applyWrittenModerationAction } = jest.requireMock(
+      '@/lib/moderation/apply-written-action',
+    ) as { applyWrittenModerationAction: jest.Mock };
+    applyWrittenModerationAction.mockRejectedValueOnce(new Error('down'));
+
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="approved"
+            title="Approved submissions"
+            subtitle="Approved queue"
+            stats={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    const toggle = await screen.findByRole('button', {
+      name: /Toggle published for Learning Today, Leading Tomorrow/i,
+    });
+    fireEvent.click(toggle);
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByText(/Failed to unpublish. Please try again./i).length,
+      ).toBeGreaterThan(0);
+    });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
   });
 });

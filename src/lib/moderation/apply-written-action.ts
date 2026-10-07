@@ -3,22 +3,31 @@
 import {
   approveArticle,
   rejectArticle,
+  unpublishArticle,
 } from '@/lib/api/articles';
 import { isArticlesApiConfigured } from '@/lib/api/articles';
 import {
   approveWrittenStory,
   rejectWrittenStory,
+  unpublishWrittenStory,
 } from '@/lib/api/blog-moderation';
 import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation';
 import type { ModerationSubmissionRow } from '@/types/moderation';
 
+export type ModerationAction =
+  | 'approve'
+  | 'reject'
+  | 'publish'
+  | 'unpublish';
+
 /**
- * Applies approve/reject for Written Stories and Articles via backend APIs when configured.
+ * Applies approve/reject/publish/unpublish for Written Stories and Articles
+ * via backend APIs when configured.
  * Non-supported types (or missing API config) skip the network call — caller keeps local UX.
  */
 export async function applyModerationAction(params: {
   row: ModerationSubmissionRow;
-  action: 'approve' | 'reject';
+  action: ModerationAction;
   reason?: string;
   description?: string;
   statusChangedBy?: string;
@@ -26,8 +35,13 @@ export async function applyModerationAction(params: {
   const { row, action, reason, description, statusChangedBy } = params;
 
   if (row.contentType === 'written' && isBlogWpApiConfigured()) {
-    if (action === 'approve') {
+    if (action === 'approve' || action === 'publish') {
       await approveWrittenStory({
+        blogId: row.sourceId,
+        statusChangedBy,
+      });
+    } else if (action === 'unpublish') {
+      await unpublishWrittenStory({
         blogId: row.sourceId,
         statusChangedBy,
       });
@@ -46,8 +60,10 @@ export async function applyModerationAction(params: {
   }
 
   if (row.contentType === 'article' && isArticlesApiConfigured()) {
-    if (action === 'approve') {
+    if (action === 'approve' || action === 'publish') {
       await approveArticle({ articleId: row.sourceId });
+    } else if (action === 'unpublish') {
+      await unpublishArticle({ articleId: row.sourceId });
     } else {
       await rejectArticle({
         articleId: row.sourceId,
