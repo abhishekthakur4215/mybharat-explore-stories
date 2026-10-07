@@ -1,6 +1,10 @@
 import type { FiltersState } from '@/components/admin/management/management-helpers';
 import type { FetchBlogListPayload } from '@/lib/api/blog-moderation';
 import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation';
+import {
+  PODCAST_MODERATION_STATUS,
+  type PodcastModerationStatusCode,
+} from '@/lib/api/podcast-config';
 import type { ListMyArticlesParams } from '@/types/articles';
 
 import { adminStatusToBlogStatuses } from '@/lib/mappers/blog-to-admin-row';
@@ -98,8 +102,8 @@ export function buildMyStoriesFetchBlogPayload(
 }
 
 export type MyStoriesPodcastListFilters = {
-  status?: number;
-  statuses?: number[];
+  status?: PodcastModerationStatusCode;
+  statuses?: PodcastModerationStatusCode[];
   category_name?: string;
   category_names?: string[];
   from_date?: string;
@@ -108,21 +112,21 @@ export type MyStoriesPodcastListFilters = {
 
 function adminStatusesToPodcastStatusCodes(
   statuses: string[],
-): number[] | undefined {
+): PodcastModerationStatusCode[] | undefined {
   if (statuses.length === 0) return undefined;
 
-  const mapLabel = (label: string): number | null => {
-    if (label === 'Draft') return BLOG_MODERATION_STATUS.draft;
-    if (label === 'Unpublished') return BLOG_MODERATION_STATUS.unpublished;
+  const mapLabel = (label: string): PodcastModerationStatusCode | null => {
+    if (label === 'Draft') return PODCAST_MODERATION_STATUS.draft;
+    if (label === 'Unpublished') return PODCAST_MODERATION_STATUS.unpublished;
     if (label === 'Pending' || label === 'Submitted') {
-      return BLOG_MODERATION_STATUS.pending;
+      return PODCAST_MODERATION_STATUS.pending;
     }
-    if (label === 'Rejected') return BLOG_MODERATION_STATUS.rejected;
-    if (label === 'Published') return BLOG_MODERATION_STATUS.published;
+    if (label === 'Rejected') return PODCAST_MODERATION_STATUS.rejected;
+    if (label === 'Published') return PODCAST_MODERATION_STATUS.published;
     return null;
   };
 
-  const codes = new Set<number>();
+  const codes = new Set<PodcastModerationStatusCode>();
   for (const label of statuses) {
     const code = mapLabel(label);
     if (code !== null) codes.add(code);

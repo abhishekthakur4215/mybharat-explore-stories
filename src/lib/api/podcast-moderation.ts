@@ -195,7 +195,7 @@ export type FetchPodcastManagementListOptions = {
   page?: number;
   pageSize?: number;
   status?: PodcastModerationStatusCode;
-  statuses?: number[];
+  statuses?: PodcastModerationStatusCode[];
   category_name?: string;
   category_names?: string[];
   from_date?: string;
