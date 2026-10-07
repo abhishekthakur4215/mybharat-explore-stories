@@ -6,7 +6,7 @@
 import { FEATURED_API_BASE_URL as SHARED_FEATURED_API_BASE_URL } from '@/constants/constants';
 import { authHeadersFromToken, readAuthToken, readDevOnlyEnvToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
-import { getArticle, listArticles } from '@/lib/api/articles';
+import { getArticle, isPubliclyPublishedArticle, listArticles } from '@/lib/api/articles';
 import { loadLocationContext } from '@/lib/mappers/location-context';
 import { firstNonEmpty } from '@/lib/strings';
 import { ARTICLE_MODERATION_STATUS } from '@/lib/mappers/article-to-moderation';
@@ -603,10 +603,56 @@ export function findArticleByContentId(
   );
 }
 
+async function listPublishedArticlesForFeatured(
+  token: string,
+  neededIds?: Set<number>,
+): Promise<ArticleApiItem[]> {
+  const all: ArticleApiItem[] = [];
+  const foundIds = new Set<number>();
+  let page = 1;
+  let totalPages = 1;
+
+  const stillNeedListScan = () =>
+    !neededIds ||
+    neededIds.size === 0 ||
+    foundIds.size < neededIds.size;
+
+  while (page <= totalPages && page <= 50 && stillNeedListScan()) {
+    const result = await listArticles(
+      {
+        article_status: ARTICLE_MODERATION_STATUS.published,
+        offset: 100,
+        page,
+      },
+      { token },
+    );
+    all.push(...result.data);
+    for (const article of result.data) {
+      const featuredId = resolveArticleFeaturedId(article);
+      if (featuredId != null) foundIds.add(featuredId);
+    }
+    totalPages = Math.max(1, result.meta.totalPages);
+    if (result.data.length === 0) break;
+    page += 1;
+  }
+  return all;
+}
+
 async function getPublishedArticles(
   token?: string,
   neededIds?: Set<number>,
 ): Promise<ArticleApiItem[]> {
+  if (token) {
+    try {
+      return await listPublishedArticlesForFeatured(token, neededIds);
+    } catch (error) {
+      console.warn(
+        '[featured] Published articles list failed, falling back to search:',
+        error,
+      );
+    }
+  }
+
   try {
     const { fetchArticlesFromSearchApi } = await import(
       '@/lib/api/search-content'
@@ -619,36 +665,10 @@ async function getPublishedArticles(
     // Fall back to backend listArticles
   }
 
-  const all: ArticleApiItem[] = [];
-  const foundIds = new Set<number>();
-  let page = 1;
-  let totalPages = 1;
-
-  const stillNeedListScan = () =>
-    !neededIds ||
-    neededIds.size === 0 ||
-    foundIds.size < neededIds.size;
+  if (!token) return [];
 
   try {
-    while (page <= totalPages && page <= 50 && stillNeedListScan()) {
-      const result = await listArticles(
-        {
-          article_status: ARTICLE_MODERATION_STATUS.published,
-          offset: 100,
-          page,
-        },
-        { token },
-      );
-      all.push(...result.data);
-      for (const article of result.data) {
-        const featuredId = resolveArticleFeaturedId(article);
-        if (featuredId != null) foundIds.add(featuredId);
-      }
-      totalPages = Math.max(1, result.meta.totalPages);
-      if (result.data.length === 0) break;
-      page += 1;
-    }
-    return all;
+    return await listPublishedArticlesForFeatured(token, neededIds);
   } catch (error) {
     console.error('[featured] Failed to load articles for hydration:', error);
     return [];
@@ -670,6 +690,10 @@ async function fetchArticlesByContentIds(
   const results = await Promise.all(
     unique.map(async (id) => {
       try {
+        if (token) {
+          const article = await getArticle(id, { token });
+          return isPubliclyPublishedArticle(article) ? article : null;
+        }
         const fromSearch = await fetchArticleByIdFromSearchApi(id);
         if (fromSearch) return fromSearch;
         return await getArticle(id, { token });

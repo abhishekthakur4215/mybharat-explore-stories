@@ -246,11 +246,25 @@ export async function getCreatingChangeStoryCards(): Promise<BlogStoryCard[]> {
   return getBlogStoryCards();
 }
 
-/** Published articles for Journeys › Article (one ELK page: `{ page, limit }`). */
+/** Published articles for Journeys › Article (articles API when signed in). */
 export async function getJourneyArticlePage(options: {
   page: number;
   limit: number;
 }): Promise<{ items: BlogStoryCard[]; total: number }> {
+  const { listPublishedArticlesPage } = await import('@/lib/api/articles');
+  const published = await listPublishedArticlesPage({
+    page: options.page,
+    limit: options.limit,
+  });
+  if (published) {
+    return {
+      items: published.data
+        .map(mapArticleItemToCard)
+        .filter((card): card is BlogStoryCard => card !== null),
+      total: published.meta.total,
+    };
+  }
+
   const { items, total } = await fetchArticlesPageFromSearchApi({
     page: options.page,
     limit: options.limit,
@@ -279,10 +293,23 @@ export async function getJourneyBlogPage(options: {
   };
 }
 
-/** Published articles for Journeys › Article (full ELK catalog, UI paginates). */
+/** Published articles for Journeys › Article (articles API when signed in). */
 export async function getJourneyArticleStoryCards(options?: {
   limit?: number;
 }): Promise<BlogStoryCard[]> {
+  const { listPublishedArticlesPage } = await import('@/lib/api/articles');
+  if (options?.limit != null) {
+    const published = await listPublishedArticlesPage({
+      page: 1,
+      limit: options.limit,
+    });
+    if (published) {
+      return published.data
+        .map(mapArticleItemToCard)
+        .filter((card): card is BlogStoryCard => card !== null);
+    }
+  }
+
   const elkArticles =
     options?.limit != null
       ? await fetchArticlesFromSearchApi({

@@ -17,6 +17,7 @@ import {
   postBlog,
   rejectWrittenStory,
   toPersistedDraftBlogStatus,
+  unpublishWrittenStory,
   updateBlogContent,
   updateBlogModerationStatus,
   waitForMyBlogByTitle,
@@ -141,6 +142,9 @@ describe('blog-moderation API', () => {
 
     await approveWrittenStory({ blogId: 101 });
     expect(lastStatus).toBe(1);
+
+    await unpublishWrittenStory({ blogId: 101 });
+    expect(lastStatus).toBe(0);
 
     await rejectWrittenStory({ blogId: 101, reason: 'Off topic' });
     expect(lastStatus).toBe(2);

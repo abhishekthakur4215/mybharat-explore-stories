@@ -10,8 +10,10 @@ import {
   getArticle,
   getArticleDetailContent,
   getArticleEngagement,
+  isPubliclyPublishedArticle,
   likeArticle,
   listArticles,
+  listPublishedArticlesPage,
   recordArticleView,
   unlikeArticle,
   updateArticle,
@@ -474,5 +476,116 @@ describe("articles API client", () => {
     await expect(
       fetchArticleDetailFromManagementInBrowser("178"),
     ).resolves.toBeNull();
+  });
+
+  it("treats only article_status 1 as publicly published", () => {
+    expect(isPubliclyPublishedArticle({ article_status: 1 })).toBe(true);
+    expect(isPubliclyPublishedArticle({ article_status: 0 })).toBe(false);
+    expect(isPubliclyPublishedArticle({ article_status: 2 })).toBe(false);
+    expect(isPubliclyPublishedArticle({ status: "published" })).toBe(true);
+  });
+
+  it("lists published articles with article_status 1", async () => {
+    let captured: { article_status?: number; page?: number; offset?: number } | null =
+      null;
+    server.use(
+      rest.post(`${ARTICLES_API}/articles`, async (req, res, ctx) => {
+        captured = (await req.json()) as typeof captured;
+        return res(
+          ctx.json({
+            data: [
+              {
+                article_id: 49,
+                article_title: "Live article",
+                article_status: 1,
+              },
+            ],
+            meta: { page: 1, limit: 4, total: 1, totalPages: 1 },
+          }),
+        );
+      }),
+    );
+
+    const page = await listPublishedArticlesPage({ page: 1, limit: 4 });
+    expect(captured).toEqual({
+      page: 1,
+      offset: 4,
+      article_status: 1,
+    });
+    expect(page?.data).toHaveLength(1);
+  });
+
+  it("hides unpublished articles on the public detail page when signed in", async () => {
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/fetch-article`, async (req, res, ctx) => {
+        const body = (await req.json()) as { article_id?: number };
+        return res(
+          ctx.json({
+            data: {
+              article_id: body.article_id ?? 49,
+              article_title: "Unpublished article",
+              article_description: "<p>Body</p>",
+              article_status: 0,
+            },
+          }),
+        );
+      }),
+      rest.post(`${SEARCH_API}/articles`, (_req, res, ctx) =>
+        res(
+          ctx.json({
+            statusCode: 200,
+            total: 1,
+            records: [
+              {
+                _source: {
+                  article_id: 49,
+                  article_title: "Unpublished article",
+                  published_at: "2026-09-29T17:33:02.000Z",
+                },
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+
+    await expect(
+      getArticleDetailContent("49", { token: "test-articles-token" }),
+    ).resolves.toBeNull();
+  });
+
+  it("loads Journeys articles from the published articles API, not ELK", async () => {
+    let articlesCalls = 0;
+    let elkCalls = 0;
+    server.use(
+      rest.post(`${ARTICLES_API}/articles`, async (req, res, ctx) => {
+        articlesCalls += 1;
+        const body = (await req.json()) as { article_status?: number };
+        expect(body.article_status).toBe(1);
+        return res(
+          ctx.json({
+            data: [
+              {
+                article_id: 10,
+                article_title: "Published only",
+                article_status: 1,
+                article_summary: "Live",
+              },
+            ],
+            meta: { page: 1, limit: 4, total: 1, totalPages: 1 },
+          }),
+        );
+      }),
+      rest.post(`${SEARCH_API}/articles`, (_req, res, ctx) => {
+        elkCalls += 1;
+        return res(ctx.json({ total: 0, records: [] }));
+      }),
+    );
+
+    const { getJourneyArticlePage } = await import("./blogs");
+    const page = await getJourneyArticlePage({ page: 1, limit: 4 });
+    expect(articlesCalls).toBe(1);
+    expect(elkCalls).toBe(0);
+    expect(page.items.map((item) => item.title)).toEqual(["Published only"]);
   });
 });
