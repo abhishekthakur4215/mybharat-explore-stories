@@ -44,11 +44,15 @@ describe('blog-to-admin-row mapper', () => {
 
   it('maps status filter to blog_status arrays', () => {
     expect(adminStatusToBlogStatuses([])).toEqual([0, 4, 1, 3, 2]);
-    expect(adminStatusToBlogStatuses(['Draft'])).toEqual([4, 0]);
+    expect(adminStatusToBlogStatuses(['Draft'])).toEqual([4]);
     expect(adminStatusToBlogStatuses(['Unpublished'])).toEqual([0]);
     expect(adminStatusToBlogStatuses(['Pending'])).toEqual([3]);
     expect(adminStatusToBlogStatuses(['Rejected'])).toEqual([2]);
     expect(adminStatusToBlogStatuses(['Published'])).toEqual([1]);
+    expect(adminStatusToBlogStatuses(['Published', 'Pending'])).toEqual([
+      1, 3,
+    ]);
+    expect(adminStatusToBlogStatuses(['Draft', 'Unpublished'])).toEqual([4, 0]);
   });
 
   it('returns null without title or id', () => {

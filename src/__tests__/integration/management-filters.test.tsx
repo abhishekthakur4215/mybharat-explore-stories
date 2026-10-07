@@ -107,12 +107,18 @@ const draftBlogTwo = {
   posted_date: '2026-07-08',
 };
 
+const allBlogs = [publishedBlog, draftBlogOne, draftBlogTwo];
+
 describe('management filters integration', () => {
   beforeEach(() => {
     mockUseSearchParams.mockReturnValue(new URLSearchParams());
-    mockFetchMyBlogs.mockResolvedValue({
-      blogs: [publishedBlog, draftBlogOne, draftBlogTwo],
-      total: 3,
+    mockFetchMyBlogs.mockImplementation(async (payload) => {
+      const statuses = payload.blog_status ?? [];
+      const blogs =
+        statuses.length > 0
+          ? allBlogs.filter((item) => statuses.includes(item.blog_status))
+          : allBlogs;
+      return { blogs, total: blogs.length };
     });
     mockGetBlogEngagementBatchBrowser.mockResolvedValue(new Map());
   });
@@ -131,6 +137,16 @@ describe('management filters integration', () => {
     await user.click(
       within(screen.getByRole('listbox', { name: 'Status' })).getByText('Draft'),
     );
+
+    await waitFor(() => {
+      expect(mockFetchMyBlogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          page: 1,
+          offset: 10,
+          blog_status: [4],
+        }),
+      );
+    });
 
     expect(
       screen.queryByText('Learning Today, Leading Tomorrow'),

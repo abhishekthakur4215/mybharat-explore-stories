@@ -105,6 +105,7 @@ function appendOptionalFilterFields(
   for (const [key, value] of optional) {
     if (value === undefined || value === null) continue;
     if (typeof value === "string" && value.trim() === "") continue;
+    if (Array.isArray(value) && value.length === 0) continue;
     target[key] = typeof value === "string" ? value.trim() : value;
   }
 }
@@ -138,11 +139,14 @@ function compactMyArticlesFilters(
     ["article_status", params.article_status],
     ["article_title", params.article_title],
     ["category_name", params.category_name],
+    ["category_names", params.category_names],
     ["tag_name", params.tag_name],
     ["author_name", params.author_name],
     ["author_country", params.author_country],
     ["author_state", params.author_state],
     ["author_district", params.author_district],
+    ["from_date", params.from_date],
+    ["to_date", params.to_date],
   ]);
 
   return body;

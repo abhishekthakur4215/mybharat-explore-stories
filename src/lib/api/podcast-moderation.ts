@@ -190,12 +190,21 @@ function collectKeys(item: PodcastApiItem): string[] {
  * My Stories — POST same-origin proxy with `{ page, offset }` (article parity).
  * Proxy forwards to WordPress GET list-podcasts?page=&limit=.
  */
-export async function fetchPodcastManagementList(options?: {
+export type FetchPodcastManagementListOptions = {
   token?: string;
   page?: number;
   pageSize?: number;
   status?: PodcastModerationStatusCode;
-}): Promise<PodcastListPage> {
+  statuses?: number[];
+  category_name?: string;
+  category_names?: string[];
+  from_date?: string;
+  to_date?: string;
+};
+
+export async function fetchPodcastManagementList(
+  options?: FetchPodcastManagementListOptions,
+): Promise<PodcastListPage> {
   const token = readPodcastToken(options?.token);
   const page = options?.page ?? 1;
   const limit = options?.pageSize ?? 10;
@@ -211,12 +220,29 @@ export async function fetchPodcastManagementList(options?: {
     return empty;
   }
 
-  const body: Record<string, number | string> = {
+  const body: Record<string, number | string | number[] | string[]> = {
     page,
     offset: limit,
   };
   if (options?.status !== undefined) {
     body.status = toPodcastApiStatusWire(options.status);
+  }
+  if (options?.statuses && options.statuses.length > 0) {
+    body.statuses = options.statuses.map((code) =>
+      toPodcastApiStatusWire(code as PodcastModerationStatusCode),
+    );
+  }
+  if (options?.category_name?.trim()) {
+    body.category_name = options.category_name.trim();
+  }
+  if (options?.category_names && options.category_names.length > 0) {
+    body.category_names = options.category_names;
+  }
+  if (options?.from_date?.trim()) {
+    body.from_date = options.from_date.trim();
+  }
+  if (options?.to_date?.trim()) {
+    body.to_date = options.to_date.trim();
   }
 
   try {

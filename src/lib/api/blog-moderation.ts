@@ -117,9 +117,12 @@ import type { ModerationKpiCounts, ModerationSubmissionRow } from '@/types/moder
 export type FetchBlogListPayload = {
   blog_title?: string;
   posted_date?: string;
+  from_date?: string;
+  to_date?: string;
   blog_status?: number[];
   category_id?: string;
   category_name?: string;
+  category_names?: string[];
   author_name?: string;
   blog_post_code?: string;
   author_country?: string;
