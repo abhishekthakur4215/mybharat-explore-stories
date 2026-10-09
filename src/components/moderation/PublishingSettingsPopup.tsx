@@ -23,26 +23,14 @@ type PublishingSettingsPopupProps = {
   open: boolean;
   row: ModerationSubmissionRow | null;
   initialSettings?: PublishingSettings;
+  /** Story must be published before it can be added to featured. */
+  isPublished?: boolean;
   onClose: () => void;
   onSave: (
     row: ModerationSubmissionRow,
     settings: PublishingSettings,
   ) => void | Promise<void>;
 };
-
-function InfoIcon() {
-  return (
-    <svg viewBox="0 0 14 14" width="14" height="14" fill="none" aria-hidden="true">
-      <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.2" />
-      <path
-        d="M7 6.2V10M7 4.2h.01"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 function InfoBannerIcon() {
   return (
@@ -83,6 +71,7 @@ export function PublishingSettingsPopup({
   open,
   row,
   initialSettings,
+  isPublished = false,
   onClose,
   onSave,
 }: PublishingSettingsPopupProps) {
@@ -193,15 +182,21 @@ export function PublishingSettingsPopup({
   if (!open || !row) return null;
 
   const activeRow = row;
+  const canEnableFeatured = isPublished;
+  const featuredToggleDisabled = !canEnableFeatured && !draft.featuredStory;
 
   const primaryLabel = saving
     ? 'Saving…'
-    : draft.publishStory || draft.featuredStory
-      ? 'Save & Publish'
-      : 'Save as Draft';
+    : draft.featuredStory
+      ? 'Save Featured'
+      : 'Save';
 
   async function handleSave() {
     if (saving) return;
+    if (draft.featuredStory && !isPublished) {
+      setErrorMessage('Publish this story before adding it to featured.');
+      return;
+    }
     if (
       draft.featuredStory &&
       !draft.featuredPosition &&
@@ -250,41 +245,15 @@ export function PublishingSettingsPopup({
       >
         <header className={styles.header}>
           <h2 id={titleId} className={styles.title}>
-            Publishing Settings
+            Featured Settings
           </h2>
           <p className={styles.subtitle}>
-            Configure how this approved content will appear on the MY Bharat
-            Success Stories page.
+            Choose whether this approved story appears in homepage featured
+            slots on the MY Bharat Success Stories page.
           </p>
         </header>
 
         <div className={styles.body}>
-          <div className={styles.settingBlock}>
-            <div className={styles.settingRow}>
-              <span className={styles.settingLabel}>Publish Story</span>
-              <button
-                type="button"
-                className={`${styles.toggle} ${draft.publishStory ? styles.toggleOn : ''}`}
-                aria-pressed={draft.publishStory}
-                aria-label="Publish Story"
-                onClick={() =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    publishStory: !prev.publishStory,
-                  }))
-                }
-              >
-                <span className={styles.toggleKnob} />
-              </button>
-            </div>
-            <p className={styles.caption}>
-              <InfoIcon />
-              Publish this story on the website
-            </p>
-          </div>
-
-          <div className={styles.divider} />
-
           <div className={styles.settingBlock}>
             <div className={styles.settingRow}>
               <span className={styles.settingLabel}>Featured Story</span>
@@ -293,16 +262,30 @@ export function PublishingSettingsPopup({
                 className={`${styles.toggle} ${draft.featuredStory ? styles.toggleOn : ''}`}
                 aria-pressed={draft.featuredStory}
                 aria-label="Featured Story"
-                onClick={() =>
+                aria-disabled={featuredToggleDisabled}
+                disabled={featuredToggleDisabled}
+                title={
+                  featuredToggleDisabled
+                    ? 'Publish this story before featuring it'
+                    : undefined
+                }
+                onClick={() => {
+                  if (!draft.featuredStory && !canEnableFeatured) return;
                   setDraft((prev) => ({
                     ...prev,
                     featuredStory: !prev.featuredStory,
-                  }))
-                }
+                  }));
+                }}
               >
                 <span className={styles.toggleKnob} />
               </button>
             </div>
+            {!isPublished && !draft.featuredStory ? (
+              <p className={styles.caption} role="status">
+                Publish this story using the Published toggle in the table before
+                you can add it to homepage featured.
+              </p>
+            ) : null}
             <div
               className={styles.infoBanner}
               role="status"

@@ -32,11 +32,31 @@ describe('PublishingSettingsPopup', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('disables featured toggle when the story is not published', () => {
+    render(
+      <PublishingSettingsPopup
+        open
+        row={sampleRow}
+        isPublished={false}
+        onClose={jest.fn()}
+        onSave={jest.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: /Featured Story/i }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(/Publish this story using the Published toggle/i),
+    ).toBeInTheDocument();
+  });
+
   it('applies additive UX4G classes on Cancel and Save', () => {
     render(
       <PublishingSettingsPopup
         open
         row={sampleRow}
+        isPublished
         onClose={jest.fn()}
         onSave={jest.fn()}
       />,
@@ -47,7 +67,7 @@ describe('PublishingSettingsPopup', () => {
     expect(cancelBtn.className).toMatch(/ux4g-btn-secondary/);
     expect(cancelBtn.className).toMatch(/ux4g-btn-md/);
 
-    const saveBtn = screen.getByRole('button', { name: /Save as Draft/i });
+    const saveBtn = screen.getByRole('button', { name: /^Save$/i });
     expect(saveBtn.className).toMatch(/ux4g-btn/);
     expect(saveBtn.className).toMatch(/ux4g-btn-primary/);
     expect(saveBtn.className).toMatch(/ux4g-btn-md/);

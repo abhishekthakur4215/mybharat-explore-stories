@@ -226,7 +226,7 @@ describe('ModerationQueueView', () => {
     expect(screen.getByText('15 Jul 2026')).toBeInTheDocument();
 
     const starBtn = screen.getByRole('button', {
-      name: /Publishing settings for Learning Today, Leading Tomorrow/i,
+      name: /Featured settings for Learning Today, Leading Tomorrow/i,
     });
     expect(starBtn.className).toMatch(/ux4g-icon-btn/);
     expect(starBtn.className).toMatch(/ux4g-icon-btn-sm/);
@@ -279,7 +279,7 @@ describe('ModerationQueueView', () => {
       screen.getByRole('link', { name: /Review Youth Voices Episode/i }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Publishing settings/i }),
+      screen.queryByRole('button', { name: /Featured settings/i }),
     ).not.toBeInTheDocument();
   });
 

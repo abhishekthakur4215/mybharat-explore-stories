@@ -653,6 +653,7 @@ export function ModerationQueueView({
 
   async function handleTogglePublished(row: ModerationSubmissionRow) {
     if (actionBusyId) return;
+    if (settingsMap[row.id]?.featuredStory) return;
 
     if (row.contentType === 'podcast') {
       setPublishedMap((prev) => ({
@@ -698,30 +699,36 @@ export function ModerationQueueView({
     }
   }
 
+  function rowIsPublished(row: ModerationSubmissionRow): boolean {
+    return publishedMap[row.id] ?? Boolean(row.published);
+  }
+
   async function handleSavePublishingSettings(
     row: ModerationSubmissionRow,
     settings: PublishingSettings,
   ) {
-    const result = await syncFeaturedPlacementFromSettings(row, settings, {
-      actorUserId:
-        user?.userId != null ? String(user.userId) : undefined,
-    });
+    const publishStory =
+      publishedMap[row.id] ?? Boolean(row.published);
+    const settingsToSave: PublishingSettings = {
+      ...settings,
+      publishStory,
+    };
+    const result = await syncFeaturedPlacementFromSettings(
+      row,
+      settingsToSave,
+      {
+        actorUserId:
+          user?.userId != null ? String(user.userId) : undefined,
+      },
+    );
     const nextMap = {
       ...settingsMap,
-      [row.id]: settings,
+      [row.id]: settingsToSave,
     };
     setSettingsMap(nextMap);
     writePublishingSettingsMap(nextMap);
-    setPublishedMap((prev) => ({
-      ...prev,
-      [row.id]: settings.publishStory,
-    }));
     setPublishRow(null);
-    setStatusMessage(
-      settings.publishStory
-        ? `${result.message} Publish status noted for “${row.title}”.`
-        : result.message,
-    );
+    setStatusMessage(result.message);
   }
 
   return (
@@ -1000,7 +1007,15 @@ export function ModerationQueueView({
                                   Boolean(row.published)
                                 }
                                 aria-label={`Toggle published for ${row.title}`}
-                                disabled={actionBusyId === row.id}
+                                title={
+                                  settingsMap[row.id]?.featuredStory
+                                    ? 'Unpublish is disabled while this story is featured'
+                                    : undefined
+                                }
+                                disabled={
+                                  actionBusyId === row.id ||
+                                  Boolean(settingsMap[row.id]?.featuredStory)
+                                }
                                 onClick={() => {
                                   void handleTogglePublished(row);
                                 }}
@@ -1062,7 +1077,18 @@ export function ModerationQueueView({
                                     ? styles.iconBtnStarActive
                                     : ''
                                 }`}
-                                aria-label={`Publishing settings for ${row.title}`}
+                                aria-label={`Featured settings for ${row.title}`}
+                                title={
+                                  !rowIsPublished(row) &&
+                                  !settingsMap[row.id]?.featuredStory
+                                    ? 'Publish this story before featuring it'
+                                    : undefined
+                                }
+                                disabled={
+                                  actionBusyId === row.id ||
+                                  (!rowIsPublished(row) &&
+                                    !settingsMap[row.id]?.featuredStory)
+                                }
                                 onClick={() => setPublishRow(row)}
                               >
                                 {settingsMap[row.id]?.featuredStory ? (
@@ -1187,11 +1213,12 @@ export function ModerationQueueView({
       <PublishingSettingsPopup
         open={Boolean(publishRow)}
         row={publishRow}
+        isPublished={publishRow ? rowIsPublished(publishRow) : false}
         initialSettings={
           publishRow
             ? (settingsMap[publishRow.id] ?? {
                 ...EMPTY_PUBLISHING_SETTINGS,
-                publishStory: Boolean(publishedMap[publishRow.id]),
+                publishStory: rowIsPublished(publishRow),
               })
             : EMPTY_PUBLISHING_SETTINGS
         }
