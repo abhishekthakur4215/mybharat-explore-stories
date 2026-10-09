@@ -115,6 +115,28 @@ describe('sanitizedTextHandlers', () => {
     expect(onClearError).toHaveBeenCalled();
   });
 
+  it('createSanitizedPasteHandler clamps pasted text to maxLength', () => {
+    let value = 'a'.repeat(400);
+    const input = document.createElement('textarea');
+    input.value = value;
+    input.setSelectionRange(value.length, value.length);
+
+    const handler = createSanitizedPasteHandler(value, (next) => {
+      value = next;
+      input.value = next;
+    }, { maxLength: 500 });
+
+    handler({
+      preventDefault: jest.fn(),
+      clipboardData: {
+        getData: () => 'b'.repeat(200),
+      },
+      currentTarget: input,
+    } as unknown as ClipboardEvent<HTMLTextAreaElement>);
+
+    expect(value).toHaveLength(500);
+  });
+
   it('createSanitizedPasteHandler ignores blocked clipboard payloads', () => {
     let value = 'Hello';
     const input = document.createElement('input');

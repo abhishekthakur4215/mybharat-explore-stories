@@ -9,6 +9,11 @@ import {
 
 export type PlainTextFieldMode = 'singleLine' | 'multiLine';
 
+export function clampPlainTextLength(value: string, maxLength?: number): string {
+  if (maxLength == null || maxLength <= 0) return value;
+  return value.length <= maxLength ? value : value.slice(0, maxLength);
+}
+
 type NormalizePlainTextOptions = {
   /** Trim ends — use for API payloads; keep false during live typing. */
   trim?: boolean;
@@ -94,6 +99,7 @@ type SanitizedChangeOptions = {
   getValue?: () => string;
   onClearError?: () => void;
   mode?: PlainTextFieldMode;
+  maxLength?: number;
   /** Collapse runs of spaces to one — keep false during live typing so the cursor doesn't jump. */
   collapseSpaces?: boolean;
 };
@@ -105,10 +111,13 @@ export function createSanitizedChangeHandler(
 ) {
   return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const previousValue = options?.getValue?.() ?? '';
-    const next = resolvePlainTextFieldValue(event.target.value, previousValue, {
-      mode: options?.mode,
-      collapseSpaces: options?.collapseSpaces,
-    });
+    const next = clampPlainTextLength(
+      resolvePlainTextFieldValue(event.target.value, previousValue, {
+        mode: options?.mode,
+        collapseSpaces: options?.collapseSpaces,
+      }),
+      options?.maxLength,
+    );
     setValue(next);
     if (next !== previousValue) {
       options?.onClearError?.();
@@ -139,10 +148,13 @@ export function createSanitizedPasteHandler(
     const input = event.currentTarget;
     const start = input.selectionStart ?? currentValue.length;
     const end = input.selectionEnd ?? currentValue.length;
-    const next = resolvePlainTextFieldValue(
-      `${currentValue.slice(0, start)}${sanitized}${currentValue.slice(end)}`,
-      currentValue,
-      { mode: options?.mode },
+    const next = clampPlainTextLength(
+      resolvePlainTextFieldValue(
+        `${currentValue.slice(0, start)}${sanitized}${currentValue.slice(end)}`,
+        currentValue,
+        { mode: options?.mode },
+      ),
+      options?.maxLength,
     );
     setValue(next);
     if (next !== currentValue) {

@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -62,6 +63,7 @@ import {
   mapWrittenStoryToUpdateBlog,
 } from '@/lib/mappers/written-story-to-blog';
 import {
+  AUTHOR_BIO_MAX,
   firstErrorField,
   toPlainAuthorBio,
   validateWrittenStoryStep,
@@ -215,14 +217,20 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [coverFiles, setCoverFiles] = useState<MediaUploadFile[]>([]);
   const [blogCoverImagePath, setBlogCoverImagePath] = useState('');
   const [coverUploading, setCoverUploading] = useState(false);
-  const [authorBio, setAuthorBio] = useState('');
+  const [authorBio, setAuthorBioState] = useState('');
   const [authorBioPlain, setAuthorBioPlain] = useState('');
+  const setAuthorBio = useCallback((value: string) => {
+    const plain = toPlainAuthorBio(value);
+    setAuthorBioState(
+      plain.length > AUTHOR_BIO_MAX ? plain.slice(0, AUTHOR_BIO_MAX) : plain,
+    );
+  }, []);
 
   useEffect(() => {
     if (!authorBio || !/[<>]/.test(authorBio)) return;
     const plain = toPlainAuthorBio(authorBio);
     if (plain !== authorBio) setAuthorBio(plain);
-  }, [authorBio]);
+  }, [authorBio, setAuthorBio]);
 
   const [categoryTagsMap, setCategoryTagsMap] =
     useState<WrittenStoryCategoryTagsMap>(EMPTY_WRITTEN_STORY_CATEGORY_TAGS);
