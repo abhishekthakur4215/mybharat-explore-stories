@@ -18,7 +18,7 @@ type ProtectedRouteGateProps = {
   children: ReactNode;
   /**
    * When true, user must be on ADMIN_USER_IDS allowlist.
-   * Used only for pending-submissions (see nested layout).
+   * Used by the `(moderation)` route group layout.
    */
   requireAdmin?: boolean;
   /** Where to send non-allowlisted users when `requireAdmin` is true. */

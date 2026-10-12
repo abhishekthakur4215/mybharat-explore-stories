@@ -31,9 +31,9 @@ function matchesAllowlistId(
 }
 
 /**
- * True when the signed-in user may access the pending-submissions moderation queue.
- * Other routes (my-stories, create-written-story, etc.) only require login.
- * Non-admins on pending-submissions are redirected to Yuva `/pages/error_msg/8`.
+ * True when the signed-in user may access `(moderation)` routes (pending/approved/featured/review).
+ * Author routes (my-stories, create-written-story, etc.) only require login.
+ * Non-admins on moderation routes are redirected to Yuva `/pages/error_msg/8`.
  * On localhost with an empty allowlist, any authenticated user is allowed (dev only).
  */
 export function isAdminUser(

@@ -52,7 +52,9 @@ export default function ModerationLayout({ children }: ModerationLayoutProps) {
 
   return (
     <ModerationDecisionsProvider>
-      <ProtectedRouteGate requireAdmin={false}>{children}</ProtectedRouteGate>
+      <ProtectedRouteGate requireAdmin adminDeniedAction="yuva-unauthorized">
+        {children}
+      </ProtectedRouteGate>
     </ModerationDecisionsProvider>
   );
 }
