@@ -56,6 +56,10 @@ import {
   existingCoverFileFromBlog,
   mapBlogApiToFormPrefill,
 } from '@/lib/mappers/blog-to-create-payload';
+import {
+  resolveDistrictIdByName,
+  resolveStateIdByName,
+} from '@/lib/mappers/location-context';
 import { mapWrittenStoryToCreateArticle } from '@/lib/mappers/written-story-to-article';
 import {
   ensurePostableBlogPayload,
@@ -479,7 +483,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
 
     if (editBlogId) {
       fetchWrittenStoryDetails(editBlogId)
-        .then((details) => {
+        .then(async (details) => {
           if (cancelled) return;
           if (!details?.blog) {
             setLoadError('Failed to load blog for editing.');
@@ -505,15 +509,39 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
           setBlogCoverImagePath(prefill.blogCoverImagePath);
           const existingCover = existingCoverFileFromBlog(details.blog);
           setCoverFiles(existingCover ? [existingCover] : []);
-          if (prefill.authorStateId > 0) {
-            setState(String(prefill.authorStateId));
+
+          let stateId = prefill.authorStateId;
+          let districtId = prefill.authorCityId;
+          const stateLabel = details.blog.state?.trim() ?? '';
+          const districtLabel = details.blog.district?.trim() ?? '';
+
+          try {
+            if (stateId <= 0 && stateLabel) {
+              const states =
+                masterStates.length > 0
+                  ? masterStates
+                  : await fetchMasterStates();
+              stateId = resolveStateIdByName(states, stateLabel) ?? 0;
+            }
+            if (districtId <= 0 && districtLabel && stateId > 0) {
+              const districts = await fetchMasterDistricts(stateId);
+              districtId = resolveDistrictIdByName(districts, districtLabel) ?? 0;
+            }
+          } catch {
+            // Keep selects empty if CDN masters are unavailable.
+          }
+
+          if (cancelled) return;
+
+          if (stateId > 0) {
+            setState(String(stateId));
             setStateLocked(true);
           } else {
             setState('');
             setStateLocked(false);
           }
-          if (prefill.authorCityId > 0) {
-            setDistrict(String(prefill.authorCityId));
+          if (districtId > 0) {
+            setDistrict(String(districtId));
             setDistrictLocked(true);
           } else {
             setDistrict('');

@@ -40,6 +40,35 @@ export function parseMasterId(
   return undefined;
 }
 
+function locationNameKey(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+/** Match CDN master row by API free-text name (case-insensitive). */
+export function resolveStateIdByName(
+  states: MasterState[],
+  name: string,
+): number | undefined {
+  const key = locationNameKey(name);
+  if (!key) return undefined;
+  for (const state of states) {
+    if (locationNameKey(state.name) === key) return state.id;
+  }
+  return undefined;
+}
+
+export function resolveDistrictIdByName(
+  districts: MasterDistrict[],
+  name: string,
+): number | undefined {
+  const key = locationNameKey(name);
+  if (!key) return undefined;
+  for (const district of districts) {
+    if (locationNameKey(district.name) === key) return district.id;
+  }
+  return undefined;
+}
+
 /** True when CDN master lookup is required to fill missing labels. */
 export function itemNeedsMasterLocationLookup(
   item: LocationLookupItem,
