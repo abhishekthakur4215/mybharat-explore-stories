@@ -7,6 +7,18 @@ import {
 
 import styles from '../written-story.module.css';
 
+/**
+ * Length shown in the counter. A trailing run of whitespace counts as a single
+ * character while it is still at the end, so holding spacebar after a sentence
+ * doesn't inflate the count. Once a non-space character follows, those spaces
+ * are no longer trailing and count in full. Interior spaces always count.
+ */
+function countedLength(value: string): number {
+  const trailing = value.length - value.replace(/\s+$/, '').length;
+  if (trailing <= 1) return value.length;
+  return value.length - trailing + 1;
+}
+
 type PlainShortDescriptionInputProps = {
   id?: string;
   value: string;
@@ -37,14 +49,19 @@ export function PlainShortDescriptionInput({
   rows = 4,
 }: PlainShortDescriptionInputProps) {
   const textMode = singleLine ? 'singleLine' : 'multiLine';
+  // Keep spaces intact while typing — space runs are collapsed only when the
+  // value is normalized for the API on submit. Collapsing live breaks typing
+  // a space between words and makes the cursor jump.
   const handleChange = createSanitizedChangeHandler(onChange, {
     getValue: () => value,
     mode: textMode,
     maxLength,
+    collapseSpaces: false,
   });
   const handlePaste = createSanitizedPasteHandler(value, onChange, {
     mode: textMode,
     maxLength,
+    collapseSpaces: false,
   });
 
   if (singleLine) {
@@ -74,17 +91,17 @@ export function PlainShortDescriptionInput({
         {showCounter && maxLength ? (
           <span
             className={`${styles.insideBoxCounterInput} ${
-              value.length >= maxLength ? styles.counterReached : ''
+              countedLength(value) >= maxLength ? styles.counterReached : ''
             }`}
           >
-            {value.length}/{maxLength}
+            {countedLength(value)}/{maxLength}
           </span>
         ) : null}
       </div>
     );
   }
 
-  const plainLength = value.length;
+  const plainLength = countedLength(value);
 
   return (
     <div
