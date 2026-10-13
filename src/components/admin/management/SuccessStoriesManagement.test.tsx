@@ -252,7 +252,11 @@ describe('SuccessStoriesManagement', () => {
     mockGetArticle.mockResolvedValue(sampleArticle);
     mockCreateArticle.mockResolvedValue({ id: 'new-draft' });
     mockFetchWrittenStoryDetails.mockResolvedValue({
-      blog: sampleBlog,
+      blog: {
+        ...sampleBlog,
+        state: 'UTTAR PRADESH',
+        district: 'LUCKNOW',
+      },
       content: {} as never,
       meta: {} as never,
     });
@@ -497,6 +501,8 @@ describe('SuccessStoriesManagement', () => {
           blog_status: 4,
           blog_title: `Copy of ${sampleBlog.blog_title}`,
           posted_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          author_state: 'UTTAR PRADESH',
+          author_district: 'LUCKNOW',
         }),
       );
       expect(mockFetchMyBlogs.mock.calls.length).toBeGreaterThan(1);

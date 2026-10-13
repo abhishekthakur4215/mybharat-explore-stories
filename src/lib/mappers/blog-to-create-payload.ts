@@ -33,6 +33,16 @@ function mapCategoryId(value: BlogApiItem["category_id"]): number | string {
   return value;
 }
 
+function resolveBlogStateLabel(item: BlogApiItem): string {
+  return asText(item.author_state) || asText(item.state);
+}
+
+function resolveBlogDistrictLabel(item: BlogApiItem): string {
+  return (
+    asText(item.author_district ?? item.author_city) || asText(item.district)
+  );
+}
+
 export type BlogFormPrefill = {
   title: string;
   bodyHtml: string;
@@ -108,6 +118,8 @@ export function mapBlogApiToCreatePayload(
     title = `Copy of ${title}`.slice(0, 100);
   }
   const tagFields = formatTagFieldsForApi(parseTagNamesFromApi(item));
+  const stateLabel = resolveBlogStateLabel(item);
+  const districtLabel = resolveBlogDistrictLabel(item);
 
   const payload: CreateBlogPayload = {
     blog_title: title,
@@ -123,14 +135,14 @@ export function mapBlogApiToCreatePayload(
     blog_cover_image: asText(item.blog_cover_image),
     author_address: asText(item.author_address),
     author_bio: item.author_bio ?? "",
-    author_district: asText(item.author_district ?? item.author_city),
+    author_district: districtLabel,
     author_district_id: item.author_district_id ?? item.author_city_id ?? "",
     author_country: asText(item.author_country),
     author_country_id: item.author_country_id ?? "",
     author_gender: asText(item.author_gender),
     author_img: asText(item.author_img),
     author_name: asText(item.author_name),
-    author_state: asText(item.author_state),
+    author_state: stateLabel,
     author_state_id: item.author_state_id ?? "",
     author_user_id: item.author_user_id ?? "",
     author_user_mbp_id: asText(item.author_user_mbp_id),
