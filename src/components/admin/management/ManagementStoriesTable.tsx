@@ -141,12 +141,31 @@ export function ManagementStoriesTable({
 }: ManagementStoriesTableProps) {
   const visiblePages = getVisiblePages(safePage, totalPages);
 
+  // First load (no rows) uses the in-table "Loading stories…" row; while
+  // re-fetching with rows already visible (e.g. a filter change), show a
+  // non-blocking overlay so the user sees results are updating.
+  const showOverlay = loading && rows.length > 0;
+
   return (
     <section
       className={`ux4g-card ux4g-bg-neutral-elevated ${styles.tableCard}`}
       aria-labelledby={titleId}
     >
-      <div className={`ux4g-table-responsive ${styles.tableScroll}`}>
+      <div className={styles.tableViewport}>
+        {showOverlay ? (
+          <div className={styles.tableLoadingOverlay} role="status" aria-live="polite">
+            <span className={styles.tableLoadingSpinner} aria-hidden="true" />
+            <span className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.tableLoadingText}`}>
+              Updating…
+            </span>
+          </div>
+        ) : null}
+        <div
+          className={`ux4g-table-responsive ${styles.tableScroll} ${
+            showOverlay ? styles.tableScrollLoading : ''
+          }`}
+          aria-busy={showOverlay || undefined}
+        >
         <table className={`ux4g-table ${styles.table}`}>
           <caption className={styles.visuallyHidden}>
             Success stories list
@@ -394,6 +413,7 @@ export function ManagementStoriesTable({
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <nav

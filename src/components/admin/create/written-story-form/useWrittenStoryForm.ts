@@ -47,7 +47,6 @@ import {
 } from '@/lib/api/states-districts';
 import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import { decodeUrlId } from '@/lib/id-crypto';
-import { buildCdnUrl } from '@/lib/api/blogs';
 import {
   existingCoverFileFromArticle,
   mapArticleApiToFormPrefill,
@@ -688,12 +687,15 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         } else {
           setArticleUploadPath(path);
         }
+        // Keep the local object-URL preview — the CDN link can lag behind the
+        // upload and render a broken image. Only the CDN `path` is persisted
+        // (in blogCoverImagePath / articleUploadPath) for submit.
         setCoverFiles([
           {
             id: picked.id,
             name: picked.name,
             sizeLabel: picked.sizeLabel,
-            previewUrl: buildCdnUrl(path),
+            previewUrl: picked.previewUrl,
           },
         ]);
       })

@@ -455,12 +455,56 @@
   overflow: hidden;
 }
 
+.tablePanel > .tableViewport,
 .tablePanel > .tableScroll,
 .tablePanel > :global(.ux4g-table-responsive) {
   flex: 1 1 auto;
   width: 100%;
   max-width: 100%;
   min-width: 0;
+}
+
+/* Positioning context for the filter re-fetch loading overlay. */
+.tableViewport {
+  position: relative;
+}
+
+/* Dim existing rows while a filter-triggered re-fetch is in flight. */
+.tableScrollLoading {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.tableLoadingOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.tableLoadingSpinner {
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid #e0e0e0;
+  border-top-color: #f15b43;
+  border-radius: 50%;
+  animation: moderationTableLoadingSpin 0.7s linear infinite;
+}
+
+.tableLoadingText {
+  color: #424242;
+  font-weight: 500;
+}
+
+@keyframes moderationTableLoadingSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .toolbar {

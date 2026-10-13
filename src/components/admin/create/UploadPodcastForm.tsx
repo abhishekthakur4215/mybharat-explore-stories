@@ -329,11 +329,11 @@ export function UploadPodcastForm() {
         setGuests((prev) =>
           prev.map((guest) => {
             if (guest.id !== guestId) return guest;
-            revokePreview(guest.imagePreviewUrl);
+            // Keep the local object-URL preview; the CDN link can lag and
+            // render broken. Only `thumbUrl` (persisted) uses the remote URL.
             return {
               ...guest,
               imageName: file.name,
-              imagePreviewUrl: fileUrl,
               imageFile: undefined,
               thumbUrl: fileUrl,
             };
@@ -382,13 +382,15 @@ export function UploadPodcastForm() {
 
     void uploadPodcastImageFile(picked.file)
       .then((fileUrl) => {
+        // Persist the remote URL for submit, but keep the local object-URL
+        // preview so a lagging CDN link never renders a broken image.
         setExistingThumbnailUrl(fileUrl);
         setThumbFiles([
           {
             id: picked.id,
             name: picked.name,
             sizeLabel: picked.sizeLabel,
-            previewUrl: fileUrl,
+            previewUrl: picked.previewUrl,
           },
         ]);
       })
@@ -744,12 +746,9 @@ export function UploadPodcastForm() {
                   acceptError={`Thumbnail must be ${COVER_IMAGE_TYPE_LABEL} only.`}
                   invalid={Boolean(errors.thumbnail)}
                   externalError={errors.thumbnail}
+                  uploading={thumbUploading}
+                  disabled={thumbUploading}
                 />
-                {thumbUploading ? (
-                  <p className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.sectionHint}`}>
-                    Uploading thumbnail…
-                  </p>
-                ) : null}
               </div>
             </div>
 
