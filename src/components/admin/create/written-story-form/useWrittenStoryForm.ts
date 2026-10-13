@@ -70,6 +70,7 @@ import {
   AUTHOR_BIO_MAX,
   firstErrorField,
   toPlainAuthorBio,
+  toTypingPlainAuthorBio,
   validateWrittenStoryStep,
   type WrittenStoryErrors,
   type WrittenStoryField,
@@ -223,8 +224,10 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [coverUploading, setCoverUploading] = useState(false);
   const [authorBio, setAuthorBioState] = useState('');
   const [authorBioPlain, setAuthorBioPlain] = useState('');
+  // Strip HTML during live typing but keep the user's spacing — collapsing/
+  // trimming happens in toPlainAuthorBio at prefill and when building the payload.
   const setAuthorBio = useCallback((value: string) => {
-    const plain = toPlainAuthorBio(value);
+    const plain = toTypingPlainAuthorBio(value);
     setAuthorBioState(
       plain.length > AUTHOR_BIO_MAX ? plain.slice(0, AUTHOR_BIO_MAX) : plain,
     );
@@ -232,7 +235,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
 
   useEffect(() => {
     if (!authorBio || !/[<>]/.test(authorBio)) return;
-    const plain = toPlainAuthorBio(authorBio);
+    const plain = toTypingPlainAuthorBio(authorBio);
     if (plain !== authorBio) setAuthorBio(plain);
   }, [authorBio, setAuthorBio]);
 

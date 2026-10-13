@@ -77,6 +77,20 @@ export function toPlainAuthorBio(raw: string): string {
   return stripHtmlText(decodeHtmlEntitiesForSanitize(raw ?? ''));
 }
 
+/**
+ * Live-typing variant of {@link toPlainAuthorBio}. Strips HTML tags/entities but
+ * preserves the user's spacing (no whitespace collapsing or trimming) so spaces
+ * can be typed freely. Space collapsing/trimming is applied by `toPlainAuthorBio`
+ * at prefill and when building the API payload.
+ */
+export function toTypingPlainAuthorBio(raw: string): string {
+  return decodeHtmlEntitiesForSanitize(raw ?? '')
+    .replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, 'X')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/<[^>]+>/g, '');
+}
+
 function requiredMessage(label: string): string {
   return `${label} is required.`;
 }
