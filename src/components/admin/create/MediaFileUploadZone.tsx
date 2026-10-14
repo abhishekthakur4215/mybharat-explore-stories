@@ -231,6 +231,11 @@ export function MediaFileUploadZone({
 
   function removeFile(fileId: string) {
     setError(null);
+    // Release the local object URL for the removed file to avoid a memory leak.
+    const removed = files.find((file) => file.id === fileId);
+    if (removed?.file && removed.previewUrl?.startsWith('blob:')) {
+      URL.revokeObjectURL(removed.previewUrl);
+    }
     onChange(files.filter((file) => file.id !== fileId));
   }
 
@@ -290,7 +295,7 @@ export function MediaFileUploadZone({
               <div>
                 <p className={styles.fileName}>{singleCoverFile.name}</p>
                 <p className={styles.fileMeta}>
-                  {uploading ? 'Uploading to S3…' : 'Uploaded'}
+                  {uploading ? 'Uploading' : 'Uploaded'}
                 </p>
               </div>
             </div>

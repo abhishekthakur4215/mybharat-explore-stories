@@ -15,7 +15,7 @@ const validArticle: WrittenStoryFormValues = {
   coverCount: 1,
   authorBioHtml: '',
   authorBioPlain: '',
-  bodyHtml: `<p>${'B'.repeat(50)}</p>`,
+  bodyHtml: `<p>${'B'.repeat(210)}</p>`,
   authorName: 'Author',
   authorType: 'youth',
   state: 'Delhi',
@@ -173,7 +173,7 @@ describe('validateWrittenStoryStep', () => {
         ...validArticle,
         coverCount: 1,
         bodyHtml:
-          `<p>${'B'.repeat(50)}</p><img src="1.jpg"/><img src="2.jpg"/><img src="3.jpg"/><img src="4.jpg"/><img src="5.jpg"/>`,
+          `<p>${'B'.repeat(200)}</p><img src="1.jpg"/><img src="2.jpg"/><img src="3.jpg"/><img src="4.jpg"/><img src="5.jpg"/>`,
       },
       'next',
     );
@@ -185,7 +185,7 @@ describe('validateWrittenStoryStep', () => {
         ...validArticle,
         coverCount: 1,
         bodyHtml:
-          `<p>${'B'.repeat(50)}</p><img src="1.jpg"/><img src="2.jpg"/><img src="3.jpg"/><img src="4.jpg"/><img src="5.jpg"/><img src="6.jpg"/>`,
+          `<p>${'B'.repeat(200)}</p><img src="1.jpg"/><img src="2.jpg"/><img src="3.jpg"/><img src="4.jpg"/><img src="5.jpg"/><img src="6.jpg"/>`,
       },
       'next',
     );
@@ -198,7 +198,7 @@ describe('validateWrittenStoryStep', () => {
       { ...validArticle, bodyHtml: '<p>tiny</p>' },
       'next',
     );
-    expect(errors.body).toMatch(/at least 40/);
+    expect(errors.body).toMatch(/at least 200/);
   });
 
   it('validates author fields on article step 3', () => {

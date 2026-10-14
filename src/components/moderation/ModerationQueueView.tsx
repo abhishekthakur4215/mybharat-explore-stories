@@ -788,7 +788,30 @@ export function ModerationQueueView({
           <div
             className={`ux4g-card ux4g-bg-neutral-elevated ${styles.tablePanel}`}
           >
-            <div className={`ux4g-table-responsive ${styles.tableScroll}`}>
+            <div className={styles.tableViewport}>
+              {loading && rows.length > 0 ? (
+                <div
+                  className={styles.tableLoadingOverlay}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span
+                    className={styles.tableLoadingSpinner}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.tableLoadingText}`}
+                  >
+                    Updating…
+                  </span>
+                </div>
+              ) : null}
+              <div
+                className={`ux4g-table-responsive ${styles.tableScroll} ${
+                  loading && rows.length > 0 ? styles.tableScrollLoading : ''
+                }`}
+                aria-busy={(loading && rows.length > 0) || undefined}
+              >
               <table
                 className={`ux4g-table ${styles.table} ${
                   mode === 'approved' ? styles.tableApproved : ''
@@ -1111,6 +1134,7 @@ export function ModerationQueueView({
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
 
             <nav
