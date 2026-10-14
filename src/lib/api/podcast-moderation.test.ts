@@ -34,21 +34,19 @@ describe('podcast-moderation API', () => {
 
   it('loads pending rows from pending status only', async () => {
     server.use(
-      rest.get(
-        'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
-        (req, res, ctx) => {
-          const status = req.url.searchParams.get('status');
-          if (status === String(PODCAST_MODERATION_STATUS.draft)) {
-            return res(ctx.json({ podcasts: [] }));
-          }
-          const item = {
-            ...samplePodcastItem,
-            status: status ?? String(PODCAST_MODERATION_STATUS.pending),
-            id: `pod-${status}`,
-          };
-          return res(ctx.json({ podcasts: [item] }));
-        },
-      ),
+      rest.post(resolvePodcastManagementListUrl(), async (req, res, ctx) => {
+        const body = (await req.json()) as { status?: string };
+        const status = body.status;
+        if (status === String(PODCAST_MODERATION_STATUS.draft)) {
+          return res(ctx.json({ podcasts: [] }));
+        }
+        const item = {
+          ...samplePodcastItem,
+          status: status ?? String(PODCAST_MODERATION_STATUS.pending),
+          id: `pod-${status}`,
+        };
+        return res(ctx.json({ podcasts: [item] }));
+      }),
     );
 
     const rows = await fetchPodcastModerationRows('pending');
@@ -58,31 +56,29 @@ describe('podcast-moderation API', () => {
 
   it('does not put WP draft podcasts back into the pending queue', async () => {
     server.use(
-      rest.get(
-        'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
-        (req, res, ctx) => {
-          const status = req.url.searchParams.get('status');
-          if (status === 'draft') {
-            return res(
-              ctx.json({
-                podcasts: [
-                  {
-                    ...samplePodcastItem,
-                    title: 'Rejected draft episode',
-                    encoded_id: 'enc-rejected-draft',
-                    id: 'enc-rejected-draft',
-                    status: 'draft',
-                  },
-                ],
-              }),
-            );
-          }
-          if (status === 'inactive') {
-            return res(ctx.json({ podcasts: [] }));
-          }
+      rest.post(resolvePodcastManagementListUrl(), async (req, res, ctx) => {
+        const body = (await req.json()) as { status?: string };
+        const status = body.status;
+        if (status === 'draft') {
+          return res(
+            ctx.json({
+              podcasts: [
+                {
+                  ...samplePodcastItem,
+                  title: 'Rejected draft episode',
+                  encoded_id: 'enc-rejected-draft',
+                  id: 'enc-rejected-draft',
+                  status: 'draft',
+                },
+              ],
+            }),
+          );
+        }
+        if (status === 'inactive') {
           return res(ctx.json({ podcasts: [] }));
-        },
-      ),
+        }
+        return res(ctx.json({ podcasts: [] }));
+      }),
     );
 
     const rows = await fetchPodcastModerationRows('pending');
@@ -93,19 +89,17 @@ describe('podcast-moderation API', () => {
 
   it('loads approved rows from published status', async () => {
     server.use(
-      rest.get(
-        'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
-        (_req, res, ctx) =>
-          res(
-            ctx.json({
-              podcasts: [
-                {
-                  ...samplePodcastItem,
-                  status: String(PODCAST_MODERATION_STATUS.published),
-                },
-              ],
-            }),
-          ),
+      rest.post(resolvePodcastManagementListUrl(), (_req, res, ctx) =>
+        res(
+          ctx.json({
+            podcasts: [
+              {
+                ...samplePodcastItem,
+                status: String(PODCAST_MODERATION_STATUS.published),
+              },
+            ],
+          }),
+        ),
       ),
     );
     const rows = await fetchPodcastModerationRows('approved');
@@ -176,10 +170,8 @@ describe('podcast-moderation API', () => {
 
   it('throws on HTTP error', async () => {
     server.use(
-      rest.get(
-        'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
-        (_req, res, ctx) =>
-          res(ctx.status(500), ctx.json({ message: 'Boom' })),
+      rest.post(resolvePodcastManagementListUrl(), (_req, res, ctx) =>
+        res(ctx.status(500), ctx.json({ message: 'Boom' })),
       ),
     );
     await expect(fetchPodcastModerationRows('pending')).rejects.toThrow(/Boom/);
@@ -187,13 +179,11 @@ describe('podcast-moderation API', () => {
 
   it('falls back to public catalog for approved when signature fails', async () => {
     server.use(
-      rest.get(
-        'https://podcast-api.test/wp-json/mybpm/v1/list-podcasts',
-        (_req, res, ctx) =>
-          res(
-            ctx.status(401),
-            ctx.json({ message: 'Signature verification failed' }),
-          ),
+      rest.post(resolvePodcastManagementListUrl(), (_req, res, ctx) =>
+        res(
+          ctx.status(401),
+          ctx.json({ message: 'Signature verification failed' }),
+        ),
       ),
       rest.post(PODCAST_AJAX_URL, (_req, res, ctx) =>
         res(
@@ -263,6 +253,46 @@ describe('podcast-moderation API', () => {
     expect(result.total).toBe(2);
     expect(result.page).toBe(1);
     expect(result.limit).toBe(10);
+  });
+
+  it('sends applied moderation filters in the list payload', async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    server.use(
+      rest.post(resolvePodcastManagementListUrl(), async (req, res, ctx) => {
+        bodies.push((await req.json()) as Record<string, unknown>);
+        return res(ctx.json({ podcasts: [] }));
+      }),
+    );
+
+    await fetchPodcastModerationRows('pending', {
+      filters: {
+        author_name: 'Anita',
+        author_user_mbp_id: 'MBP-9',
+        author_state: 'Maharashtra',
+        author_district: ['Pune', 'Nashik'],
+        from_date: '2026-01-01',
+        to_date: '2026-01-31',
+      },
+    });
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]?.status).toBe('inactive');
+    expect(bodies.every((body) => body.author_name === 'Anita')).toBe(true);
+    expect(bodies.every((body) => body.author_user_mbp_id === 'MBP-9')).toBe(
+      true,
+    );
+    expect(bodies.every((body) => body.author_state === 'Maharashtra')).toBe(
+      true,
+    );
+    expect(
+      bodies.every(
+        (body) =>
+          Array.isArray(body.author_district) &&
+          body.author_district.join(',') === 'Pune,Nashik',
+      ),
+    ).toBe(true);
+    expect(bodies.every((body) => body.from_date === '2026-01-01')).toBe(true);
+    expect(bodies.every((body) => body.to_date === '2026-01-31')).toBe(true);
   });
 
   it('fetchPodcastManagementList passes status in POST body when filtered', async () => {

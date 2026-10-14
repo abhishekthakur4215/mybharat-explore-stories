@@ -4,7 +4,6 @@ import {
   buildPodcastRestUrl,
   isPodcastApiConfigured,
   isPodcastChangeStatusFailed,
-  normalizePodcastStatusCode,
   unwrapPodcastList,
   unwrapPodcastListResponse,
   resolvePodcastManagementListUrl,
@@ -27,9 +26,9 @@ import {
   collectPodcastListDedupeKeys,
   mapPodcastToModerationRow,
   mapPodcastsToModerationRows,
-  podcastItemIdentityKeys,
 } from '@/lib/mappers/podcast-to-moderation';
 import { mapPodcastItemToDetailContent, resolvePodcastId } from '@/lib/mappers/podcast-to-ui';
+import type { PodcastModerationListFilters } from '@/lib/filters/moderation-to-api';
 import { firstString } from '@/lib/strings';
 import type { PodcastApiItem, PodcastListPage } from '@/types/podcast';
 import type { DetailPageContent } from '@/types/detail';
@@ -196,24 +195,127 @@ export async function fetchPodcastModerationKpi(options?: {
   return normalizePodcastStatusCountsEnvelope(payload);
 }
 
+function assignPodcastFilter(
+  body: Record<string, unknown>,
+  key: string,
+  value: string | string[] | undefined,
+): void {
+  if (Array.isArray(value)) {
+    const items = value.map((item) => item.trim()).filter(Boolean);
+    if (items.length === 1) body[key] = items[0];
+    else if (items.length > 1) body[key] = items;
+    return;
+  }
+  const trimmed = value?.trim();
+  if (trimmed) body[key] = trimmed;
+}
+
+function buildPodcastListBody(options: {
+  page: number;
+  pageSize: number;
+  status?: PodcastModerationStatusCode;
+  statuses?: PodcastModerationStatusCode[];
+  filters?: PodcastModerationListFilters;
+  category_name?: string;
+  category_names?: string[];
+  from_date?: string;
+  to_date?: string;
+}): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    page: options.page,
+    offset: options.pageSize,
+  };
+  if (options.status !== undefined) {
+    body.status = toPodcastApiStatusWire(options.status);
+  }
+  if (options.statuses && options.statuses.length > 0) {
+    body.statuses = options.statuses.map((code) =>
+      toPodcastApiStatusWire(code),
+    );
+  }
+  assignPodcastFilter(
+    body,
+    'category_name',
+    options.filters?.category_name ?? options.category_name,
+  );
+  if (options.category_names && options.category_names.length > 0) {
+    body.category_names = options.category_names;
+  }
+  assignPodcastFilter(
+    body,
+    'from_date',
+    options.filters?.from_date ?? options.from_date,
+  );
+  assignPodcastFilter(body, 'to_date', options.filters?.to_date ?? options.to_date);
+  assignPodcastFilter(body, 'author_name', options.filters?.author_name);
+  assignPodcastFilter(
+    body,
+    'author_user_mbp_id',
+    options.filters?.author_user_mbp_id,
+  );
+  assignPodcastFilter(body, 'author_state', options.filters?.author_state);
+  assignPodcastFilter(body, 'author_district', options.filters?.author_district);
+  assignPodcastFilter(body, 'title', options.filters?.title);
+  return body;
+}
+
+async function postPodcastList(
+  body: Record<string, unknown>,
+  token: string,
+): Promise<unknown> {
+  const response = await fetch(resolvePodcastManagementListUrl(), {
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...podcastAuthHeadersFromToken(token),
+    },
+    body: JSON.stringify(body),
+  });
+  const payload = (await response.json().catch(() => null)) as unknown;
+  if (!response.ok) {
+    throw new Error(
+      extractApiMessage(
+        payload,
+        `Podcast list request failed (${response.status})`,
+      ),
+    );
+  }
+  return payload;
+}
+
 async function listByStatus(
   status: PodcastModerationStatusCode,
-  options?: { token?: string; pageSize?: number; maxPages?: number },
+  options?: {
+    token?: string;
+    pageSize?: number;
+    maxPages?: number;
+    filters?: PodcastModerationListFilters;
+  },
 ): Promise<PodcastApiItem[]> {
+  const token = readPodcastToken(options?.token);
+  if (!token) {
+    throw new Error(
+      'Podcast moderation token is missing. Please sign in again so cookie `token` is available.',
+    );
+  }
+
   const pageSize = options?.pageSize ?? PODCAST_MODERATION_PAGE_SIZE;
   const maxPages = options?.maxPages ?? 20;
   const all: PodcastApiItem[] = [];
   const seen = new Set<string>();
 
   for (let page = 1; page <= maxPages; page += 1) {
-    const payload = await requestPodcastJson(PODCAST_REST.listPodcasts, {
-      token: options?.token,
-      query: {
+    const payload = await postPodcastList(
+      buildPodcastListBody({
         page,
-        limit: pageSize,
-        status: toPodcastApiStatusWire(status),
-      },
-    });
+        pageSize,
+        status,
+        filters: options?.filters,
+      }),
+      token,
+    );
     const batch = unwrapPodcastList(payload);
     if (batch.length === 0) break;
 
@@ -241,21 +343,6 @@ function isPodcastAuthFailure(error: unknown): boolean {
   );
 }
 
-function resolveItemStatus(
-  item: PodcastApiItem,
-  bucket: PodcastModerationStatusCode,
-): PodcastModerationStatusCode {
-  return normalizePodcastStatusCode(item.status) ?? bucket;
-}
-
-function stampItemStatus(
-  item: PodcastApiItem,
-  bucket: PodcastModerationStatusCode,
-): PodcastApiItem {
-  const code = resolveItemStatus(item, bucket);
-  return { ...item, status: String(code) };
-}
-
 /** Public AJAX catalog as approved rows when authenticated list-podcasts is unavailable. */
 async function fetchApprovedPodcastsFromPublicListing(): Promise<
   ModerationSubmissionRow[]
@@ -269,10 +356,6 @@ async function fetchApprovedPodcastsFromPublicListing(): Promise<
       })),
     ),
   );
-}
-
-function collectKeys(item: PodcastApiItem): string[] {
-  return podcastItemIdentityKeys(item);
 }
 
 /**
@@ -289,6 +372,7 @@ export type FetchPodcastManagementListOptions = {
   category_names?: string[];
   from_date?: string;
   to_date?: string;
+  filters?: PodcastModerationListFilters;
 };
 
 export async function fetchPodcastManagementList(
@@ -309,52 +393,20 @@ export async function fetchPodcastManagementList(
     return empty;
   }
 
-  const body: Record<string, number | string | number[] | string[]> = {
+  const body = buildPodcastListBody({
     page,
-    offset: limit,
-  };
-  if (options?.status !== undefined) {
-    body.status = toPodcastApiStatusWire(options.status);
-  }
-  if (options?.statuses && options.statuses.length > 0) {
-    body.statuses = options.statuses.map((code) =>
-      toPodcastApiStatusWire(code as PodcastModerationStatusCode),
-    );
-  }
-  if (options?.category_name?.trim()) {
-    body.category_name = options.category_name.trim();
-  }
-  if (options?.category_names && options.category_names.length > 0) {
-    body.category_names = options.category_names;
-  }
-  if (options?.from_date?.trim()) {
-    body.from_date = options.from_date.trim();
-  }
-  if (options?.to_date?.trim()) {
-    body.to_date = options.to_date.trim();
-  }
+    pageSize: limit,
+    status: options?.status,
+    statuses: options?.statuses,
+    category_name: options?.category_name,
+    category_names: options?.category_names,
+    from_date: options?.from_date,
+    to_date: options?.to_date,
+    filters: options?.filters,
+  });
 
   try {
-    const response = await fetch(resolvePodcastManagementListUrl(), {
-      method: 'POST',
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        ...podcastAuthHeadersFromToken(token),
-      },
-      body: JSON.stringify(body),
-    });
-    const payload = (await response.json().catch(() => null)) as unknown;
-
-    if (!response.ok) {
-      throw new Error(
-        extractApiMessage(
-          payload,
-          `Podcast list request failed (${response.status})`,
-        ),
-      );
-    }
+    const payload = await postPodcastList(body, token);
 
     const parsed = unwrapPodcastListResponse(payload, { page, limit });
     return {
@@ -389,67 +441,21 @@ export async function fetchPodcastManagementItems(options?: {
   return result.items;
 }
 
-async function loadExclusivePodcastQueues(options?: {
-  token?: string;
-  pageSize?: number;
-}): Promise<{
-  pending: ModerationSubmissionRow[];
-  approved: ModerationSubmissionRow[];
-}> {
-  const settled = await Promise.allSettled([
-    listByStatus(PODCAST_MODERATION_STATUS.published, options),
-    listByStatus(PODCAST_MODERATION_STATUS.pending, options),
-  ]);
-
-  const failures = settled.filter((result) => result.status === 'rejected');
-  if (failures.length === settled.length && failures.length > 0) {
-    const first = failures[0];
-    if (first.status === 'rejected') {
-      throw first.reason;
-    }
-  }
-
-  const activeItems =
-    settled[0].status === 'fulfilled' ? settled[0].value : [];
-  const inactiveItems =
-    settled[1].status === 'fulfilled' ? settled[1].value : [];
-
-  const approvedKeys = new Set<string>();
-  const approvedItems: PodcastApiItem[] = [];
-
-  for (const item of activeItems) {
-    const keys = collectKeys(item);
-    if (keys.some((key) => approvedKeys.has(key))) continue;
-    for (const key of keys) approvedKeys.add(key);
-    approvedItems.push(
-      stampItemStatus(item, PODCAST_MODERATION_STATUS.published),
-    );
-  }
-
-  const pendingItems: PodcastApiItem[] = [];
-  const pendingKeys = new Set<string>();
-
-  for (const item of inactiveItems) {
-    const keys = collectKeys(item);
-    if (keys.some((key) => approvedKeys.has(key))) continue;
-    if (keys.some((key) => pendingKeys.has(key))) continue;
-    for (const key of keys) pendingKeys.add(key);
-    pendingItems.push(stampItemStatus(item, PODCAST_MODERATION_STATUS.pending));
-  }
-
-  return {
-    approved: dedupePodcastModerationRows(
-      mapPodcastsToModerationRows(approvedItems, 'approved'),
-    ),
-    pending: dedupePodcastModerationRows(
-      mapPodcastsToModerationRows(pendingItems, 'pending'),
-    ),
-  };
+function statusForQueue(
+  queue: PodcastModerationQueue,
+): PodcastModerationStatusCode {
+  return queue === 'approved'
+    ? PODCAST_MODERATION_STATUS.published
+    : PODCAST_MODERATION_STATUS.pending;
 }
 
 export async function fetchPodcastModerationRows(
   queue: PodcastModerationQueue,
-  options?: { token?: string; pageSize?: number },
+  options?: {
+    token?: string;
+    pageSize?: number;
+    filters?: PodcastModerationListFilters;
+  },
 ): Promise<ModerationSubmissionRow[]> {
   const token = readPodcastToken(options?.token);
   if (!token) {
@@ -459,8 +465,14 @@ export async function fetchPodcastModerationRows(
   }
 
   try {
-    const buckets = await loadExclusivePodcastQueues(options);
-    return queue === 'approved' ? buckets.approved : buckets.pending;
+    const status = statusForQueue(queue);
+    const items = await listByStatus(status, options);
+    return dedupePodcastModerationRows(
+      mapPodcastsToModerationRows(
+        items.map((item) => ({ ...item, status: String(status) })),
+        queue,
+      ),
+    );
   } catch (error) {
     if (queue === 'approved' && isPodcastAuthFailure(error)) {
       console.warn(

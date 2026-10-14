@@ -26,7 +26,10 @@ import {
   matchesModerationFilters,
   matchesModerationTab,
 } from '@/lib/filters/apply-moderation-filters';
-import { toWrittenModerationFilters } from '@/lib/filters/moderation-to-api';
+import {
+  toPodcastModerationListFilters,
+  toWrittenModerationFilters,
+} from '@/lib/filters/moderation-to-api';
 import { applyWrittenModerationAction } from '@/lib/moderation/apply-written-action';
 import {
   EMPTY_PUBLISHING_SETTINGS,
@@ -222,7 +225,9 @@ export function ModerationQueueView({
       setLoading(true);
       setStatusMessage('');
       try {
-        const authRows = await fetchPodcastModerationRows(writtenQueue);
+        const authRows = await fetchPodcastModerationRows(writtenQueue, {
+          filters: toPodcastModerationListFilters(filters),
+        });
         setRows(authRows);
         setTotalItems(authRows.length);
       } catch (error) {
@@ -363,6 +368,7 @@ export function ModerationQueueView({
   }, [
     writtenQueue,
     apiFilters,
+    filters,
     currentPage,
     pageSize,
     tab,
