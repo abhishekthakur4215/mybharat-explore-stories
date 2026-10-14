@@ -382,8 +382,6 @@ export function UploadPodcastForm() {
 
     void uploadPodcastImageFile(picked.file)
       .then((fileUrl) => {
-        // Persist the remote URL for submit, but keep the local object-URL
-        // preview so a lagging CDN link never renders a broken image.
         setExistingThumbnailUrl(fileUrl);
         setThumbFiles([
           {
