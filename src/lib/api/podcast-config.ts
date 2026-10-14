@@ -48,6 +48,7 @@ export const PODCAST_REST = {
   getPodcastAdmin: '/wp-json/mybpm/v1/get-detail-admin',
   listPodcasts: '/wp-json/mybpm/v1/list-podcasts',
   changePodcastStatus: '/wp-json/mybpm/v1/change-podcast-status',
+  statusCounts: '/wp-json/mybpm/v1/podcast-status-counts',
   deletePost: '/wp-json/mybpm/v1/delete-post',
   getImagePresignedUrl: '/wp-json/mybpm/v1/get-image-presigned-url',
   getPodcastSeo: '/wp-json/mybpm/v1/get-podcast-detail-seo',

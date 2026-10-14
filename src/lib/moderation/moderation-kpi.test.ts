@@ -27,6 +27,19 @@ jest.mock('@/lib/api/articles', () => ({
   isArticlesApiConfigured: jest.fn().mockReturnValue(true),
 }));
 
+jest.mock('@/lib/api/podcast-moderation', () => ({
+  fetchPodcastModerationKpi: jest.fn().mockResolvedValue({
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    this_week: { pending: 0, approved: 0, rejected: 0 },
+  }),
+}));
+
+jest.mock('@/lib/api/podcast-config', () => ({
+  isPodcastApiConfigured: jest.fn().mockReturnValue(false),
+}));
+
 describe('moderation-kpi', () => {
   beforeEach(() => {
     Cookies.set('token', 'kpi-token');

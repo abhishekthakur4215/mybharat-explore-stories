@@ -20,6 +20,7 @@ import {
   fetchPodcastModerationRows,
   PODCAST_MODERATION_STATUS,
 } from '@/lib/api/podcast-moderation';
+import { isPodcastApiConfigured } from '@/lib/api/podcast-config';
 import {
   countModerationFilterSelections,
   matchesModerationFilters,
@@ -190,7 +191,9 @@ export function ModerationQueueView({
   const loadStats = useCallback(async () => {
     if (
       mode !== 'pending' ||
-      (!isBlogWpApiConfigured() && !isArticlesApiConfigured())
+      (!isBlogWpApiConfigured() &&
+        !isArticlesApiConfigured() &&
+        !isPodcastApiConfigured())
     ) {
       return;
     }

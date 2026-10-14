@@ -2,6 +2,8 @@ import { fetchArticleModerationKpi } from '@/lib/api/articles';
 import { fetchBlogModerationKpi } from '@/lib/api/blog-moderation';
 import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation';
 import { isArticlesApiConfigured } from '@/lib/api/articles';
+import { fetchPodcastModerationKpi } from '@/lib/api/podcast-moderation';
+import { isPodcastApiConfigured } from '@/lib/api/podcast-config';
 import {
   EMPTY_MODERATION_KPI,
   EMPTY_MODERATION_KPI_WEEK,
@@ -44,6 +46,9 @@ export async function fetchCombinedModerationKpi(options?: {
   }
   if (isArticlesApiConfigured()) {
     tasks.push(fetchArticleModerationKpi({ token: options?.token }));
+  }
+  if (isPodcastApiConfigured()) {
+    tasks.push(fetchPodcastModerationKpi({ token: options?.token }));
   }
 
   if (tasks.length === 0) {

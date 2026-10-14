@@ -11,7 +11,9 @@ import {
   changePodcastModerationStatus,
   fetchPodcastManagementList,
   fetchPodcastModerationDetail,
+  fetchPodcastModerationKpi,
   fetchPodcastModerationRows,
+  normalizePodcastStatusCountsEnvelope,
 } from './podcast-moderation';
 
 describe('podcast-moderation API', () => {
@@ -299,5 +301,75 @@ describe('podcast-moderation API', () => {
     });
     expect(result.items).toHaveLength(1);
     expect(result.total).toBe(1);
+  });
+
+  it('maps the podcast-status-counts envelope to KPI counts', () => {
+    const kpi = normalizePodcastStatusCountsEnvelope({
+      status_code: 200,
+      success: true,
+      data: {
+        total_count: { approved: 12, rejected: 3, pending: 5, total: 20 },
+        this_week_count: {
+          approved: 3,
+          rejected: 2,
+          pending: 4,
+          total: 9,
+          from: '2026-10-12 00:00:00',
+          to: '2026-10-13 15:30:00',
+        },
+      },
+    });
+
+    expect(kpi).toEqual({
+      pending: 5,
+      approved: 12,
+      rejected: 3,
+      this_week: { pending: 4, approved: 3, rejected: 2 },
+    });
+  });
+
+  it('throws when the status-counts envelope reports a non-200 status', () => {
+    expect(() =>
+      normalizePodcastStatusCountsEnvelope({
+        status_code: 500,
+        message: 'Server exploded',
+      }),
+    ).toThrow(/Server exploded/);
+  });
+
+  it('fetches podcast moderation KPI over the token-authed GET endpoint', async () => {
+    let sentToken: string | null = null;
+    server.use(
+      rest.get(
+        'https://podcast-api.test/wp-json/mybpm/v1/podcast-status-counts',
+        (req, res, ctx) => {
+          sentToken = req.headers.get('token');
+          return res(
+            ctx.json({
+              status_code: 200,
+              success: true,
+              data: {
+                total_count: { approved: 7, rejected: 1, pending: 2, total: 10 },
+                this_week_count: {
+                  approved: 1,
+                  rejected: 0,
+                  pending: 2,
+                  total: 3,
+                  from: '2026-10-12 00:00:00',
+                  to: '2026-10-13 15:30:00',
+                },
+              },
+            }),
+          );
+        },
+      ),
+    );
+
+    const kpi = await fetchPodcastModerationKpi();
+    expect(sentToken).toBe('podcast-mod-token');
+    expect(kpi.pending).toBe(2);
+    expect(kpi.approved).toBe(7);
+    expect(kpi.rejected).toBe(1);
+    expect(kpi.this_week).toEqual({ pending: 2, approved: 1, rejected: 0 });
   });
 });

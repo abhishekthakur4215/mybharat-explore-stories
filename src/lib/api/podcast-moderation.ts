@@ -2,6 +2,7 @@
 
 import {
   buildPodcastRestUrl,
+  isPodcastApiConfigured,
   isPodcastChangeStatusFailed,
   normalizePodcastStatusCode,
   unwrapPodcastList,
@@ -14,6 +15,10 @@ import {
   PODCAST_REST,
   type PodcastModerationStatusCode,
 } from '@/lib/api/podcast-config';
+import {
+  EMPTY_MODERATION_KPI,
+  EMPTY_MODERATION_KPI_WEEK,
+} from '@/lib/moderation/kpi-normalize';
 import { fetchAllPodcastListing } from '@/lib/api/podcasts';
 import { podcastAuthHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import {
@@ -28,7 +33,11 @@ import { mapPodcastItemToDetailContent, resolvePodcastId } from '@/lib/mappers/p
 import { firstString } from '@/lib/strings';
 import type { PodcastApiItem, PodcastListPage } from '@/types/podcast';
 import type { DetailPageContent } from '@/types/detail';
-import type { ModerationSubmissionRow } from '@/types/moderation';
+import type {
+  ModerationKpiCounts,
+  ModerationKpiWeekCounts,
+  ModerationSubmissionRow,
+} from '@/types/moderation';
 
 export { PODCAST_MODERATION_PAGE_SIZE, PODCAST_MODERATION_STATUS } from '@/lib/api/podcast-config';
 
@@ -108,6 +117,83 @@ async function requestPodcastJson(
     );
   }
   return payload;
+}
+
+/** Clamp an unknown value to a non-negative integer count. */
+function toCount(value: unknown): number {
+  return Math.max(0, Math.floor(Number(value) || 0));
+}
+
+/**
+ * Map one `{ approved, rejected, pending }` block from the podcast status-counts
+ * API into the shared `{ pending, approved, rejected }` KPI shape.
+ */
+function normalizePodcastCountBlock(raw: unknown): ModerationKpiWeekCounts {
+  if (!raw || typeof raw !== 'object') {
+    return { ...EMPTY_MODERATION_KPI_WEEK };
+  }
+  const record = raw as Record<string, unknown>;
+  return {
+    pending: toCount(record.pending),
+    approved: toCount(record.approved),
+    rejected: toCount(record.rejected),
+  };
+}
+
+/**
+ * Parse the podcast-status-counts envelope into `ModerationKpiCounts`.
+ * Shape: `{ status_code, success, data: { total_count, this_week_count } }`.
+ * `this_week_count.from` / `.to` are supplied by the API and never computed here.
+ */
+export function normalizePodcastStatusCountsEnvelope(
+  json: unknown,
+): ModerationKpiCounts {
+  const empty: ModerationKpiCounts = {
+    ...EMPTY_MODERATION_KPI,
+    this_week: { ...EMPTY_MODERATION_KPI_WEEK },
+  };
+  if (!json || typeof json !== 'object') return empty;
+
+  const record = json as Record<string, unknown>;
+  const statusCode = String(record.status_code ?? '200');
+  if (statusCode !== '200') {
+    const message =
+      typeof record.message === 'string' && record.message.trim()
+        ? record.message.trim()
+        : 'Failed to fetch podcast status counts';
+    throw new Error(message);
+  }
+
+  const data =
+    record.data && typeof record.data === 'object'
+      ? (record.data as Record<string, unknown>)
+      : {};
+  const total = normalizePodcastCountBlock(data.total_count);
+  return {
+    ...total,
+    this_week: normalizePodcastCountBlock(data.this_week_count),
+  };
+}
+
+/**
+ * Podcast moderation KPI — GET /wp-json/mybpm/v1/podcast-status-counts.
+ * Returns zero counts when the podcast API is not configured.
+ */
+export async function fetchPodcastModerationKpi(options?: {
+  token?: string;
+}): Promise<ModerationKpiCounts> {
+  if (!isPodcastApiConfigured()) {
+    return {
+      ...EMPTY_MODERATION_KPI,
+      this_week: { ...EMPTY_MODERATION_KPI_WEEK },
+    };
+  }
+
+  const payload = await requestPodcastJson(PODCAST_REST.statusCounts, {
+    token: options?.token,
+  });
+
+  return normalizePodcastStatusCountsEnvelope(payload);
 }
 
 async function listByStatus(
