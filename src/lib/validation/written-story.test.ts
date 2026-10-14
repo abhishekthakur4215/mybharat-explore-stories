@@ -98,13 +98,16 @@ describe('validateWrittenStoryStep', () => {
     expect(errors.shortDescription).toMatch(/at least 20/);
     expect(errors.category).toBeTruthy();
     expect(errors.tags).toBeTruthy();
-    expect(errors.cover).toBeUndefined();
+    expect(errors.cover).toBeTruthy();
   });
 
-  it('allows publishing an article without a cover image', () => {
-    expect(
-      validateWrittenStoryStep(1, { ...validArticle, coverCount: 0 }, 'publish'),
-    ).toEqual({});
+  it('requires a cover image to publish an article', () => {
+    const errors = validateWrittenStoryStep(
+      1,
+      { ...validArticle, coverCount: 0 },
+      'publish',
+    );
+    expect(errors.cover).toMatch(/Cover image is required/);
   });
 
   it('skips short description and tags for blog step 1', () => {
@@ -114,10 +117,13 @@ describe('validateWrittenStoryStep', () => {
     expect(errors).toEqual({});
   });
 
-  it('allows publishing a blog without a cover image', () => {
-    expect(
-      validateWrittenStoryStep(1, { ...validBlog, coverCount: 0 }, 'publish'),
-    ).toEqual({});
+  it('requires a cover image to publish a blog', () => {
+    const errors = validateWrittenStoryStep(
+      1,
+      { ...validBlog, coverCount: 0 },
+      'publish',
+    );
+    expect(errors.cover).toMatch(/Cover image is required/);
   });
 
   it('validates optional author bio max length for blog', () => {

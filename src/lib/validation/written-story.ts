@@ -162,6 +162,10 @@ export function validateWrittenStoryStep(
     if (!values.category.trim()) {
       errors.category = requiredMessage('Category');
     }
+
+    if (values.coverCount < 1) {
+      errors.cover = requiredMessage('Cover image');
+    }
   }
 
   if (step === 2 || mode === 'publish') {
