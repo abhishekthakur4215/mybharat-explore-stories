@@ -14,7 +14,21 @@ describe('podcast-to-moderation', () => {
     expect(row?.queue).toBe('approved');
     expect(row?.contentType).toBe('podcast');
     expect(row?.id).toMatch(/^podcast-/);
+    expect(row?.published).toBe(true);
     expect(row?.statusDisplay).toBe('Approved');
+  });
+
+  it('maps unpublished draft on approved queue with toggle off', () => {
+    const row = mapPodcastToModerationRow(
+      {
+        ...samplePodcastItem,
+        status: 'draft',
+      },
+      'approved',
+    );
+    expect(row?.queue).toBe('approved');
+    expect(row?.published).toBe(false);
+    expect(row?.statusDisplay).toBe('Unpublished');
   });
 
   it('maps pending statuses including rejected code 2', () => {

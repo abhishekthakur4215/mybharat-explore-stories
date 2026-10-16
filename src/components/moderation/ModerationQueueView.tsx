@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useApp } from '@/contexts/context';
 import { useModerationDecisions } from '@/contexts/ModerationDecisionsContext';
@@ -13,8 +13,12 @@ import {
   type WrittenModerationQueue,
 } from '@/lib/api/blog-moderation';
 import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation';
-import { listAllFeatured, toFeaturedDateString } from '@/lib/api/featured';
-import { syncFeaturedPlacementFromSettings } from '@/lib/api/featured';
+import {
+  listAllFeatured,
+  syncFeaturedPlacementFromSettings,
+  toFeaturedDateString,
+} from '@/lib/api/featured';
+import type { FeaturedContent } from '@/types/featured';
 import {
   changePodcastModerationStatus,
   fetchPodcastModerationRows,
@@ -182,6 +186,8 @@ export function ModerationQueueView({
   const [rejectedWeekTotal, setRejectedWeekTotal] = useState<number | null>(
     null,
   );
+  /** Cache featured placements so page changes do not re-hit fetch-featured with per_page 100. */
+  const featuredPlacementsRef = useRef<FeaturedContent[] | null>(null);
 
   const writtenQueue: WrittenModerationQueue =
     mode === 'pending' ? 'pending' : 'approved';
@@ -264,57 +270,18 @@ export function ModerationQueueView({
       try {
         const articleQueue =
           writtenQueue === 'approved' ? 'approved' : 'pending';
-        const articleApiPageSize = 20;
-        const rangeStart = (currentPage - 1) * pageSize;
-        const rangeEnd = rangeStart + pageSize;
-        const articleApiPage =
-          Math.floor(rangeStart / articleApiPageSize) + 1;
-
         const articleResult = await fetchArticleModerationRows({
           queue: articleQueue,
-          page: articleApiPage,
-          pageSize: articleApiPageSize,
+          page: currentPage,
+          pageSize,
           title: apiFilters.title,
           category: apiFilters.category,
           authorName: apiFilters.userName,
           mbpId: apiFilters.mbpId,
         });
 
-        let articleRows = articleResult.rows;
-        let articleTotal = articleResult.total;
-        const apiStart = (articleApiPage - 1) * articleApiPageSize;
-        const sliceStart = Math.max(0, rangeStart - apiStart);
-        const sliceEnd = Math.max(sliceStart, rangeEnd - apiStart);
-        articleRows = articleResult.rows.slice(sliceStart, sliceEnd);
-
-        const needsNextApiPage =
-          rangeEnd > apiStart + articleApiPageSize &&
-          rangeStart < articleTotal;
-        if (needsNextApiPage) {
-          const nextResult = await fetchArticleModerationRows({
-            queue: articleQueue,
-            page: articleApiPage + 1,
-            pageSize: articleApiPageSize,
-            title: apiFilters.title,
-            category: apiFilters.category,
-            authorName: apiFilters.userName,
-            mbpId: apiFilters.mbpId,
-          });
-          const nextStart = articleApiPage * articleApiPageSize;
-          const nextSliceStart = Math.max(0, rangeStart - nextStart);
-          const nextSliceEnd = Math.max(
-            nextSliceStart,
-            rangeEnd - nextStart,
-          );
-          articleRows = [
-            ...articleRows,
-            ...nextResult.rows.slice(nextSliceStart, nextSliceEnd),
-          ];
-          articleTotal = nextResult.total || articleTotal;
-        }
-
-        setRows(articleRows);
-        setTotalItems(articleTotal);
+        setRows(articleResult.rows);
+        setTotalItems(articleResult.total);
       } catch (error) {
         setRows([]);
         setTotalItems(0);
@@ -387,6 +354,13 @@ export function ModerationQueueView({
   }, [loadStats]);
 
   useEffect(() => {
+    const pages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
+    if (currentPage > pages) {
+      setCurrentPage(pages);
+    }
+  }, [totalItems, pageSize, currentPage]);
+
+  useEffect(() => {
     const stored = readPublishingSettingsMap();
     setSettingsMap(stored);
     setPublishedMap(
@@ -400,18 +374,25 @@ export function ModerationQueueView({
   }, [rows]);
 
   useEffect(() => {
-    if (mode !== 'approved' || rows.length === 0) return;
+    if (mode !== 'approved') {
+      featuredPlacementsRef.current = null;
+      return;
+    }
+    if (rows.length === 0) return;
     let cancelled = false;
 
     async function mergeFeaturedFromApi() {
       try {
-        const placements = await listAllFeatured({
-          featured: true,
-          include_expired: false,
-          to_date: toFeaturedDateString(),
-        });
+        if (!featuredPlacementsRef.current) {
+          featuredPlacementsRef.current = await listAllFeatured({
+            featured: true,
+            include_expired: false,
+            to_date: toFeaturedDateString(),
+          });
+        }
         if (cancelled) return;
 
+        const placements = featuredPlacementsRef.current;
         const next = { ...readPublishingSettingsMap() };
         for (const row of rows) {
           const contentId = Number(row.sourceId);
@@ -664,14 +645,6 @@ export function ModerationQueueView({
     if (actionBusyId) return;
     if (settingsMap[row.id]?.featuredStory) return;
 
-    if (row.contentType === 'podcast') {
-      setPublishedMap((prev) => ({
-        ...prev,
-        [row.id]: !prev[row.id],
-      }));
-      return;
-    }
-
     const nextPublished = !(publishedMap[row.id] ?? Boolean(row.published));
     setPublishedMap((prev) => ({
       ...prev,
@@ -680,18 +653,47 @@ export function ModerationQueueView({
     setActionBusyId(row.id);
 
     try {
-      const result = await applyWrittenModerationAction({
-        row,
-        action: nextPublished ? 'publish' : 'unpublish',
-        statusChangedBy:
-          user?.userId != null ? String(user.userId) : undefined,
-      });
-      const msg = nextPublished
-        ? `“${row.title}” published.`
-        : `“${row.title}” unpublished.`;
-      setStatusMessage(msg);
-      if (result.usedApi) {
+      if (row.contentType === 'podcast') {
+        // Prefer encoded/slug id from row.id; sourceId is numeric for featured APIs.
+        const podcastPostId = row.id.startsWith('podcast-')
+          ? row.id.slice('podcast-'.length)
+          : row.sourceId;
+        await changePodcastModerationStatus({
+          postId: podcastPostId,
+          status: nextPublished
+            ? PODCAST_MODERATION_STATUS.published
+            : PODCAST_MODERATION_STATUS.unpublished,
+        });
+        setRows((prev) =>
+          prev.map((item) =>
+            item.id === row.id
+              ? {
+                  ...item,
+                  published: nextPublished,
+                  statusDisplay: nextPublished ? 'Approved' : 'Unpublished',
+                }
+              : item,
+          ),
+        );
+        const msg = nextPublished
+          ? `“${row.title}” published.`
+          : `“${row.title}” unpublished.`;
+        setStatusMessage(msg);
         setToast({ message: msg, type: 'success' });
+      } else {
+        const result = await applyWrittenModerationAction({
+          row,
+          action: nextPublished ? 'publish' : 'unpublish',
+          statusChangedBy:
+            user?.userId != null ? String(user.userId) : undefined,
+        });
+        const msg = nextPublished
+          ? `“${row.title}” published.`
+          : `“${row.title}” unpublished.`;
+        setStatusMessage(msg);
+        if (result.usedApi) {
+          setToast({ message: msg, type: 'success' });
+        }
       }
     } catch {
       setPublishedMap((prev) => ({
@@ -730,6 +732,7 @@ export function ModerationQueueView({
           user?.userId != null ? String(user.userId) : undefined,
       },
     );
+    featuredPlacementsRef.current = null;
     const nextMap = {
       ...settingsMap,
       [row.id]: settingsToSave,
@@ -968,9 +971,15 @@ export function ModerationQueueView({
                                 : 'No approved podcasts are available.'
                               : tab === 'article'
                                 ? mode === 'pending'
-                                  ? 'No pending articles match the selected filters.'
-                                  : 'No approved articles match the selected filters.'
-                                : 'No written story submissions match the selected filters.'}
+                                  ? filterCount > 0
+                                    ? 'No pending articles match the selected filters.'
+                                    : 'No pending articles in the moderation queue.'
+                                  : filterCount > 0
+                                    ? 'No approved articles match the selected filters.'
+                                    : 'No approved articles are available.'
+                                : filterCount > 0
+                                  ? 'No written story submissions match the selected filters.'
+                                  : 'No written story submissions are available.'}
                       </td>
                     </tr>
                   ) : (

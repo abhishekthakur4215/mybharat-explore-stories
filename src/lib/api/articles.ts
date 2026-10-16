@@ -201,22 +201,10 @@ function extractMessage(payload: unknown, fallback: string): string {
     base = record.error.trim();
   }
 
+  // Prefer structured field errors; never append raw JSON bodies (SAST-006).
   if (base && fromErrors) return `${base}: ${fromErrors}`;
   if (fromErrors) return fromErrors;
-  if (base) {
-    // Generic Nest message — include raw body so UI shows the real field errors.
-    if (/validation failed/i.test(base)) {
-      try {
-        const raw = JSON.stringify(record);
-        if (raw && raw.length > 2) {
-          return `${base} — ${raw.slice(0, 800)}`;
-        }
-      } catch {
-        // ignore
-      }
-    }
-    return base;
-  }
+  if (base) return base;
   return fallback;
 }
 
@@ -955,33 +943,120 @@ export async function fetchArticleModerationRows(
   };
 }
 
+/**
+ * Fetch a contiguous slice from one article_status list.
+ * Always uses the UI page size as `offset` so Network payloads match the table.
+ * `start` is a 0-based index into that status's full result set.
+ */
+async function fetchArticlesStatusRange(
+  article_status: number,
+  start: number,
+  count: number,
+  pageSize: number,
+  filters: Omit<ListArticlesParams, 'article_status' | 'page' | 'offset'>,
+  options?: { token?: string },
+): Promise<{ items: ArticleApiItem[]; total: number }> {
+  const safeStart = Math.max(0, Math.floor(start));
+  const safeCount = Math.max(0, Math.floor(count));
+  const limit = clampArticlesPageSize(pageSize);
+
+  // Totals-only: still send the same page size as the UI (never offset: 1).
+  if (safeCount === 0) {
+    const probe = await listArticles(
+      { ...filters, article_status, page: 1, offset: limit },
+      options,
+    );
+    return { items: [], total: probe.meta.total ?? 0 };
+  }
+
+  const items: ArticleApiItem[] = [];
+  let total = 0;
+  let page = Math.floor(safeStart / limit) + 1;
+  let skip = safeStart % limit;
+
+  while (items.length < safeCount) {
+    const result = await listArticles(
+      { ...filters, article_status, page, offset: limit },
+      options,
+    );
+    total = result.meta.total ?? 0;
+    if (safeStart >= total || result.data.length === 0) break;
+
+    const batch = result.data.slice(skip);
+    skip = 0;
+    for (const item of batch) {
+      items.push(item);
+      if (items.length >= safeCount) break;
+    }
+
+    if (result.data.length < limit) break;
+    page += 1;
+  }
+
+  return { items: items.slice(0, safeCount), total };
+}
+
+/**
+ * Approved queue = published (1) + unpublished (0) as one continuous list.
+ * Paginate published first, then fill the remainder from unpublished.
+ * Request `page` / `offset` always match the moderation table page size.
+ */
 async function listApprovedArticles(
   filters: Omit<ListArticlesParams, 'article_status'>,
   options?: { token?: string },
 ): Promise<ArticlesListResponse> {
-  const pages = await Promise.all(
-    ARTICLE_APPROVED_LIST_STATUSES.map((article_status) =>
-      listArticles({ ...filters, article_status }, options),
-    ),
+  const page = Math.max(1, Math.floor(filters.page ?? 1));
+  const pageSize = clampArticlesPageSize(filters.offset);
+  const rangeStart = (page - 1) * pageSize;
+  const sharedFilters: Omit<ListArticlesParams, 'article_status' | 'page' | 'offset'> =
+    {
+      article_title: filters.article_title,
+      category_name: filters.category_name,
+      author_name: filters.author_name,
+      author_country: filters.author_country,
+      author_user_mbp_id: filters.author_user_mbp_id,
+    };
+
+  const published = await fetchArticlesStatusRange(
+    ARTICLE_MODERATION_STATUS_CODES.published,
+    rangeStart,
+    pageSize,
+    pageSize,
+    sharedFilters,
+    options,
+  );
+
+  const remaining = Math.max(0, pageSize - published.items.length);
+  const unpublishedStart = Math.max(
+    0,
+    rangeStart + published.items.length - published.total,
+  );
+  const unpublished = await fetchArticlesStatusRange(
+    ARTICLE_MODERATION_STATUS_CODES.unpublished,
+    unpublishedStart,
+    remaining,
+    pageSize,
+    sharedFilters,
+    options,
   );
 
   const seen = new Set<string>();
   const data: ArticleApiItem[] = [];
-  for (const page of pages) {
-    for (const item of page.data) {
-      const id = String(item.article_id ?? item.id ?? '').trim();
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      data.push(item);
-    }
+  for (const item of [...published.items, ...unpublished.items]) {
+    const id = String(item.article_id ?? item.id ?? '').trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    data.push(item);
   }
 
-  const total = pages.reduce((sum, page) => sum + (page.meta.total ?? 0), 0);
+  const total = published.total + unpublished.total;
   return {
     data,
     meta: {
-      ...pages[0]!.meta,
+      page,
+      limit: pageSize,
       total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize) || 1),
     },
   };
 }

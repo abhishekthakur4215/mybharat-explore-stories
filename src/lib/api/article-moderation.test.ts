@@ -75,6 +75,117 @@ describe('article-moderation', () => {
     expect(statuses).toHaveLength(2);
   });
 
+  it('uses the UI page size for approved list payloads (never offset 1)', async () => {
+    const calls: Array<{ article_status?: number; page?: number; offset?: number }> =
+      [];
+    server.use(
+      rest.post(`${ARTICLES_API}/articles`, async (req, res, ctx) => {
+        const body = (await req.json()) as {
+          article_status?: number;
+          page?: number;
+          offset?: number;
+        };
+        calls.push(body);
+        return res(
+          ctx.json({
+            data: Array.from({ length: body.offset ?? 10 }, (_, index) => ({
+              article_id: (body.page ?? 1) * 100 + index,
+              title: `Article ${index}`,
+              author_name: 'Test Author',
+              article_status: body.article_status,
+            })),
+            meta: {
+              page: body.page ?? 1,
+              limit: body.offset ?? 10,
+              total: body.article_status === 1 ? 50 : 44,
+              totalPages: 5,
+            },
+          }),
+        );
+      }),
+    );
+
+    await fetchArticleModerationRows({
+      queue: 'approved',
+      page: 3,
+      pageSize: 10,
+    });
+
+    expect(calls.every((call) => call.offset === 10)).toBe(true);
+    expect(calls.some((call) => call.offset === 1)).toBe(false);
+    expect(
+      calls.some(
+        (call) =>
+          call.article_status === ARTICLE_APPROVED_LIST_STATUSES[0] &&
+          call.page === 3 &&
+          call.offset === 10,
+      ),
+    ).toBe(true);
+  });
+
+  it('paginates approved articles across published then unpublished', async () => {
+    const calls: Array<{ article_status?: number; page?: number; offset?: number }> =
+      [];
+    server.use(
+      rest.post(`${ARTICLES_API}/articles`, async (req, res, ctx) => {
+        const body = (await req.json()) as {
+          article_status?: number;
+          page?: number;
+          offset?: number;
+        };
+        calls.push(body);
+
+        if (body.article_status === ARTICLE_APPROVED_LIST_STATUSES[0]) {
+          return res(
+            ctx.json({
+              data: [],
+              meta: { page: body.page ?? 1, limit: 10, total: 50, totalPages: 5 },
+            }),
+          );
+        }
+
+        return res(
+          ctx.json({
+            data: [
+              {
+                article_id: 901,
+                title: 'Unpublished approved article',
+                author_name: 'Test Author',
+                article_status: 0,
+              },
+            ],
+            meta: { page: 3, limit: 10, total: 44, totalPages: 5 },
+          }),
+        );
+      }),
+    );
+
+    // Combined total 94 → UI page 8 (items 70–79) is unpublished offset 20.
+    const result = await fetchArticleModerationRows({
+      queue: 'approved',
+      page: 8,
+      pageSize: 10,
+    });
+
+    expect(result.total).toBe(94);
+    expect(result.rows).toHaveLength(1);
+    expect(result.rows[0]?.title).toBe('Unpublished approved article');
+    expect(calls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          article_status: ARTICLE_APPROVED_LIST_STATUSES[0],
+          page: 8,
+          offset: 10,
+        }),
+        expect.objectContaining({
+          article_status: ARTICLE_APPROVED_LIST_STATUSES[1],
+          page: 3,
+          offset: 10,
+        }),
+      ]),
+    );
+  });
+
   it('passes author and MBP ID filters to POST /articles', async () => {
     let captured: Record<string, unknown> | null = null;
     server.use(

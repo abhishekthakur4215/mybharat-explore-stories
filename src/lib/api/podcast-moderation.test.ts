@@ -87,23 +87,52 @@ describe('podcast-moderation API', () => {
     );
   });
 
-  it('loads approved rows from published status', async () => {
+  it('loads approved rows from published and unpublished statuses', async () => {
+    const statuses: string[] = [];
     server.use(
-      rest.post(resolvePodcastManagementListUrl(), (_req, res, ctx) =>
-        res(
+      rest.post(resolvePodcastManagementListUrl(), async (req, res, ctx) => {
+        const body = (await req.json()) as { status?: string };
+        statuses.push(String(body.status ?? ''));
+        if (body.status === 'draft') {
+          return res(
+            ctx.json({
+              podcasts: [
+                {
+                  ...samplePodcastItem,
+                  podcast_id: 902,
+                  post_id: 902,
+                  slug: 'unpublished-ep',
+                  encoded_id: 'enc-unpublished',
+                  id: 'enc-unpublished',
+                  title: 'Unpublished episode',
+                  status: 'draft',
+                },
+              ],
+            }),
+          );
+        }
+        return res(
           ctx.json({
             podcasts: [
               {
                 ...samplePodcastItem,
-                status: String(PODCAST_MODERATION_STATUS.published),
+                status: 'active',
               },
             ],
           }),
-        ),
-      ),
+        );
+      }),
     );
     const rows = await fetchPodcastModerationRows('approved');
+    expect(statuses).toEqual(expect.arrayContaining(['active', 'draft']));
     expect(rows.every((row) => row.queue === 'approved')).toBe(true);
+    expect(rows.some((row) => row.published === true)).toBe(true);
+    expect(
+      rows.some(
+        (row) =>
+          row.title === 'Unpublished episode' && row.published === false,
+      ),
+    ).toBe(true);
   });
 
   it('loads admin detail', async () => {

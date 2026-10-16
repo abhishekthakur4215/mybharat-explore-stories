@@ -441,12 +441,19 @@ export async function fetchPodcastManagementItems(options?: {
   return result.items;
 }
 
-function statusForQueue(
+/**
+ * Approved queue mirrors articles: published (active) + unpublished (draft).
+ * Pending queue is inactive only.
+ */
+function statusesForQueue(
   queue: PodcastModerationQueue,
-): PodcastModerationStatusCode {
+): PodcastModerationStatusCode[] {
   return queue === 'approved'
-    ? PODCAST_MODERATION_STATUS.published
-    : PODCAST_MODERATION_STATUS.pending;
+    ? [
+        PODCAST_MODERATION_STATUS.published,
+        PODCAST_MODERATION_STATUS.unpublished,
+      ]
+    : [PODCAST_MODERATION_STATUS.pending];
 }
 
 export async function fetchPodcastModerationRows(
@@ -465,13 +472,33 @@ export async function fetchPodcastModerationRows(
   }
 
   try {
-    const status = statusForQueue(queue);
-    const items = await listByStatus(status, options);
+    const statuses = statusesForQueue(queue);
+    const settled = await Promise.allSettled(
+      statuses.map((status) => listByStatus(status, options)),
+    );
+
+    const failures = settled.filter((result) => result.status === 'rejected');
+    if (failures.length === settled.length && failures.length > 0) {
+      const first = failures[0];
+      if (first.status === 'rejected') throw first.reason;
+    }
+
+    const items: PodcastApiItem[] = [];
+    for (let i = 0; i < settled.length; i += 1) {
+      const result = settled[i];
+      const status = statuses[i]!;
+      if (result.status !== 'fulfilled') continue;
+      for (const item of result.value) {
+        // Preserve API status when present; otherwise stamp the bucket we fetched.
+        items.push({
+          ...item,
+          status: item.status ?? String(status),
+        });
+      }
+    }
+
     return dedupePodcastModerationRows(
-      mapPodcastsToModerationRows(
-        items.map((item) => ({ ...item, status: String(status) })),
-        queue,
-      ),
+      mapPodcastsToModerationRows(items, queue),
     );
   } catch (error) {
     if (queue === 'approved' && isPodcastAuthFailure(error)) {

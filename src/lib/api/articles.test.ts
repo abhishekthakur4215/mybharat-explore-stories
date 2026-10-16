@@ -235,6 +235,64 @@ describe("articles API client", () => {
     );
   });
 
+  it("does not disclose raw API JSON in validation error messages", async () => {
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/post-article`, (_req, res, ctx) =>
+        res(
+          ctx.status(422),
+          ctx.json({
+            message: "Validation failed",
+            error_code: "VALIDATION_ERROR",
+            statusCode: 422,
+            path: "/api/v1/articles/post-article",
+            internal_trace: "nest-stack-should-not-leak",
+          }),
+        ),
+      ),
+    );
+
+    try {
+      await createArticle(sampleCreatePayload);
+      throw new Error("expected createArticle to reject");
+    } catch (error) {
+      expect(error).toBeInstanceOf(Error);
+      const message = (error as Error).message;
+      expect(message).toBe("Validation failed");
+      expect(message).not.toContain("internal_trace");
+      expect(message).not.toContain("error_code");
+      expect(message).not.toContain("{");
+    }
+  });
+
+  it("surfaces structured field errors without dumping the full payload", async () => {
+    server.use(
+      rest.post(`${ARTICLES_API}/articles/post-article`, (_req, res, ctx) =>
+        res(
+          ctx.status(422),
+          ctx.json({
+            message: "Validation failed",
+            error_code: "VALIDATION_ERROR",
+            errors: {
+              article_title: ["Title is required"],
+            },
+          }),
+        ),
+      ),
+    );
+
+    try {
+      await createArticle(sampleCreatePayload);
+      throw new Error("expected createArticle to reject");
+    } catch (error) {
+      const message = (error as Error).message;
+      expect(message).toContain("Validation failed");
+      expect(message).toContain("article_title");
+      expect(message).toContain("Title is required");
+      expect(message).not.toContain("VALIDATION_ERROR");
+      expect(message).not.toMatch(/"error_code"/);
+    }
+  });
+
   it("gets article engagement counts", async () => {
     const engagement = await getArticleEngagement(27);
     expect(engagement).toMatchObject({
