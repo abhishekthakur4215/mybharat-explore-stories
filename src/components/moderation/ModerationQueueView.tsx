@@ -278,6 +278,8 @@ export function ModerationQueueView({
           category: apiFilters.category,
           authorName: apiFilters.userName,
           mbpId: apiFilters.mbpId,
+          dateFrom: apiFilters.dateFrom,
+          dateTo: apiFilters.dateTo,
         });
 
         setRows(articleResult.rows);
@@ -1149,6 +1151,7 @@ export function ModerationQueueView({
               </div>
             </div>
 
+            {pageRows.length > 0 ? (
             <nav
               className={`ux4g-pagination-wrapper ${styles.paginationWrapper}`}
               aria-label="Submissions pagination"
@@ -1238,6 +1241,7 @@ export function ModerationQueueView({
                 </div>
               </div>
             </nav>
+            ) : null}
           </div>
         </div>
       </section>

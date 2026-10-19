@@ -11,6 +11,7 @@ import {
   readDevOnlyEnvToken,
 } from "@/lib/auth-token";
 import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
+import { resolveDateRangeFilter } from "@/lib/filters/date-range";
 import {
   EMPTY_MODERATION_KPI,
   normalizeModerationKpiEnvelope,
@@ -145,6 +146,8 @@ function compactListBody(params: ListArticlesParams): Record<string, unknown> {
     ["author_name", params.author_name],
     ["author_country", params.author_country],
     ["author_user_mbp_id", params.author_user_mbp_id],
+    ["from_date", params.from_date],
+    ["to_date", params.to_date],
   ]);
 
   return body;
@@ -883,6 +886,10 @@ export type FetchArticleModerationRowsParams = {
   category?: string;
   authorName?: string;
   mbpId?: string;
+  /** Range filter — From date (YYYY-MM-DD). */
+  dateFrom?: string;
+  /** Range filter — To date (YYYY-MM-DD). Defaults to today when only From is set. */
+  dateTo?: string;
   page?: number;
   pageSize?: number;
   token?: string;
@@ -904,6 +911,7 @@ export async function fetchArticleModerationRows(
     ),
   );
 
+  const dateRange = resolveDateRangeFilter(params.dateFrom, params.dateTo);
   const listFilters = {
     page,
     offset: pageSize,
@@ -911,6 +919,7 @@ export async function fetchArticleModerationRows(
     category_name: params.category,
     author_name: params.authorName,
     author_user_mbp_id: params.mbpId,
+    ...dateRange,
   };
   const listOptions = { token: params.token };
 

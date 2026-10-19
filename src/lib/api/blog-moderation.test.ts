@@ -13,6 +13,7 @@ import {
   fetchMyBlogs,
   fetchPendingWrittenStories,
   fetchRejectedWrittenStories,
+  fetchWrittenModerationRows,
   fetchWrittenStoryDetails,
   postBlog,
   rejectWrittenStory,
@@ -506,5 +507,84 @@ describe('blog-moderation API', () => {
     await expect(
       fetchBlogModerationList({ page: 1, offset: 10, blog_status: [3] }),
     ).rejects.toThrow(/Unavailable|503/);
+  });
+
+  it('sends from_date + to_date (To defaults to today) for a From-only date filter', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      rest.post('https://wp.test/fetch-blog-list', async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: { blogs: [], pagination: { total: 0 } },
+          }),
+        );
+      }),
+    );
+
+    await fetchWrittenModerationRows({
+      queue: 'pending',
+      filters: { dateFrom: '2026-10-01', dateTo: '' },
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(body.from_date).toBe('2026-10-01');
+    expect(typeof body.to_date).toBe('string');
+    expect(body.to_date as string).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Date filtering is driven only by from_date/to_date; posted_date must not
+    // carry the From date (it is sent empty and dropped by the request compactor).
+    expect(body.posted_date ?? '').toBe('');
+  });
+
+  it('preserves the selected range when both dates are provided', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      rest.post('https://wp.test/fetch-blog-list', async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: { blogs: [], pagination: { total: 0 } },
+          }),
+        );
+      }),
+    );
+
+    await fetchWrittenModerationRows({
+      queue: 'pending',
+      filters: { dateFrom: '2026-10-01', dateTo: '2026-10-10' },
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(body.from_date).toBe('2026-10-01');
+    expect(body.to_date).toBe('2026-10-10');
+  });
+
+  it('omits date fields when no date filter is applied', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      rest.post('https://wp.test/fetch-blog-list', async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: { blogs: [], pagination: { total: 0 } },
+          }),
+        );
+      }),
+    );
+
+    await fetchWrittenModerationRows({
+      queue: 'pending',
+      filters: { dateFrom: '', dateTo: '' },
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(body.from_date).toBeUndefined();
+    expect(body.to_date).toBeUndefined();
   });
 });

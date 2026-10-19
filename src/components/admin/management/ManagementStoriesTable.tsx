@@ -416,6 +416,7 @@ export function ManagementStoriesTable({
         </div>
       </div>
 
+      {rows.length > 0 ? (
       <nav
         className={`ux4g-pagination-wrapper ${styles.paginationWrapper}`}
         aria-label="Stories pagination"
@@ -503,6 +504,7 @@ export function ManagementStoriesTable({
           </div>
         </div>
       </nav>
+      ) : null}
     </section>
   );
 }

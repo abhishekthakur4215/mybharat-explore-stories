@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 
 import {
   EMPTY_JOURNEY_FILTERS,
+  countActiveJourneyFilterSections,
   hasActiveJourneyFilters,
   type JourneyFiltersState,
 } from '@/data/journey-filters';
@@ -285,6 +286,7 @@ export function JourneysExplorer({
   const titleHighlight = heading?.titleHighlight ?? JOURNEYS_CONTENT.titleHighlight;
   const subtitle = heading?.subtitle ?? JOURNEYS_CONTENT.subtitle;
   const filtersActive = hasActiveJourneyFilters(appliedFilters);
+  const filterCount = countActiveJourneyFilterSections(appliedFilters);
 
   const filteredWrittenStories = useMemo(
     () => filterBlogStories(resolvedWrittenStories, appliedFilters),
@@ -420,6 +422,9 @@ export function JourneysExplorer({
           >
             <FilterIcon />
             {JOURNEYS_CONTENT.filtersLabel}
+            {filterCount > 0 ? (
+              <span className={styles.filterBadge}>{filterCount}</span>
+            ) : null}
           </button>
         </div>
 
@@ -514,7 +519,7 @@ export function JourneysExplorer({
 
         {!awaitingFirstFetch &&
         activeTab !== 'reels' &&
-        (totalItems > 0 || !tabIsLoading) ? (
+        totalItems > 0 ? (
           <JourneysPagination
             currentPage={currentPage}
             totalItems={totalItems}

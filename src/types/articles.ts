@@ -43,6 +43,8 @@ export type ListArticlesParams = {
   author_name?: string;
   author_country?: string;
   author_user_mbp_id?: string;
+  from_date?: string;
+  to_date?: string;
 };
 
 /**

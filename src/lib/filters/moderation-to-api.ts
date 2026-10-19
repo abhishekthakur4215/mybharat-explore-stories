@@ -1,4 +1,5 @@
 import type { WrittenModerationFilters } from '@/lib/api/blog-moderation';
+import { resolveDateRangeFilter } from '@/lib/filters/date-range';
 import type { ModerationFiltersState } from '@/types/moderation';
 
 /** Filter fields for the podcast moderation list POST body. */
@@ -36,8 +37,7 @@ export function toPodcastModerationListFilters(
     author_user_mbp_id: trimmedOrUndefined(filters.mbpId),
     author_state: locationFilter(filters.states),
     author_district: locationFilter(filters.districts),
-    from_date: trimmedOrUndefined(filters.dateFrom),
-    to_date: trimmedOrUndefined(filters.dateTo),
+    ...resolveDateRangeFilter(filters.dateFrom, filters.dateTo),
     category_name: trimmedOrUndefined(filters.category),
     title: trimmedOrUndefined(filters.title),
   };
@@ -56,6 +56,8 @@ export function toWrittenModerationFilters(
     title: filters.title,
     category: filters.category,
     datePosted: filters.dateFrom,
+    dateFrom: filters.dateFrom,
+    dateTo: filters.dateTo,
     ...(mode === 'approved' && filters.publishStatus
       ? { status: filters.publishStatus }
       : {}),

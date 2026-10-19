@@ -1,6 +1,6 @@
 import type { FiltersState } from '@/components/admin/management/management-helpers';
+import { resolveDateRangeFilter } from '@/lib/filters/date-range';
 import type { FetchBlogListPayload } from '@/lib/api/blog-moderation';
-import { BLOG_MODERATION_STATUS } from '@/lib/api/blog-moderation';
 import {
   PODCAST_MODERATION_STATUS,
   type PodcastModerationStatusCode,
@@ -18,17 +18,12 @@ const ADMIN_STATUS_TO_ARTICLE_CODE: Record<string, number> = {
   Published: 1,
 };
 
-/** ISO date strings (YYYY-MM-DD) for list APIs. */
+/** ISO date strings (YYYY-MM-DD) for list APIs. From-only defaults To to today. */
 export function resolveMyStoriesDateRange(
   dateFrom: string,
   dateTo: string,
 ): { from_date?: string; to_date?: string } {
-  const from = dateFrom.trim();
-  const to = dateTo.trim();
-  return {
-    ...(from ? { from_date: from } : {}),
-    ...(to ? { to_date: to } : {}),
-  };
+  return resolveDateRangeFilter(dateFrom, dateTo);
 }
 
 export function resolveMyStoriesCategoryName(
