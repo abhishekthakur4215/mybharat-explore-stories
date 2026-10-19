@@ -278,8 +278,6 @@ export function ModerationQueueView({
           category: apiFilters.category,
           authorName: apiFilters.userName,
           mbpId: apiFilters.mbpId,
-          dateFrom: apiFilters.dateFrom,
-          dateTo: apiFilters.dateTo,
         });
 
         setRows(articleResult.rows);

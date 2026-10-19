@@ -15,7 +15,6 @@ import {
   BLOG_WP_API_ENV_HINT,
   resolveBlogWpApiBase,
 } from '@/lib/env';
-import { resolveDateRangeFilter } from '@/lib/filters/date-range';
 
 export { resolveBlogWpApiBase } from '@/lib/env';
 
@@ -148,12 +147,7 @@ export type WrittenModerationFilters = {
   postCode?: string;
   title?: string;
   category?: string;
-  /** @deprecated Legacy single-date field; range now sent via dateFrom/dateTo. */
   datePosted?: string;
-  /** Range filter — From date (YYYY-MM-DD). */
-  dateFrom?: string;
-  /** Range filter — To date (YYYY-MM-DD). Defaults to today when only From is set. */
-  dateTo?: string;
   /** Approved queue only: '' | '0' (unpublished) | '1' (published) */
   status?: string;
 };
@@ -500,14 +494,9 @@ function buildListPayloadFromFilters(
       : statusForQueue(queue),
   );
 
-  const dateRange = resolveDateRangeFilter(filters?.dateFrom, filters?.dateTo);
-
   return {
     blog_title: filters?.title ?? '',
-    // Date filtering is driven by from_date/to_date. posted_date is kept in the
-    // payload (always empty) for backward-compatible request shape only.
-    posted_date: '',
-    ...dateRange,
+    posted_date: filters?.datePosted ?? '',
     ...(blog_status ? { blog_status } : {}),
     category_id: '',
     category_name: filters?.category ?? '',
