@@ -25,7 +25,7 @@ import {
   fetchPodcastAdminItem,
   savePodcastFromForm,
 } from '@/lib/api/podcast-write';
-import { encodeArticleIdParam, encodeBlogIdParam } from '@/lib/id-crypto';
+import { encodeBlogIdParam } from '@/lib/id-crypto';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 import { mapBlogsToAdminStoryRows } from '@/lib/mappers/blog-to-admin-row';
 import { mapArticleToAdminStoryRow } from '@/lib/mappers/article-to-admin-row';
@@ -193,7 +193,7 @@ const sampleBlog = {
   category_name: 'Youth Stories',
   blog_cover_image: '',
   posted_date: '2026-07-25T10:00:00.000Z',
-  blog_status: 3,
+  blog_status: 4,
   author_user_id: 42,
   author_user_mbp_id: 'MBP1',
   author_name: 'Rahul Singh',
@@ -393,7 +393,7 @@ describe('SuccessStoriesManagement', () => {
     expect(within(row as HTMLElement).getAllByText('—').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('enables edit for pending articles and pending/draft blogs', async () => {
+  it('enables edit for draft blogs only and disables it for pending/published', async () => {
     render(<SuccessStoriesManagement />);
 
     await waitFor(() => {
@@ -421,17 +421,14 @@ describe('SuccessStoriesManagement', () => {
     });
 
     const publishedEdit = screen.getByRole('button', {
-      name: `Edit ${sampleArticle.title} (available for Pending or Draft)`,
+      name: `Edit ${sampleArticle.title} (available for Draft)`,
     });
     expect(publishedEdit).toBeDisabled();
 
-    const pendingEdit = screen.getByRole('link', {
-      name: `Edit ${samplePendingArticle.title}`,
+    const pendingEdit = screen.getByRole('button', {
+      name: `Edit ${samplePendingArticle.title} (available for Draft)`,
     });
-    expect(pendingEdit).toHaveAttribute(
-      'href',
-      `/create-written-story?id=${encodeArticleIdParam(samplePendingArticle.article_id)}&type=article`,
-    );
+    expect(pendingEdit).toBeDisabled();
 
     const articleDuplicate = screen.getByRole('button', {
       name: `Duplicate ${sampleArticle.title}`,
@@ -579,7 +576,7 @@ describe('SuccessStoriesManagement', () => {
     expect(table.className).toMatch(/ux4g-table/);
     expect(table.parentElement?.className).toMatch(/ux4g-table-responsive/);
 
-    const firstStatus = screen.getAllByText('Pending')[0];
+    const firstStatus = screen.getAllByText('Draft')[0];
     expect(firstStatus.className).toMatch(/ux4g-tag-tonal/);
 
     const viewBtn = screen.getByRole('link', {

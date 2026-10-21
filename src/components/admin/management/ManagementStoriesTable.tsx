@@ -397,7 +397,7 @@ export function ManagementStoriesTable({
                               row.type === 'Article' ||
                               row.type === 'Blog' ||
                               row.type === 'Podcast'
-                                ? `Edit ${row.title} (available for Pending or Draft)`
+                                ? `Edit ${row.title} (available for Draft)`
                                 : `Edit ${row.title} (not available)`
                             }
                             disabled
