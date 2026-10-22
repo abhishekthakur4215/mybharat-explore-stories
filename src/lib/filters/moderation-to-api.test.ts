@@ -11,12 +11,14 @@ describe('toWrittenModerationFilters', () => {
         ...EMPTY_MODERATION_FILTERS,
         title: 'Hello',
         dateFrom: '2026-07-01',
+        dateTo: '2026-07-31',
         publishStatus: '1',
       },
       'pending',
     );
     expect(result.title).toBe('Hello');
-    expect(result.datePosted).toBe('2026-07-01');
+    expect(result.dateFrom).toBe('2026-07-01');
+    expect(result.dateTo).toBe('2026-07-31');
     expect(result.status).toBeUndefined();
   });
 
