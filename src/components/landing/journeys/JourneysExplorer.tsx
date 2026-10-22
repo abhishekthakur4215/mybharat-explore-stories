@@ -228,23 +228,30 @@ export function JourneysExplorer({
     const tab = activeTab;
     const page = currentPage;
     const limit = pageSize;
+    const listFilters = {
+      dateFrom: appliedFilters.dateFrom,
+      dateTo: appliedFilters.dateTo,
+      states: appliedFilters.states,
+      districts: appliedFilters.districts,
+      categories: appliedFilters.categories,
+    };
     let cancelled = false;
     setTabStatus((prev) => ({ ...prev, [tab]: 'loading' }));
 
     void (async () => {
       try {
         if (tab === 'written') {
-          const result = await loadJourneyBlogPage(page, limit);
+          const result = await loadJourneyBlogPage(page, limit, listFilters);
           if (cancelled) return;
           setLazyWrittenStories(result.items);
           setBlogTotal(result.total);
         } else if (tab === 'articles') {
-          const result = await loadJourneyArticlePage(page, limit);
+          const result = await loadJourneyArticlePage(page, limit, listFilters);
           if (cancelled) return;
           setLazyArticleStories(result.items);
           setArticleTotal(result.total);
         } else {
-          const result = await loadJourneyPodcastPage(page, limit);
+          const result = await loadJourneyPodcastPage(page, limit, listFilters);
           if (cancelled) return;
           setLazyPodcastStories(result.items);
           setPodcastTotal(result.total);
@@ -259,7 +266,18 @@ export function JourneysExplorer({
     return () => {
       cancelled = true;
     };
-  }, [activeTab, currentPage, hasBeenVisible, lazy, pageSize]);
+  }, [
+    activeTab,
+    currentPage,
+    hasBeenVisible,
+    lazy,
+    pageSize,
+    appliedFilters.dateFrom,
+    appliedFilters.dateTo,
+    appliedFilters.states,
+    appliedFilters.districts,
+    appliedFilters.categories,
+  ]);
 
   const resolvedWrittenStories = lazy ? lazyWrittenStories : writtenStories;
   const resolvedArticleStories = lazy ? lazyArticleStories : articleStories;
@@ -287,6 +305,11 @@ export function JourneysExplorer({
   const subtitle = heading?.subtitle ?? JOURNEYS_CONTENT.subtitle;
   const filtersActive = hasActiveJourneyFilters(appliedFilters);
   const filterCount = countActiveJourneyFilterSections(appliedFilters);
+  // Fetchable tabs (written/articles/podcasts) now apply every filter
+  // (date + state/district/category) server-side via the list payload, so their
+  // pagination uses the server total. Static tabs (videos/gallery) still filter
+  // in the browser.
+  const serverSideFilteredTab = lazy && isFetchableJourneyTab(activeTab);
 
   const filteredWrittenStories = useMemo(
     () => filterBlogStories(resolvedWrittenStories, appliedFilters),
@@ -321,25 +344,19 @@ export function JourneysExplorer({
     [appliedFilters],
   );
 
-  const totalItems = filtersActive
+  const totalItems = serverSideFilteredTab
     ? activeTab === 'written'
+      ? blogTotal
+      : activeTab === 'articles'
+        ? articleTotal
+        : activeTab === 'podcasts'
+          ? podcastTotal
+          : filteredStaticStories.length
+    : activeTab === 'written'
       ? filteredWrittenStories.length
       : activeTab === 'articles'
         ? filteredArticleStories.length
-        : filteredStaticStories.length
-    : lazy
-      ? activeTab === 'written'
-        ? blogTotal
-        : activeTab === 'articles'
-          ? articleTotal
-          : activeTab === 'podcasts'
-            ? podcastTotal
-            : filteredStaticStories.length
-      : activeTab === 'written'
-        ? filteredWrittenStories.length
-        : activeTab === 'articles'
-          ? filteredArticleStories.length
-          : filteredStaticStories.length;
+        : filteredStaticStories.length;
 
   const paginatedWrittenStories = useMemo(() => {
     if (lazy) return filteredWrittenStories;

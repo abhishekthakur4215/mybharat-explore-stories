@@ -175,6 +175,16 @@ export type ElkArticleListParams = {
   limit?: number;
   sort?: Array<Record<string, unknown>>;
   filters?: ElkArticleFilters;
+  /** Range filter — From date (YYYY-MM-DD). */
+  from_date?: string;
+  /** Range filter — To date (YYYY-MM-DD). */
+  to_date?: string;
+  /** Author state name(s) — single value or array. */
+  author_state?: string | string[];
+  /** Author district name(s) — single value or array. */
+  author_district?: string | string[];
+  /** Category name(s) — single value or array. */
+  category_name?: string | string[];
 };
 
 export type ElkArticleRecord = {
@@ -288,6 +298,21 @@ export type ElkListPage<T> = {
 };
 
 /**
+ * Normalize a name filter (single value or array) into the payload shape:
+ * omit when empty, single string when one value, array when multiple.
+ */
+function normalizeNameFilter(
+  value: string | string[] | undefined,
+): string | string[] | undefined {
+  if (value == null) return undefined;
+  const items = (Array.isArray(value) ? value : [value])
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (items.length === 0) return undefined;
+  return items.length === 1 ? items[0] : items;
+}
+
+/**
  * Fetch one published-article page from ELK (POST /articles `{ page, limit }`).
  */
 export async function fetchArticlesPageFromSearchApi(
@@ -297,11 +322,21 @@ export async function fetchArticlesPageFromSearchApi(
     return { items: [], total: 0 };
   }
 
+  const fromDate = (params?.from_date ?? "").trim();
+  const toDate = (params?.to_date ?? "").trim();
+  const authorState = normalizeNameFilter(params?.author_state);
+  const authorDistrict = normalizeNameFilter(params?.author_district);
+  const categoryName = normalizeNameFilter(params?.category_name);
   const payload = {
     page: params?.page ?? 1,
     limit: params?.limit ?? 10,
     sort: params?.sort ?? [{ published_at: "desc" }],
     ...(params?.filters ? { filters: params.filters } : {}),
+    ...(fromDate ? { from_date: fromDate } : {}),
+    ...(toDate ? { to_date: toDate } : {}),
+    ...(authorState ? { author_state: authorState } : {}),
+    ...(authorDistrict ? { author_district: authorDistrict } : {}),
+    ...(categoryName ? { category_name: categoryName } : {}),
   };
 
   try {
@@ -361,6 +396,16 @@ export async function fetchArticlesFromSearchApi(
 type ElkBlogListParams = {
   page?: number;
   limit?: number;
+  /** Range filter — From date (YYYY-MM-DD). */
+  from_date?: string;
+  /** Range filter — To date (YYYY-MM-DD). */
+  to_date?: string;
+  /** Author state name(s) — single value or array. */
+  author_state?: string | string[];
+  /** Author district name(s) — single value or array. */
+  author_district?: string | string[];
+  /** Category name(s) — single value or array. */
+  category_name?: string | string[];
 };
 
 /**
@@ -373,10 +418,20 @@ export async function fetchBlogsPageFromSearchApi(
     return { items: [], total: 0 };
   }
 
+  const fromDate = (params?.from_date ?? "").trim();
+  const toDate = (params?.to_date ?? "").trim();
+  const authorState = normalizeNameFilter(params?.author_state);
+  const authorDistrict = normalizeNameFilter(params?.author_district);
+  const categoryName = normalizeNameFilter(params?.category_name);
   const payload = {
     page: params?.page ?? 1,
     limit: params?.limit ?? 10,
     sort: [{ posted_date: { order: "desc" } }],
+    ...(fromDate ? { from_date: fromDate } : {}),
+    ...(toDate ? { to_date: toDate } : {}),
+    ...(authorState ? { author_state: authorState } : {}),
+    ...(authorDistrict ? { author_district: authorDistrict } : {}),
+    ...(categoryName ? { category_name: categoryName } : {}),
   };
 
   try {

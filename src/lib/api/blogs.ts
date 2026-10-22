@@ -250,11 +250,23 @@ export async function getCreatingChangeStoryCards(): Promise<BlogStoryCard[]> {
 export async function getJourneyArticlePage(options: {
   page: number;
   limit: number;
+  from_date?: string;
+  to_date?: string;
+  author_state?: string | string[];
+  author_district?: string | string[];
+  category_name?: string | string[];
 }): Promise<{ items: BlogStoryCard[]; total: number }> {
   const { listPublishedArticlesPage } = await import('@/lib/api/articles');
   const published = await listPublishedArticlesPage({
     page: options.page,
     limit: options.limit,
+    from_date: options.from_date,
+    to_date: options.to_date,
+    author_state: options.author_state,
+    author_district: options.author_district,
+    category_name: Array.isArray(options.category_name)
+      ? options.category_name[0]
+      : options.category_name,
   });
   if (published) {
     return {
@@ -269,6 +281,11 @@ export async function getJourneyArticlePage(options: {
     page: options.page,
     limit: options.limit,
     sort: [{ published_at: 'desc' }],
+    from_date: options.from_date,
+    to_date: options.to_date,
+    author_state: options.author_state,
+    author_district: options.author_district,
+    category_name: options.category_name,
   });
   return {
     items: items
@@ -282,10 +299,20 @@ export async function getJourneyArticlePage(options: {
 export async function getJourneyBlogPage(options: {
   page: number;
   limit: number;
+  from_date?: string;
+  to_date?: string;
+  author_state?: string | string[];
+  author_district?: string | string[];
+  category_name?: string | string[];
 }): Promise<{ items: BlogStoryCard[]; total: number }> {
   const { items, total } = await fetchBlogsPageFromSearchApi({
     page: options.page,
     limit: options.limit,
+    from_date: options.from_date,
+    to_date: options.to_date,
+    author_state: options.author_state,
+    author_district: options.author_district,
+    category_name: options.category_name,
   });
   return {
     items: mapBlogItemsToCards(items),

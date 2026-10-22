@@ -55,7 +55,10 @@ export function toWrittenModerationFilters(
     postCode: filters.postCode,
     title: filters.title,
     category: filters.category,
-    datePosted: filters.dateFrom,
+    dateFrom: filters.dateFrom,
+    dateTo: filters.dateTo,
+    states: filters.states,
+    districts: filters.districts,
     ...(mode === 'approved' && filters.publishStatus
       ? { status: filters.publishStatus }
       : {}),

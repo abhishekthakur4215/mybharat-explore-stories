@@ -43,6 +43,12 @@ export type ListArticlesParams = {
   author_name?: string;
   author_country?: string;
   author_user_mbp_id?: string;
+  /** Author state name(s) — single value or array. */
+  author_state?: string | string[];
+  /** Author district name(s) — single value or array. */
+  author_district?: string | string[];
+  from_date?: string;
+  to_date?: string;
 };
 
 /**

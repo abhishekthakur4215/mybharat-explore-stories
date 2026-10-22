@@ -145,6 +145,10 @@ function compactListBody(params: ListArticlesParams): Record<string, unknown> {
     ["author_name", params.author_name],
     ["author_country", params.author_country],
     ["author_user_mbp_id", params.author_user_mbp_id],
+    ["author_state", params.author_state],
+    ["author_district", params.author_district],
+    ["from_date", params.from_date],
+    ["to_date", params.to_date],
   ]);
 
   return body;
@@ -534,11 +538,20 @@ export async function listArticles(
 export async function listPublishedArticlesPage(params: {
   page: number;
   limit: number;
+  from_date?: string;
+  to_date?: string;
+  author_state?: string | string[];
+  author_district?: string | string[];
+  category_name?: string;
   token?: string;
 }): Promise<ArticlesListResponse | null> {
   if (!isArticlesApiConfigured()) return null;
   const token = readArticlesToken(params.token);
   if (!token) return null;
+
+  const fromDate = (params.from_date ?? "").trim();
+  const toDate = (params.to_date ?? "").trim();
+  const categoryName = (params.category_name ?? "").trim();
 
   try {
     return await listArticles(
@@ -546,6 +559,13 @@ export async function listPublishedArticlesPage(params: {
         article_status: ARTICLE_PUBLIC_PUBLISHED_STATUS,
         page: params.page,
         offset: params.limit,
+        ...(fromDate ? { from_date: fromDate } : {}),
+        ...(toDate ? { to_date: toDate } : {}),
+        ...(params.author_state ? { author_state: params.author_state } : {}),
+        ...(params.author_district
+          ? { author_district: params.author_district }
+          : {}),
+        ...(categoryName ? { category_name: categoryName } : {}),
       },
       { token },
     );
@@ -883,10 +903,27 @@ export type FetchArticleModerationRowsParams = {
   category?: string;
   authorName?: string;
   mbpId?: string;
+  /** Range filter — From date (YYYY-MM-DD). */
+  dateFrom?: string;
+  /** Range filter — To date (YYYY-MM-DD). */
+  dateTo?: string;
+  /** Author state name(s). */
+  states?: string[];
+  /** Author district name(s). */
+  districts?: string[];
   page?: number;
   pageSize?: number;
   token?: string;
 };
+
+/** Name list → single value / array / undefined for the list payload. */
+function toArticleNameFilter(
+  values?: string[],
+): string | string[] | undefined {
+  const items = (values ?? []).map((value) => value.trim()).filter(Boolean);
+  if (items.length === 0) return undefined;
+  return items.length === 1 ? items[0] : items;
+}
 
 export async function fetchArticleModerationRows(
   params: FetchArticleModerationRowsParams,
@@ -904,6 +941,10 @@ export async function fetchArticleModerationRows(
     ),
   );
 
+  const fromDate = (params.dateFrom ?? '').trim();
+  const toDate = (params.dateTo ?? '').trim();
+  const authorState = toArticleNameFilter(params.states);
+  const authorDistrict = toArticleNameFilter(params.districts);
   const listFilters = {
     page,
     offset: pageSize,
@@ -911,6 +952,10 @@ export async function fetchArticleModerationRows(
     category_name: params.category,
     author_name: params.authorName,
     author_user_mbp_id: params.mbpId,
+    ...(fromDate ? { from_date: fromDate } : {}),
+    ...(toDate ? { to_date: toDate } : {}),
+    ...(authorState ? { author_state: authorState } : {}),
+    ...(authorDistrict ? { author_district: authorDistrict } : {}),
   };
   const listOptions = { token: params.token };
 
@@ -1015,6 +1060,10 @@ async function listApprovedArticles(
       author_name: filters.author_name,
       author_country: filters.author_country,
       author_user_mbp_id: filters.author_user_mbp_id,
+      author_state: filters.author_state,
+      author_district: filters.author_district,
+      from_date: filters.from_date,
+      to_date: filters.to_date,
     };
 
   const published = await fetchArticlesStatusRange(
