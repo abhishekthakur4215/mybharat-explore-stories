@@ -27,6 +27,18 @@
   z-index: 5;
 }
 
+.section[data-compact='true'] .pinWrapper,
+.section[data-compact='true'] .pinInner,
+.section[data-compact='true'] .container {
+  height: auto;
+  max-height: none;
+}
+
+.section[data-compact='true'] .header {
+  padding-top: 32px;
+  padding-bottom: 16px;
+}
+
 .pinInner {
   height: 100%;
   max-height: 100%;
@@ -108,10 +120,17 @@
   bottom: auto;
   height: auto;
   max-height: none;
+  grid-template-rows: auto;
   transform: none !important;
   opacity: 1 !important;
   visibility: visible;
   pointer-events: auto;
+}
+
+.cardStack .imagePanel,
+.cardStack .contentPanel {
+  height: auto;
+  max-height: none;
 }
 
 .storyCard {
@@ -119,12 +138,12 @@
   top: 0;
   left: 0;
   right: 0;
-  bottom: auto;
+  bottom: 0;
   display: grid;
-  grid-template-columns: 450px minmax(0, 1fr);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 450px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
   gap: 32px;
-  height: fit-content;
   min-height: 0;
   padding: 20px;
   border-radius: 16px;
@@ -136,7 +155,6 @@
   box-shadow:
     0 4px 8px rgba(0, 0, 0, 0.04),
     0 12px 40px rgba(0, 0, 0, 0.12);
-  max-height: 100%;
   overflow: hidden;
 }
 
@@ -190,11 +208,11 @@
 
 .imagePanel {
   position: relative;
-  width: min(450px, calc(var(--stage-height, 560px) - 72px));
+  width: auto;
   max-width: 450px;
   aspect-ratio: 1 / 1;
-  height: auto;
-  max-height: min(450px, calc(var(--stage-height, 560px) - 72px));
+  height: min(450px, 100%);
+  max-height: 100%;
   border-radius: 12px;
   overflow: hidden;
   flex-shrink: 0;
@@ -213,9 +231,9 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 24px;
+  height: 100%;
   min-width: 0;
   min-height: 0;
-  max-height: calc(var(--stage-height, 560px) - 48px);
   padding: 12px 12px 4px 0;
   overflow: hidden;
 }
@@ -332,8 +350,9 @@
   }
 
   .imagePanel {
-    width: min(100%, calc(var(--stage-height, 560px) - 72px));
-    max-height: min(450px, calc(var(--stage-height, 560px) - 72px));
+    width: auto;
+    max-width: 100%;
+    height: min(360px, 100%);
   }
 }
 
@@ -373,7 +392,7 @@
   .imagePanel {
     width: min(100%, 360px);
     max-width: 360px;
-    max-height: min(360px, calc(var(--stage-height, 560px) - 72px));
+    height: min(280px, 100%);
     justify-self: start;
   }
 
