@@ -22,12 +22,14 @@
 
 .pinWrapper {
   width: 100%;
+  height: 100vh;
+  height: 100dvh;
   z-index: 5;
 }
 
 .pinInner {
-  height: 100vh;
-  max-height: 100vh;
+  height: 100%;
+  max-height: 100%;
   overflow: hidden;
   background: #fff6ed;
 }
@@ -38,7 +40,7 @@
   margin: 0 auto;
   padding: 0 80px;
   height: 100%;
-  max-height: 100vh;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -105,6 +107,7 @@
   right: auto;
   bottom: auto;
   height: auto;
+  max-height: none;
   transform: none !important;
   opacity: 1 !important;
   visibility: visible;
@@ -133,9 +136,8 @@
   box-shadow:
     0 4px 8px rgba(0, 0, 0, 0.04),
     0 12px 40px rgba(0, 0, 0, 0.12);
+  max-height: 100%;
   overflow: hidden;
-  will-change: transform, opacity;
-  backface-visibility: hidden;
 }
 
 /*
@@ -188,10 +190,11 @@
 
 .imagePanel {
   position: relative;
-  width: 450px;
+  width: min(450px, calc(var(--stage-height, 560px) - 72px));
+  max-width: 450px;
   aspect-ratio: 1 / 1;
   height: auto;
-  max-height: 450px;
+  max-height: min(450px, calc(var(--stage-height, 560px) - 72px));
   border-radius: 12px;
   overflow: hidden;
   flex-shrink: 0;
@@ -211,6 +214,8 @@
   justify-content: space-between;
   gap: 24px;
   min-width: 0;
+  min-height: 0;
+  max-height: calc(var(--stage-height, 560px) - 48px);
   padding: 12px 12px 4px 0;
   overflow: hidden;
 }
@@ -221,7 +226,10 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  flex: 1 1 auto;
+  min-height: 0;
   max-width: 560px;
+  overflow: hidden;
 }
 
 .tag {
@@ -250,6 +258,8 @@
 
 .storyDescription {
   margin: 0 0 24px;
+  min-height: 0;
+  overflow: hidden;
   font-size: 1rem;
   line-height: 1.5;
   letter-spacing: 0.5px;
@@ -259,6 +269,7 @@
 .readStoryBtn {
   display: inline-flex !important;
   align-items: center;
+  flex-shrink: 0;
   gap: 8px;
   width: fit-content;
   min-width: 142px;
@@ -282,6 +293,7 @@
 .metaRow {
   position: relative;
   z-index: 1;
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -320,8 +332,8 @@
   }
 
   .imagePanel {
-    width: 100%;
-    max-height: none;
+    width: min(100%, calc(var(--stage-height, 560px) - 72px));
+    max-height: min(450px, calc(var(--stage-height, 560px) - 72px));
   }
 }
 
@@ -359,9 +371,9 @@
   }
 
   .imagePanel {
-    width: 100%;
+    width: min(100%, 360px);
     max-width: 360px;
-    max-height: none;
+    max-height: min(360px, calc(var(--stage-height, 560px) - 72px));
     justify-self: start;
   }
 
@@ -380,6 +392,7 @@
   .pinWrapper {
     position: relative !important;
     top: auto !important;
+    height: auto;
   }
 
   .pinInner {
@@ -445,11 +458,14 @@
 
   .contentPanel {
     gap: 16px;
+    max-height: none;
     padding: 0;
   }
 
   .contentBody {
     gap: 12px;
+    flex: none;
+    overflow: visible;
   }
 
   .storyTitle {
@@ -458,6 +474,7 @@
   }
 
   .storyDescription {
+    overflow: visible;
     font-size: 0.875rem;
     line-height: 1.25rem;
   }

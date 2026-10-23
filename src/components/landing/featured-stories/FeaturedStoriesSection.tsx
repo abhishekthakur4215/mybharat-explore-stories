@@ -155,6 +155,7 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
 
       if (mobile) {
         section.style.height = 'auto';
+        pin.style.height = '';
         pin.style.position = '';
         pin.style.top = '';
         pin.style.left = '';
@@ -175,7 +176,10 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
         return;
       }
 
-      const viewport = window.innerHeight;
+      const viewport = Math.round(
+        window.visualViewport?.height ?? window.innerHeight,
+      );
+      pin.style.height = `${viewport}px`;
       const scrollHeight = cardCount * viewport;
       section.style.height = `${scrollHeight}px`;
 
@@ -216,14 +220,19 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
       frame = requestAnimationFrame(update);
     };
 
+    const viewport = window.visualViewport;
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
+    viewport?.addEventListener('resize', onScroll);
+    viewport?.addEventListener('scroll', onScroll);
     update();
 
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      viewport?.removeEventListener('resize', onScroll);
+      viewport?.removeEventListener('scroll', onScroll);
     };
   }, [cardCount]);
 
@@ -237,8 +246,12 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
       const card = stage.querySelector<HTMLElement>(
         '[data-card-state="active"], [data-card-state="entering"]',
       );
+      stage.style.setProperty('--stage-height', `${stage.clientHeight}px`);
       if (!card) return;
-      stage.style.setProperty('--card-slide', `${card.offsetHeight}px`);
+      stage.style.setProperty(
+        '--card-slide',
+        `${Math.ceil(card.getBoundingClientRect().height)}px`,
+      );
     };
 
     measure();
@@ -248,8 +261,14 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
       '[data-card-state="active"], [data-card-state="entering"]',
     );
     if (card) observer.observe(card);
+    window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+    };
   }, [isMobile, activeIdx, cardCount]);
 
   if (cardCount === 0) {
