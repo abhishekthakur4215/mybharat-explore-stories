@@ -538,20 +538,11 @@ export async function listArticles(
 export async function listPublishedArticlesPage(params: {
   page: number;
   limit: number;
-  from_date?: string;
-  to_date?: string;
-  author_state?: string | string[];
-  author_district?: string | string[];
-  category_name?: string;
   token?: string;
 }): Promise<ArticlesListResponse | null> {
   if (!isArticlesApiConfigured()) return null;
   const token = readArticlesToken(params.token);
   if (!token) return null;
-
-  const fromDate = (params.from_date ?? "").trim();
-  const toDate = (params.to_date ?? "").trim();
-  const categoryName = (params.category_name ?? "").trim();
 
   try {
     return await listArticles(
@@ -559,13 +550,6 @@ export async function listPublishedArticlesPage(params: {
         article_status: ARTICLE_PUBLIC_PUBLISHED_STATUS,
         page: params.page,
         offset: params.limit,
-        ...(fromDate ? { from_date: fromDate } : {}),
-        ...(toDate ? { to_date: toDate } : {}),
-        ...(params.author_state ? { author_state: params.author_state } : {}),
-        ...(params.author_district
-          ? { author_district: params.author_district }
-          : {}),
-        ...(categoryName ? { category_name: categoryName } : {}),
       },
       { token },
     );

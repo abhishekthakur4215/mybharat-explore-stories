@@ -20,6 +20,16 @@ import {
 import { readAuthToken } from '@/lib/auth-token';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import { mapArticleItemToCard } from '@/lib/mappers/article-to-story';
+import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
+import {
+  resolveDistrictIdByName,
+  resolveStateIdByName,
+} from '@/lib/mappers/location-context';
+import {
+  fetchMasterDistrictsForStates,
+  fetchMasterStates,
+} from '@/lib/api/states-districts';
+import type { ElkArticleFilters } from '@/lib/api/search-content';
 import { mapBlogItemsToCards } from '@/lib/mappers/blog-to-story';
 import { getDetailByTypeAndId, getAllDetailIds } from '@/lib/detail-content';
 import { compressImageForUpload } from '@/utils/compressImageForUpload';
@@ -246,7 +256,73 @@ export async function getCreatingChangeStoryCards(): Promise<BlogStoryCard[]> {
   return getBlogStoryCards();
 }
 
-/** Published articles for Journeys › Article (articles API when signed in). */
+/** Names (single or array) → trimmed, non-empty list. */
+function toNameList(value?: string | string[]): string[] {
+  if (value == null) return [];
+  return (Array.isArray(value) ? value : [value])
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+/** Category names → numeric ids via the stable UI category map (omit unknowns). */
+function resolveCategoryIds(categories: string[]): number[] {
+  const ids: number[] = [];
+  for (const name of categories) {
+    const id = WRITTEN_CATEGORY_IDS[name];
+    if (typeof id === 'number' && id > 0) ids.push(id);
+  }
+  return Array.from(new Set(ids));
+}
+
+/**
+ * Resolve the landing article filters (names from the UI) into the ELK
+ * `filters` object (ID-based). Unresolvable names are omitted — the client-side
+ * filter still narrows the visible cards, so the UI never shows wrong data.
+ */
+async function buildElkArticleFilters(options: {
+  from_date?: string;
+  to_date?: string;
+  author_state?: string | string[];
+  author_district?: string | string[];
+  category_name?: string | string[];
+}): Promise<ElkArticleFilters> {
+  const filters: ElkArticleFilters = {};
+
+  const categoryIds = resolveCategoryIds(toNameList(options.category_name));
+  if (categoryIds.length > 0) filters.category_id = categoryIds;
+
+  const stateNames = toNameList(options.author_state);
+  const districtNames = toNameList(options.author_district);
+
+  if (stateNames.length > 0) {
+    const masterStates = await fetchMasterStates();
+    const stateIds = stateNames
+      .map((name) => resolveStateIdByName(masterStates, name))
+      .filter((id): id is number => typeof id === 'number' && id > 0);
+    if (stateIds.length > 0) {
+      filters.author_state_id = Array.from(new Set(stateIds));
+
+      if (districtNames.length > 0) {
+        const masterDistricts = await fetchMasterDistrictsForStates(stateIds);
+        const districtIds = districtNames
+          .map((name) => resolveDistrictIdByName(masterDistricts, name))
+          .filter((id): id is number => typeof id === 'number' && id > 0);
+        if (districtIds.length > 0) {
+          filters.author_district_id = Array.from(new Set(districtIds));
+        }
+      }
+    }
+  }
+
+  const fromDate = (options.from_date ?? '').trim();
+  const toDate = (options.to_date ?? '').trim();
+  if (fromDate) filters.from_date = fromDate;
+  if (toDate) filters.to_date = toDate;
+
+  return filters;
+}
+
+/** Published articles for Journeys › Article — ELK search API only. */
 export async function getJourneyArticlePage(options: {
   page: number;
   limit: number;
@@ -256,36 +332,13 @@ export async function getJourneyArticlePage(options: {
   author_district?: string | string[];
   category_name?: string | string[];
 }): Promise<{ items: BlogStoryCard[]; total: number }> {
-  const { listPublishedArticlesPage } = await import('@/lib/api/articles');
-  const published = await listPublishedArticlesPage({
-    page: options.page,
-    limit: options.limit,
-    from_date: options.from_date,
-    to_date: options.to_date,
-    author_state: options.author_state,
-    author_district: options.author_district,
-    category_name: Array.isArray(options.category_name)
-      ? options.category_name[0]
-      : options.category_name,
-  });
-  if (published) {
-    return {
-      items: published.data
-        .map(mapArticleItemToCard)
-        .filter((card): card is BlogStoryCard => card !== null),
-      total: published.meta.total,
-    };
-  }
+  const filters = await buildElkArticleFilters(options);
 
   const { items, total } = await fetchArticlesPageFromSearchApi({
     page: options.page,
     limit: options.limit,
     sort: [{ published_at: 'desc' }],
-    from_date: options.from_date,
-    to_date: options.to_date,
-    author_state: options.author_state,
-    author_district: options.author_district,
-    category_name: options.category_name,
+    ...(Object.keys(filters).length > 0 ? { filters } : {}),
   });
   return {
     items: items

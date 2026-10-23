@@ -616,38 +616,73 @@ describe("articles API client", () => {
     ).resolves.toBeNull();
   });
 
-  it("loads Journeys articles from the published articles API, not ELK", async () => {
+  it("loads Journeys articles from the ELK search API, not the DB", async () => {
     let articlesCalls = 0;
     let elkCalls = 0;
     server.use(
-      rest.post(`${ARTICLES_API}/articles`, async (req, res, ctx) => {
+      rest.post(`${ARTICLES_API}/articles`, async (_req, res, ctx) => {
         articlesCalls += 1;
-        const body = (await req.json()) as { article_status?: number };
-        expect(body.article_status).toBe(1);
         return res(
           ctx.json({
-            data: [
-              {
-                article_id: 10,
-                article_title: "Published only",
-                article_status: 1,
-                article_summary: "Live",
-              },
-            ],
-            meta: { page: 1, limit: 4, total: 1, totalPages: 1 },
+            data: [],
+            meta: { page: 1, limit: 4, total: 0, totalPages: 1 },
           }),
         );
       }),
       rest.post(`${SEARCH_API}/articles`, (_req, res, ctx) => {
         elkCalls += 1;
-        return res(ctx.json({ total: 0, records: [] }));
+        return res(
+          ctx.json({
+            total: 1,
+            records: [
+              {
+                _source: {
+                  article_id: 10,
+                  article_title: "Published only",
+                  article_status: 1,
+                  published_at: "2026-01-01",
+                },
+              },
+            ],
+          }),
+        );
       }),
     );
 
     const { getJourneyArticlePage } = await import("./blogs");
     const page = await getJourneyArticlePage({ page: 1, limit: 4 });
-    expect(articlesCalls).toBe(1);
-    expect(elkCalls).toBe(0);
+    expect(elkCalls).toBe(1);
+    expect(articlesCalls).toBe(0);
     expect(page.items.map((item) => item.title)).toEqual(["Published only"]);
+  });
+
+  it("builds the ELK filters object with category id and dates", async () => {
+    let capturedBody:
+      | { filters?: Record<string, unknown>; page?: number; limit?: number }
+      | null = null;
+    server.use(
+      rest.post(`${SEARCH_API}/articles`, async (req, res, ctx) => {
+        capturedBody = (await req.json()) as typeof capturedBody;
+        return res(ctx.json({ total: 0, records: [] }));
+      }),
+    );
+
+    const { getJourneyArticlePage } = await import("./blogs");
+    await getJourneyArticlePage({
+      page: 1,
+      limit: 4,
+      category_name: "Youth Leadership",
+      from_date: "2026-07-01",
+      to_date: "2026-08-31",
+    });
+
+    expect(capturedBody).toMatchObject({ page: 1, limit: 4 });
+    expect(capturedBody?.filters).toMatchObject({
+      from_date: "2026-07-01",
+      to_date: "2026-08-31",
+    });
+    expect(
+      Array.isArray((capturedBody?.filters as { category_id?: number[] })?.category_id),
+    ).toBe(true);
   });
 });
