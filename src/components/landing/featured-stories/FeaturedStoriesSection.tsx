@@ -55,15 +55,14 @@ function getCardState(
   activeIdx: number,
   transition: number,
   cardCount: number,
-): 'prev' | 'active' | 'next' | 'entering' {
+): 'prev' | 'active' | 'next' | 'entering' | 'queued' {
   if (index < activeIdx) return 'prev';
-  if (index > activeIdx + 1) return 'next';
+  if (index > activeIdx + 1) return 'queued';
   if (index === activeIdx) {
     return transition > 0.01 && activeIdx < cardCount - 1
       ? 'entering'
       : 'active';
   }
-  if (index === activeIdx + 1) return 'next';
   return 'next';
 }
 
@@ -118,6 +117,7 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
   const cardCount = resolvedStories.length;
   const sectionRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   const setSectionRef = useCallback(
     (node: HTMLElement | null) => {
@@ -155,6 +155,7 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
 
       if (mobile) {
         section.style.height = 'auto';
+        pin.style.height = '';
         pin.style.position = '';
         pin.style.top = '';
         pin.style.left = '';
@@ -175,7 +176,10 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
         return;
       }
 
-      const viewport = window.innerHeight;
+      const viewport = Math.round(
+        window.visualViewport?.height ?? window.innerHeight,
+      );
+      pin.style.height = `${viewport}px`;
       const scrollHeight = cardCount * viewport;
       section.style.height = `${scrollHeight}px`;
 
@@ -216,18 +220,56 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
       frame = requestAnimationFrame(update);
     };
 
+    const viewport = window.visualViewport;
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
+    viewport?.addEventListener('resize', onScroll);
+    viewport?.addEventListener('scroll', onScroll);
     update();
 
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      viewport?.removeEventListener('resize', onScroll);
+      viewport?.removeEventListener('scroll', onScroll);
     };
   }, [cardCount]);
 
   const { activeIdx, transition } = scrollState;
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || isMobile) return;
+
+    const measure = () => {
+      const card = stage.querySelector<HTMLElement>(
+        '[data-card-state="active"], [data-card-state="entering"]',
+      );
+      stage.style.setProperty('--stage-height', `${stage.clientHeight}px`);
+      if (!card) return;
+      stage.style.setProperty(
+        '--card-slide',
+        `${Math.ceil(card.getBoundingClientRect().height)}px`,
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    const card = stage.querySelector<HTMLElement>(
+      '[data-card-state="active"], [data-card-state="entering"]',
+    );
+    if (card) observer.observe(card);
+    window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+    };
+  }, [isMobile, activeIdx, cardCount]);
 
   if (cardCount === 0) {
     if (isControlled || hasFetched) return null;
@@ -266,6 +308,7 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
             <FeaturedHeader />
 
             <div
+              ref={stageRef}
               className={isMobile ? styles.cardStack : styles.cardStage}
               aria-live="polite"
             >
@@ -284,11 +327,9 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
 
                 const state = getCardState(idx, activeIdx, transition, cardCount);
                 const style =
-                  state === 'entering'
-                    ? ({ '--card-exit': transition } as CSSProperties)
-                    : state === 'next' && idx === activeIdx + 1
-                      ? ({ '--card-enter': transition } as CSSProperties)
-                      : undefined;
+                  state === 'next' && idx === activeIdx + 1
+                    ? ({ '--card-enter': transition } as CSSProperties)
+                    : undefined;
 
                 return (
                   <FeaturedStoryCard
