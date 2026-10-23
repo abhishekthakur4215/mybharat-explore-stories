@@ -174,17 +174,8 @@ export type ElkArticleListParams = {
   page?: number;
   limit?: number;
   sort?: Array<Record<string, unknown>>;
+  /** ELK filters object (ID-based). Sent as `filters` in the POST body. */
   filters?: ElkArticleFilters;
-  /** Range filter — From date (YYYY-MM-DD). */
-  from_date?: string;
-  /** Range filter — To date (YYYY-MM-DD). */
-  to_date?: string;
-  /** Author state name(s) — single value or array. */
-  author_state?: string | string[];
-  /** Author district name(s) — single value or array. */
-  author_district?: string | string[];
-  /** Category name(s) — single value or array. */
-  category_name?: string | string[];
 };
 
 export type ElkArticleRecord = {
@@ -313,6 +304,37 @@ function normalizeNameFilter(
 }
 
 /**
+ * Build the ELK `filters` object, keeping only fields that have values.
+ * Returns undefined when nothing is set so the key is omitted from the body.
+ */
+function compactElkArticleFilters(
+  filters: ElkArticleFilters | undefined,
+): ElkArticleFilters | undefined {
+  if (!filters) return undefined;
+
+  const out: ElkArticleFilters = {};
+  if (typeof filters.article_id === "number") out.article_id = filters.article_id;
+  if (filters.category_id && filters.category_id.length > 0) {
+    out.category_id = filters.category_id;
+  }
+  if (filters.author_state_id && filters.author_state_id.length > 0) {
+    out.author_state_id = filters.author_state_id;
+  }
+  if (filters.author_district_id && filters.author_district_id.length > 0) {
+    out.author_district_id = filters.author_district_id;
+  }
+  if (filters.tag_ids && filters.tag_ids.length > 0) {
+    out.tag_ids = filters.tag_ids;
+  }
+  const fromDate = (filters.from_date ?? "").trim();
+  const toDate = (filters.to_date ?? "").trim();
+  if (fromDate) out.from_date = fromDate;
+  if (toDate) out.to_date = toDate;
+
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
  * Fetch one published-article page from ELK (POST /articles `{ page, limit }`).
  */
 export async function fetchArticlesPageFromSearchApi(
@@ -322,21 +344,12 @@ export async function fetchArticlesPageFromSearchApi(
     return { items: [], total: 0 };
   }
 
-  const fromDate = (params?.from_date ?? "").trim();
-  const toDate = (params?.to_date ?? "").trim();
-  const authorState = normalizeNameFilter(params?.author_state);
-  const authorDistrict = normalizeNameFilter(params?.author_district);
-  const categoryName = normalizeNameFilter(params?.category_name);
+  const filters = compactElkArticleFilters(params?.filters);
   const payload = {
     page: params?.page ?? 1,
     limit: params?.limit ?? 10,
     sort: params?.sort ?? [{ published_at: "desc" }],
-    ...(params?.filters ? { filters: params.filters } : {}),
-    ...(fromDate ? { from_date: fromDate } : {}),
-    ...(toDate ? { to_date: toDate } : {}),
-    ...(authorState ? { author_state: authorState } : {}),
-    ...(authorDistrict ? { author_district: authorDistrict } : {}),
-    ...(categoryName ? { category_name: categoryName } : {}),
+    ...(filters ? { filters } : {}),
   };
 
   try {
