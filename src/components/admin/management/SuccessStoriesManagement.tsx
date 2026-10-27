@@ -81,6 +81,9 @@ import {
 import { PlusIcon } from './AdminIcons';
 import styles from './admin-management.module.css';
 
+/** Shown whenever a My Stories list fails to load (any content type). */
+const LIST_LOAD_ERROR_MESSAGE = 'Something went wrong.';
+
 export function SuccessStoriesManagement() {
   const { user } = useApp();
   const authorUserId = user?.userId != null ? String(user.userId) : '';
@@ -276,13 +279,11 @@ export function SuccessStoriesManagement() {
           listTotal: result.meta.total,
         });
         clearMyStoriesListCacheStale('article');
-      } catch (error) {
+      } catch {
         if (generation !== listFetchGenerationRef.current) return;
         setArticleRows([]);
         setListTotal(0);
-        setListError(
-          error instanceof Error ? error.message : 'Failed to load articles.',
-        );
+        setListError(LIST_LOAD_ERROR_MESSAGE);
       } finally {
         if (generation === listFetchGenerationRef.current) {
           setListLoading(false);
@@ -374,15 +375,11 @@ export function SuccessStoriesManagement() {
         listTotal: result.total,
       });
       clearMyStoriesListCacheStale('written');
-    } catch (error) {
+    } catch {
       if (generation !== listFetchGenerationRef.current) return;
       setBlogRows([]);
       setListTotal(0);
-      setListError(
-        error instanceof Error
-          ? error.message
-          : 'Failed to load written stories.',
-      );
+      setListError(LIST_LOAD_ERROR_MESSAGE);
     } finally {
       if (generation === listFetchGenerationRef.current) {
         setListLoading(false);
@@ -459,39 +456,30 @@ export function SuccessStoriesManagement() {
       setBlogRows([]);
 
       try {
-        let rows: AdminStoryRow[] = [];
-        try {
-          const result = await fetchPodcastManagementList({
-            page: queryPage,
-            pageSize: queryPageSize,
-            ...buildMyStoriesPodcastListFilters(queryFilters),
-          });
-          if (generation !== listFetchGenerationRef.current) return;
+        const result = await fetchPodcastManagementList({
+          page: queryPage,
+          pageSize: queryPageSize,
+          ...buildMyStoriesPodcastListFilters(queryFilters),
+        });
+        if (generation !== listFetchGenerationRef.current) return;
 
-          rows = mapPodcastItemsToAdminStoryRows(result.items, {
-            createdByFallback: user?.name?.trim() || undefined,
-          });
-          setListTotal(result.total);
-          writeMyStoriesListCache(cacheKey, {
-            rows,
-            listTotal: result.total,
-          });
-        } catch {
-          if (generation !== listFetchGenerationRef.current) return;
-          rows = [];
-          setListTotal(0);
-        }
+        const rows = mapPodcastItemsToAdminStoryRows(result.items, {
+          createdByFallback: user?.name?.trim() || undefined,
+        });
+        setListTotal(result.total);
+        writeMyStoriesListCache(cacheKey, {
+          rows,
+          listTotal: result.total,
+        });
 
         if (generation !== listFetchGenerationRef.current) return;
         setPodcastRows(rows);
         clearMyStoriesListCacheStale('podcast');
-      } catch (error) {
+      } catch {
         if (generation !== listFetchGenerationRef.current) return;
         setPodcastRows([]);
         setListTotal(0);
-        setListError(
-          error instanceof Error ? error.message : 'Failed to load podcasts.',
-        );
+        setListError(LIST_LOAD_ERROR_MESSAGE);
       } finally {
         if (generation === listFetchGenerationRef.current) {
           setListLoading(false);

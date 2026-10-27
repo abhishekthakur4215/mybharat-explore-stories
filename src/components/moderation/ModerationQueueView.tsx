@@ -76,6 +76,9 @@ import styles from './moderation.module.css';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 
+/** Shown whenever a submissions list fails to load (any content type). */
+const LIST_LOAD_ERROR_MESSAGE = 'Something went wrong.';
+
 type QueueMode = 'pending' | 'approved';
 
 type ModerationQueueViewProps = {
@@ -236,14 +239,10 @@ export function ModerationQueueView({
         });
         setRows(authRows);
         setTotalItems(authRows.length);
-      } catch (error) {
+      } catch {
         setRows([]);
         setTotalItems(0);
-        setStatusMessage(
-          error instanceof Error
-            ? error.message
-            : 'Failed to load podcast moderation API.',
-        );
+        setStatusMessage(LIST_LOAD_ERROR_MESSAGE);
       } finally {
         setLoading(false);
       }
@@ -286,14 +285,10 @@ export function ModerationQueueView({
 
         setRows(articleResult.rows);
         setTotalItems(articleResult.total);
-      } catch (error) {
+      } catch {
         setRows([]);
         setTotalItems(0);
-        setStatusMessage(
-          error instanceof Error
-            ? error.message
-            : 'Failed to load article submissions.',
-        );
+        setStatusMessage(LIST_LOAD_ERROR_MESSAGE);
       } finally {
         setLoading(false);
       }
@@ -323,14 +318,10 @@ export function ModerationQueueView({
         });
         setRows(blogResult.rows);
         setTotalItems(blogResult.total);
-      } catch (error) {
+      } catch {
         setRows([]);
         setTotalItems(0);
-        setStatusMessage(
-          error instanceof Error
-            ? error.message
-            : 'Failed to load written story submissions.',
-        );
+        setStatusMessage(LIST_LOAD_ERROR_MESSAGE);
       } finally {
         setLoading(false);
       }
