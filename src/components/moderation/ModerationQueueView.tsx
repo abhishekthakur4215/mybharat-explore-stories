@@ -72,7 +72,7 @@ import {
   type RejectSubmissionPayload,
 } from './RejectSubmissionPopup';
 import { Toast } from '@/components/ui/Toast/Toast';
-import { LIST_LOAD_ERROR_MESSAGE } from '@/lib/messages';
+import { SOMETHING_WENT_WRONG } from '@/constants/constants';
 import styles from './moderation.module.css';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
@@ -240,7 +240,7 @@ export function ModerationQueueView({
       } catch {
         setRows([]);
         setTotalItems(0);
-        setStatusMessage(LIST_LOAD_ERROR_MESSAGE);
+        setStatusMessage(SOMETHING_WENT_WRONG);
       } finally {
         setLoading(false);
       }
@@ -286,7 +286,7 @@ export function ModerationQueueView({
       } catch {
         setRows([]);
         setTotalItems(0);
-        setStatusMessage(LIST_LOAD_ERROR_MESSAGE);
+        setStatusMessage(SOMETHING_WENT_WRONG);
       } finally {
         setLoading(false);
       }
@@ -319,7 +319,7 @@ export function ModerationQueueView({
       } catch {
         setRows([]);
         setTotalItems(0);
-        setStatusMessage(LIST_LOAD_ERROR_MESSAGE);
+        setStatusMessage(SOMETHING_WENT_WRONG);
       } finally {
         setLoading(false);
       }

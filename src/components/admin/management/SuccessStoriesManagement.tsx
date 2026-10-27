@@ -79,7 +79,7 @@ import {
   normalizeMyStoriesActionMessage,
 } from './management-helpers';
 import { PlusIcon } from './AdminIcons';
-import { LIST_LOAD_ERROR_MESSAGE } from '@/lib/messages';
+import { SOMETHING_WENT_WRONG } from '@/constants/constants';
 import styles from './admin-management.module.css';
 
 export function SuccessStoriesManagement() {
@@ -281,7 +281,7 @@ export function SuccessStoriesManagement() {
         if (generation !== listFetchGenerationRef.current) return;
         setArticleRows([]);
         setListTotal(0);
-        setListError(LIST_LOAD_ERROR_MESSAGE);
+        setListError(SOMETHING_WENT_WRONG);
       } finally {
         if (generation === listFetchGenerationRef.current) {
           setListLoading(false);
@@ -377,7 +377,7 @@ export function SuccessStoriesManagement() {
       if (generation !== listFetchGenerationRef.current) return;
       setBlogRows([]);
       setListTotal(0);
-      setListError(LIST_LOAD_ERROR_MESSAGE);
+      setListError(SOMETHING_WENT_WRONG);
     } finally {
       if (generation === listFetchGenerationRef.current) {
         setListLoading(false);
@@ -477,7 +477,7 @@ export function SuccessStoriesManagement() {
         if (generation !== listFetchGenerationRef.current) return;
         setPodcastRows([]);
         setListTotal(0);
-        setListError(LIST_LOAD_ERROR_MESSAGE);
+        setListError(SOMETHING_WENT_WRONG);
       } finally {
         if (generation === listFetchGenerationRef.current) {
           setListLoading(false);
