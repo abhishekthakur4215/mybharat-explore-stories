@@ -79,10 +79,8 @@ import {
   normalizeMyStoriesActionMessage,
 } from './management-helpers';
 import { PlusIcon } from './AdminIcons';
+import { LIST_LOAD_ERROR_MESSAGE } from '@/lib/messages';
 import styles from './admin-management.module.css';
-
-/** Shown whenever a My Stories list fails to load (any content type). */
-const LIST_LOAD_ERROR_MESSAGE = 'Something went wrong.';
 
 export function SuccessStoriesManagement() {
   const { user } = useApp();

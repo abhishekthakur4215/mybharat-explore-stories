@@ -72,12 +72,10 @@ import {
   type RejectSubmissionPayload,
 } from './RejectSubmissionPopup';
 import { Toast } from '@/components/ui/Toast/Toast';
+import { LIST_LOAD_ERROR_MESSAGE } from '@/lib/messages';
 import styles from './moderation.module.css';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
-
-/** Shown whenever a submissions list fails to load (any content type). */
-const LIST_LOAD_ERROR_MESSAGE = 'Something went wrong.';
 
 type QueueMode = 'pending' | 'approved';
 
