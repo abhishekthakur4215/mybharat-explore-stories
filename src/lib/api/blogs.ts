@@ -512,6 +512,15 @@ type YuvaUploadTarget = {
   pathPrefix: string;
 };
 
+function getFileExtension(file: File): string {
+  const lastDot = file.name.lastIndexOf('.');
+  if (lastDot > 0) {
+    return file.name.slice(lastDot + 1).toLowerCase();
+  }
+  const subtype = file.type?.split('/')[1]?.split('+')[0];
+  return subtype?.toLowerCase() ?? '';
+}
+
 function buildFileName(file: File): string {
   const lastDot = file.name.lastIndexOf('.');
   const ext = lastDot > 0 ? file.name.slice(lastDot) : '';
@@ -535,6 +544,7 @@ async function getPresignedUploadUrl(
 
   const body = new URLSearchParams();
   body.append('file_name', buildFileName(file));
+  body.append('file_extension', getFileExtension(file));
   body.append('folder_name', folderName);
 
   const res = await fetch(
