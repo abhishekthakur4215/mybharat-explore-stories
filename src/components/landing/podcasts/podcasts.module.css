@@ -110,19 +110,22 @@
   width: 100%;
 }
 
-/* 410 + 790 + 410 − 205 − 205 = 1200px — fits 1440 container with 80px padding */
+/*
+ * Fill the same content width as the section header (View All).
+ * Proportions match the original 410 / 790 / 205 layout, scaled to 100%.
+ */
 .carouselTrack {
-  --side-card-width: 410px;
-  --center-card-width: 790px;
-  --card-overlap: 205px;
+  --side-card-width: 34.1667%;
+  --center-card-width: 65.8333%;
+  --card-overlap: 17.0833%;
   --active-left: calc(var(--side-card-width) - var(--card-overlap));
   --next-left: calc(var(--active-left) + var(--center-card-width) - var(--card-overlap));
 
   position: relative;
   width: 100%;
-  max-width: 1200px;
+  max-width: none;
   height: 441px;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .podcastCard {
@@ -425,13 +428,6 @@
   background: var(--ux4g-color-primary-600);
 }
 
-@media (max-width: 1280px) {
-  .carouselTrack {
-    --side-card-width: 32%;
-    --center-card-width: 62%;
-    --card-overlap: 16%;
-  }
-}
 
 @media (max-width: 1200px) {
   .container {
@@ -456,8 +452,8 @@
   }
 
   .carouselTrack {
-    --side-card-width: 22%;
-    --center-card-width: 56%;
+    --side-card-width: 30%;
+    --center-card-width: 64%;
     --card-overlap: 12%;
     height: 360px;
   }

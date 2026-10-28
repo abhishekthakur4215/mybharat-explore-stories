@@ -27,18 +27,6 @@
   z-index: 5;
 }
 
-.section[data-compact='true'] .pinWrapper,
-.section[data-compact='true'] .pinInner,
-.section[data-compact='true'] .container {
-  height: auto;
-  max-height: none;
-}
-
-.section[data-compact='true'] .header {
-  padding-top: 32px;
-  padding-bottom: 16px;
-}
-
 .pinInner {
   height: 100%;
   max-height: 100%;

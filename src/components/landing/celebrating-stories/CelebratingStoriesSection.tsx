@@ -72,7 +72,7 @@ export function CelebratingStoriesSection() {
         <div className={styles.left}>
           <h2
             id="celebrating-stories-heading"
-            className={`ux4g-text ux4g-fw-semibold ${styles.staticLabel}`}
+            className={`ux4g-text ux4g-fs-52 ux4g-fw-semibold ux4g-lh-52 ${styles.staticLabel}`}
           >
             {CELEBRATING_STORIES_CONTENT.label}
           </h2>

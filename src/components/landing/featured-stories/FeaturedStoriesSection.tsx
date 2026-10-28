@@ -20,7 +20,6 @@ import { FeaturedStoryCard } from './FeaturedStoryCard';
 import styles from './featured-stories.module.css';
 
 const MOBILE_BREAKPOINT = 767;
-const COMPACT_HEIGHT = 860;
 
 type ScrollState = {
   activeIdx: number;
@@ -114,9 +113,6 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth <= MOBILE_BREAKPOINT : false,
   );
-  const [isCompact, setIsCompact] = useState(() =>
-    typeof window !== 'undefined' ? window.innerHeight < COMPACT_HEIGHT : false,
-  );
   const resolvedStories = isControlled ? stories : loadedStories;
   const cardCount = resolvedStories.length;
   const sectionRef = useRef<HTMLElement>(null);
@@ -158,11 +154,9 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
       const viewportHeight = Math.round(
         window.visualViewport?.height ?? window.innerHeight,
       );
-      const compact = !mobile && viewportHeight < COMPACT_HEIGHT;
       setIsMobile(mobile);
-      setIsCompact(compact);
 
-      if (mobile || compact) {
+      if (mobile) {
         section.style.height = 'auto';
         pin.style.height = '';
         pin.style.position = '';
@@ -308,7 +302,6 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
       className={`ux4g-container-fluid ${styles.section}`}
       aria-labelledby="featured-stories-heading"
       data-pin-mode={pinMode}
-      data-compact={isCompact ? 'true' : 'false'}
     >
       <div ref={pinRef} className={styles.pinWrapper}>
         <div className={styles.pinInner}>
@@ -317,18 +310,18 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
 
             <div
               ref={stageRef}
-              className={isMobile || isCompact ? styles.cardStack : styles.cardStage}
+              className={isMobile ? styles.cardStack : styles.cardStage}
               aria-live="polite"
             >
               {resolvedStories.map((story, idx) => {
-                if (isMobile || isCompact) {
+                if (isMobile) {
                   return (
                     <FeaturedStoryCard
                       key={story.id}
                       story={story}
                       state="active"
                       priority={idx === 0}
-                      isMobile={isMobile}
+                      isMobile
                     />
                   );
                 }
