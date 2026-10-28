@@ -538,7 +538,7 @@ async function getPresignedUploadUrl(
   body.append('folder_name', folderName);
 
   const res = await fetch(
-    `${APP_API_BASE_URL}/voices/v1/story-presigned-url`,
+    'https://usergen-beta.mybharats.in/api/get_file_presigned_url',
     {
       method: 'POST',
       headers: {
