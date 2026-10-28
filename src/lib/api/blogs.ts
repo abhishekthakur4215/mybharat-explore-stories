@@ -1,7 +1,7 @@
 /**
  * Blog listing, CDN config, landing sections, cover uploads, and browser detail fetch.
  */
-import { BLOG_CDN_BASE_URL as SHARED_BLOG_CDN_BASE_URL, YUVA_API_BASE_URL } from '@/constants/constants';
+import { APP_API_BASE_URL, BLOG_CDN_BASE_URL as SHARED_BLOG_CDN_BASE_URL } from '@/constants/constants';
 import {
   fetchAllArticlesFromSearchApi,
   fetchArticlesFromSearchApi,
@@ -522,15 +522,6 @@ function buildFileName(file: File): string {
   return `${base}${ext}`;
 }
 
-function buildYuvaUrl(path: string): string {
-  const base = YUVA_API_BASE_URL;
-  if (!base) {
-    throw new Error('NEXT_PUBLIC_YUVA_BASE_URL is not configured');
-  }
-  const normalized = path.startsWith('/') ? path : `/${path}`;
-  return `${base}${normalized}`;
-}
-
 async function getPresignedUploadUrl(
   file: File,
   folderName: string,
@@ -547,11 +538,11 @@ async function getPresignedUploadUrl(
   body.append('folder_name', folderName);
 
   const res = await fetch(
-    buildYuvaUrl('/index.php/tasks/get_file_presigned_url'),
+    `${APP_API_BASE_URL}/voices/v1/story-presigned-url`,
     {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
         Accept: 'application/json',
         Authorization: `Bearer ${token}`,
