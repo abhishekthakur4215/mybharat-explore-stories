@@ -282,14 +282,6 @@ export function JourneysExplorer({
   const resolvedWrittenStories = lazy ? lazyWrittenStories : writtenStories;
   const resolvedArticleStories = lazy ? lazyArticleStories : articleStories;
   const resolvedPodcastStories = lazy ? lazyPodcastStories : podcastStories;
-  const currentTabHasItems =
-    activeTab === 'written'
-      ? resolvedWrittenStories.length > 0
-      : activeTab === 'articles'
-        ? resolvedArticleStories.length > 0
-        : activeTab === 'podcasts'
-          ? Boolean(resolvedPodcastStories && resolvedPodcastStories.length > 0)
-          : false;
   const fetchableTabPending =
     lazy &&
     isFetchableJourneyTab(activeTab) &&
@@ -375,6 +367,13 @@ export function JourneysExplorer({
     const start = (currentPage - 1) * pageSize;
     return filteredStaticStories.slice(start, start + pageSize);
   }, [lazy, activeTab, filteredStaticStories, currentPage, pageSize]);
+
+  const currentTabHasItems =
+    activeTab === 'written'
+      ? paginatedWrittenStories.length > 0
+      : activeTab === 'articles'
+        ? paginatedArticleStories.length > 0
+        : paginatedStaticStories.length > 0;
 
   const handleTabChange = (tab: JourneyTabKey) => {
     setActiveTab(tab);
@@ -536,6 +535,7 @@ export function JourneysExplorer({
 
         {!awaitingFirstFetch &&
         activeTab !== 'reels' &&
+        currentTabHasItems &&
         totalItems > 0 ? (
           <JourneysPagination
             currentPage={currentPage}
