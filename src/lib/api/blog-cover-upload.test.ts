@@ -93,6 +93,9 @@ describe('uploadBlogImageToS3', () => {
       expect.objectContaining({
         method: 'POST',
         body: expect.any(URLSearchParams),
+        headers: expect.objectContaining({
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        }),
       }),
     );
     const body = fetchMock.mock.calls[0]?.[1]?.body as URLSearchParams;

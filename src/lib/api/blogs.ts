@@ -552,7 +552,7 @@ async function getPresignedUploadUrl(
     {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
         'X-Requested-With': 'XMLHttpRequest',
         Accept: 'application/json',
         Authorization: `Bearer ${token}`,
