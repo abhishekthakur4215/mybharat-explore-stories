@@ -1,7 +1,7 @@
 import { getCdnAssetUrl } from '@/utils/cdn';
 
 export const HERO_CONTENT = {
-  titlePrefix: 'Inspiring Stories of',
+  titlePrefix: 'Indian Stories of',
   titleHighlight: 'Young India',
   description:
     'Discover the journeys of young changemakers, volunteers, and innovators who are transforming communities through opportunities, initiatives, and experiences powered by MY Bharat.',
