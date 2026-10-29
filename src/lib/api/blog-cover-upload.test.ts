@@ -2,11 +2,30 @@
  * @jest-environment jsdom
  */
 
-import { YUVA_API_BASE_URL } from '@/constants/constants';
 import {
   uploadArticleImageToS3,
   uploadBlogImageToS3,
 } from '@/lib/api/blogs';
+
+const PRESIGNED_URL_ENDPOINT =
+  'https://usergen-beta.mybharats.in/api/get_file_presigned_url';
+
+function presignedApiJson(
+  s3_file_name: string,
+  presigned_url = 'https://s3.test/presigned',
+) {
+  return {
+    status_code: 200,
+    message: 'success',
+    data: {
+      s3_presigned_put_url: presigned_url,
+      path: s3_file_name.includes('/')
+        ? s3_file_name
+        : `articles/${s3_file_name}`,
+      s3_file_name,
+    },
+  };
+}
 import { compressImageForUpload } from '@/utils/compressImageForUpload';
 import { readAuthToken } from '@/lib/auth-token';
 
@@ -50,10 +69,7 @@ describe('uploadBlogImageToS3', () => {
       .fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({
-          presigned_url: 'https://s3.test/presigned',
-          s3_file_name: 'cover-123.png',
-        }),
+        json: async () => presignedApiJson('cover-123.png'),
       })
       .mockResolvedValueOnce({ ok: true });
     global.fetch = fetchMock as unknown as typeof fetch;
@@ -62,7 +78,7 @@ describe('uploadBlogImageToS3', () => {
 
     expect(mockedCompress).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith(
-      `${YUVA_API_BASE_URL}/index.php/tasks/get_file_presigned_url`,
+      PRESIGNED_URL_ENDPOINT,
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({
@@ -78,10 +94,7 @@ describe('uploadBlogImageToS3', () => {
       .fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({
-          presigned_url: 'https://s3.test/presigned',
-          s3_file_name: 'cover-456.png',
-        }),
+        json: async () => presignedApiJson('cover-456.png'),
       })
       .mockResolvedValueOnce({ ok: true });
     global.fetch = fetchMock as unknown as typeof fetch;
@@ -89,7 +102,7 @@ describe('uploadBlogImageToS3', () => {
     const result = await uploadArticleImageToS3(makeFile());
 
     expect(fetchMock).toHaveBeenCalledWith(
-      `${YUVA_API_BASE_URL}/index.php/tasks/get_file_presigned_url`,
+      PRESIGNED_URL_ENDPOINT,
       expect.objectContaining({
         method: 'POST',
         body: expect.any(URLSearchParams),
@@ -108,10 +121,7 @@ describe('uploadBlogImageToS3', () => {
       .fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({
-          presigned_url: 'https://s3.test/presigned',
-          s3_file_name: 'cover-123.png',
-        }),
+        json: async () => presignedApiJson('cover-123.png'),
       })
       .mockResolvedValueOnce({ ok: false, status: 500 })
       .mockResolvedValueOnce({ ok: true });
@@ -130,10 +140,7 @@ describe('uploadBlogImageToS3', () => {
       .fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({
-          presigned_url: 'https://s3.test/presigned',
-          s3_file_name: 'cover-123.png',
-        }),
+        json: async () => presignedApiJson('cover-123.png'),
       })
       .mockResolvedValueOnce({ ok: false, status: 500 })
       .mockResolvedValueOnce({ ok: false, status: 500 });

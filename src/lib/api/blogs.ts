@@ -507,6 +507,36 @@ type PresignedUploadResponse = {
   s3_file_name: string;
 };
 
+type PresignedUploadApiData = {
+  s3_presigned_put_url: string;
+  path?: string;
+  s3_file_name: string;
+};
+
+type PresignedUploadApiEnvelope = {
+  status_code?: number;
+  message?: string;
+  data?: PresignedUploadApiData;
+  /** Legacy flat response */
+  presigned_url?: string;
+  s3_file_name?: string;
+};
+
+function parsePresignedUploadResponse(
+  raw: PresignedUploadApiEnvelope,
+): PresignedUploadResponse {
+  const inner = raw.data;
+  const presigned_url =
+    inner?.s3_presigned_put_url ?? raw.presigned_url ?? undefined;
+  const s3_file_name = inner?.s3_file_name ?? raw.s3_file_name ?? undefined;
+
+  if (!presigned_url || !s3_file_name) {
+    throw new Error('Invalid presigned URL response');
+  }
+
+  return { presigned_url, s3_file_name };
+}
+
 type YuvaUploadTarget = {
   folderName: string;
   pathPrefix: string;
@@ -565,11 +595,8 @@ async function getPresignedUploadUrl(
     throw new Error(`Failed to get upload URL (${res.status})`);
   }
 
-  const data = (await res.json()) as PresignedUploadResponse;
-  if (!data?.presigned_url || !data?.s3_file_name) {
-    throw new Error('Invalid presigned URL response');
-  }
-  return data;
+  const raw = (await res.json()) as PresignedUploadApiEnvelope;
+  return parsePresignedUploadResponse(raw);
 }
 
 async function uploadImageToS3(
