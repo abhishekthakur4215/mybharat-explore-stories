@@ -553,12 +553,11 @@ function getFileExtension(file: File): string {
 
 function buildFileName(file: File): string {
   const lastDot = file.name.lastIndexOf('.');
-  const ext = lastDot > 0 ? file.name.slice(lastDot) : '';
   const base =
     (lastDot > 0 ? file.name.slice(0, lastDot) : file.name || 'file')
       .trim()
       .replace(/[^a-zA-Z0-9]/g, '') || 'file';
-  return `${base}${ext}`;
+  return base;
 }
 
 async function getPresignedUploadUrl(
