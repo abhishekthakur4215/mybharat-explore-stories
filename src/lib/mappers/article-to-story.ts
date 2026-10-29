@@ -22,18 +22,22 @@ export const DEFAULT_ARTICLE_TAG = "Article";
 
 export { resolveArticleDetailId };
 
-const IMAGE_PATH_PATTERN = /\.(jpe?g|png|webp|gif|avif|bmp|svg)(\?|#|$)/i;
+// Match an image extension at the end, with or without the leading dot. Some
+// uploaded paths omit the dot (e.g. `..._1793264473webp`) but still point at a
+// real CDN image.
+const IMAGE_PATH_PATTERN = /\.?(jpe?g|png|webp|gif|avif|bmp|svg)(\?|#|$)/i;
 
 function looksLikeImagePath(path: string): boolean {
   if (!path) return false;
   const normalized = path.trim();
   if (!normalized) return false;
   if (/^(null|undefined|none)$/i.test(normalized)) return false;
-  // Absolute or root-relative media URLs without an extension still allowed
-  // when they clearly point at an image CDN folder.
   if (IMAGE_PATH_PATTERN.test(normalized)) return true;
+  // Paths under known image folders are images even without a clean extension.
   if (
-    /\/(blog_images|article_images|images|covers?|media)\//i.test(normalized)
+    /\/(blog_images|article_images|articles|blogs|images|covers?|media)\//i.test(
+      normalized,
+    )
   ) {
     return true;
   }
