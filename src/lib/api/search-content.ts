@@ -1,36 +1,18 @@
 import { BLOG_PUBLISHED_STATUS } from "@/lib/api/blogs";
+import { isSearchApiConfigured, postSearchApi } from "@/lib/api/search-api-client";
 import { resolveBlogRouteId } from "@/lib/id-crypto/route-id";
-import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
-import { resolveSearchApiBaseUrl } from "@/lib/env";
 import type { ArticleApiItem } from "@/types/articles";
 import type { BlogApiItem } from "@/types/blog";
 import type { FeaturedContent, FeaturedContentType } from "@/types/featured";
 
-// --- Config ---
-
-/**
- * ELK / search-api configuration (blogs platform parity).
- * Public read — no auth token required.
- */
-
-export function getSearchApiBaseUrl(): string {
-  return resolveSearchApiBaseUrl();
-}
-
-export const SEARCH_API_BASE_URL = getSearchApiBaseUrl();
-
 export const BLOG_PUBLISHED_ELK_STATUS = 1;
 
-export function isSearchApiConfigured(): boolean {
-  return Boolean(getSearchApiBaseUrl());
-}
-
-export function buildSearchApiUrl(path: string): string {
-  const normalized = path.startsWith('/') ? path : `/${path}`;
-  return `${getSearchApiBaseUrl()}${normalized}`;
-}
-
-// --- Server API ---
+const ELK_REVALIDATE_SECONDS = 300;
+const ELK_ARTICLE_PAGE_SIZE = 50;
+const ELK_ARTICLE_MAX_PAGES = 100;
+const ELK_FEATURED_PAGE_SIZE = 100;
+const ELK_FEATURED_MAX_PAGES = 20;
+const FEATURED_CONTENT_TYPES = new Set<string>(["article", "blog", "podcast"]);
 
 type ElkBlogRecord = {
   _source?: Record<string, unknown>;
@@ -43,10 +25,111 @@ type ElkBlogResponse = {
   message?: string;
 };
 
+type ElkBlogListParams = {
+  page?: number;
+  limit?: number;
+  /** Range filter — From date (YYYY-MM-DD). */
+  from_date?: string;
+  /** Range filter — To date (YYYY-MM-DD). */
+  to_date?: string;
+  /** Author state name(s) — single value or array. */
+  author_state?: string | string[];
+  /** Author district name(s) — single value or array. */
+  author_district?: string | string[];
+  /** Category name(s) — single value or array. */
+  category_name?: string | string[];
+};
+
+export type ElkArticleFilters = {
+  article_id?: number;
+  category_id?: number[];
+  author_state_id?: number[];
+  author_district_id?: number[];
+  tag_ids?: number[];
+  from_date?: string;
+  to_date?: string;
+};
+
+export type ElkArticleListParams = {
+  page?: number;
+  limit?: number;
+  sort?: Array<Record<string, unknown>>;
+  /** ELK filters object (ID-based). Sent as `filters` in the POST body. */
+  filters?: ElkArticleFilters;
+};
+
+export type ElkArticleRecord = {
+  _source?: Record<string, unknown>;
+};
+
+export type ElkArticleResponse = {
+  statusCode?: number;
+  total?: number;
+  records?: Array<ElkArticleRecord | Record<string, unknown>>;
+  data?: Array<Record<string, unknown>>;
+  message?: string;
+};
+
+export type ElkDropdownParams = {
+  limit?: number;
+  after_key?: string | null;
+};
+
+export type ElkListPage<T> = {
+  items: T[];
+  total: number;
+};
+
 function optNum(value: unknown): number | null {
   if (value == null || value === "") return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Normalize a name filter (single value or array) into the payload shape:
+ * omit when empty, single string when one value, array when multiple.
+ */
+function normalizeNameFilter(
+  value: string | string[] | undefined,
+): string | string[] | undefined {
+  if (value == null) return undefined;
+  const items = (Array.isArray(value) ? value : [value])
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (items.length === 0) return undefined;
+  return items.length === 1 ? items[0] : items;
+}
+
+/**
+ * Build the ELK `filters` object, keeping only fields that have values.
+ * Returns undefined when nothing is set so the key is omitted from the body.
+ */
+function compactElkArticleFilters(
+  filters: ElkArticleFilters | undefined,
+): ElkArticleFilters | undefined {
+  if (!filters) return undefined;
+
+  const out: ElkArticleFilters = {};
+  if (typeof filters.article_id === "number") out.article_id = filters.article_id;
+  if (filters.category_id && filters.category_id.length > 0) {
+    out.category_id = filters.category_id;
+  }
+  if (filters.author_state_id && filters.author_state_id.length > 0) {
+    out.author_state_id = filters.author_state_id;
+  }
+  if (filters.author_district_id && filters.author_district_id.length > 0) {
+    out.author_district_id = filters.author_district_id;
+  }
+  if (filters.tag_ids && filters.tag_ids.length > 0) {
+    out.tag_ids = filters.tag_ids;
+  }
+  const fromDate = (filters.from_date ?? "").trim();
+  const toDate = (filters.to_date ?? "").trim();
+  if (fromDate) out.from_date = fromDate;
+  if (toDate) out.to_date = toDate;
+
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /** Map ELK `_source` row → Success Stories `BlogApiItem`. */
@@ -100,101 +183,6 @@ function isPublishedBlogItem(item: BlogApiItem | null): item is BlogApiItem {
       item.blog_status === BLOG_PUBLISHED_ELK_STATUS)
   );
 }
-
-/**
- * Fetch a published blog by numeric id via ELK POST /blogs (blog frontend parity).
- */
-export async function fetchBlogByIdFromSearchApi(
-  blogId: number,
-): Promise<BlogApiItem | null> {
-  if (!isSearchApiConfigured() || !Number.isFinite(blogId) || blogId <= 0) {
-    return null;
-  }
-
-  const payload = {
-    page: 1,
-    limit: 1,
-    filters: { id: Math.trunc(blogId) },
-    sort: [{ posted_date: { order: "desc" } }],
-  };
-
-  try {
-    const response = await fetchWithTimeout(buildSearchApiUrl("/blogs"), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/plain, */*",
-      },
-      body: JSON.stringify(payload),
-      next: { revalidate: 300 },
-    });
-
-    if (!response.ok) {
-      console.error(
-        `[search-content] POST /blogs failed for id=${blogId}: ${response.status}`,
-      );
-      return null;
-    }
-
-    const body = (await response.json()) as ElkBlogResponse;
-    const source = body.records?.[0]?._source;
-    if (!source || typeof source !== "object") return null;
-
-    const item = mapElkBlogSourceToApiItem(source);
-    return item;
-  } catch (error) {
-    console.error(`[search-content] Failed to fetch blog id=${blogId}:`, error);
-    return null;
-  }
-}
-
-/**
- * Resolve an encoded public slug to a blog via decrypt → ELK fetch.
- */
-export async function fetchBlogByPublicSlug(
-  slug: string,
-): Promise<BlogApiItem | null> {
-  const blogId = resolveBlogRouteId(slug);
-  if (!blogId) return null;
-  return fetchBlogByIdFromSearchApi(blogId);
-}
-
-// --- ELK Article API ---
-
-export type ElkArticleFilters = {
-  article_id?: number;
-  category_id?: number[];
-  author_state_id?: number[];
-  author_district_id?: number[];
-  tag_ids?: number[];
-  from_date?: string;
-  to_date?: string;
-};
-
-export type ElkArticleListParams = {
-  page?: number;
-  limit?: number;
-  sort?: Array<Record<string, unknown>>;
-  /** ELK filters object (ID-based). Sent as `filters` in the POST body. */
-  filters?: ElkArticleFilters;
-};
-
-export type ElkArticleRecord = {
-  _source?: Record<string, unknown>;
-};
-
-export type ElkArticleResponse = {
-  statusCode?: number;
-  total?: number;
-  records?: Array<ElkArticleRecord | Record<string, unknown>>;
-  data?: Array<Record<string, unknown>>;
-  message?: string;
-};
-
-export type ElkDropdownParams = {
-  limit?: number;
-  after_key?: string | null;
-};
 
 /** Map ELK article `_source` row → Success Stories `ArticleApiItem`. */
 export function mapElkArticleSourceToApiItem(
@@ -284,60 +272,86 @@ export function isPublishedArticleItem(
   );
 }
 
-export type ElkListPage<T> = {
-  items: T[];
-  total: number;
-};
+function mapElkFeaturedSource(
+  source: Record<string, unknown>,
+): FeaturedContent | null {
+  const contentType = String(source.content_type ?? "");
+  const id = Number(source.id);
+  const contentId = Number(source.content_id);
+  if (
+    !FEATURED_CONTENT_TYPES.has(contentType) ||
+    !Number.isFinite(id) ||
+    !Number.isFinite(contentId)
+  ) {
+    return null;
+  }
 
-/**
- * Normalize a name filter (single value or array) into the payload shape:
- * omit when empty, single string when one value, array when multiple.
- */
-function normalizeNameFilter(
-  value: string | string[] | undefined,
-): string | string[] | undefined {
-  if (value == null) return undefined;
-  const items = (Array.isArray(value) ? value : [value])
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-  if (items.length === 0) return undefined;
-  return items.length === 1 ? items[0] : items;
+  const day = (value: unknown) => String(value ?? "").slice(0, 10);
+  const updatedAt = String(source.updated_at ?? "");
+
+  return {
+    id,
+    content_type: contentType as FeaturedContentType,
+    content_id: contentId,
+    category: String(source.category ?? ""),
+    position: Number(source.position) || 0,
+    featured: Number(source.status) === 1,
+    from_date: day(source.from_date),
+    to_date: day(source.to_date),
+    posted_by: source.submitted_by != null ? String(source.submitted_by) : null,
+    created_at: updatedAt,
+    updated_at: updatedAt,
+  };
 }
 
-/**
- * Build the ELK `filters` object, keeping only fields that have values.
- * Returns undefined when nothing is set so the key is omitted from the body.
- */
-function compactElkArticleFilters(
-  filters: ElkArticleFilters | undefined,
-): ElkArticleFilters | undefined {
-  if (!filters) return undefined;
+/** Fetch a published blog by numeric id via ELK POST /blogs. */
+export async function fetchBlogByIdFromSearchApi(
+  blogId: number,
+): Promise<BlogApiItem | null> {
+  if (!isSearchApiConfigured() || !Number.isFinite(blogId) || blogId <= 0) {
+    return null;
+  }
 
-  const out: ElkArticleFilters = {};
-  if (typeof filters.article_id === "number") out.article_id = filters.article_id;
-  if (filters.category_id && filters.category_id.length > 0) {
-    out.category_id = filters.category_id;
-  }
-  if (filters.author_state_id && filters.author_state_id.length > 0) {
-    out.author_state_id = filters.author_state_id;
-  }
-  if (filters.author_district_id && filters.author_district_id.length > 0) {
-    out.author_district_id = filters.author_district_id;
-  }
-  if (filters.tag_ids && filters.tag_ids.length > 0) {
-    out.tag_ids = filters.tag_ids;
-  }
-  const fromDate = (filters.from_date ?? "").trim();
-  const toDate = (filters.to_date ?? "").trim();
-  if (fromDate) out.from_date = fromDate;
-  if (toDate) out.to_date = toDate;
+  try {
+    const response = await postSearchApi(
+      "/blogs",
+      {
+        page: 1,
+        limit: 1,
+        filters: { id: Math.trunc(blogId) },
+        sort: [{ posted_date: { order: "desc" } }],
+      },
+      { revalidate: ELK_REVALIDATE_SECONDS },
+    );
 
-  return Object.keys(out).length > 0 ? out : undefined;
+    if (!response.ok) {
+      console.error(
+        `[search-content] POST /blogs failed for id=${blogId}: ${response.status}`,
+      );
+      return null;
+    }
+
+    const body = (await response.json()) as ElkBlogResponse;
+    const source = body.records?.[0]?._source;
+    if (!source || typeof source !== "object") return null;
+
+    return mapElkBlogSourceToApiItem(source);
+  } catch (error) {
+    console.error(`[search-content] Failed to fetch blog id=${blogId}:`, error);
+    return null;
+  }
 }
 
-/**
- * Fetch one published-article page from ELK (POST /articles `{ page, limit }`).
- */
+/** Resolve an encoded public slug to a blog via decrypt → ELK fetch. */
+export async function fetchBlogByPublicSlug(
+  slug: string,
+): Promise<BlogApiItem | null> {
+  const blogId = resolveBlogRouteId(slug);
+  if (!blogId) return null;
+  return fetchBlogByIdFromSearchApi(blogId);
+}
+
+/** Fetch one published-article page from ELK (POST /articles `{ page, limit }`). */
 export async function fetchArticlesPageFromSearchApi(
   params?: ElkArticleListParams,
 ): Promise<ElkListPage<ArticleApiItem>> {
@@ -346,23 +360,18 @@ export async function fetchArticlesPageFromSearchApi(
   }
 
   const filters = compactElkArticleFilters(params?.filters);
-  const payload = {
-    page: params?.page ?? 1,
-    limit: params?.limit ?? 10,
-    sort: params?.sort ?? [{ published_at: "desc" }],
-    ...(filters ? { filters } : {}),
-  };
 
   try {
-    const response = await fetchWithTimeout(buildSearchApiUrl("/articles"), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/plain, */*",
+    const response = await postSearchApi(
+      "/articles",
+      {
+        page: params?.page ?? 1,
+        limit: params?.limit ?? 10,
+        sort: params?.sort ?? [{ published_at: "desc" }],
+        ...(filters ? { filters } : {}),
       },
-      body: JSON.stringify(payload),
-      next: { revalidate: 300 },
-    });
+      { revalidate: ELK_REVALIDATE_SECONDS },
+    );
 
     if (!response.ok) {
       console.error(`[search-content] POST /articles failed: ${response.status}`);
@@ -397,9 +406,6 @@ export async function fetchArticlesPageFromSearchApi(
   }
 }
 
-/**
- * Fetch published articles from ELK search API (POST /articles).
- */
 export async function fetchArticlesFromSearchApi(
   params?: ElkArticleListParams,
 ): Promise<ArticleApiItem[]> {
@@ -407,24 +413,7 @@ export async function fetchArticlesFromSearchApi(
   return page.items;
 }
 
-type ElkBlogListParams = {
-  page?: number;
-  limit?: number;
-  /** Range filter — From date (YYYY-MM-DD). */
-  from_date?: string;
-  /** Range filter — To date (YYYY-MM-DD). */
-  to_date?: string;
-  /** Author state name(s) — single value or array. */
-  author_state?: string | string[];
-  /** Author district name(s) — single value or array. */
-  author_district?: string | string[];
-  /** Category name(s) — single value or array. */
-  category_name?: string | string[];
-};
-
-/**
- * Fetch one published-blog page from ELK (POST /blogs `{ page, limit }`).
- */
+/** Fetch one published-blog page from ELK (POST /blogs `{ page, limit }`). */
 export async function fetchBlogsPageFromSearchApi(
   params?: ElkBlogListParams,
 ): Promise<ElkListPage<BlogApiItem>> {
@@ -437,27 +426,22 @@ export async function fetchBlogsPageFromSearchApi(
   const authorState = normalizeNameFilter(params?.author_state);
   const authorDistrict = normalizeNameFilter(params?.author_district);
   const categoryName = normalizeNameFilter(params?.category_name);
-  const payload = {
-    page: params?.page ?? 1,
-    limit: params?.limit ?? 10,
-    sort: [{ posted_date: { order: "desc" } }],
-    ...(fromDate ? { from_date: fromDate } : {}),
-    ...(toDate ? { to_date: toDate } : {}),
-    ...(authorState ? { author_state: authorState } : {}),
-    ...(authorDistrict ? { author_district: authorDistrict } : {}),
-    ...(categoryName ? { category_name: categoryName } : {}),
-  };
 
   try {
-    const response = await fetchWithTimeout(buildSearchApiUrl("/blogs"), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/plain, */*",
+    const response = await postSearchApi(
+      "/blogs",
+      {
+        page: params?.page ?? 1,
+        limit: params?.limit ?? 10,
+        sort: [{ posted_date: { order: "desc" } }],
+        ...(fromDate ? { from_date: fromDate } : {}),
+        ...(toDate ? { to_date: toDate } : {}),
+        ...(authorState ? { author_state: authorState } : {}),
+        ...(authorDistrict ? { author_district: authorDistrict } : {}),
+        ...(categoryName ? { category_name: categoryName } : {}),
       },
-      body: JSON.stringify(payload),
-      next: { revalidate: 300 },
-    });
+      { revalidate: ELK_REVALIDATE_SECONDS },
+    );
 
     if (!response.ok) {
       console.error(`[search-content] POST /blogs failed: ${response.status}`);
@@ -486,12 +470,7 @@ export async function fetchBlogsPageFromSearchApi(
   }
 }
 
-const ELK_ARTICLE_PAGE_SIZE = 50;
-const ELK_ARTICLE_MAX_PAGES = 100;
-
-/**
- * Walk ELK article pages so Journeys › Article can paginate the full catalog.
- */
+/** Walk ELK article pages so Journeys › Article can paginate the full catalog. */
 export async function fetchAllArticlesFromSearchApi(
   params?: Omit<ElkArticleListParams, "page" | "limit">,
 ): Promise<ArticleApiItem[]> {
@@ -524,42 +503,6 @@ export async function fetchAllArticlesFromSearchApi(
   return all;
 }
 
-const ELK_FEATURED_PAGE_SIZE = 100;
-const ELK_FEATURED_MAX_PAGES = 20;
-const FEATURED_CONTENT_TYPES = new Set<string>(["article", "blog", "podcast"]);
-
-function mapElkFeaturedSource(
-  source: Record<string, unknown>,
-): FeaturedContent | null {
-  const contentType = String(source.content_type ?? "");
-  const id = Number(source.id);
-  const contentId = Number(source.content_id);
-  if (
-    !FEATURED_CONTENT_TYPES.has(contentType) ||
-    !Number.isFinite(id) ||
-    !Number.isFinite(contentId)
-  ) {
-    return null;
-  }
-
-  const day = (value: unknown) => String(value ?? "").slice(0, 10);
-  const updatedAt = String(source.updated_at ?? "");
-
-  return {
-    id,
-    content_type: contentType as FeaturedContentType,
-    content_id: contentId,
-    category: String(source.category ?? ""),
-    position: Number(source.position) || 0,
-    featured: Number(source.status) === 1,
-    from_date: day(source.from_date),
-    to_date: day(source.to_date),
-    posted_by: source.submitted_by != null ? String(source.submitted_by) : null,
-    created_at: updatedAt,
-    updated_at: updatedAt,
-  };
-}
-
 /** Featured placements from ELK (POST /featured_success_story). Throws on a failed request. */
 export async function fetchAllFeaturedFromSearchApi(): Promise<FeaturedContent[]> {
   if (!isSearchApiConfigured()) return [];
@@ -567,17 +510,10 @@ export async function fetchAllFeaturedFromSearchApi(): Promise<FeaturedContent[]
   const all: FeaturedContent[] = [];
 
   for (let page = 1; page <= ELK_FEATURED_MAX_PAGES; page += 1) {
-    const response = await fetchWithTimeout(
-      buildSearchApiUrl("/featured_success_story"),
-      {
-        method: "POST",
-        cache: "no-store",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({ page, limit: ELK_FEATURED_PAGE_SIZE }),
-      },
+    const response = await postSearchApi(
+      "/featured_success_story",
+      { page, limit: ELK_FEATURED_PAGE_SIZE },
+      { noStore: true },
     );
 
     if (!response.ok) {
@@ -600,9 +536,7 @@ export async function fetchAllFeaturedFromSearchApi(): Promise<FeaturedContent[]
   return all;
 }
 
-/**
- * Fetch a single published article from ELK search API by article_id.
- */
+/** Fetch a single published article from ELK search API by article_id. */
 export async function fetchArticleByIdFromSearchApi(
   articleId: number,
 ): Promise<ArticleApiItem | null> {
@@ -619,25 +553,19 @@ export async function fetchArticleByIdFromSearchApi(
   return items[0] ?? null;
 }
 
-/**
- * Fetch ELK article dropdown tags list (POST /articles/dropdown/tags).
- */
-export async function fetchArticleDropdownTags(
+async function fetchArticleDropdown(
+  path: string,
   params?: ElkDropdownParams,
 ): Promise<unknown> {
   if (!isSearchApiConfigured()) return [];
   try {
-    const response = await fetchWithTimeout(
-      buildSearchApiUrl("/articles/dropdown/tags"),
+    const response = await postSearchApi(
+      path,
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          limit: params?.limit ?? 10,
-          after_key: params?.after_key ?? null,
-        }),
-        next: { revalidate: 300 },
+        limit: params?.limit ?? 10,
+        after_key: params?.after_key ?? null,
       },
+      { revalidate: ELK_REVALIDATE_SECONDS },
     );
     if (!response.ok) return [];
     return await response.json();
@@ -646,29 +574,16 @@ export async function fetchArticleDropdownTags(
   }
 }
 
-/**
- * Fetch ELK article dropdown categories list (POST /articles/dropdown/categories).
- */
-export async function fetchArticleDropdownCategories(
+/** ELK article dropdown tags (POST /articles/dropdown/tags). */
+export function fetchArticleDropdownTags(
   params?: ElkDropdownParams,
 ): Promise<unknown> {
-  if (!isSearchApiConfigured()) return [];
-  try {
-    const response = await fetchWithTimeout(
-      buildSearchApiUrl("/articles/dropdown/categories"),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          limit: params?.limit ?? 10,
-          after_key: params?.after_key ?? null,
-        }),
-        next: { revalidate: 300 },
-      },
-    );
-    if (!response.ok) return [];
-    return await response.json();
-  } catch {
-    return [];
-  }
+  return fetchArticleDropdown("/articles/dropdown/tags", params);
+}
+
+/** ELK article dropdown categories (POST /articles/dropdown/categories). */
+export function fetchArticleDropdownCategories(
+  params?: ElkDropdownParams,
+): Promise<unknown> {
+  return fetchArticleDropdown("/articles/dropdown/categories", params);
 }
