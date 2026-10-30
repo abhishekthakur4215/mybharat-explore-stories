@@ -4,6 +4,7 @@ import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 import { resolveSearchApiBaseUrl } from "@/lib/env";
 import type { ArticleApiItem } from "@/types/articles";
 import type { BlogApiItem } from "@/types/blog";
+import type { FeaturedContent, FeaturedContentType } from "@/types/featured";
 
 // --- Config ---
 
@@ -518,6 +519,82 @@ export async function fetchAllArticlesFromSearchApi(
     }
 
     if (added === 0 || batch.length < ELK_ARTICLE_PAGE_SIZE) break;
+  }
+
+  return all;
+}
+
+const ELK_FEATURED_PAGE_SIZE = 100;
+const ELK_FEATURED_MAX_PAGES = 20;
+const FEATURED_CONTENT_TYPES = new Set<string>(["article", "blog", "podcast"]);
+
+function mapElkFeaturedSource(
+  source: Record<string, unknown>,
+): FeaturedContent | null {
+  const contentType = String(source.content_type ?? "");
+  const id = Number(source.id);
+  const contentId = Number(source.content_id);
+  if (
+    !FEATURED_CONTENT_TYPES.has(contentType) ||
+    !Number.isFinite(id) ||
+    !Number.isFinite(contentId)
+  ) {
+    return null;
+  }
+
+  const day = (value: unknown) => String(value ?? "").slice(0, 10);
+  const updatedAt = String(source.updated_at ?? "");
+
+  return {
+    id,
+    content_type: contentType as FeaturedContentType,
+    content_id: contentId,
+    category: String(source.category ?? ""),
+    position: Number(source.position) || 0,
+    featured: Number(source.status) === 1,
+    from_date: day(source.from_date),
+    to_date: day(source.to_date),
+    posted_by: source.submitted_by != null ? String(source.submitted_by) : null,
+    created_at: updatedAt,
+    updated_at: updatedAt,
+  };
+}
+
+/** Featured placements from ELK (POST /featured_success_story). Throws on a failed request. */
+export async function fetchAllFeaturedFromSearchApi(): Promise<FeaturedContent[]> {
+  if (!isSearchApiConfigured()) return [];
+
+  const all: FeaturedContent[] = [];
+
+  for (let page = 1; page <= ELK_FEATURED_MAX_PAGES; page += 1) {
+    const response = await fetchWithTimeout(
+      buildSearchApiUrl("/featured_success_story"),
+      {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ page, limit: ELK_FEATURED_PAGE_SIZE }),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`POST /featured_success_story failed: ${response.status}`);
+    }
+
+    const body = (await response.json()) as {
+      records?: Array<{ _source?: Record<string, unknown> }>;
+    };
+    const records = Array.isArray(body.records) ? body.records : [];
+
+    for (const record of records) {
+      const item = record?._source ? mapElkFeaturedSource(record._source) : null;
+      if (item) all.push(item);
+    }
+
+    if (records.length < ELK_FEATURED_PAGE_SIZE) break;
   }
 
   return all;

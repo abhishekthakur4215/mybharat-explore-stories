@@ -10,7 +10,6 @@ import { getCdnAssetUrl } from '@/utils/cdn';
 import { JOURNEYS_PODCASTS_HREF } from '@/data/journeys';
 import { PODCASTS_CONTENT, type PodcastEpisode } from '@/data/podcasts';
 import { useSectionInView } from '@/hooks/useSectionInView';
-import { readAuthToken } from '@/lib/auth-token';
 import { loadFeaturedPodcastStrip, PODCAST_STRIP_LIMIT } from '@/lib/api/landing-sections';
 import { scrollToJourneysSection } from '@/lib/scroll-to-journeys';
 
@@ -69,7 +68,7 @@ export function PodcastsSection({
     if (isControlled || !hasBeenVisible) return;
     let cancelled = false;
     setLazyLoading(true);
-    void loadFeaturedPodcastStrip(readAuthToken() || undefined).then(
+    void loadFeaturedPodcastStrip().then(
       (nextEpisodes) => {
         if (cancelled) return;
         setLoadedEpisodes(nextEpisodes.slice(0, PODCAST_STRIP_LIMIT));

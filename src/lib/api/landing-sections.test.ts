@@ -1,6 +1,6 @@
 import { samplePodcastItem } from '@/fixtures/podcast';
-import { listFeatured } from '@/lib/api/featured';
 import { fetchPublicPodcastPage } from '@/lib/api/podcasts';
+import { fetchAllFeaturedFromSearchApi } from '@/lib/api/search-content';
 import type { BlogStoryCard } from '@/types/blog';
 import type { FeaturedContent } from '@/types/featured';
 import type { PodcastApiItem, PodcastListPage } from '@/types/podcast';
@@ -14,9 +14,9 @@ import {
   resetLandingSectionCaches,
 } from './landing-sections';
 
-jest.mock('@/lib/api/featured', () => {
-  const actual = jest.requireActual('@/lib/api/featured');
-  return { ...actual, listFeatured: jest.fn() };
+jest.mock('@/lib/api/search-content', () => {
+  const actual = jest.requireActual('@/lib/api/search-content');
+  return { ...actual, fetchAllFeaturedFromSearchApi: jest.fn() };
 });
 
 jest.mock('@/lib/api/podcasts', () => {
@@ -27,7 +27,9 @@ jest.mock('@/lib/api/podcasts', () => {
   };
 });
 
-const mockedListFeatured = listFeatured as jest.MockedFunction<typeof listFeatured>;
+const mockedFetchFeatured = fetchAllFeaturedFromSearchApi as jest.MockedFunction<
+  typeof fetchAllFeaturedFromSearchApi
+>;
 const mockedFetchPublicPodcastPage =
   fetchPublicPodcastPage as jest.MockedFunction<typeof fetchPublicPodcastPage>;
 
@@ -88,12 +90,12 @@ describe('landing section article cache', () => {
 describe('loadFeaturedPodcastStrip', () => {
   afterEach(() => {
     resetLandingSectionCaches();
-    mockedListFeatured.mockReset();
+    mockedFetchFeatured.mockReset();
     mockedFetchPublicPodcastPage.mockReset();
   });
 
   it('fills the carousel from the public listing when no featured placements exist', async () => {
-    mockedListFeatured.mockResolvedValue([]);
+    mockedFetchFeatured.mockResolvedValue([]);
     mockedFetchPublicPodcastPage.mockResolvedValue(
       podcastPage([
         samplePodcastItem,
@@ -139,7 +141,7 @@ describe('loadFeaturedPodcastStrip', () => {
       position: 1,
       featured: true,
       from_date: '2026-07-20',
-      to_date: '2026-08-20',
+      to_date: '2099-12-31',
       posted_by: '7',
       featured_by: '7',
       approved_at: '2026-07-20 10:00:00',
@@ -163,7 +165,7 @@ describe('loadFeaturedPodcastStrip', () => {
         title: 'Featured Episode',
       },
     ];
-    mockedListFeatured.mockResolvedValue([featuredPlacement]);
+    mockedFetchFeatured.mockResolvedValue([featuredPlacement]);
     mockedFetchPublicPodcastPage.mockResolvedValue(podcastPage(catalog));
 
     const episodes = await loadFeaturedPodcastStrip();

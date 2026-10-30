@@ -9,10 +9,10 @@ import {
   FEATURED_DEFAULT_CATEGORY,
   hydrateFeaturedPodcastEpisodes,
   hydrateFeaturedStoryCards,
-  listFeatured,
-  toFeaturedDateString,
+  isActivelyFeatured,
 } from '@/lib/api/featured';
 import { fetchPublicPodcastPage } from '@/lib/api/podcasts';
+import { fetchAllFeaturedFromSearchApi } from '@/lib/api/search-content';
 import {
   mapPodcastItemsToEpisodes,
   mergePodcastEpisodes,
@@ -84,43 +84,31 @@ export function resetLandingSectionCaches(): void {
   publicPodcastListingPromise = null;
 }
 
-export async function loadFeaturedStoriesStrip(
-  token?: string,
-): Promise<BlogStoryCard[]> {
+export async function loadFeaturedStoriesStrip(): Promise<BlogStoryCard[]> {
   try {
-    const placements = await listFeatured(
-      {
-        category: FEATURED_DEFAULT_CATEGORY,
-        featured: true,
-        include_expired: false,
-        to_date: toFeaturedDateString(),
-        limit: FEATURED_ACTIVE_LIMIT_PER_TYPE,
-      },
-      { token },
-    );
-    const homepageSlots = placements.filter(
-      (item) =>
-        item.position >= 1 && item.position <= FEATURED_ACTIVE_LIMIT_PER_TYPE,
-    );
-    return hydrateFeaturedStoryCards(homepageSlots, { token });
+    const placements = await fetchAllFeaturedFromSearchApi();
+    const homepageSlots = placements
+      .filter(
+        (item) =>
+          isActivelyFeatured(item) &&
+          item.category === FEATURED_DEFAULT_CATEGORY &&
+          item.position >= 1 &&
+          item.position <= FEATURED_ACTIVE_LIMIT_PER_TYPE,
+      )
+      .sort((a, b) => a.position - b.position)
+      .slice(0, FEATURED_ACTIVE_LIMIT_PER_TYPE);
+    return hydrateFeaturedStoryCards(homepageSlots);
   } catch (error) {
     console.warn('[home] Featured stories strip fallback to default:', error);
     return [];
   }
 }
 
-export async function loadFeaturedPodcastStrip(
-  token?: string,
-): Promise<PodcastEpisode[]> {
+export async function loadFeaturedPodcastStrip(): Promise<PodcastEpisode[]> {
   const listingPromise = loadPublicPodcastListing();
   try {
-    const placements = await listFeatured(
-      {
-        content_type: 'podcast',
-        featured: true,
-        limit: PODCAST_STRIP_LIMIT,
-      },
-      { token },
+    const placements = (await fetchAllFeaturedFromSearchApi()).filter(
+      (item) => item.content_type === 'podcast' && isActivelyFeatured(item),
     );
     const listing = await listingPromise;
     const featured = await hydrateFeaturedPodcastEpisodes(placements, {
