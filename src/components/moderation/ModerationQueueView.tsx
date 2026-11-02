@@ -21,7 +21,7 @@ import {
 import type { FeaturedContent } from '@/types/featured';
 import {
   changePodcastModerationStatus,
-  fetchPodcastModerationRows,
+  fetchPodcastModerationPage,
   PODCAST_MODERATION_STATUS,
 } from '@/lib/api/podcast-moderation';
 import { isPodcastApiConfigured } from '@/lib/api/podcast-config';
@@ -232,11 +232,13 @@ export function ModerationQueueView({
       setLoading(true);
       setStatusMessage('');
       try {
-        const authRows = await fetchPodcastModerationRows(writtenQueue, {
+        const authPage = await fetchPodcastModerationPage(writtenQueue, {
+          page: currentPage,
+          pageSize,
           filters: toPodcastModerationListFilters(filters),
         });
-        setRows(authRows);
-        setTotalItems(authRows.length);
+        setRows(authPage.rows);
+        setTotalItems(authPage.total);
       } catch {
         setRows([]);
         setTotalItems(0);
@@ -522,13 +524,7 @@ export function ModerationQueueView({
 
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safePage = Math.min(currentPage, totalPages);
-  const pageRows =
-    tab === 'podcast'
-      ? filteredRows.slice(
-          (safePage - 1) * pageSize,
-          safePage * pageSize,
-        )
-      : filteredRows;
+  const pageRows = filteredRows;
   const visiblePages = getVisiblePages(safePage, totalPages);
   const filterCount = countModerationFilterSelections(filters);
 

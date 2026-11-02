@@ -216,7 +216,7 @@ export function normalizePodcastStatusCode(
 }
 
 export const PODCAST_MODERATION_PAGE_SIZE = Number(
-  process.env.NEXT_PUBLIC_PODCAST_MODERATION_PAGE_SIZE ?? 100,
+  process.env.NEXT_PUBLIC_PODCAST_MODERATION_PAGE_SIZE ?? 10,
 );
 
 export function getPodcastCdnHostname(): string {

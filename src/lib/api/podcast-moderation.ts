@@ -214,6 +214,8 @@ function buildPodcastListBody(options: {
   page: number;
   pageSize: number;
   status?: PodcastModerationStatusCode;
+  /** Combined list filter, for example `active,draft`. */
+  statusWire?: string;
   statuses?: PodcastModerationStatusCode[];
   filters?: PodcastModerationListFilters;
   category_name?: string;
@@ -225,7 +227,9 @@ function buildPodcastListBody(options: {
     page: options.page,
     offset: options.pageSize,
   };
-  if (options.status !== undefined) {
+  if (options.statusWire) {
+    body.status = options.statusWire;
+  } else if (options.status !== undefined) {
     body.status = toPodcastApiStatusWire(options.status);
   }
   if (options.statuses && options.statuses.length > 0) {
@@ -454,6 +458,69 @@ function statusesForQueue(
         PODCAST_MODERATION_STATUS.unpublished,
       ]
     : [PODCAST_MODERATION_STATUS.pending];
+}
+
+/** Approved listing is one call: published and unpublished together. */
+function listStatusWire(queue: PodcastModerationQueue): string {
+  return queue === 'approved' ? 'active,draft' : 'inactive';
+}
+
+/**
+ * One podcast-list request for the current table page.
+ * Pending sends `inactive`. Approved sends `active,draft`.
+ */
+export async function fetchPodcastModerationPage(
+  queue: PodcastModerationQueue,
+  options?: {
+    token?: string;
+    page?: number;
+    pageSize?: number;
+    filters?: PodcastModerationListFilters;
+  },
+): Promise<{ rows: ModerationSubmissionRow[]; total: number }> {
+  const token = readPodcastToken(options?.token);
+  if (!token) {
+    throw new Error(
+      'Podcast moderation token is missing. Please sign in again so cookie `token` is available.',
+    );
+  }
+
+  const page = Math.max(1, Math.floor(options?.page ?? 1));
+  const pageSize = options?.pageSize ?? PODCAST_MODERATION_PAGE_SIZE;
+
+  try {
+    const payload = await postPodcastList(
+      buildPodcastListBody({
+        page,
+        pageSize,
+        statusWire: listStatusWire(queue),
+        filters: options?.filters,
+      }),
+      token,
+    );
+    const parsed = unwrapPodcastListResponse(payload, { page, limit: pageSize });
+
+    return {
+      rows: dedupePodcastModerationRows(
+        mapPodcastsToModerationRows(parsed.items, queue),
+      ),
+      total: parsed.total,
+    };
+  } catch (error) {
+    if (queue === 'approved' && isPodcastAuthFailure(error)) {
+      const rows = await fetchApprovedPodcastsFromPublicListing();
+      return { rows, total: rows.length };
+    }
+
+    const message =
+      error instanceof Error ? error.message : 'Failed to load podcasts';
+    if (/signature verification failed/i.test(message)) {
+      throw new Error(
+        'Signature verification failed: WordPress podcast API rejected the portal token. Backend must align JWT secret between api-beta and wp-beta (list-podcasts).',
+      );
+    }
+    throw error;
+  }
 }
 
 export async function fetchPodcastModerationRows(

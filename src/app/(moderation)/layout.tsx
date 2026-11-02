@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 import { ProtectedRouteGate } from '@/components/auth/ProtectedRouteGate';
 import { ModerationDecisionsProvider } from '@/contexts/ModerationDecisionsContext';
@@ -19,6 +20,10 @@ type ModerationLayoutProps = {
  */
 export default function ModerationLayout({ children }: ModerationLayoutProps) {
   const { login, user } = useApp();
+  const pathname = usePathname();
+  const statusMessage = (pathname ?? '').includes('/review-submission')
+    ? 'Fetching submission details. Please wait.'
+    : 'Please wait while we load this page.';
 
   useEffect(() => {
     if (user) return;
@@ -52,7 +57,11 @@ export default function ModerationLayout({ children }: ModerationLayoutProps) {
 
   return (
     <ModerationDecisionsProvider>
-      <ProtectedRouteGate requireAdmin adminDeniedAction="yuva-unauthorized">
+      <ProtectedRouteGate
+        requireAdmin
+        adminDeniedAction="yuva-unauthorized"
+        statusMessage={statusMessage}
+      >
         {children}
       </ProtectedRouteGate>
     </ModerationDecisionsProvider>

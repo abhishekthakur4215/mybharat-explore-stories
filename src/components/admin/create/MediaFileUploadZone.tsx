@@ -289,7 +289,10 @@ export function MediaFileUploadZone({
   return (
     <div className={styles.mediaUploadBlock}>
       {singleCoverFile ? (
-        <div className={styles.coverPreviewCard}>
+        <div
+          className={styles.coverPreviewCard}
+          aria-busy={uploading || undefined}
+        >
           <div className={styles.coverPreviewImageWrap}>
             {/* eslint-disable-next-line @next/next/no-img-element -- cover preview */}
             <img
@@ -302,16 +305,26 @@ export function MediaFileUploadZone({
                 event.currentTarget.style.display = 'none';
               }}
             />
+            {uploading ? (
+              <div className={styles.coverUploadOverlay} role="status">
+                <span className={styles.coverUploadSpinner} aria-hidden="true" />
+                <p>Uploading cover…</p>
+              </div>
+            ) : null}
           </div>
           <div className={styles.coverPreviewMetaRow}>
             <div className={styles.coverPreviewInfo}>
-              <span className={styles.fileDone} aria-label="Uploaded">
-                <CheckIcon />
-              </span>
+              {uploading ? (
+                <span className={styles.coverUploadSpinner} aria-hidden="true" />
+              ) : (
+                <span className={styles.fileDone} aria-label="Uploaded">
+                  <CheckIcon />
+                </span>
+              )}
               <div>
                 <p className={styles.fileName}>{singleCoverFile.name}</p>
                 <p className={styles.fileMeta}>
-                  {uploading ? 'Uploading' : 'Uploaded'}
+                  {uploading ? 'Uploading cover…' : 'Uploaded'}
                 </p>
               </div>
             </div>

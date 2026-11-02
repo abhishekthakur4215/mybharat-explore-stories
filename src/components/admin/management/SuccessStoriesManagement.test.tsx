@@ -643,6 +643,14 @@ describe('SuccessStoriesManagement', () => {
       'href',
       '/podcasts/my-journey?from=management&type=podcast',
     );
+    expect(
+      screen.queryByRole('link', { name: `Edit ${samplePodcast.title}` }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(`^Edit ${samplePodcast.title}`),
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it('fetches articles once after the user profile is available', async () => {

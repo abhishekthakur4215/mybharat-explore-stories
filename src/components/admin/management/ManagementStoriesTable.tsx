@@ -374,7 +374,7 @@ export function ManagementStoriesTable({
                           </button>
                         )}
 
-                        {canEditStoryRow(row) ? (
+                        {row.type === 'Podcast' ? null : canEditStoryRow(row) ? (
                           <span className={styles.tooltipWrapper} data-tooltip="Edit">
                             <Link
                               href={storyEditHref(row) ?? '#'}
@@ -394,9 +394,7 @@ export function ManagementStoriesTable({
                             type="button"
                             className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
                             aria-label={
-                              row.type === 'Article' ||
-                              row.type === 'Blog' ||
-                              row.type === 'Podcast'
+                              row.type === 'Article' || row.type === 'Blog'
                                 ? `Edit ${row.title} (available for Draft)`
                                 : `Edit ${row.title} (not available)`
                             }

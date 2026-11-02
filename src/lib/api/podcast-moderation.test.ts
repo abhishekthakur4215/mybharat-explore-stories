@@ -12,6 +12,7 @@ import {
   fetchPodcastManagementList,
   fetchPodcastModerationDetail,
   fetchPodcastModerationKpi,
+  fetchPodcastModerationPage,
   fetchPodcastModerationRows,
   normalizePodcastStatusCountsEnvelope,
 } from './podcast-moderation';
@@ -284,6 +285,97 @@ describe('podcast-moderation API', () => {
     expect(result.limit).toBe(10);
   });
 
+  it('loads approved podcasts with one active,draft request', async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    server.use(
+      rest.post(resolvePodcastManagementListUrl(), async (req, res, ctx) => {
+        bodies.push((await req.json()) as Record<string, unknown>);
+        return res(
+          ctx.json({
+            status_code: 200,
+            success: true,
+            page: 1,
+            limit: 10,
+            total: 2,
+            data: [
+              {
+                ...samplePodcastItem,
+                status: 'active',
+              },
+              {
+                ...samplePodcastItem,
+                id: 'pod-draft',
+                podcast_id: 902,
+                slug: 'unpublished-ep',
+                title: 'Unpublished episode',
+                status: 'draft',
+              },
+            ],
+          }),
+        );
+      }),
+    );
+
+    const result = await fetchPodcastModerationPage('approved', {
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toEqual({
+      page: 1,
+      offset: 10,
+      status: 'active,draft',
+    });
+    expect(result.total).toBe(2);
+    expect(result.rows.some((row) => row.published === true)).toBe(true);
+    expect(
+      result.rows.some(
+        (row) => row.title === 'Unpublished episode' && row.published === false,
+      ),
+    ).toBe(true);
+  });
+
+  it('loads the pending page with one podcast-list request', async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    server.use(
+      rest.post(resolvePodcastManagementListUrl(), async (req, res, ctx) => {
+        bodies.push((await req.json()) as Record<string, unknown>);
+        return res(
+          ctx.json({
+            status_code: 200,
+            success: true,
+            page: 1,
+            limit: 10,
+            total: 20,
+            data: Array.from({ length: 10 }, (_, index) => ({
+              ...samplePodcastItem,
+              id: `pod-${index + 1}`,
+              podcast_id: 300 + index,
+              slug: `episode-${index + 1}`,
+              title: `Episode ${index + 1}`,
+              status: 'inactive',
+            })),
+          }),
+        );
+      }),
+    );
+
+    const result = await fetchPodcastModerationPage('pending', {
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({
+      page: 1,
+      offset: 10,
+      status: 'inactive',
+    });
+    expect(result.rows).toHaveLength(10);
+    expect(result.total).toBe(20);
+  });
+
   it('sends applied moderation filters in the list payload', async () => {
     const bodies: Array<Record<string, unknown>> = [];
     server.use(
@@ -306,6 +398,7 @@ describe('podcast-moderation API', () => {
 
     expect(bodies).toHaveLength(1);
     expect(bodies[0]?.status).toBe('inactive');
+    expect(bodies[0]?.offset).toBe(10);
     expect(bodies.every((body) => body.author_name === 'Anita')).toBe(true);
     expect(bodies.every((body) => body.author_user_mbp_id === 'MBP-9')).toBe(
       true,
