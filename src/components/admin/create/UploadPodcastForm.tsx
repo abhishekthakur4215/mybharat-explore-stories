@@ -1005,14 +1005,16 @@ export function UploadPodcastForm() {
                 ← Back
               </button>
               <div className={styles.actionsRight}>
-                <button
-                  type="button"
-                  className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
-                  onClick={onSaveDraft}
-                  disabled={isDraftDisabled || saving || thumbUploading}
-                >
-                  {savingMode === 'draft' ? 'Saving…' : 'Save as Draft'}
-                </button>
+                {isEditMode ? (
+                  <button
+                    type="button"
+                    className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
+                    onClick={onSaveDraft}
+                    disabled={isDraftDisabled || saving || thumbUploading}
+                  >
+                    {savingMode === 'draft' ? 'Saving…' : 'Save as Draft'}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`}

@@ -63,6 +63,7 @@ jest.mock('@/lib/api/podcast-moderation', () => ({
     draft: 4,
   },
   fetchPodcastModerationRows: jest.fn().mockResolvedValue([]),
+  fetchPodcastModerationPage: jest.fn().mockResolvedValue({ rows: [], total: 0 }),
   changePodcastModerationStatus: jest.fn(),
 }));
 
@@ -98,11 +99,11 @@ describe('ModerationQueueView', () => {
   beforeEach(() => {
     setAuthToken('tok');
     window.localStorage.clear();
-    const { fetchPodcastModerationRows } = jest.requireMock(
+    const { fetchPodcastModerationPage } = jest.requireMock(
       '@/lib/api/podcast-moderation',
-    ) as { fetchPodcastModerationRows: jest.Mock };
-    fetchPodcastModerationRows.mockReset();
-    fetchPodcastModerationRows.mockResolvedValue([]);
+    ) as { fetchPodcastModerationPage: jest.Mock };
+    fetchPodcastModerationPage.mockReset();
+    fetchPodcastModerationPage.mockResolvedValue({ rows: [], total: 0 });
     const { applyWrittenModerationAction } = jest.requireMock(
       '@/lib/moderation/apply-written-action',
     ) as { applyWrittenModerationAction: jest.Mock };
@@ -233,12 +234,14 @@ describe('ModerationQueueView', () => {
   });
 
   it('hides the featured star on the approved podcasts tab', async () => {
-    const { fetchPodcastModerationRows } = jest.requireMock(
+    const { fetchPodcastModerationPage } = jest.requireMock(
       '@/lib/api/podcast-moderation',
     ) as {
-      fetchPodcastModerationRows: jest.Mock;
+      fetchPodcastModerationPage: jest.Mock;
     };
-    fetchPodcastModerationRows.mockResolvedValueOnce([
+    fetchPodcastModerationPage.mockResolvedValueOnce({
+      total: 1,
+      rows: [
       {
         id: 'podcast-1',
         title: 'Youth Voices Episode',
@@ -255,7 +258,8 @@ describe('ModerationQueueView', () => {
         reviewHref: '/review-submission/podcast/1',
         sourceId: '1',
       },
-    ]);
+      ],
+    });
 
     render(
       <AppProvider>
@@ -285,14 +289,16 @@ describe('ModerationQueueView', () => {
   });
 
   it('unpublishes an approved podcast via change-podcast-status', async () => {
-    const { fetchPodcastModerationRows, changePodcastModerationStatus } =
+    const { fetchPodcastModerationPage, changePodcastModerationStatus } =
       jest.requireMock('@/lib/api/podcast-moderation') as {
-        fetchPodcastModerationRows: jest.Mock;
+        fetchPodcastModerationPage: jest.Mock;
         changePodcastModerationStatus: jest.Mock;
       };
     changePodcastModerationStatus.mockReset();
     changePodcastModerationStatus.mockResolvedValue(undefined);
-    fetchPodcastModerationRows.mockResolvedValue([
+    fetchPodcastModerationPage.mockResolvedValue({
+      total: 1,
+      rows: [
       {
         id: 'podcast-enc-1',
         title: 'Youth Voices Episode',
@@ -309,7 +315,8 @@ describe('ModerationQueueView', () => {
         reviewHref: '/review-submission/podcast/enc-1',
         sourceId: '99',
       },
-    ]);
+      ],
+    });
 
     render(
       <AppProvider>
