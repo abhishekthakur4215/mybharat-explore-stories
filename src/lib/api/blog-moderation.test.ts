@@ -237,6 +237,40 @@ describe('blog-moderation API', () => {
     expect(blog?.blog_id).toBe(samplePendingBlogItem.blog_id);
   });
 
+  it('fetchBlogDetailsById reads a flat details body with state and district', async () => {
+    server.use(
+      rest.post('https://wp.test/fetch-blog-details', (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 200,
+            message: 'Blog details fetched successfully',
+            blog_id: 791,
+            blog_title: 'Youth Empowerment',
+            blog_description: '<p>Story</p>',
+            category_id: 4,
+            category_name: 'Youth Leadership',
+            blog_cover_image: '',
+            posted_date: '2026-11-03',
+            blog_status: 1,
+            author_user_id: 1,
+            author_user_mbp_id: '',
+            author_name: 'simran',
+            blog_post_code: 434071220563,
+            state: 'DELHI',
+            district: 'EAST DELHI',
+          }),
+        ),
+      ),
+    );
+
+    const detail = await fetchWrittenStoryDetails(791);
+    expect(detail?.blog.state).toBe('DELHI');
+    expect(detail?.blog.district).toBe('EAST DELHI');
+    expect(detail?.meta.state).toBe('Delhi');
+    expect(detail?.meta.district).toBe('East Delhi');
+    expect(detail?.meta.submittedBy).toBe('simran');
+  });
+
   it('fetchBlogDetailsById returns null on non-200 status', async () => {
     server.use(
       rest.post('https://wp.test/fetch-blog-details', (_req, res, ctx) =>

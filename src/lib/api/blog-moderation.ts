@@ -714,7 +714,9 @@ export async function fetchBlogDetailsById(
 
     if (String(envelope.status_code ?? '') !== '200') return null;
 
-    return asBlogApiItem(envelope.data);
+    // Wrapped `{ data: blog }` and flat bodies (blog fields beside
+    // status_code, including state/district) are both valid.
+    return asBlogApiItem(envelope.data) ?? asBlogApiItem(envelope);
   } catch {
     return null;
   }
