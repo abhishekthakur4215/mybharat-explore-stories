@@ -12,6 +12,7 @@ import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { ScrollToJourneysCta } from '@/components/landing/shared/ScrollToJourneysCta';
 import { FEATURED_STORIES_CONTENT } from '@/data/featured-stories';
 import { useSectionInView } from '@/hooks/useSectionInView';
+import { readAuthToken } from '@/lib/auth-token';
 import { loadFeaturedStoriesStrip } from '@/lib/api/landing-sections';
 import type { BlogStoryCard } from '@/types/blog';
 
@@ -130,7 +131,7 @@ export function FeaturedStoriesSection({ stories }: FeaturedStoriesSectionProps)
     if (isControlled || !hasBeenVisible) return;
     let cancelled = false;
     setIsLoading(true);
-    void loadFeaturedStoriesStrip().then((cards) => {
+    void loadFeaturedStoriesStrip(readAuthToken() || undefined).then((cards) => {
       if (cancelled) return;
       setLoadedStories(cards);
       setIsLoading(false);

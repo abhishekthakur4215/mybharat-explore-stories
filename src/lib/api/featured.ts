@@ -6,17 +6,14 @@
 import { FEATURED_API_BASE_URL as SHARED_FEATURED_API_BASE_URL } from '@/constants/constants';
 import { authHeadersFromToken, readAuthToken, readDevOnlyEnvToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
-import { getArticle, isPubliclyPublishedArticle } from '@/lib/api/articles';
-import {
-  fetchArticleByIdFromSearchApi,
-  fetchBlogByIdFromSearchApi,
-} from '@/lib/api/search-content';
+import { getArticle, isPubliclyPublishedArticle, listArticles } from '@/lib/api/articles';
 import { loadLocationContext } from '@/lib/mappers/location-context';
 import { firstNonEmpty } from '@/lib/strings';
+import { ARTICLE_MODERATION_STATUS } from '@/lib/mappers/article-to-moderation';
 import { getPublishedBlogs } from '@/lib/api/blogs';
 import { buildModerationReviewHref } from '@/lib/api/moderation';
 import { fetchPodcastListing } from '@/lib/api/podcasts';
-import { mapArticleToModerationRow } from '@/lib/mappers/article-to-moderation';
+import { mapArticleToModerationRow, resolveArticleFeaturedId } from '@/lib/mappers/article-to-moderation';
 import { mapArticleItemToCard } from '@/lib/mappers/article-to-story';
 import { mapBlogItemToCard, formatBlogDate } from '@/lib/mappers/blog-to-story';
 import { mapBlogToModerationRow } from '@/lib/mappers/blog-to-moderation';
@@ -606,6 +603,78 @@ export function findArticleByContentId(
   );
 }
 
+async function listPublishedArticlesForFeatured(
+  token: string,
+  neededIds?: Set<number>,
+): Promise<ArticleApiItem[]> {
+  const all: ArticleApiItem[] = [];
+  const foundIds = new Set<number>();
+  let page = 1;
+  let totalPages = 1;
+
+  const stillNeedListScan = () =>
+    !neededIds ||
+    neededIds.size === 0 ||
+    foundIds.size < neededIds.size;
+
+  while (page <= totalPages && page <= 50 && stillNeedListScan()) {
+    const result = await listArticles(
+      {
+        article_status: ARTICLE_MODERATION_STATUS.published,
+        offset: 100,
+        page,
+      },
+      { token },
+    );
+    all.push(...result.data);
+    for (const article of result.data) {
+      const featuredId = resolveArticleFeaturedId(article);
+      if (featuredId != null) foundIds.add(featuredId);
+    }
+    totalPages = Math.max(1, result.meta.totalPages);
+    if (result.data.length === 0) break;
+    page += 1;
+  }
+  return all;
+}
+
+async function getPublishedArticles(
+  token?: string,
+  neededIds?: Set<number>,
+): Promise<ArticleApiItem[]> {
+  if (token) {
+    try {
+      return await listPublishedArticlesForFeatured(token, neededIds);
+    } catch (error) {
+      console.warn(
+        '[featured] Published articles list failed, falling back to search:',
+        error,
+      );
+    }
+  }
+
+  try {
+    const { fetchArticlesFromSearchApi } = await import(
+      '@/lib/api/search-content'
+    );
+    const searchArticles = await fetchArticlesFromSearchApi({ limit: 50 });
+    if (searchArticles.length > 0) {
+      return searchArticles;
+    }
+  } catch {
+    // Fall back to backend listArticles
+  }
+
+  if (!token) return [];
+
+  try {
+    return await listPublishedArticlesForFeatured(token, neededIds);
+  } catch (error) {
+    console.error('[featured] Failed to load articles for hydration:', error);
+    return [];
+  }
+}
+
 /** Fetch only the article rows needed for featured placements (parallel, capped). */
 async function fetchArticlesByContentIds(
   contentIds: number[],
@@ -637,15 +706,39 @@ async function fetchArticlesByContentIds(
   return results.filter((item): item is ArticleApiItem => item != null);
 }
 
-async function fetchByContentIds<T>(
-  contentIds: number[],
-  fetchOne: (id: number) => Promise<T | null>,
-): Promise<Awaited<T>[]> {
-  const unique = [
-    ...new Set(contentIds.filter((id) => Number.isFinite(id) && id > 0)),
-  ];
-  const items = await Promise.all(unique.map(fetchOne));
-  return items.filter((item): item is Awaited<T> => item != null);
+async function resolveArticlesForPlacements(
+  placements: FeaturedContent[],
+  articles: ArticleApiItem[],
+  token?: string,
+): Promise<ArticleApiItem[]> {
+  const articlePlacements = placements.filter(
+    (item) => item.content_type === 'article',
+  );
+  if (articlePlacements.length === 0) return articles;
+
+  const byContentId = new Map<number, ArticleApiItem>();
+  for (const article of articles) {
+    const featuredId = resolveArticleFeaturedId(article);
+    if (featuredId != null) byContentId.set(featuredId, article);
+  }
+
+  const missingIds = articlePlacements
+    .map((placement) => placement.content_id)
+    .filter((id) => !byContentId.has(id));
+
+  if (missingIds.length === 0) return articles;
+
+  const fetched = await fetchArticlesByContentIds(missingIds, token);
+  const resolved = [...articles];
+  for (const article of fetched) {
+    const featuredId = resolveArticleFeaturedId(article);
+    if (featuredId != null && !byContentId.has(featuredId)) {
+      resolved.push(article);
+      byContentId.set(featuredId, article);
+    }
+  }
+
+  return resolved;
 }
 
 function sortByPosition(a: FeaturedContent, b: FeaturedContent): number {
@@ -686,6 +779,7 @@ export async function hydrateFeaturedBlogCards(
  */
 export async function hydrateFeaturedStoryCards(
   placements: FeaturedContent[],
+  options?: { token?: string },
 ): Promise<BlogStoryCard[]> {
   const storyPlacements = placements
     .filter(
@@ -696,15 +790,37 @@ export async function hydrateFeaturedStoryCards(
 
   if (storyPlacements.length === 0) return [];
 
-  const idsOfType = (type: 'blog' | 'article') =>
-    storyPlacements
-      .filter((item) => item.content_type === type)
-      .map((item) => item.content_id);
+  const needsBlogs = storyPlacements.some((item) => item.content_type === 'blog');
+  const needsArticles = storyPlacements.some(
+    (item) => item.content_type === 'article',
+  );
+  const neededArticleIds = needsArticles
+    ? new Set(
+        storyPlacements
+          .filter((item) => item.content_type === 'article')
+          .map((item) => item.content_id),
+      )
+    : undefined;
 
-  const [blogs, articles] = await Promise.all([
-    fetchByContentIds(idsOfType('blog'), fetchBlogByIdFromSearchApi),
-    fetchByContentIds(idsOfType('article'), fetchArticleByIdFromSearchApi),
+  const [blogs, publishedArticles] = await Promise.all([
+    needsBlogs
+      ? getPublishedBlogs().catch((error) => {
+          console.error('[featured] Failed to load blogs for hydration:', error);
+          return [] as BlogApiItem[];
+        })
+      : Promise.resolve([] as BlogApiItem[]),
+    needsArticles
+      ? getPublishedArticles(options?.token, neededArticleIds)
+      : Promise.resolve([] as ArticleApiItem[]),
   ]);
+
+  const articles = needsArticles
+    ? await resolveArticlesForPlacements(
+        storyPlacements,
+        publishedArticles,
+        options?.token,
+      )
+    : [];
 
   const cards: BlogStoryCard[] = [];
   for (const placement of storyPlacements) {
@@ -967,7 +1083,7 @@ function isFeaturedPlacementExpired(
   return Boolean(item.to_date && item.to_date < today);
 }
 
-export function isActivelyFeatured(item: FeaturedContent): boolean {
+function isActivelyFeatured(item: FeaturedContent): boolean {
   return item.featured === true && !isFeaturedPlacementExpired(item);
 }
 
