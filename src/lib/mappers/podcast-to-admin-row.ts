@@ -53,8 +53,12 @@ export function mapPodcastStatusToAdmin(
   status: string | number | null | undefined,
 ): AdminStoryStatus {
   const code = normalizePodcastStatusCode(status);
-  if (code === PODCAST_MODERATION_STATUS.unpublished) return 'Unpublished';
-  if (code === PODCAST_MODERATION_STATUS.draft) return 'Draft';
+  if (
+    code === PODCAST_MODERATION_STATUS.unpublished ||
+    code === PODCAST_MODERATION_STATUS.draft
+  ) {
+    return 'Unpublished';
+  }
   if (code === PODCAST_MODERATION_STATUS.pending) return 'Pending';
   if (code === PODCAST_MODERATION_STATUS.rejected) return 'Rejected';
   if (code === PODCAST_MODERATION_STATUS.published) return 'Published';

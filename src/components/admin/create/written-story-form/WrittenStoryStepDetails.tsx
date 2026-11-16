@@ -452,6 +452,7 @@ export function WrittenStoryStepDetails({ form }: WrittenStoryStepDetailsProps) 
             id={`${ids.cover}-label`}
           >
             Cover Image Upload
+            <span className={styles.required}>*</span>
           </span>
           <MediaFileUploadZone
             inputId={ids.cover}

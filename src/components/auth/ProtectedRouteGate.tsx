@@ -18,11 +18,13 @@ type ProtectedRouteGateProps = {
   children: ReactNode;
   /**
    * When true, user must be on ADMIN_USER_IDS allowlist.
-   * Used only for pending-submissions (see nested layout).
+   * Used by the `(moderation)` route group layout.
    */
   requireAdmin?: boolean;
   /** Where to send non-allowlisted users when `requireAdmin` is true. */
   adminDeniedAction?: AdminDeniedAction;
+  /** Shown while access is still being confirmed. */
+  statusMessage?: string;
 };
 
 const PROFILE_WAIT_MS = 8_000;
@@ -34,6 +36,7 @@ export function ProtectedRouteGate({
   children,
   requireAdmin = false,
   adminDeniedAction = 'logout',
+  statusMessage = 'Please wait while we load this page.',
 }: ProtectedRouteGateProps) {
   const { user, isLogin, isLoading, logout } = useApp();
   const [timedOut, setTimedOut] = useState(false);
@@ -102,11 +105,14 @@ export function ProtectedRouteGate({
           alignItems: 'center',
           justifyContent: 'center',
           minHeight: '40vh',
+          padding: '1.5rem',
+          textAlign: 'center',
           color: 'var(--ux4g-color-text-secondary, #64748b)',
-          fontSize: '0.95rem',
+          fontSize: '1rem',
+          lineHeight: 1.5,
         }}
       >
-        Loading…
+        {statusMessage}
       </div>
     );
   }

@@ -21,13 +21,13 @@ function baseRow(overrides: Partial<AdminStoryRow>): AdminStoryRow {
 }
 
 describe('management-helpers podcast edit', () => {
-  it('allows editing draft/pending podcasts only', () => {
+  it('does not allow editing podcasts', () => {
     expect(
       canEditStoryRow(baseRow({ type: 'Podcast', status: 'Draft' })),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       canEditStoryRow(baseRow({ type: 'Podcast', status: 'Pending' })),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       canEditStoryRow(baseRow({ type: 'Podcast', status: 'Rejected' })),
     ).toBe(false);

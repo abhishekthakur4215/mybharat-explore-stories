@@ -47,7 +47,6 @@ import {
 } from '@/lib/api/states-districts';
 import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import { decodeUrlId } from '@/lib/id-crypto';
-import { buildCdnUrl } from '@/lib/api/blogs';
 import {
   existingCoverFileFromArticle,
   mapArticleApiToFormPrefill,
@@ -56,6 +55,10 @@ import {
   existingCoverFileFromBlog,
   mapBlogApiToFormPrefill,
 } from '@/lib/mappers/blog-to-create-payload';
+import {
+  resolveDistrictIdByName,
+  resolveStateIdByName,
+} from '@/lib/mappers/location-context';
 import { mapWrittenStoryToCreateArticle } from '@/lib/mappers/written-story-to-article';
 import {
   ensurePostableBlogPayload,
@@ -66,6 +69,7 @@ import {
   AUTHOR_BIO_MAX,
   firstErrorField,
   toPlainAuthorBio,
+  toTypingPlainAuthorBio,
   validateWrittenStoryStep,
   type WrittenStoryErrors,
   type WrittenStoryField,
@@ -219,8 +223,10 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
   const [coverUploading, setCoverUploading] = useState(false);
   const [authorBio, setAuthorBioState] = useState('');
   const [authorBioPlain, setAuthorBioPlain] = useState('');
+  // Strip HTML during live typing but keep the user's spacing — collapsing/
+  // trimming happens in toPlainAuthorBio at prefill and when building the payload.
   const setAuthorBio = useCallback((value: string) => {
-    const plain = toPlainAuthorBio(value);
+    const plain = toTypingPlainAuthorBio(value);
     setAuthorBioState(
       plain.length > AUTHOR_BIO_MAX ? plain.slice(0, AUTHOR_BIO_MAX) : plain,
     );
@@ -228,7 +234,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
 
   useEffect(() => {
     if (!authorBio || !/[<>]/.test(authorBio)) return;
-    const plain = toPlainAuthorBio(authorBio);
+    const plain = toTypingPlainAuthorBio(authorBio);
     if (plain !== authorBio) setAuthorBio(plain);
   }, [authorBio, setAuthorBio]);
 
@@ -479,7 +485,7 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
 
     if (editBlogId) {
       fetchWrittenStoryDetails(editBlogId)
-        .then((details) => {
+        .then(async (details) => {
           if (cancelled) return;
           if (!details?.blog) {
             setLoadError('Failed to load blog for editing.');
@@ -505,15 +511,39 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
           setBlogCoverImagePath(prefill.blogCoverImagePath);
           const existingCover = existingCoverFileFromBlog(details.blog);
           setCoverFiles(existingCover ? [existingCover] : []);
-          if (prefill.authorStateId > 0) {
-            setState(String(prefill.authorStateId));
+
+          let stateId = prefill.authorStateId;
+          let districtId = prefill.authorCityId;
+          const stateLabel = details.blog.state?.trim() ?? '';
+          const districtLabel = details.blog.district?.trim() ?? '';
+
+          try {
+            if (stateId <= 0 && stateLabel) {
+              const states =
+                masterStates.length > 0
+                  ? masterStates
+                  : await fetchMasterStates();
+              stateId = resolveStateIdByName(states, stateLabel) ?? 0;
+            }
+            if (districtId <= 0 && districtLabel && stateId > 0) {
+              const districts = await fetchMasterDistricts(stateId);
+              districtId = resolveDistrictIdByName(districts, districtLabel) ?? 0;
+            }
+          } catch {
+            // Keep selects empty if CDN masters are unavailable.
+          }
+
+          if (cancelled) return;
+
+          if (stateId > 0) {
+            setState(String(stateId));
             setStateLocked(true);
           } else {
             setState('');
             setStateLocked(false);
           }
-          if (prefill.authorCityId > 0) {
-            setDistrict(String(prefill.authorCityId));
+          if (districtId > 0) {
+            setDistrict(String(districtId));
             setDistrictLocked(true);
           } else {
             setDistrict('');
@@ -657,12 +687,15 @@ export function useWrittenStoryForm(): UseWrittenStoryFormResult {
         } else {
           setArticleUploadPath(path);
         }
+        // Keep the local object-URL preview — the CDN link can lag behind the
+        // upload and render a broken image. Only the CDN `path` is persisted
+        // (in blogCoverImagePath / articleUploadPath) for submit.
         setCoverFiles([
           {
             id: picked.id,
             name: picked.name,
             sizeLabel: picked.sizeLabel,
-            previewUrl: buildCdnUrl(path),
+            previewUrl: picked.previewUrl,
           },
         ]);
       })

@@ -17,7 +17,7 @@ import type { BlogStoryCard } from '@/types/blog';
 
 import styles from './featured-stories.module.css';
 
-type CardState = 'prev' | 'active' | 'next' | 'entering';
+type CardState = 'prev' | 'active' | 'next' | 'entering' | 'queued';
 
 type FeaturedStoryCardProps = {
   story: BlogStoryCard;
@@ -32,6 +32,7 @@ const STATE_CLASS: Record<CardState, string> = {
   active: styles.cardActive,
   next: styles.cardNext,
   entering: styles.cardEntering,
+  queued: styles.cardQueued,
 };
 
 function FeaturedStoryImage({
@@ -78,9 +79,12 @@ export function FeaturedStoryCard({
     <article
       id={focusElementId ?? undefined}
       className={`${styles.storyCard} ${STATE_CLASS[state]}`}
+      data-card-state={state}
       style={style}
       aria-labelledby={`featured-story-${story.id}-title`}
-      aria-hidden={!isMobile && (state === 'prev' || state === 'next')}
+      aria-hidden={
+        !isMobile && (state === 'prev' || state === 'next' || state === 'queued')
+      }
     >
       <div className={styles.imagePanel}>
         <FeaturedStoryImage

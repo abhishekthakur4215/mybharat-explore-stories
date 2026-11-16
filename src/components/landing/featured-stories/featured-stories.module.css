@@ -22,12 +22,14 @@
 
 .pinWrapper {
   width: 100%;
+  height: 100vh;
+  height: 100dvh;
   z-index: 5;
 }
 
 .pinInner {
-  height: 100vh;
-  max-height: 100vh;
+  height: 100%;
+  max-height: 100%;
   overflow: hidden;
   background: #fff6ed;
 }
@@ -38,7 +40,7 @@
   margin: 0 auto;
   padding: 0 80px;
   height: 100%;
-  max-height: 100vh;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -104,9 +106,19 @@
   left: auto;
   right: auto;
   bottom: auto;
+  height: auto;
+  max-height: none;
+  grid-template-rows: auto;
   transform: none !important;
   opacity: 1 !important;
+  visibility: visible;
   pointer-events: auto;
+}
+
+.cardStack .imagePanel,
+.cardStack .contentPanel {
+  height: auto;
+  max-height: none;
 }
 
 .storyCard {
@@ -114,12 +126,12 @@
   top: 0;
   left: 0;
   right: 0;
-  bottom: auto;
+  bottom: 0;
   display: grid;
-  grid-template-columns: 450px minmax(0, 1fr);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 450px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
   gap: 32px;
-  height: fit-content;
   min-height: 0;
   padding: 20px;
   border-radius: 16px;
@@ -132,31 +144,33 @@
     0 4px 8px rgba(0, 0, 0, 0.04),
     0 12px 40px rgba(0, 0, 0, 0.12);
   overflow: hidden;
-  will-change: transform, opacity;
-  backface-visibility: hidden;
 }
 
 /*
- * Figma-style stack:
- * - Outgoing card stays in place (slight scale only) — no upward drift that reveals cream.
- * - Incoming card slides up from below at full opacity and covers it.
+ * The next card starts directly under the current card. --card-slide is
+ * that card's height, so the incoming card does not travel the full
+ * viewport and leave a large cream gap.
  */
-.cardActive {
-  transform: translateY(0) scale(1);
+.cardActive,
+.cardEntering {
+  top: 0;
+  transform: none;
   opacity: 1;
+  pointer-events: none;
+}
+
+.cardActive {
   z-index: 3;
   pointer-events: auto;
 }
 
 .cardEntering {
-  transform: scale(calc(1 - var(--card-exit, 0) * 0.04));
-  opacity: 1;
   z-index: 2;
-  pointer-events: none;
 }
 
 .cardPrev {
-  transform: scale(0.96);
+  top: 0;
+  transform: none;
   opacity: 0;
   z-index: 1;
   pointer-events: none;
@@ -164,18 +178,29 @@
 }
 
 .cardNext {
-  transform: translateY(calc(100% - var(--card-enter, 0) * 100%));
+  top: 0;
+  transform: translateY(calc((1 - var(--card-enter, 0)) * var(--card-slide, 100%)));
   opacity: 1;
   z-index: 4;
   pointer-events: none;
 }
 
+.cardQueued {
+  top: 0;
+  transform: translateY(var(--card-slide, 100%));
+  opacity: 0;
+  visibility: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
 .imagePanel {
   position: relative;
-  width: 450px;
+  width: auto;
+  max-width: 450px;
   aspect-ratio: 1 / 1;
-  height: auto;
-  max-height: 450px;
+  height: min(450px, 100%);
+  max-height: 100%;
   border-radius: 12px;
   overflow: hidden;
   flex-shrink: 0;
@@ -194,7 +219,9 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 24px;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
   padding: 12px 12px 4px 0;
   overflow: hidden;
 }
@@ -205,7 +232,10 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  flex: 1 1 auto;
+  min-height: 0;
   max-width: 560px;
+  overflow: hidden;
 }
 
 .tag {
@@ -234,6 +264,8 @@
 
 .storyDescription {
   margin: 0 0 24px;
+  min-height: 0;
+  overflow: hidden;
   font-size: 1rem;
   line-height: 1.5;
   letter-spacing: 0.5px;
@@ -243,6 +275,7 @@
 .readStoryBtn {
   display: inline-flex !important;
   align-items: center;
+  flex-shrink: 0;
   gap: 8px;
   width: fit-content;
   min-width: 142px;
@@ -266,6 +299,7 @@
 .metaRow {
   position: relative;
   z-index: 1;
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -304,8 +338,9 @@
   }
 
   .imagePanel {
-    width: 100%;
-    max-height: none;
+    width: auto;
+    max-width: 100%;
+    height: min(360px, 100%);
   }
 }
 
@@ -343,9 +378,9 @@
   }
 
   .imagePanel {
-    width: 100%;
+    width: min(100%, 360px);
     max-width: 360px;
-    max-height: none;
+    height: min(280px, 100%);
     justify-self: start;
   }
 
@@ -364,6 +399,7 @@
   .pinWrapper {
     position: relative !important;
     top: auto !important;
+    height: auto;
   }
 
   .pinInner {
@@ -429,11 +465,14 @@
 
   .contentPanel {
     gap: 16px;
+    max-height: none;
     padding: 0;
   }
 
   .contentBody {
     gap: 12px;
+    flex: none;
+    overflow: visible;
   }
 
   .storyTitle {
@@ -442,6 +481,7 @@
   }
 
   .storyDescription {
+    overflow: visible;
     font-size: 0.875rem;
     line-height: 1.25rem;
   }

@@ -15,7 +15,7 @@ const validArticle: WrittenStoryFormValues = {
   coverCount: 1,
   authorBioHtml: '',
   authorBioPlain: '',
-  bodyHtml: `<p>${'B'.repeat(50)}</p>`,
+  bodyHtml: `<p>${'B'.repeat(210)}</p>`,
   authorName: 'Author',
   authorType: 'youth',
   state: 'Delhi',
@@ -98,13 +98,16 @@ describe('validateWrittenStoryStep', () => {
     expect(errors.shortDescription).toMatch(/at least 20/);
     expect(errors.category).toBeTruthy();
     expect(errors.tags).toBeTruthy();
-    expect(errors.cover).toBeUndefined();
+    expect(errors.cover).toBeTruthy();
   });
 
-  it('allows publishing an article without a cover image', () => {
-    expect(
-      validateWrittenStoryStep(1, { ...validArticle, coverCount: 0 }, 'publish'),
-    ).toEqual({});
+  it('requires a cover image to publish an article', () => {
+    const errors = validateWrittenStoryStep(
+      1,
+      { ...validArticle, coverCount: 0 },
+      'publish',
+    );
+    expect(errors.cover).toMatch(/Cover image is required/);
   });
 
   it('skips short description and tags for blog step 1', () => {
@@ -114,10 +117,13 @@ describe('validateWrittenStoryStep', () => {
     expect(errors).toEqual({});
   });
 
-  it('allows publishing a blog without a cover image', () => {
-    expect(
-      validateWrittenStoryStep(1, { ...validBlog, coverCount: 0 }, 'publish'),
-    ).toEqual({});
+  it('requires a cover image to publish a blog', () => {
+    const errors = validateWrittenStoryStep(
+      1,
+      { ...validBlog, coverCount: 0 },
+      'publish',
+    );
+    expect(errors.cover).toMatch(/Cover image is required/);
   });
 
   it('validates optional author bio max length for blog', () => {
@@ -173,7 +179,7 @@ describe('validateWrittenStoryStep', () => {
         ...validArticle,
         coverCount: 1,
         bodyHtml:
-          `<p>${'B'.repeat(50)}</p><img src="1.jpg"/><img src="2.jpg"/><img src="3.jpg"/><img src="4.jpg"/><img src="5.jpg"/>`,
+          `<p>${'B'.repeat(200)}</p><img src="1.jpg"/><img src="2.jpg"/><img src="3.jpg"/><img src="4.jpg"/><img src="5.jpg"/>`,
       },
       'next',
     );
@@ -185,7 +191,7 @@ describe('validateWrittenStoryStep', () => {
         ...validArticle,
         coverCount: 1,
         bodyHtml:
-          `<p>${'B'.repeat(50)}</p><img src="1.jpg"/><img src="2.jpg"/><img src="3.jpg"/><img src="4.jpg"/><img src="5.jpg"/><img src="6.jpg"/>`,
+          `<p>${'B'.repeat(200)}</p><img src="1.jpg"/><img src="2.jpg"/><img src="3.jpg"/><img src="4.jpg"/><img src="5.jpg"/><img src="6.jpg"/>`,
       },
       'next',
     );
@@ -198,7 +204,7 @@ describe('validateWrittenStoryStep', () => {
       { ...validArticle, bodyHtml: '<p>tiny</p>' },
       'next',
     );
-    expect(errors.body).toMatch(/at least 40/);
+    expect(errors.body).toMatch(/at least 200/);
   });
 
   it('validates author fields on article step 3', () => {

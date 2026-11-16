@@ -177,6 +177,8 @@ export function mapPodcastToModerationRow(
       item.guests?.[0]?.location,
     ) || '—';
   const queue = queueOverride ?? resolveQueue(item.status);
+  const statusCode = normalizePodcastStatusCode(item.status);
+  const isPublished = statusCode === PODCAST_MODERATION_STATUS.published;
 
   return {
     id: `podcast-${routeId}`,
@@ -191,8 +193,13 @@ export function mapPodcastToModerationRow(
     dateLabel: dateRaw ? formatPodcastDate(dateRaw) : '—',
     dateIso: dateRaw || undefined,
     queue,
-    published: queue === 'approved',
-    statusDisplay: queue === 'approved' ? 'Approved' : 'Pending',
+    published: isPublished,
+    statusDisplay:
+      queue === 'approved'
+        ? isPublished
+          ? 'Approved'
+          : 'Unpublished'
+        : 'Pending',
     reviewHref: buildModerationReviewHref('podcast', routeId),
     views: resolvePodcastEngagementCount(
       item.views,

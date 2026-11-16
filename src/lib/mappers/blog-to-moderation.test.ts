@@ -107,4 +107,31 @@ describe('blog-to-moderation', () => {
     expect(row?.state).toBe('—');
     expect(row?.district).toBe('—');
   });
+
+  it('uses fetch-blog-details state and district when master ids are missing', () => {
+    const row = mapBlogToModerationRow({
+      ...sampleBlogItem,
+      author_state: undefined,
+      author_city: 'lko lko',
+      author_address: 'dasd dsada, Delhi',
+      author_state_id: 0,
+      author_city_id: 0,
+      state: 'DELHI',
+      district: 'EAST DELHI',
+    });
+    expect(row?.state).toBe('Delhi');
+    expect(row?.district).toBe('East Delhi');
+  });
+
+  it('uses author_state and author_district when state and district are absent', () => {
+    const row = mapBlogToModerationRow({
+      ...sampleBlogItem,
+      author_state: 'UTTAR PRADESH',
+      author_district: 'LUCKNOW',
+      author_state_id: 0,
+      author_city_id: 0,
+    });
+    expect(row?.state).toBe('Uttar Pradesh');
+    expect(row?.district).toBe('Lucknow');
+  });
 });

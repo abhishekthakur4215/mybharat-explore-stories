@@ -178,3 +178,6 @@ export const MY_BHARAT_FAVICON_PATH =
 
 /** Footer "Submit Your Idea" link + CDN idea-box widget. Set false to hide/disable. */
 export const IDEA_SUBMISSION_ENABLED = true;
+
+/** Shown whenever a list (My Stories / Moderation) fails to load. */
+export const SOMETHING_WENT_WRONG = 'Something went wrong.';

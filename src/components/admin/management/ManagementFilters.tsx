@@ -185,6 +185,11 @@ function isIsoInRange(iso: string, minIso: string, maxIso: string): boolean {
   return iso >= minIso && iso <= maxIso;
 }
 
+/** Smaller of two ISO date strings (ISO dates compare lexicographically). */
+function earlierIso(a: string, b: string): string {
+  return a <= b ? a : b;
+}
+
 function buildMonthCells(year: number, month: number): Array<number | null> {
   const firstWeekday = new Date(year, month - 1, 1).getDay();
   const daysInMonth = new Date(year, month, 0).getDate();
@@ -448,6 +453,7 @@ export function DateRangeFilter({
 }: DateRangeFilterProps) {
   const menuId = useId();
   const hasValue = Boolean(dateFrom || dateTo);
+  const today = todayIso();
 
   return (
     <div className={`${styles.filterControl} ${styles.dateFilterControl}`}>
@@ -475,13 +481,16 @@ export function DateRangeFilter({
           <DateTextField
             label="From"
             isoValue={dateFrom}
-            maxIso={dateTo || DATE_INPUT_MAX}
+            // Posted dates can't be in the future, so cap at today.
+            maxIso={earlierIso(dateTo || today, today)}
             onChange={(value) => onChange("dateFrom", value)}
           />
           <DateTextField
             label="To"
             isoValue={dateTo}
             minIso={dateFrom || DATE_INPUT_MIN}
+            // Posted dates can't be in the future, so cap at today.
+            maxIso={today}
             onChange={(value) => onChange("dateTo", value)}
           />
         </div>

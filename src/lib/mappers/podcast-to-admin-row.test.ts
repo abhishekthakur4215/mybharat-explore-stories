@@ -90,12 +90,12 @@ describe('podcast-to-admin-row mapper', () => {
   });
 
   it('maps numeric and legacy string statuses', () => {
-    expect(mapPodcastStatusToAdmin(4)).toBe('Draft');
+    expect(mapPodcastStatusToAdmin(4)).toBe('Unpublished');
     expect(mapPodcastStatusToAdmin(3)).toBe('Pending');
     expect(mapPodcastStatusToAdmin(2)).toBe('Rejected');
     expect(mapPodcastStatusToAdmin(1)).toBe('Published');
     expect(mapPodcastStatusToAdmin(0)).toBe('Unpublished');
-    expect(mapPodcastStatusToAdmin('draft')).toBe('Draft');
+    expect(mapPodcastStatusToAdmin('draft')).toBe('Unpublished');
     expect(mapPodcastStatusToAdmin('inactive')).toBe('Pending');
   });
 
@@ -141,10 +141,10 @@ describe('podcast-to-admin-row mapper', () => {
 
     expect(rows).toHaveLength(1);
     expect(rows[0]?.title).toBe('Posting Podcast on 25:08:26');
-    expect(rows[0]?.status).toBe('Draft');
+    expect(rows[0]?.status).toBe('Unpublished');
   });
 
-  it('maps inactive status to Pending and draft to Draft', () => {
+  it('maps inactive status to Pending and draft to Unpublished', () => {
     expect(
       mapPodcastItemToAdminStoryRow({
         slug: 'inactive-ep',
@@ -158,7 +158,7 @@ describe('podcast-to-admin-row mapper', () => {
         title: 'Draft episode 2',
         status: 'draft',
       })?.status,
-    ).toBe('Draft');
+    ).toBe('Unpublished');
   });
 
   it('maps rejected status to Rejected', () => {

@@ -121,12 +121,33 @@ export async function fetchPodcastListing(options?: {
 }
 
 /** Public Journeys listing — POST `{ page, limit }` like article/blog ELK lists. */
+function normalizePodcastNameFilter(
+  value: string | string[] | undefined,
+): string | string[] | undefined {
+  if (value == null) return undefined;
+  const items = (Array.isArray(value) ? value : [value])
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (items.length === 0) return undefined;
+  return items.length === 1 ? items[0] : items;
+}
+
 export async function fetchPublicPodcastPage(options?: {
   page?: number;
   limit?: number;
+  from_date?: string;
+  to_date?: string;
+  author_state?: string | string[];
+  author_district?: string | string[];
+  category_name?: string | string[];
 }): Promise<PodcastListPage> {
   const page = Math.max(1, Math.floor(options?.page ?? 1));
   const limit = Math.max(1, Math.min(100, Math.floor(options?.limit ?? 4)));
+  const fromDate = (options?.from_date ?? '').trim();
+  const toDate = (options?.to_date ?? '').trim();
+  const authorState = normalizePodcastNameFilter(options?.author_state);
+  const authorDistrict = normalizePodcastNameFilter(options?.author_district);
+  const categoryName = normalizePodcastNameFilter(options?.category_name);
   const empty: PodcastListPage = {
     items: [],
     total: 0,
@@ -145,7 +166,15 @@ export async function fetchPublicPodcastPage(options?: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ page, limit }),
+      body: JSON.stringify({
+        page,
+        limit,
+        ...(fromDate ? { from_date: fromDate } : {}),
+        ...(toDate ? { to_date: toDate } : {}),
+        ...(authorState ? { author_state: authorState } : {}),
+        ...(authorDistrict ? { author_district: authorDistrict } : {}),
+        ...(categoryName ? { category_name: categoryName } : {}),
+      }),
     });
     const payload = (await response.json().catch(() => null)) as unknown;
     if (!response.ok) {

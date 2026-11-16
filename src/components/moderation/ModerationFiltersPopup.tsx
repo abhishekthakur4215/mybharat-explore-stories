@@ -86,6 +86,19 @@ function toggleValue(list: string[], value: string): string[] {
     : [...list, value];
 }
 
+/** Today as YYYY-MM-DD — submission dates can't be in the future. */
+function todayIso(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+/** Smaller of two ISO date strings (ISO dates compare lexicographically). */
+function earlierIso(a: string, b: string): string {
+  return a <= b ? a : b;
+}
+
 /**
  * Moderation filter popup — State, District, Username, MBP ID, Date Range.
  * User Type is hidden in the UI for now.
@@ -109,6 +122,7 @@ export function ModerationFiltersPopup({
     useState<VisibleModerationFilterSection>("state");
   const [draft, setDraft] = useState(appliedFilters);
   const [searchQuery, setSearchQuery] = useState("");
+  const today = todayIso();
 
   const [states, setStates] = useState<MasterState[]>([]);
   const [statesLoading, setStatesLoading] = useState(false);
@@ -438,7 +452,8 @@ export function ModerationFiltersPopup({
                       id={fromId}
                       value={draft.dateFrom}
                       futureOnly={false}
-                      maxDate={draft.dateTo || undefined}
+                      // Can't be in the future, and not after the To date.
+                      maxDate={earlierIso(draft.dateTo || today, today)}
                       placement="top"
                       calendarLabel="Open From calendar"
                       className={styles.filterValidatedDate}
@@ -459,6 +474,8 @@ export function ModerationFiltersPopup({
                       value={draft.dateTo}
                       futureOnly={false}
                       minDate={draft.dateFrom || undefined}
+                      // Submission dates can't be in the future.
+                      maxDate={today}
                       placement="top"
                       calendarLabel="Open To calendar"
                       className={styles.filterValidatedDate}

@@ -65,6 +65,23 @@ describe('mapBlogApiToCreatePayload', () => {
     });
   });
 
+  it('maps CDN state and district when author_* location fields are empty', () => {
+    const payload = mapBlogApiToCreatePayload({
+      ...fullSourceBlog,
+      author_state: '',
+      author_state_id: '',
+      author_city: '',
+      author_city_id: '',
+      state: 'UTTAR PRADESH',
+      district: 'LUCKNOW',
+    });
+
+    expect(payload).toMatchObject({
+      author_state: 'UTTAR PRADESH',
+      author_district: 'LUCKNOW',
+    });
+  });
+
   it('maps blog fields for post-blog from sample fixture', () => {
     const payload = mapBlogApiToCreatePayload(sampleBlogItem);
     expect(payload).toEqual(

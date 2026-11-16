@@ -161,14 +161,10 @@ export function shouldIncludePodcasts(filters: FiltersState): boolean {
 }
 
 export function canEditStoryRow(row: AdminStoryRow): boolean {
-  if (row.status !== 'Pending' && row.status !== 'Draft') {
+  if (row.status !== 'Draft') {
     return false;
   }
-  return (
-    row.type === 'Article' ||
-    row.type === 'Blog' ||
-    row.type === 'Podcast'
-  );
+  return row.type === 'Article' || row.type === 'Blog';
 }
 
 function articleEditHref(row: AdminStoryRow): string {

@@ -131,6 +131,20 @@ export function hasActiveJourneyFilters(filters: JourneyFiltersState): boolean {
   return Object.values(counts).some((count) => count > 0);
 }
 
+/**
+ * Filters-button badge count — number of active filter sections (each section
+ * with any selection counts as 1), matching the moderation Filters badge.
+ */
+export function countActiveJourneyFilterSections(
+  filters: JourneyFiltersState,
+): number {
+  const counts = countJourneyFilterSelections(filters);
+  return Object.values(counts).reduce(
+    (total, count) => total + (count > 0 ? 1 : 0),
+    0,
+  );
+}
+
 /** Parse display dates like "15 July, 2026" or ISO-ish strings to timestamp. */
 export function parseJourneyDate(value?: string): number | null {
   if (!value?.trim()) return null;

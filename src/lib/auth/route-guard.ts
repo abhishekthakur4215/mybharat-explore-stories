@@ -60,7 +60,7 @@ export function buildYuvaUnauthorizedErrorUrl(
     : YUVA_UNAUTHORIZED_ERROR_PATH;
 }
 
-/** Client redirect when pending-submissions rejects a non-allowlisted user. */
+/** Client redirect when moderation routes reject a non-allowlisted user. */
 export function redirectToYuvaUnauthorizedError(
   yuvaBaseUrl = process.env.NEXT_PUBLIC_YUVA_BASE_URL ?? '',
 ): void {
@@ -98,7 +98,7 @@ export const AUTHOR_ROUTE_PREFIXES = [
   '/upload-reel',
 ] as const;
 
-/** Moderation routes — login required; admin allowlist only on pending-submissions. */
+/** Moderation routes — login required; admin allowlist enforced in `(moderation)` layout. */
 export const MODERATION_ROUTE_PREFIXES = [
   '/pending-submissions',
   '/approved-submissions',
@@ -106,9 +106,12 @@ export const MODERATION_ROUTE_PREFIXES = [
   '/review-submission',
 ] as const;
 
-/** Pending queue — login + ADMIN_USER_IDS (non-admins → Yuva error page). */
+/** Moderation routes — login + ADMIN_USER_IDS (non-admins → Yuva error page). */
 export const MODERATION_ADMIN_ROUTE_PREFIXES = [
   '/pending-submissions',
+  '/approved-submissions',
+  '/featured-content',
+  '/review-submission',
 ] as const;
 
 export function isProtectedAppPath(pathname: string): boolean {

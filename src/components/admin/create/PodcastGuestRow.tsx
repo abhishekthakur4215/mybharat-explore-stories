@@ -224,6 +224,9 @@ export function PodcastGuestRow({
                 src={guest.imagePreviewUrl}
                 alt={guest.imageName || 'Guest profile preview'}
                 className={styles.profileThumb}
+                onError={(event) => {
+                  event.currentTarget.style.display = 'none';
+                }}
               />
               <div className={styles.profilePreviewActions}>
                 <label

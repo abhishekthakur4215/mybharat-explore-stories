@@ -123,6 +123,8 @@ export type FetchBlogListPayload = {
   category_id?: string;
   category_name?: string;
   category_names?: string[];
+  author_state?: string | string[];
+  author_district?: string | string[];
   author_name?: string;
   blog_post_code?: string;
   author_country?: string;
@@ -147,7 +149,16 @@ export type WrittenModerationFilters = {
   postCode?: string;
   title?: string;
   category?: string;
+  /** @deprecated Legacy single-date field; range now sent via dateFrom/dateTo. */
   datePosted?: string;
+  /** Range filter — From date (YYYY-MM-DD). */
+  dateFrom?: string;
+  /** Range filter — To date (YYYY-MM-DD). */
+  dateTo?: string;
+  /** Author state name(s). */
+  states?: string[];
+  /** Author district name(s). */
+  districts?: string[];
   /** Approved queue only: '' | '0' (unpublished) | '1' (published) */
   status?: string;
 };
@@ -468,6 +479,13 @@ function blogStatusForApi(
   return Array.isArray(status) ? status : [status];
 }
 
+/** Name list → single value / array / undefined for the list payload. */
+function toBlogNameFilter(values?: string[]): string | string[] | undefined {
+  const items = (values ?? []).map((value) => value.trim()).filter(Boolean);
+  if (items.length === 0) return undefined;
+  return items.length === 1 ? items[0] : items;
+}
+
 function queueToModerationQueue(
   queue: WrittenModerationQueue,
 ): 'pending' | 'approved' {
@@ -494,9 +512,20 @@ function buildListPayloadFromFilters(
       : statusForQueue(queue),
   );
 
+  const fromDate = (filters?.dateFrom ?? '').trim();
+  const toDate = (filters?.dateTo ?? '').trim();
+  const authorState = toBlogNameFilter(filters?.states);
+  const authorDistrict = toBlogNameFilter(filters?.districts);
+
   return {
     blog_title: filters?.title ?? '',
-    posted_date: filters?.datePosted ?? '',
+    // Date filtering is driven by from_date/to_date. posted_date kept (empty)
+    // for backward-compatible request shape only.
+    posted_date: '',
+    ...(fromDate ? { from_date: fromDate } : {}),
+    ...(toDate ? { to_date: toDate } : {}),
+    ...(authorState ? { author_state: authorState } : {}),
+    ...(authorDistrict ? { author_district: authorDistrict } : {}),
     ...(blog_status ? { blog_status } : {}),
     category_id: '',
     category_name: filters?.category ?? '',
@@ -685,7 +714,9 @@ export async function fetchBlogDetailsById(
 
     if (String(envelope.status_code ?? '') !== '200') return null;
 
-    return asBlogApiItem(envelope.data);
+    // Wrapped `{ data: blog }` and flat bodies (blog fields beside
+    // status_code, including state/district) are both valid.
+    return asBlogApiItem(envelope.data) ?? asBlogApiItem(envelope);
   } catch {
     return null;
   }

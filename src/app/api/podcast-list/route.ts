@@ -21,6 +21,11 @@ type PodcastListRequestBody = {
   category_names?: string[];
   from_date?: string;
   to_date?: string;
+  author_name?: string;
+  author_user_mbp_id?: string;
+  author_state?: string | string[];
+  author_district?: string | string[];
+  title?: string;
 };
 
 function appendQueryString(
@@ -30,6 +35,22 @@ function appendQueryString(
 ): void {
   const trimmed = value?.trim();
   if (trimmed) query[key] = trimmed;
+}
+
+function appendFilterQuery(
+  query: Record<string, string | number | undefined>,
+  key: string,
+  value: string | string[] | undefined,
+): void {
+  if (Array.isArray(value)) {
+    const joined = value
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .join(',');
+    if (joined) query[key] = joined;
+    return;
+  }
+  appendQueryString(query, key, value);
 }
 
 function wireStatus(raw: number | string): string {
@@ -89,6 +110,11 @@ export async function POST(request: Request): Promise<Response> {
   }
   appendQueryString(query, 'from_date', body?.from_date);
   appendQueryString(query, 'to_date', body?.to_date);
+  appendFilterQuery(query, 'author_name', body?.author_name);
+  appendFilterQuery(query, 'author_user_mbp_id', body?.author_user_mbp_id);
+  appendFilterQuery(query, 'author_state', body?.author_state);
+  appendFilterQuery(query, 'author_district', body?.author_district);
+  appendFilterQuery(query, 'title', body?.title);
 
   const headers: Record<string, string> = {
     Accept: 'application/json',

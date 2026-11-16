@@ -143,12 +143,39 @@ export async function loadChangeSectionStories(): Promise<{
   return distributeChangeStories(articles.slice(0, CHANGE_STORIES_LIMIT));
 }
 
+export type JourneyListFilters = {
+  dateFrom?: string;
+  dateTo?: string;
+  /** Selected state names. */
+  states?: string[];
+  /** Selected district names. */
+  districts?: string[];
+  /** Selected category names. */
+  categories?: string[];
+};
+
+/** Single value or array (or undefined) from a name list, omitting blanks. */
+function toNameFilter(values?: string[]): string | string[] | undefined {
+  const items = (values ?? []).map((value) => value.trim()).filter(Boolean);
+  if (items.length === 0) return undefined;
+  return items.length === 1 ? items[0] : items;
+}
+
 export async function loadJourneyBlogPage(
   page: number,
   limit: number,
+  filters?: JourneyListFilters,
 ): Promise<JourneyListPage<BlogStoryCard>> {
   try {
-    return await getJourneyBlogPage({ page, limit });
+    return await getJourneyBlogPage({
+      page,
+      limit,
+      from_date: filters?.dateFrom,
+      to_date: filters?.dateTo,
+      author_state: toNameFilter(filters?.states),
+      author_district: toNameFilter(filters?.districts),
+      category_name: toNameFilter(filters?.categories),
+    });
   } catch (error) {
     console.error('[home] Journey blogs failed:', error);
     return { items: [], total: 0 };
@@ -158,9 +185,18 @@ export async function loadJourneyBlogPage(
 export async function loadJourneyArticlePage(
   page: number,
   limit: number,
+  filters?: JourneyListFilters,
 ): Promise<JourneyListPage<BlogStoryCard>> {
   try {
-    return await getJourneyArticlePage({ page, limit });
+    return await getJourneyArticlePage({
+      page,
+      limit,
+      from_date: filters?.dateFrom,
+      to_date: filters?.dateTo,
+      author_state: toNameFilter(filters?.states),
+      author_district: toNameFilter(filters?.districts),
+      category_name: toNameFilter(filters?.categories),
+    });
   } catch (error) {
     console.error('[home] Journey articles failed:', error);
     return { items: [], total: 0 };
@@ -170,9 +206,18 @@ export async function loadJourneyArticlePage(
 export async function loadJourneyPodcastPage(
   page: number,
   limit: number,
+  filters?: JourneyListFilters,
 ): Promise<JourneyListPage<JourneyItem>> {
   try {
-    const result = await fetchPublicPodcastPage({ page, limit });
+    const result = await fetchPublicPodcastPage({
+      page,
+      limit,
+      from_date: filters?.dateFrom,
+      to_date: filters?.dateTo,
+      author_state: toNameFilter(filters?.states),
+      author_district: toNameFilter(filters?.districts),
+      category_name: toNameFilter(filters?.categories),
+    });
     return {
       items: podcastEpisodesToJourneyItems(
         mapPodcastItemsToEpisodes(result.items),

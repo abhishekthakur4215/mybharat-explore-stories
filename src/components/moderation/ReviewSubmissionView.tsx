@@ -242,15 +242,9 @@ function ReviewSubmissionViewInner({
   }, [contentType, id, fromQueue]);
 
   const submittedBy = meta?.submittedBy || content?.author || '—';
-  const state =
-    (meta?.state && meta.state !== '—' ? meta.state : '') ||
-    user?.state?.trim() ||
-    'India';
+  const state = meta?.state && meta.state !== '—' ? meta.state : '—';
   const district =
-    (meta?.district && meta.district !== '—' ? meta.district : '') ||
-    user?.district?.trim() ||
-    user?.city?.trim() ||
-    '—';
+    meta?.district && meta.district !== '—' ? meta.district : '—';
   const submissionId = meta?.sourceId || id || '—';
   const submittedOn = meta?.dateLabel || content?.date || '—';
   const typeLabel =
@@ -402,35 +396,43 @@ function ReviewSubmissionViewInner({
           </p>
         </div>
 
-        <dl className={styles.metaGrid}>
-          <div className={styles.metaRow}>
-            <MetaField label="Submitted By" value={submittedBy} />
-            <MetaField label="State" value={state} />
-            <MetaField label="District" value={district} />
-          </div>
-          <div className={styles.metaRow}>
-            <MetaField label="Submission ID" value={submissionId} />
-            <MetaField label="Submitted On" value={submittedOn} />
-          </div>
-        </dl>
-
-        <div className={styles.metaDivider} />
-
-        <div className={styles.contentTypeBlock}>
-          <p className={styles.metaLabel}>Content Type</p>
-          <span className={styles.contentTypeChip}>{typeLabel}</span>
-        </div>
-
-        <div className={styles.contentTypeBlock}>
-          <p className={styles.metaLabel}>Moderation Status</p>
-          <span className={statusChipClass}>{moderationStatusText}</span>
-        </div>
-
-        {errorMessage ? (
-          <p className={styles.errorText} role="alert">
-            {errorMessage}
+        {loading ? (
+          <p className={styles.reviewFallback} role="status">
+            Fetching submission details…
           </p>
-        ) : null}
+        ) : (
+          <>
+            <dl className={styles.metaGrid}>
+              <div className={styles.metaRow}>
+                <MetaField label="Submitted By" value={submittedBy} />
+                <MetaField label="State" value={state} />
+                <MetaField label="District" value={district} />
+              </div>
+              <div className={styles.metaRow}>
+                <MetaField label="Submission ID" value={submissionId} />
+                <MetaField label="Submitted On" value={submittedOn} />
+              </div>
+            </dl>
+
+            <div className={styles.metaDivider} />
+
+            <div className={styles.contentTypeBlock}>
+              <p className={styles.metaLabel}>Content Type</p>
+              <span className={styles.contentTypeChip}>{typeLabel}</span>
+            </div>
+
+            <div className={styles.contentTypeBlock}>
+              <p className={styles.metaLabel}>Moderation Status</p>
+              <span className={statusChipClass}>{moderationStatusText}</span>
+            </div>
+
+            {errorMessage ? (
+              <p className={styles.errorText} role="alert">
+                {errorMessage}
+              </p>
+            ) : null}
+          </>
+        )}
 
         {isPendingReview ? (
           <div className={styles.storyDetailsActions}>

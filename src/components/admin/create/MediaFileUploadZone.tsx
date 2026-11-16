@@ -14,6 +14,19 @@ import styles from './written-story.module.css';
 
 const FILE_ICON_COLORS = ['#f15b43', '#4f6bed', '#7b61ff', '#2a9d8f', '#e09f3e'];
 
+const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+
+/**
+ * Treat a file as an image if its MIME type says so OR its name ends in a known
+ * image extension. Some sources (e.g. WhatsApp) deliver files with a blank or
+ * non-standard `type`, so the extension fallback keeps the local preview working.
+ */
+function isImageFile(file: File): boolean {
+  if (file.type.toLowerCase().startsWith('image/')) return true;
+  const name = file.name.toLowerCase();
+  return IMAGE_EXTENSIONS.some((ext) => name.endsWith(ext));
+}
+
 function isAcceptedFile(file: File, accept: string): boolean {
   const tokens = accept
     .split(',')
@@ -157,9 +170,7 @@ export function filesFromFileList(fileList: FileList | null): MediaUploadFile[] 
     name: file.name,
     sizeLabel: formatFileSize(file.size),
     file,
-    previewUrl: file.type.startsWith('image/')
-      ? URL.createObjectURL(file)
-      : undefined,
+    previewUrl: isImageFile(file) ? URL.createObjectURL(file) : undefined,
   }));
 }
 
@@ -231,6 +242,11 @@ export function MediaFileUploadZone({
 
   function removeFile(fileId: string) {
     setError(null);
+    // Release the local object URL for the removed file to avoid a memory leak.
+    const removed = files.find((file) => file.id === fileId);
+    if (removed?.file && removed.previewUrl?.startsWith('blob:')) {
+      URL.revokeObjectURL(removed.previewUrl);
+    }
     onChange(files.filter((file) => file.id !== fileId));
   }
 
@@ -273,24 +289,42 @@ export function MediaFileUploadZone({
   return (
     <div className={styles.mediaUploadBlock}>
       {singleCoverFile ? (
-        <div className={styles.coverPreviewCard}>
+        <div
+          className={styles.coverPreviewCard}
+          aria-busy={uploading || undefined}
+        >
           <div className={styles.coverPreviewImageWrap}>
             {/* eslint-disable-next-line @next/next/no-img-element -- cover preview */}
             <img
               className={styles.coverPreviewImage}
               src={singleCoverFile.previewUrl}
               alt={singleCoverFile.name || 'Cover preview'}
+              onError={(event) => {
+                // Never render a broken-image icon — hide a preview that fails
+                // to decode (e.g. an unreadable local blob on some devices).
+                event.currentTarget.style.display = 'none';
+              }}
             />
+            {uploading ? (
+              <div className={styles.coverUploadOverlay} role="status">
+                <span className={styles.coverUploadSpinner} aria-hidden="true" />
+                <p>Uploading cover…</p>
+              </div>
+            ) : null}
           </div>
           <div className={styles.coverPreviewMetaRow}>
             <div className={styles.coverPreviewInfo}>
-              <span className={styles.fileDone} aria-label="Uploaded">
-                <CheckIcon />
-              </span>
+              {uploading ? (
+                <span className={styles.coverUploadSpinner} aria-hidden="true" />
+              ) : (
+                <span className={styles.fileDone} aria-label="Uploaded">
+                  <CheckIcon />
+                </span>
+              )}
               <div>
                 <p className={styles.fileName}>{singleCoverFile.name}</p>
                 <p className={styles.fileMeta}>
-                  {uploading ? 'Uploading to S3…' : 'Uploaded'}
+                  {uploading ? 'Uploading cover…' : 'Uploaded'}
                 </p>
               </div>
             </div>

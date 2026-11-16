@@ -54,7 +54,7 @@ const ARTICLE_TITLE_MAX = 100;
 const SHORT_DESC_MIN = 20;
 const SHORT_DESC_MAX = 2000;
 const ARTICLE_SHORT_DESC_MAX = 250;
-const ARTICLE_BODY_MIN = 40;
+const ARTICLE_BODY_MIN = 200;
 const BLOG_BODY_MIN = 200;
 const ARTICLE_BODY_MAX = 1000;
 const BLOG_BODY_MAX = 5000;
@@ -75,6 +75,20 @@ export function stripHtmlText(html: string): string {
 /** Plain author bio for textarea display and API payloads (strips tags and entities). */
 export function toPlainAuthorBio(raw: string): string {
   return stripHtmlText(decodeHtmlEntitiesForSanitize(raw ?? ''));
+}
+
+/**
+ * Live-typing variant of {@link toPlainAuthorBio}. Strips HTML tags/entities but
+ * preserves the user's spacing (no whitespace collapsing or trimming) so spaces
+ * can be typed freely. Space collapsing/trimming is applied by `toPlainAuthorBio`
+ * at prefill and when building the API payload.
+ */
+export function toTypingPlainAuthorBio(raw: string): string {
+  return decodeHtmlEntitiesForSanitize(raw ?? '')
+    .replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, 'X')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/<[^>]+>/g, '');
 }
 
 function requiredMessage(label: string): string {
@@ -147,6 +161,10 @@ export function validateWrittenStoryStep(
 
     if (!values.category.trim()) {
       errors.category = requiredMessage('Category');
+    }
+
+    if (values.coverCount < 1) {
+      errors.cover = requiredMessage('Cover image');
     }
   }
 

@@ -1,4 +1,6 @@
 import {
+  resolveDistrictIdByName,
+  resolveStateIdByName,
   itemNeedsMasterLocationLookup,
   loadLocationContext,
   parseMasterId,
@@ -21,6 +23,18 @@ import {
 describe('location-context', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('finds master state and district ids by name', () => {
+    expect(
+      resolveStateIdByName([{ id: 35, name: 'UTTAR PRADESH', lgdcode: 1 }], 'Uttar Pradesh'),
+    ).toBe(35);
+    expect(
+      resolveDistrictIdByName(
+        [{ id: 726, name: 'LUCKNOW', state_id: 35, lgdcode: 2 }],
+        'Lucknow',
+      ),
+    ).toBe(726);
   });
 
   it('parses string master ids', () => {

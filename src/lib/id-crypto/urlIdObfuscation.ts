@@ -2,13 +2,24 @@
  * Content id obfuscation for public URLs only — ported from mybharat_blog_frontend
  * (`src/utils/urlIdObfuscation.ts`) with an additional `article` kind for Success Stories.
  *
- * NOT A SECURITY BOUNDARY: XOR pad is a public constant in the client bundle.
- * Backend auth/authorization must not rely on obscured ids.
+ * ## NOT A SECURITY BOUNDARY (SAST-004)
+ *
+ * Purpose: privacy/UX only — avoid sequential numeric ids in public `/stories/...`
+ * and article detail URLs.
+ *
+ * This is NOT authentication, NOT encryption, and NOT access control.
+ * The XOR pad ships in the client bundle, so tokens can be trivially decoded.
+ * Backend APIs must authorize by session token / role / ownership and must never
+ * treat an obscured id as proof of permission. See `SECURITY.md`.
  */
 
 export type UrlIdKind = "blog" | "article";
 
-/** Must stay in sync with mybharat_blog_frontend — changing invalidates existing tokens. */
+/**
+ * Public constant used only to obscure URL segments.
+ * Must stay in sync with mybharat_blog_frontend — changing invalidates existing tokens.
+ * Visible in the client bundle; do not treat as a secret.
+ */
 const OBFUSCATION_KEY = "mybharat-voices-default-url-key";
 
 function obfuscationKeyBytes(): Uint8Array {

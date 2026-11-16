@@ -79,6 +79,7 @@ import {
   normalizeMyStoriesActionMessage,
 } from './management-helpers';
 import { PlusIcon } from './AdminIcons';
+import { SOMETHING_WENT_WRONG } from '@/constants/constants';
 import styles from './admin-management.module.css';
 
 export function SuccessStoriesManagement() {
@@ -276,13 +277,11 @@ export function SuccessStoriesManagement() {
           listTotal: result.meta.total,
         });
         clearMyStoriesListCacheStale('article');
-      } catch (error) {
+      } catch {
         if (generation !== listFetchGenerationRef.current) return;
         setArticleRows([]);
         setListTotal(0);
-        setListError(
-          error instanceof Error ? error.message : 'Failed to load articles.',
-        );
+        setListError(SOMETHING_WENT_WRONG);
       } finally {
         if (generation === listFetchGenerationRef.current) {
           setListLoading(false);
@@ -374,15 +373,11 @@ export function SuccessStoriesManagement() {
         listTotal: result.total,
       });
       clearMyStoriesListCacheStale('written');
-    } catch (error) {
+    } catch {
       if (generation !== listFetchGenerationRef.current) return;
       setBlogRows([]);
       setListTotal(0);
-      setListError(
-        error instanceof Error
-          ? error.message
-          : 'Failed to load written stories.',
-      );
+      setListError(SOMETHING_WENT_WRONG);
     } finally {
       if (generation === listFetchGenerationRef.current) {
         setListLoading(false);
@@ -459,39 +454,30 @@ export function SuccessStoriesManagement() {
       setBlogRows([]);
 
       try {
-        let rows: AdminStoryRow[] = [];
-        try {
-          const result = await fetchPodcastManagementList({
-            page: queryPage,
-            pageSize: queryPageSize,
-            ...buildMyStoriesPodcastListFilters(queryFilters),
-          });
-          if (generation !== listFetchGenerationRef.current) return;
+        const result = await fetchPodcastManagementList({
+          page: queryPage,
+          pageSize: queryPageSize,
+          ...buildMyStoriesPodcastListFilters(queryFilters),
+        });
+        if (generation !== listFetchGenerationRef.current) return;
 
-          rows = mapPodcastItemsToAdminStoryRows(result.items, {
-            createdByFallback: user?.name?.trim() || undefined,
-          });
-          setListTotal(result.total);
-          writeMyStoriesListCache(cacheKey, {
-            rows,
-            listTotal: result.total,
-          });
-        } catch {
-          if (generation !== listFetchGenerationRef.current) return;
-          rows = [];
-          setListTotal(0);
-        }
+        const rows = mapPodcastItemsToAdminStoryRows(result.items, {
+          createdByFallback: user?.name?.trim() || undefined,
+        });
+        setListTotal(result.total);
+        writeMyStoriesListCache(cacheKey, {
+          rows,
+          listTotal: result.total,
+        });
 
         if (generation !== listFetchGenerationRef.current) return;
         setPodcastRows(rows);
         clearMyStoriesListCacheStale('podcast');
-      } catch (error) {
+      } catch {
         if (generation !== listFetchGenerationRef.current) return;
         setPodcastRows([]);
         setListTotal(0);
-        setListError(
-          error instanceof Error ? error.message : 'Failed to load podcasts.',
-        );
+        setListError(SOMETHING_WENT_WRONG);
       } finally {
         if (generation === listFetchGenerationRef.current) {
           setListLoading(false);

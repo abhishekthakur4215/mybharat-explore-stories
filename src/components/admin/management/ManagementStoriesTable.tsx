@@ -141,12 +141,31 @@ export function ManagementStoriesTable({
 }: ManagementStoriesTableProps) {
   const visiblePages = getVisiblePages(safePage, totalPages);
 
+  // First load (no rows) uses the in-table "Loading stories…" row; while
+  // re-fetching with rows already visible (e.g. a filter change), show a
+  // non-blocking overlay so the user sees results are updating.
+  const showOverlay = loading && rows.length > 0;
+
   return (
     <section
       className={`ux4g-card ux4g-bg-neutral-elevated ${styles.tableCard}`}
       aria-labelledby={titleId}
     >
-      <div className={`ux4g-table-responsive ${styles.tableScroll}`}>
+      <div className={styles.tableViewport}>
+        {showOverlay ? (
+          <div className={styles.tableLoadingOverlay} role="status" aria-live="polite">
+            <span className={styles.tableLoadingSpinner} aria-hidden="true" />
+            <span className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.tableLoadingText}`}>
+              Updating…
+            </span>
+          </div>
+        ) : null}
+        <div
+          className={`ux4g-table-responsive ${styles.tableScroll} ${
+            showOverlay ? styles.tableScrollLoading : ''
+          }`}
+          aria-busy={showOverlay || undefined}
+        >
         <table className={`ux4g-table ${styles.table}`}>
           <caption className={styles.visuallyHidden}>
             Success stories list
@@ -355,7 +374,7 @@ export function ManagementStoriesTable({
                           </button>
                         )}
 
-                        {canEditStoryRow(row) ? (
+                        {row.type === 'Podcast' ? null : canEditStoryRow(row) ? (
                           <span className={styles.tooltipWrapper} data-tooltip="Edit">
                             <Link
                               href={storyEditHref(row) ?? '#'}
@@ -375,10 +394,8 @@ export function ManagementStoriesTable({
                             type="button"
                             className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
                             aria-label={
-                              row.type === 'Article' ||
-                              row.type === 'Blog' ||
-                              row.type === 'Podcast'
-                                ? `Edit ${row.title} (available for Pending or Draft)`
+                              row.type === 'Article' || row.type === 'Blog'
+                                ? `Edit ${row.title} (available for Draft)`
                                 : `Edit ${row.title} (not available)`
                             }
                             disabled
@@ -394,8 +411,10 @@ export function ManagementStoriesTable({
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
+      {rows.length > 0 ? (
       <nav
         className={`ux4g-pagination-wrapper ${styles.paginationWrapper}`}
         aria-label="Stories pagination"
@@ -483,6 +502,7 @@ export function ManagementStoriesTable({
           </div>
         </div>
       </nav>
+      ) : null}
     </section>
   );
 }

@@ -63,6 +63,7 @@ jest.mock('@/lib/api/podcast-moderation', () => ({
     draft: 4,
   },
   fetchPodcastModerationRows: jest.fn().mockResolvedValue([]),
+  fetchPodcastModerationPage: jest.fn().mockResolvedValue({ rows: [], total: 0 }),
   changePodcastModerationStatus: jest.fn(),
 }));
 
@@ -98,11 +99,11 @@ describe('ModerationQueueView', () => {
   beforeEach(() => {
     setAuthToken('tok');
     window.localStorage.clear();
-    const { fetchPodcastModerationRows } = jest.requireMock(
+    const { fetchPodcastModerationPage } = jest.requireMock(
       '@/lib/api/podcast-moderation',
-    ) as { fetchPodcastModerationRows: jest.Mock };
-    fetchPodcastModerationRows.mockReset();
-    fetchPodcastModerationRows.mockResolvedValue([]);
+    ) as { fetchPodcastModerationPage: jest.Mock };
+    fetchPodcastModerationPage.mockReset();
+    fetchPodcastModerationPage.mockResolvedValue({ rows: [], total: 0 });
     const { applyWrittenModerationAction } = jest.requireMock(
       '@/lib/moderation/apply-written-action',
     ) as { applyWrittenModerationAction: jest.Mock };
@@ -233,12 +234,14 @@ describe('ModerationQueueView', () => {
   });
 
   it('hides the featured star on the approved podcasts tab', async () => {
-    const { fetchPodcastModerationRows } = jest.requireMock(
+    const { fetchPodcastModerationPage } = jest.requireMock(
       '@/lib/api/podcast-moderation',
     ) as {
-      fetchPodcastModerationRows: jest.Mock;
+      fetchPodcastModerationPage: jest.Mock;
     };
-    fetchPodcastModerationRows.mockResolvedValueOnce([
+    fetchPodcastModerationPage.mockResolvedValueOnce({
+      total: 1,
+      rows: [
       {
         id: 'podcast-1',
         title: 'Youth Voices Episode',
@@ -251,10 +254,12 @@ describe('ModerationQueueView', () => {
         dateLabel: '20 Jul 2026',
         dateIso: '2026-07-20',
         queue: 'approved',
+        published: true,
         reviewHref: '/review-submission/podcast/1',
         sourceId: '1',
       },
-    ]);
+      ],
+    });
 
     render(
       <AppProvider>
@@ -281,6 +286,68 @@ describe('ModerationQueueView', () => {
     expect(
       screen.queryByRole('button', { name: /Featured settings/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it('unpublishes an approved podcast via change-podcast-status', async () => {
+    const { fetchPodcastModerationPage, changePodcastModerationStatus } =
+      jest.requireMock('@/lib/api/podcast-moderation') as {
+        fetchPodcastModerationPage: jest.Mock;
+        changePodcastModerationStatus: jest.Mock;
+      };
+    changePodcastModerationStatus.mockReset();
+    changePodcastModerationStatus.mockResolvedValue(undefined);
+    fetchPodcastModerationPage.mockResolvedValue({
+      total: 1,
+      rows: [
+      {
+        id: 'podcast-enc-1',
+        title: 'Youth Voices Episode',
+        contentType: 'podcast',
+        typeLabel: 'Podcast',
+        submittedBy: 'Asha Rao',
+        userType: 'Youth',
+        state: 'KARNATAKA',
+        district: 'Bengaluru',
+        dateLabel: '20 Jul 2026',
+        dateIso: '2026-07-20',
+        queue: 'approved',
+        published: true,
+        reviewHref: '/review-submission/podcast/enc-1',
+        sourceId: '99',
+      },
+      ],
+    });
+
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="approved"
+            title="Approved submissions"
+            subtitle="Approved queue"
+            stats={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Podcasts' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Youth Voices Episode')).toBeInTheDocument();
+    });
+
+    const toggle = screen.getByRole('button', {
+      name: /Toggle published for Youth Voices Episode/i,
+    });
+    fireEvent.click(toggle);
+
+    await waitFor(() => {
+      expect(changePodcastModerationStatus).toHaveBeenCalledWith({
+        postId: 'enc-1',
+        status: 0,
+      });
+    });
   });
 
   it('does not render Views and Likes columns in pending mode', async () => {

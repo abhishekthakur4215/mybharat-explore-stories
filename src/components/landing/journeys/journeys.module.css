@@ -140,6 +140,20 @@
   background: #fdeae7;
 }
 
+.filterBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f15b43;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .emptyState {
   grid-column: 1 / -1;
   margin: 0;

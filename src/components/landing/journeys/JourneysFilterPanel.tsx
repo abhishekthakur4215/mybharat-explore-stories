@@ -81,6 +81,13 @@ export function JourneysFilterPanel({
     useState<JourneyFilterSection>('state');
   const [draft, setDraft] = useState<JourneyFiltersState>(appliedFilters);
   const [searchQuery, setSearchQuery] = useState('');
+  // Posted dates can't be in the future — cap the native date pickers at today.
+  const today = useMemo(() => {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${now.getFullYear()}-${month}-${day}`;
+  }, []);
 
   const [states, setStates] = useState<MasterState[]>([]);
   const [statesLoading, setStatesLoading] = useState(false);
@@ -478,6 +485,11 @@ export function JourneysFilterPanel({
                         type="date"
                         className={styles.dateInput}
                         value={draft.dateFrom}
+                        max={
+                          draft.dateTo && draft.dateTo < today
+                            ? draft.dateTo
+                            : today
+                        }
                         onChange={(event) =>
                           setDraft((prev) => ({
                             ...prev,
@@ -498,6 +510,7 @@ export function JourneysFilterPanel({
                         className={styles.dateInput}
                         value={draft.dateTo}
                         min={draft.dateFrom || undefined}
+                        max={today}
                         onChange={(event) =>
                           setDraft((prev) => ({
                             ...prev,
