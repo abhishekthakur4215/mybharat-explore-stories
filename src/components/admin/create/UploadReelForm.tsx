@@ -16,11 +16,24 @@ import {
   buildMyStoriesManagementHref,
   resolveMyStoriesTypeParam,
 } from '@/lib/admin/my-stories-type';
+import { CREATOR_TYPES, type MediaUploadFile } from '@/data/reel-media-form';
 import {
-  CREATOR_TYPES,
-  REEL_MEDIA_CATEGORIES,
-  type MediaUploadFile,
-} from '@/data/reel-media-form';
+  isReelsApiConfigured,
+  postReel,
+  toCreatorTypeCode,
+  toPublishAt,
+  uploadReelMedia,
+  type PostReelPayload,
+  type ReelStatus,
+} from '@/lib/api/reels';
+import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
+import {
+  EMPTY_WRITTEN_STORY_CATEGORY_TAGS,
+  getWrittenStoryTagsForCategory,
+  listWrittenStoryCategories,
+  type WrittenStoryCategoryTagsMap,
+} from '@/data/written-story-form';
+import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import {
   fetchMasterDistricts,
   fetchMasterStates,
@@ -83,6 +96,12 @@ function toggleCategory(list: string[], value: string): string[] {
     : [...list, value];
 }
 
+const IMAGE_ACCEPT = '.jpg,.jpeg,.png,image/jpeg,image/png';
+const THUMBNAIL_MAX_BYTES = 5 * 1024 * 1024;
+const CREATOR_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+
+type ToastState = { message: string; type: 'success' | 'error' };
+
 function revokePreview(url?: string) {
   if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
 }
@@ -108,14 +127,40 @@ export function UploadReelForm() {
     state: useId(),
     district: useId(),
     publishDate: useId(),
+    category: useId(),
+    tags: useId(),
+    tagsMenu: useId(),
   };
 
   const [step, setStep] = useState<Step>(1);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const uploadedUrls = useRef(new Map<File, string>());
 
   // Step 1
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [categories, setCategories] = useState<string[]>([]);
+  // Category -> Tags, same as the blog form (CDN categories-tags.json master).
+  const [categoryTagsMap, setCategoryTagsMap] =
+    useState<WrittenStoryCategoryTagsMap>(EMPTY_WRITTEN_STORY_CATEGORY_TAGS);
+  const [category, setCategory] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
+  const tagsControlRef = useRef<HTMLDivElement>(null);
+  const storyCategories = useMemo(
+    () => listWrittenStoryCategories(categoryTagsMap),
+    [categoryTagsMap],
+  );
+  const categoryTagOptions = useMemo(
+    () => getWrittenStoryTagsForCategory(category, categoryTagsMap),
+    [category, categoryTagsMap],
+  );
+  const tagsTriggerLabel = useMemo(() => {
+    if (!category) return 'Select a category first';
+    if (tags.length === 0) return 'Select tags';
+    if (tags.length === 1) return tags[0];
+    return `${tags.length} tags selected`;
+  }, [category, tags]);
   const [thumbFiles, setThumbFiles] = useState<MediaUploadFile[]>([]);
 
   // Step 2
@@ -126,6 +171,7 @@ export function UploadReelForm() {
   const [creatorLocation, setCreatorLocation] = useState('');
   const [creatorType, setCreatorType] = useState('');
   const [creatorImageName, setCreatorImageName] = useState<string | undefined>();
+  const [creatorImageFile, setCreatorImageFile] = useState<File | undefined>();
   const [creatorImagePreview, setCreatorImagePreview] = useState<
     string | undefined
   >();
@@ -172,6 +218,35 @@ export function UploadReelForm() {
   useEffect(() => {
     return () => revokePreview(creatorImagePreviewRef.current);
   }, []);
+  useEffect(() => {
+    let cancelled = false;
+    void getWrittenStoryCategoryTagsMap().then((map) => {
+      if (!cancelled) setCategoryTagsMap(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  useEffect(() => {
+    if (!tagsMenuOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (
+        tagsControlRef.current &&
+        !tagsControlRef.current.contains(event.target as Node)
+      ) {
+        setTagsMenuOpen(false);
+      }
+    }
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') setTagsMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [tagsMenuOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,7 +295,15 @@ export function UploadReelForm() {
   }, [selectedStateId]);
 
   function setCreatorImage(file: File | undefined) {
+    if (file && file.size > CREATOR_IMAGE_MAX_BYTES) {
+      setToast({
+        type: 'error',
+        message: 'Creator image must be 2 MB or less.',
+      });
+      return;
+    }
     revokePreview(creatorImagePreview);
+    setCreatorImageFile(file);
     if (!file) {
       setCreatorImageName(undefined);
       setCreatorImagePreview(undefined);
@@ -239,15 +322,102 @@ export function UploadReelForm() {
     if (step < 3) setStep((prev) => (prev + 1) as Step);
   }
 
-  function onPublish() {
-    router.push(myStoriesHref);
+  /** Required fields per backend: draft needs a title; publish needs all of these. */
+  function missingFields(status: ReelStatus): string[] {
+    const missing: string[] = [];
+    if (!title.trim()) missing.push('Reel Title');
+    if (status === 'DRAFT') return missing;
+    if (!description.trim()) missing.push('Reel Description');
+    if (!category) missing.push('Category');
+    if (!tags.length) missing.push('Tags');
+    if (!thumbFiles[0]?.file) missing.push('Reel Thumbnail');
+    if (videoSource === 'file' ? !videoFiles[0]?.file : !videoUrl.trim()) {
+      missing.push(videoSource === 'file' ? 'Video file' : 'Video URL');
+    }
+    if (!creatorName.trim()) missing.push('Creator Name');
+    return missing;
   }
 
-  const [draftSaved, setDraftSaved] = useState(false);
+  /** Upload each File once; a retry after a failed save reuses the earlier URL. */
+  async function uploadOnce(file: File): Promise<string> {
+    const cached = uploadedUrls.current.get(file);
+    if (cached) return cached;
+    const url = await uploadReelMedia(file);
+    uploadedUrls.current.set(file, url);
+    return url;
+  }
+
+  async function submitReel(status: ReelStatus) {
+    if (submitting) return;
+    if (!isReelsApiConfigured()) {
+      setToast({
+        type: 'error',
+        message: 'Reels API is not configured (NEXT_PUBLIC_REELS_API_BASE_URL).',
+      });
+      return;
+    }
+    const missing = missingFields(status);
+    if (missing.length) {
+      setToast({
+        type: 'error',
+        message: `Please fill: ${missing.join(', ')}.`,
+      });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const thumbnailFile = thumbFiles[0]?.file;
+      const videoFile = videoFiles[0]?.file;
+      const payload: PostReelPayload = { title: title.trim(), status };
+      if (description.trim()) payload.description = description.trim();
+      if (category) payload.category_name = category;
+      if (tags.length) payload.tags = tags;
+      if (thumbnailFile) payload.thumbnail_url = await uploadOnce(thumbnailFile);
+      if (videoSource === 'file' && videoFile) {
+        payload.video_source = 'UPLOAD';
+        payload.video_url = await uploadOnce(videoFile);
+      } else if (videoSource === 'url' && videoUrl.trim()) {
+        payload.video_source = 'URL';
+        payload.video_url = videoUrl.trim();
+      }
+      if (creatorName.trim()) payload.creator_name = creatorName.trim();
+      const creatorTypeCode = creatorType ? toCreatorTypeCode(creatorType) : undefined;
+      if (creatorTypeCode) payload.creator_type = creatorTypeCode;
+      if (creatorLocation.trim()) payload.creator_location = creatorLocation.trim();
+      if (creatorImageFile) {
+        payload.creator_image_url = await uploadOnce(creatorImageFile);
+      }
+      if (state) payload.state_code = state;
+      if (district) payload.district_code = district;
+      const publishAt = toPublishAt(publishDate);
+      if (publishAt) payload.publish_at = publishAt;
+      await postReel(payload);
+      if (status === 'PUBLISHED') {
+        router.push(myStoriesHref);
+        return;
+      }
+      setToast({ type: 'success', message: 'Draft saved successfully.' });
+    } catch (error) {
+      setToast({
+        type: 'error',
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : 'Something went wrong. Please try again.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function onPublish() {
+    void submitReel('PUBLISHED');
+  }
+
 
   function onSaveDraft(event?: FormEvent) {
     event?.preventDefault();
-    setDraftSaved(true);
+    void submitReel('DRAFT');
   }
 
   return (
@@ -323,34 +493,158 @@ export function UploadReelForm() {
               </div>
 
               <div className={styles.field}>
-                <span className={styles.label}>
-                  Category / Tags
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  id={`${ids.category}-label`}
+                >
+                  Category
                   <span className={styles.required}>*</span>
                 </span>
                 <div
+                  id={ids.category}
                   className={styles.chipRow}
                   role="group"
-                  aria-label="Category / Tags"
+                  aria-labelledby={`${ids.category}-label`}
                 >
-                  {REEL_MEDIA_CATEGORIES.map((item) => {
-                    const selected = categories.includes(item);
-                    return (
-                      <button
-                        key={item}
-                        type="button"
-                        className={`${styles.chip} ${
-                          selected ? styles.chipFilled : ''
-                        }`}
-                        aria-pressed={selected}
-                        onClick={() =>
-                          setCategories((prev) => toggleCategory(prev, item))
-                        }
-                      >
-                        {item}
-                      </button>
-                    );
-                  })}
+                  {storyCategories.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ${styles.chip} ${
+                        category === item ? styles.chipActive : ''
+                      }`}
+                      aria-pressed={category === item}
+                      onClick={() => {
+                        setCategory(item);
+                        setTags([]);
+                        setTagsMenuOpen(false);
+                      }}
+                    >
+                      {item}
+                    </button>
+                  ))}
                 </div>
+              </div>
+              <div className={styles.field}>
+                <span
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  id={`${ids.tags}-label`}
+                >
+                  Tags
+                  <span className={styles.required}>*</span>
+                </span>
+                <div ref={tagsControlRef} className={styles.tagsControl}>
+                  <button
+                    type="button"
+                    id={ids.tags}
+                    className={styles.tagsTrigger}
+                    aria-labelledby={`${ids.tags}-label`}
+                    aria-haspopup="listbox"
+                    aria-expanded={tagsMenuOpen}
+                    aria-controls={ids.tagsMenu}
+                    disabled={!category}
+                    onClick={() => setTagsMenuOpen((open) => !open)}
+                  >
+                    <span className={styles.tagsTriggerLabel}>
+                      {tagsTriggerLabel}
+                    </span>
+                    <ChevronDownIcon
+                      className={`${styles.tagsChevron} ${
+                        tagsMenuOpen ? styles.tagsChevronOpen : ''
+                      }`}
+                    />
+                  </button>
+                  {tagsMenuOpen && category ? (
+                    <div
+                      id={ids.tagsMenu}
+                      className={styles.tagsMenu}
+                      role="listbox"
+                      aria-multiselectable="true"
+                      aria-labelledby={`${ids.tags}-label`}
+                    >
+                      {categoryTagOptions.map((option) => {
+                        const selected = tags.includes(option);
+                        return (
+                          <div
+                            key={option}
+                            role="checkbox"
+                            aria-checked={selected}
+                            tabIndex={0}
+                            className={`${styles.tagsOption} ${
+                              selected ? styles.tagsOptionSelected : ''
+                            }`}
+                            onClick={() =>
+                              setTags((prev) => toggleCategory(prev, option))
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setTags((prev) => toggleCategory(prev, option));
+                              }
+                            }}
+                          >
+                            <span
+                              className={`${styles.tagCheckboxBox} ${
+                                selected ? styles.tagCheckboxBoxChecked : ''
+                              }`}
+                              aria-hidden="true"
+                            >
+                              {selected ? (
+                                <svg
+                                  viewBox="0 0 12 10"
+                                  width="12"
+                                  height="10"
+                                  fill="none"
+                                  aria-hidden="true"
+                                >
+                                  <path
+                                    d="M1.5 5.2l3 3 6-6.4"
+                                    stroke="#fff"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              ) : null}
+                            </span>
+                            <span className={styles.tagsOptionText}>
+                              {option}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+                {tags.length > 0 ? (
+                  <div className={styles.tagBox} aria-live="polite">
+                    {tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className={`ux4g-tag-tonal-primary ${styles.tagPill}`}
+                      >
+                        {tag}
+                        <button
+                          type="button"
+                          className={styles.tagRemove}
+                          aria-label={`Remove ${tag}`}
+                          onClick={() =>
+                            setTags((prev) => prev.filter((item) => item !== tag))
+                          }
+                        >
+                          &times;
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+                <p
+                  className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.helpText}`}
+                >
+                  {category
+                    ? 'Select one or more tags related to the category'
+                    : 'Choose a category to see available tags'}
+                </p>
               </div>
 
               <div className={styles.field}>
@@ -362,9 +656,13 @@ export function UploadReelForm() {
                   inputId={ids.thumb}
                   files={thumbFiles}
                   onChange={setThumbFiles}
+                  accept={IMAGE_ACCEPT}
                   hint="File type: JPG PNG Max size: 5 MB"
                   dropTitle="Drop file here"
                   listLabel="Uploaded thumbnail"
+                  maxSizeBytes={THUMBNAIL_MAX_BYTES}
+                  maxSizeError="Thumbnail must be 5 MB or less."
+                  acceptError="Only JPG or PNG images are allowed."
                 />
               </div>
             </div>
@@ -705,26 +1003,29 @@ export function UploadReelForm() {
                   type="button"
                   className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.btnBack}`}
                   onClick={onSaveDraft}
+                  disabled={submitting}
                 >
-                  Save as Draft
+                  {submitting ? 'Saving...' : 'Save as Draft'}
                 </button>
                 <button
                   type="button"
                   className={`ux4g-btn ux4g-btn-primary ux4g-btn-md ${styles.btnPrimary}`}
                   onClick={onPublish}
+                  disabled={submitting}
                 >
-                  Publish
+                  {submitting ? 'Publishing...' : 'Publish'}
                 </button>
               </div>
             </div>
           </section>
         ) : null}
       </div>
-      {draftSaved ? (
+      {toast ? (
         <Toast
-          message="Draft saved successfully."
-          duration={3000}
-          onClose={() => setDraftSaved(false)}
+          message={toast.message}
+          type={toast.type}
+          duration={toast.type === 'error' ? 6000 : 3000}
+          onClose={() => setToast(null)}
         />
       ) : null}
     </div>

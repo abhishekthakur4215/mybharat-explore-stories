@@ -13,6 +13,7 @@ export const ENV_KEYS = {
   WP_BLOG_API_BASE_URL: 'NEXT_PUBLIC_WP_BLOG_API_BASE_URL',
   TENANT_ID: 'NEXT_PUBLIC_TENANT_ID',
   ADMIN_USER_IDS: 'NEXT_PUBLIC_ADMIN_USER_IDS',
+  REELS_API_BASE_URL: 'NEXT_PUBLIC_REELS_API_BASE_URL',
   BASE_URL: 'NEXT_PUBLIC_BASE_URL',
   API_BASE_URL: 'NEXT_PUBLIC_API_BASE_URL',
   FEATURED_API_BASE_URL: 'NEXT_PUBLIC_FEATURED_API_BASE_URL',
@@ -34,6 +35,7 @@ export const DOCUMENTED_ENV_KEYS = [
   ENV_KEYS.WP_BLOG_API_BASE_URL,
   ENV_KEYS.TENANT_ID,
   ENV_KEYS.ADMIN_USER_IDS,
+  ENV_KEYS.REELS_API_BASE_URL,
 ] as const;
 
 const WP_JSON_MYBHARAT_V1 = '/wp-json/mybharat/v1';
@@ -153,6 +155,11 @@ export function resolveFeaturedApiBaseUrl(): string {
   }
 
   return resolveAppApiBaseUrl();
+}
+
+/** Reels API base including the admin prefix (e.g. `http://localhost:3100/api/v1/admin`). */
+export function resolveReelsApiBaseUrl(): string {
+  return trimTrailingSlash(process.env.NEXT_PUBLIC_REELS_API_BASE_URL ?? '');
 }
 
 /** ELK / search-api base URL. */

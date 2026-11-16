@@ -451,7 +451,7 @@ function buildYuvaUrl(path: string): string {
   return `${base}${normalized}`;
 }
 
-async function getPresignedUploadUrl(
+export async function getPresignedUploadUrl(
   file: File,
   folderName: string,
 ): Promise<PresignedUploadResponse> {
