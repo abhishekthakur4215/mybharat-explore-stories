@@ -60,7 +60,7 @@ const ARTICLE_BODY_MAX = 1000;
 const BLOG_BODY_MAX = 5000;
 const MAX_IMAGES = 5;
 const AUTHOR_MAX = 120;
-const AUTHOR_BIO_MAX = 500;
+export const AUTHOR_BIO_MAX = 500;
 
 export function stripHtmlText(html: string): string {
   return html

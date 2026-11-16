@@ -40,9 +40,11 @@ export function PlainShortDescriptionInput({
   const handleChange = createSanitizedChangeHandler(onChange, {
     getValue: () => value,
     mode: textMode,
+    maxLength,
   });
   const handlePaste = createSanitizedPasteHandler(value, onChange, {
     mode: textMode,
+    maxLength,
   });
 
   if (singleLine) {
