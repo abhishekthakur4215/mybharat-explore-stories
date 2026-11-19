@@ -1,7 +1,8 @@
 /**
- * Client for the MyBharat Reels API (`mybharat_reels_backend`).
+ * Client for the Success Stories Reels API (`mybharat_success_stories_fastify_APIs`,
+ * served under `/api/stories/v1`).
  * Every route is POST + JSON. Auth = portal JWT (cookie `token`) + `x-tenant-id`;
- * the backend only allows admin / super_admin users.
+ * the backend only allows users in its admin allowlist (NEXT_PUBLIC_ADMIN_USER_IDS).
  * Media is uploaded to S3 first (Yuva presigned PUT); only object URLs are sent to the API.
  */
 import { appBasePath, COMMON_CDN_BASE_URL } from '@/constants/constants';
@@ -20,10 +21,8 @@ export type ReelVideoSource = 'UPLOAD' | 'URL';
 export type PostReelPayload = {
   title: string;
   description?: string;
-  /** Blog category name (CDN categories-tags.json), same as the blog form. */
-  category_name?: string;
-  /** Blog tag names for that category. */
-  tags?: string[];
+  /** Category ids from POST /fetch-reel-categories (required to publish). */
+  category_ids?: number[];
   thumbnail_url?: string;
   video_source?: ReelVideoSource;
   video_url?: string;
@@ -37,6 +36,12 @@ export type PostReelPayload = {
   status?: ReelStatus;
 };
 
+/** One option of POST /fetch-reel-categories. */
+export type ReelCategory = {
+  id: number;
+  name: string;
+  slug?: string;
+};
 export type ReelsApiError = Error & {
   status: number;
   /** Raw backend `message` (shown to the user). */
@@ -98,6 +103,19 @@ export async function postReel(payload: PostReelPayload): Promise<string> {
   return json.message?.trim() || 'Reel saved.';
 }
 
+/** POST /fetch-reel-categories: active category options for the Upload Reel form. */
+export async function fetchReelCategories(): Promise<ReelCategory[]> {
+  const json = await reelsPost<{ categories?: ReelCategory[] }>(
+    '/fetch-reel-categories',
+    {},
+  );
+  const categories = json.data?.categories;
+  return Array.isArray(categories)
+    ? categories.filter(
+        (item) => Number.isInteger(item?.id) && typeof item?.name === 'string',
+      )
+    : [];
+}
 /** "MY Bharat Volunteer" -> "MY_BHARAT_VOLUNTEER" (backend dropdown code). */
 export function toCreatorTypeCode(label: string): string | undefined {
   const code = label

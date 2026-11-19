@@ -18,22 +18,16 @@ import {
 } from '@/lib/admin/my-stories-type';
 import { CREATOR_TYPES, type MediaUploadFile } from '@/data/reel-media-form';
 import {
+  fetchReelCategories,
   isReelsApiConfigured,
   postReel,
   toCreatorTypeCode,
   toPublishAt,
   uploadReelMedia,
   type PostReelPayload,
+  type ReelCategory,
   type ReelStatus,
 } from '@/lib/api/reels';
-import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
-import {
-  EMPTY_WRITTEN_STORY_CATEGORY_TAGS,
-  getWrittenStoryTagsForCategory,
-  listWrittenStoryCategories,
-  type WrittenStoryCategoryTagsMap,
-} from '@/data/written-story-form';
-import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import {
   fetchMasterDistricts,
   fetchMasterStates,
@@ -90,7 +84,7 @@ function CalendarIcon() {
   );
 }
 
-function toggleCategory(list: string[], value: string): string[] {
+function toggleCategoryId(list: number[], value: number): number[] {
   return list.includes(value)
     ? list.filter((item) => item !== value)
     : [...list, value];
@@ -128,8 +122,6 @@ export function UploadReelForm() {
     district: useId(),
     publishDate: useId(),
     category: useId(),
-    tags: useId(),
-    tagsMenu: useId(),
   };
 
   const [step, setStep] = useState<Step>(1);
@@ -140,27 +132,12 @@ export function UploadReelForm() {
   // Step 1
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  // Category -> Tags, same as the blog form (CDN categories-tags.json master).
-  const [categoryTagsMap, setCategoryTagsMap] =
-    useState<WrittenStoryCategoryTagsMap>(EMPTY_WRITTEN_STORY_CATEGORY_TAGS);
-  const [category, setCategory] = useState('');
-  const [tags, setTags] = useState<string[]>([]);
-  const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
-  const tagsControlRef = useRef<HTMLDivElement>(null);
-  const storyCategories = useMemo(
-    () => listWrittenStoryCategories(categoryTagsMap),
-    [categoryTagsMap],
-  );
-  const categoryTagOptions = useMemo(
-    () => getWrittenStoryTagsForCategory(category, categoryTagsMap),
-    [category, categoryTagsMap],
-  );
-  const tagsTriggerLabel = useMemo(() => {
-    if (!category) return 'Select a category first';
-    if (tags.length === 0) return 'Select tags';
-    if (tags.length === 1) return tags[0];
-    return `${tags.length} tags selected`;
-  }, [category, tags]);
+  // Categories come from POST /fetch-reel-categories; the API takes their ids.
+  const [reelCategories, setReelCategories] = useState<ReelCategory[]>([]);
+  const [categoriesStatus, setCategoriesStatus] = useState<
+    'loading' | 'ready' | 'error'
+  >('loading');
+  const [categoryIds, setCategoryIds] = useState<number[]>([]);
   const [thumbFiles, setThumbFiles] = useState<MediaUploadFile[]>([]);
 
   // Step 2
@@ -220,33 +197,19 @@ export function UploadReelForm() {
   }, []);
   useEffect(() => {
     let cancelled = false;
-    void getWrittenStoryCategoryTagsMap().then((map) => {
-      if (!cancelled) setCategoryTagsMap(map);
-    });
+    fetchReelCategories()
+      .then((items) => {
+        if (cancelled) return;
+        setReelCategories(items);
+        setCategoriesStatus('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setCategoriesStatus('error');
+      });
     return () => {
       cancelled = true;
     };
   }, []);
-  useEffect(() => {
-    if (!tagsMenuOpen) return;
-    function onPointerDown(event: MouseEvent) {
-      if (
-        tagsControlRef.current &&
-        !tagsControlRef.current.contains(event.target as Node)
-      ) {
-        setTagsMenuOpen(false);
-      }
-    }
-    function onKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.key === 'Escape') setTagsMenuOpen(false);
-    }
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [tagsMenuOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -328,8 +291,7 @@ export function UploadReelForm() {
     if (!title.trim()) missing.push('Reel Title');
     if (status === 'DRAFT') return missing;
     if (!description.trim()) missing.push('Reel Description');
-    if (!category) missing.push('Category');
-    if (!tags.length) missing.push('Tags');
+    if (!categoryIds.length) missing.push('Category');
     if (!thumbFiles[0]?.file) missing.push('Reel Thumbnail');
     if (videoSource === 'file' ? !videoFiles[0]?.file : !videoUrl.trim()) {
       missing.push(videoSource === 'file' ? 'Video file' : 'Video URL');
@@ -370,8 +332,7 @@ export function UploadReelForm() {
       const videoFile = videoFiles[0]?.file;
       const payload: PostReelPayload = { title: title.trim(), status };
       if (description.trim()) payload.description = description.trim();
-      if (category) payload.category_name = category;
-      if (tags.length) payload.tags = tags;
+      if (categoryIds.length) payload.category_ids = categoryIds;
       if (thumbnailFile) payload.thumbnail_url = await uploadOnce(thumbnailFile);
       if (videoSource === 'file' && videoFile) {
         payload.video_source = 'UPLOAD';
@@ -506,145 +467,38 @@ export function UploadReelForm() {
                   role="group"
                   aria-labelledby={`${ids.category}-label`}
                 >
-                  {storyCategories.map((item) => (
+                  {reelCategories.map((item) => (
                     <button
-                      key={item}
+                      key={item.id}
                       type="button"
                       className={`ux4g-text ux4g-fs-12 ux4g-fw-medium ${styles.chip} ${
-                        category === item ? styles.chipActive : ''
+                        categoryIds.includes(item.id) ? styles.chipActive : ''
                       }`}
-                      aria-pressed={category === item}
-                      onClick={() => {
-                        setCategory(item);
-                        setTags([]);
-                        setTagsMenuOpen(false);
-                      }}
+                      aria-pressed={categoryIds.includes(item.id)}
+                      onClick={() =>
+                        setCategoryIds((prev) => toggleCategoryId(prev, item.id))
+                      }
                     >
-                      {item}
+                      {item.name}
                     </button>
                   ))}
                 </div>
-              </div>
-              <div className={styles.field}>
-                <span
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
-                  id={`${ids.tags}-label`}
-                >
-                  Tags
-                  <span className={styles.required}>*</span>
-                </span>
-                <div ref={tagsControlRef} className={styles.tagsControl}>
-                  <button
-                    type="button"
-                    id={ids.tags}
-                    className={styles.tagsTrigger}
-                    aria-labelledby={`${ids.tags}-label`}
-                    aria-haspopup="listbox"
-                    aria-expanded={tagsMenuOpen}
-                    aria-controls={ids.tagsMenu}
-                    disabled={!category}
-                    onClick={() => setTagsMenuOpen((open) => !open)}
+                {categoriesStatus !== 'ready' ? (
+                  <p
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.helpText}`}
+                    role={categoriesStatus === 'error' ? 'alert' : 'status'}
                   >
-                    <span className={styles.tagsTriggerLabel}>
-                      {tagsTriggerLabel}
-                    </span>
-                    <ChevronDownIcon
-                      className={`${styles.tagsChevron} ${
-                        tagsMenuOpen ? styles.tagsChevronOpen : ''
-                      }`}
-                    />
-                  </button>
-                  {tagsMenuOpen && category ? (
-                    <div
-                      id={ids.tagsMenu}
-                      className={styles.tagsMenu}
-                      role="listbox"
-                      aria-multiselectable="true"
-                      aria-labelledby={`${ids.tags}-label`}
-                    >
-                      {categoryTagOptions.map((option) => {
-                        const selected = tags.includes(option);
-                        return (
-                          <div
-                            key={option}
-                            role="checkbox"
-                            aria-checked={selected}
-                            tabIndex={0}
-                            className={`${styles.tagsOption} ${
-                              selected ? styles.tagsOptionSelected : ''
-                            }`}
-                            onClick={() =>
-                              setTags((prev) => toggleCategory(prev, option))
-                            }
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                setTags((prev) => toggleCategory(prev, option));
-                              }
-                            }}
-                          >
-                            <span
-                              className={`${styles.tagCheckboxBox} ${
-                                selected ? styles.tagCheckboxBoxChecked : ''
-                              }`}
-                              aria-hidden="true"
-                            >
-                              {selected ? (
-                                <svg
-                                  viewBox="0 0 12 10"
-                                  width="12"
-                                  height="10"
-                                  fill="none"
-                                  aria-hidden="true"
-                                >
-                                  <path
-                                    d="M1.5 5.2l3 3 6-6.4"
-                                    stroke="#fff"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  />
-                                </svg>
-                              ) : null}
-                            </span>
-                            <span className={styles.tagsOptionText}>
-                              {option}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </div>
-                {tags.length > 0 ? (
-                  <div className={styles.tagBox} aria-live="polite">
-                    {tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className={`ux4g-tag-tonal-primary ${styles.tagPill}`}
-                      >
-                        {tag}
-                        <button
-                          type="button"
-                          className={styles.tagRemove}
-                          aria-label={`Remove ${tag}`}
-                          onClick={() =>
-                            setTags((prev) => prev.filter((item) => item !== tag))
-                          }
-                        >
-                          &times;
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-                <p
-                  className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.helpText}`}
-                >
-                  {category
-                    ? 'Select one or more tags related to the category'
-                    : 'Choose a category to see available tags'}
-                </p>
+                    {categoriesStatus === 'loading'
+                      ? 'Loading categories...'
+                      : 'Categories could not be loaded. Please refresh the page.'}
+                  </p>
+                ) : (
+                  <p
+                    className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.helpText}`}
+                  >
+                    Select one or more categories
+                  </p>
+                )}
               </div>
 
               <div className={styles.field}>

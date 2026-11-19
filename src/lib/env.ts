@@ -36,6 +36,7 @@ export const DOCUMENTED_ENV_KEYS = [
   ENV_KEYS.TENANT_ID,
   ENV_KEYS.ADMIN_USER_IDS,
   ENV_KEYS.REELS_API_BASE_URL,
+  ENV_KEYS.FEATURED_API_BASE_URL,
 ] as const;
 
 const WP_JSON_MYBHARAT_V1 = '/wp-json/mybharat/v1';
@@ -157,7 +158,7 @@ export function resolveFeaturedApiBaseUrl(): string {
   return resolveAppApiBaseUrl();
 }
 
-/** Reels API base including the admin prefix (e.g. `http://localhost:3100/api/v1/admin`). */
+/** Reels API base including the Fastify route prefix (`https://<host>/api/stories/v1`). */
 export function resolveReelsApiBaseUrl(): string {
   return trimTrailingSlash(process.env.NEXT_PUBLIC_REELS_API_BASE_URL ?? '');
 }

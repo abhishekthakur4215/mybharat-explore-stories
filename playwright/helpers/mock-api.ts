@@ -95,7 +95,7 @@ function shouldMockArticlesApi(url: string): boolean {
 }
 
 function shouldMockFeaturedApi(url: string): boolean {
-  return url.includes('success-stories/v1') || url.includes('fetch-featured');
+  return url.includes('stories/v1') || url.includes('fetch-featured');
 }
 
 function shouldMockYouthProfile(url: string): boolean {

@@ -1,3 +1,5 @@
+import { rest } from 'msw';
+import { server } from '@/mocks/server';
 import {
   findFeaturedPlacementForRow,
   syncFeaturedPlacementFromSettings,
@@ -31,7 +33,7 @@ const articleRow: ModerationSubmissionRow = {
 describe('featured-sync', () => {
   it('creates a featured article placement from publishing settings', async () => {
     const result = await syncFeaturedPlacementFromSettings(
-      articleRow,
+      { ...articleRow, sourceId: '99' },
       {
         ...EMPTY_PUBLISHING_SETTINGS,
         publishStory: true,
@@ -42,12 +44,10 @@ describe('featured-sync', () => {
       { actorUserId: '42' },
     );
 
-    expect(result.placement).toMatchObject({
-      content_type: 'article',
-      content_id: 27,
-      featured: true,
-    });
-    expect(result.message).toMatch(/featured/i);
+    // post-featured only queues the placement: no row is assumed to exist yet.
+    expect(result.placement).toBeNull();
+    expect(result.queued).toBe(true);
+    expect(result.message).toMatch(/submitted for featuring/i);
   });
 
   it('removes a featured article placement when featuredStory is off', async () => {
@@ -134,8 +134,9 @@ describe('featured-sync', () => {
       { actorUserId: '42' },
     );
 
-    expect(result.placement).toMatchObject({ position: 2 });
-    expect(result.message).toMatch(/updated/i);
+    expect(result.placement).toBeNull();
+    expect(result.queued).toBe(true);
+    expect(result.message).toMatch(/update .* was submitted/i);
   });
 
   it('requires sign-in to create a featured placement', async () => {
@@ -171,4 +172,39 @@ describe('featured-sync', () => {
       content_id: 27,
     });
   });
-});
+  it('surfaces a post-featured failure without calling removed endpoints', async () => {
+    const removed: string[] = [];
+    server.use(
+      rest.post('https://api.test/api/stories/v1/post-featured', (_req, res, ctx) =>
+        res(
+          ctx.status(500),
+          ctx.json({
+            status_code: 500,
+            data: null,
+            message: 'Unable to queue featured content.',
+          }),
+        ),
+      ),
+      rest.post('https://api.test/api/stories/v1/remove-featured', (_req, res, ctx) => {
+        removed.push('remove-featured');
+        return res(ctx.status(404), ctx.json({ message: 'Not Found' }));
+      }),
+      rest.post('https://api.test/api/stories/v1/update-featured', (_req, res, ctx) => {
+        removed.push('update-featured');
+        return res(ctx.status(404), ctx.json({ message: 'Not Found' }));
+      }),
+    );
+    await expect(
+      syncFeaturedPlacementFromSettings(
+        articleRow,
+        {
+          ...EMPTY_PUBLISHING_SETTINGS,
+          featuredStory: true,
+          featuredPosition: '1',
+          visibleDays: 30,
+        },
+        { actorUserId: '42' },
+      ),
+    ).rejects.toThrow(/Unable to queue featured content/i);
+    expect(removed).toEqual([]);
+  });});

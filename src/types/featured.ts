@@ -1,7 +1,7 @@
 /** Content kinds supported by the Success Stories featured-placement API. */
 export type FeaturedContentType = 'article' | 'blog' | 'podcast';
 
-/** Placement row from POST /success-stories/v1/* featured endpoints. */
+/** Placement row from POST /stories/v1/* featured endpoints. */
 export type FeaturedContent = {
   id: number;
   content_type: FeaturedContentType;
@@ -11,8 +11,14 @@ export type FeaturedContent = {
   featured: boolean;
   from_date: string;
   to_date: string;
+  /** 1 = active, 0 = inactive (mirrors eatured). */
+  status?: number;
+  tenant_id?: string | null;
+  submitted_by?: string | null;
+  reject_reason?: string | null;
   posted_by?: string | null;
   featured_by?: string | null;
+  featured_at?: string | null;
   approved_at?: string | null;
   created_at: string;
   updated_at: string;
@@ -67,17 +73,22 @@ export type CreateFeaturedPayload = {
   approved_at?: string;
 };
 
-export type UpdateFeaturedPayload = Partial<{
-  content_type: FeaturedContentType;
-  content_id: number;
-  category: string;
-  position: number;
-  featured: boolean;
-  from_date: string;
-  to_date: string;
-  featured_by: string;
-}>;
-
+/** `data.debugging_details` of the 201 queued response from POST /post-featured. */
+export type FeaturedQueuedData = {
+  debugging_details?: {
+    rmq_name?: string;
+    payload?: Record<string, unknown>;
+  };
+};
+/**
+ * post-featured is asynchronous: the placement is queued, the row is written later.
+ * `queued: true` means accepted for processing, not stored.
+ */
+export type FeaturedQueuedResult = {
+  queued: true;
+  rmq_name?: string;
+};
+/** Identifies the placement to unfeature (soft-off via toggle-featured). */
 export type RemoveFeaturedPayload = {
   id: number;
   content_type: FeaturedContentType;
