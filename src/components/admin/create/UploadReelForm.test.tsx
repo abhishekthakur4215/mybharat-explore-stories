@@ -1,14 +1,21 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UploadReelForm } from '@/components/admin/create/UploadReelForm';
-import { fetchReelCategories, postReel } from '@/lib/api/reels';
+import { postReel } from '@/lib/api/reels';
 
 jest.mock('@/lib/api/reels', () => ({
   ...jest.requireActual('@/lib/api/reels'),
   isReelsApiConfigured: jest.fn(() => true),
-  fetchReelCategories: jest.fn(),
   postReel: jest.fn(),
   uploadReelMedia: jest.fn(),
+}));
+
+// Same blog/article taxonomy source (CDN categories-tags.json) as the written-story forms.
+jest.mock('@/lib/api/written-story-categories', () => ({
+  getWrittenStoryCategoryTagsMap: jest.fn(async () => ({
+    Volunteering: ['Seva', 'Camp'],
+    'Sports & Fitness': ['Yoga'],
+  })),
 }));
 
 jest.mock('@/lib/api/states-districts', () => ({
@@ -17,34 +24,48 @@ jest.mock('@/lib/api/states-districts', () => ({
   fetchMasterDistricts: jest.fn(async () => []),
 }));
 
-const mockFetchCategories = fetchReelCategories as jest.Mock;
 const mockPostReel = postReel as jest.Mock;
 
-describe('UploadReelForm categories', () => {
+describe('UploadReelForm blog category and tags', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockFetchCategories.mockResolvedValue([
-      { id: 1, name: 'Education' },
-      { id: 4, name: 'Sports' },
-    ]);
     mockPostReel.mockResolvedValue('Reel saved.');
   });
 
-  it('loads categories from the API and drops the CDN tags field', async () => {
+  it('shows the blog categories and a tags field that unlocks after choosing one', async () => {
+    const user = userEvent.setup();
     render(<UploadReelForm />);
-    expect(
-      await screen.findByRole('button', { name: 'Education' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sports' })).toBeInTheDocument();
-    expect(screen.queryByText(/^Tags/)).not.toBeInTheDocument();
+    const category = await screen.findByRole('button', { name: 'Volunteering' });
+    expect(screen.getByRole('button', { name: 'Sports & Fitness' })).toBeInTheDocument();
+    const tagsTrigger = screen.getByRole('button', { name: /^Tags/ });
+    expect(tagsTrigger).toBeDisabled();
+    await user.click(category);
+    expect(screen.getByRole('button', { name: /^Tags/ })).toBeEnabled();
   });
 
-  it('sends the selected category ids when saving a draft', async () => {
+  it('keeps a single category and clears tags when it changes', async () => {
+    const user = userEvent.setup();
+    render(<UploadReelForm />);
+    const a = await screen.findByRole('button', { name: 'Volunteering' });
+    const b = screen.getByRole('button', { name: 'Sports & Fitness' });
+    await user.click(a);
+    await user.click(screen.getByRole('button', { name: /^Tags/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Seva' }));
+    expect(screen.getByRole('button', { name: /Remove Seva/i })).toBeInTheDocument();
+    await user.click(b);
+    expect(a).toHaveAttribute('aria-pressed', 'false');
+    expect(b).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: /Remove Seva/i })).not.toBeInTheDocument();
+  });
+
+  it('sends category_name and tags (and no category ids) when saving a draft', async () => {
     const user = userEvent.setup();
     render(<UploadReelForm />);
     await user.type(screen.getByLabelText(/Reel Title/i), 'My reel');
-    await user.click(await screen.findByRole('button', { name: 'Education' }));
-    await user.click(screen.getByRole('button', { name: 'Sports' }));
+    await user.click(await screen.findByRole('button', { name: 'Volunteering' }));
+    await user.click(screen.getByRole('button', { name: /^Tags/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Seva' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Camp' }));
     await user.click(screen.getByRole('button', { name: /^Next$/i }));
     await user.click(screen.getByRole('button', { name: /^Next$/i }));
     await user.click(screen.getByRole('button', { name: /Save as Draft/i }));
@@ -53,17 +74,22 @@ describe('UploadReelForm categories', () => {
     expect(payload).toMatchObject({
       title: 'My reel',
       status: 'DRAFT',
-      category_ids: [1, 4],
+      category_name: 'Volunteering',
+      tags: ['Seva', 'Camp'],
     });
-    expect(payload).not.toHaveProperty('category_name');
-    expect(payload).not.toHaveProperty('tags');
+    expect(payload).not.toHaveProperty('category_ids');
   });
 
-  it('shows an error message when categories fail to load', async () => {
-    mockFetchCategories.mockRejectedValue(new Error('boom'));
+  it('requires a category and tags to publish', async () => {
+    const user = userEvent.setup();
     render(<UploadReelForm />);
-    expect(
-      await screen.findByText(/Categories could not be loaded/i),
-    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Reel Title/i), 'Only title');
+    await user.click(screen.getByRole('button', { name: /^Next$/i }));
+    await user.click(screen.getByRole('button', { name: /^Next$/i }));
+    await user.click(screen.getByRole('button', { name: /^Publish$/i }));
+    const message = await screen.findByText(/Please fill:/i);
+    expect(message.textContent).toMatch(/Category/);
+    expect(message.textContent).toMatch(/Tags/);
+    expect(mockPostReel).not.toHaveBeenCalled();
   });
 });

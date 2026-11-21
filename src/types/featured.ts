@@ -11,7 +11,7 @@ export type FeaturedContent = {
   featured: boolean;
   from_date: string;
   to_date: string;
-  /** 1 = active, 0 = inactive (mirrors eatured). */
+  /** 1 = active, 0 = inactive (mirrors `featured`). */
   status?: number;
   tenant_id?: string | null;
   submitted_by?: string | null;
