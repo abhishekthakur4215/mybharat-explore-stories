@@ -352,7 +352,7 @@ export function UploadReelForm() {
     if (!isReelsApiConfigured()) {
       setToast({
         type: 'error',
-        message: 'Reels API is not configured (NEXT_PUBLIC_REELS_API_BASE_URL).',
+        message: 'Reels API is not configured (NEXT_PUBLIC_STORIES_API_BASE_URL).',
       });
       return;
     }

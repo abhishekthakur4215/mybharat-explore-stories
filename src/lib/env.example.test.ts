@@ -61,7 +61,6 @@ describe('.env.example parity', () => {
     delete process.env.NEXT_PUBLIC_API_BASE_URL;
     delete process.env.NEXT_PUBLIC_WP_API_BASE_URL;
     delete process.env.WP_API_BASE_URL;
-    delete process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL;
 
     const yuva = example.NEXT_PUBLIC_YUVA_BASE_URL.replace(/\/$/, '');
     const article = example.NEXT_PUBLIC_ARTICLE_API_BASE_URL.replace(/\/$/, '');
@@ -72,7 +71,7 @@ describe('.env.example parity', () => {
     );
     expect(resolveAppApiBaseUrl()).toBe(`${article}/api`);
     expect(resolveArticleApiBaseUrl()).toBe(`${article}/api/v1`);
-    expect(resolveFeaturedApiBaseUrl()).toBe(`${article}/api`);
+    expect(resolveFeaturedApiBaseUrl()).toBe(example.NEXT_PUBLIC_STORIES_API_BASE_URL.replace(/\/$/, ''));
     expect(resolveSearchApiBaseUrl()).toBe(
       example.NEXT_PUBLIC_ELK_API_BASE_URL.replace(/\/$/, ''),
     );

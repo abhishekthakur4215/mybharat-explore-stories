@@ -13,10 +13,9 @@ export const ENV_KEYS = {
   WP_BLOG_API_BASE_URL: 'NEXT_PUBLIC_WP_BLOG_API_BASE_URL',
   TENANT_ID: 'NEXT_PUBLIC_TENANT_ID',
   ADMIN_USER_IDS: 'NEXT_PUBLIC_ADMIN_USER_IDS',
-  REELS_API_BASE_URL: 'NEXT_PUBLIC_REELS_API_BASE_URL',
+  STORIES_API_BASE_URL: 'NEXT_PUBLIC_STORIES_API_BASE_URL',
   BASE_URL: 'NEXT_PUBLIC_BASE_URL',
   API_BASE_URL: 'NEXT_PUBLIC_API_BASE_URL',
-  FEATURED_API_BASE_URL: 'NEXT_PUBLIC_FEATURED_API_BASE_URL',
   DIGITAL_INDIA_URL: 'NEXT_PUBLIC_DIGITAL_INDIA_URL',
   BASE_PATH: 'NEXT_PUBLIC_BASE_PATH',
   /** Legacy alias — prefer NEXT_PUBLIC_WP_BLOG_API_BASE_URL. */
@@ -35,8 +34,7 @@ export const DOCUMENTED_ENV_KEYS = [
   ENV_KEYS.WP_BLOG_API_BASE_URL,
   ENV_KEYS.TENANT_ID,
   ENV_KEYS.ADMIN_USER_IDS,
-  ENV_KEYS.REELS_API_BASE_URL,
-  ENV_KEYS.FEATURED_API_BASE_URL,
+  ENV_KEYS.STORIES_API_BASE_URL,
 ] as const;
 
 const WP_JSON_MYBHARAT_V1 = '/wp-json/mybharat/v1';
@@ -137,32 +135,24 @@ export function resolveArticleApiBaseUrl(): string {
   return `${app}/v1`;
 }
 
+/**
+ * Success Stories Fastify API origin + `/api` (e.g. `https://<host>/api`).
+ * Shared by Featured and Reels; the `/stories/v1` prefix is appended by callers.
+ */
+export function resolveStoriesApiBaseUrl(): string {
+  return trimTrailingSlash((process.env.NEXT_PUBLIC_STORIES_API_BASE_URL ?? '').trim());
+}
+
 /** Featured placement API base (`…/api`). */
 export function resolveFeaturedApiBaseUrl(): string {
-  const explicit = trimTrailingSlash(
-    (process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL ?? '').trim(),
-  );
-  if (explicit) return explicit;
-
-  const articleRaw = trimTrailingSlash(
-    (process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL ?? '').trim(),
-  );
-  if (articleRaw) {
-    if (/\/api\/v1$/i.test(articleRaw)) {
-      return articleRaw.replace(/\/v1$/i, '');
-    }
-    if (/\/api$/i.test(articleRaw)) return articleRaw;
-    return `${articleRaw}/api`;
-  }
-
-  return resolveAppApiBaseUrl();
+  return resolveStoriesApiBaseUrl();
 }
 
-/** Reels API base including the Fastify route prefix (`https://<host>/api/stories/v1`). */
+/** Reels API base including the Fastify route prefix (`…/api/stories/v1`). */
 export function resolveReelsApiBaseUrl(): string {
-  return trimTrailingSlash(process.env.NEXT_PUBLIC_REELS_API_BASE_URL ?? '');
+  const base = resolveStoriesApiBaseUrl();
+  return base ? `${base}/stories/v1` : '';
 }
-
 /** ELK / search-api base URL. */
 export function resolveSearchApiBaseUrl(): string {
   if (process.env.NODE_ENV === 'test') {

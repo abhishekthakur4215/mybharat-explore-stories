@@ -13,20 +13,20 @@ jest.mock('@/lib/env', () => ({
   TENANT_ID: 'MYB0001',
 }));
 
-const REELS_API = 'https://stories.test/api/stories/v1';
+const REELS_API = 'https://stories.test/api';
 
 describe('reels API client', () => {
-  const previousBase = process.env.NEXT_PUBLIC_REELS_API_BASE_URL;
+  const previousBase = process.env.NEXT_PUBLIC_STORIES_API_BASE_URL;
 
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_REELS_API_BASE_URL = REELS_API;
+    process.env.NEXT_PUBLIC_STORIES_API_BASE_URL = REELS_API;
   });
 
   afterEach(() => {
     if (previousBase === undefined) {
-      delete process.env.NEXT_PUBLIC_REELS_API_BASE_URL;
+      delete process.env.NEXT_PUBLIC_STORIES_API_BASE_URL;
     } else {
-      process.env.NEXT_PUBLIC_REELS_API_BASE_URL = previousBase;
+      process.env.NEXT_PUBLIC_STORIES_API_BASE_URL = previousBase;
     }
   });
 
@@ -34,7 +34,7 @@ describe('reels API client', () => {
     let headers: Record<string, string> = {};
     let body: Record<string, unknown> = {};
     server.use(
-      rest.post(`${REELS_API}/post-reel`, async (req, res, ctx) => {
+      rest.post(`${REELS_API}/stories/v1/post-reel`, async (req, res, ctx) => {
         headers = {
           authorization: req.headers.get('authorization') ?? '',
           token: req.headers.get('token') ?? '',
@@ -66,7 +66,7 @@ describe('reels API client', () => {
 
   it('surfaces the backend message on errors', async () => {
     server.use(
-      rest.post(`${REELS_API}/post-reel`, (_req, res, ctx) =>
+      rest.post(`${REELS_API}/stories/v1/post-reel`, (_req, res, ctx) =>
         res(
           ctx.status(403),
           ctx.json({ status_code: 403, message: 'Insufficient permissions' }),
@@ -81,7 +81,7 @@ describe('reels API client', () => {
 
   it('shows the backend publish-validation message (422)', async () => {
     server.use(
-      rest.post(`${REELS_API}/post-reel`, (_req, res, ctx) =>
+      rest.post(`${REELS_API}/stories/v1/post-reel`, (_req, res, ctx) =>
         res(
           ctx.status(422),
           ctx.json({
@@ -100,9 +100,9 @@ describe('reels API client', () => {
   });
 
   it('fails clearly when the reels base URL is not configured', async () => {
-    delete process.env.NEXT_PUBLIC_REELS_API_BASE_URL;
+    delete process.env.NEXT_PUBLIC_STORIES_API_BASE_URL;
     await expect(postReel({ title: 'x' })).rejects.toMatchObject({
-      message: expect.stringMatching(/NEXT_PUBLIC_REELS_API_BASE_URL/),
+      message: expect.stringMatching(/NEXT_PUBLIC_STORIES_API_BASE_URL/),
     });
   });
 });

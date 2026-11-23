@@ -61,7 +61,7 @@ function toReelsApiError(message: string, status: number): ReelsApiError {
 async function reelsPost<T>(path: string, body: unknown): Promise<Envelope<T>> {
   const base = resolveReelsApiBaseUrl();
   if (!base) {
-    throw toReelsApiError('NEXT_PUBLIC_REELS_API_BASE_URL is not configured', 0);
+    throw toReelsApiError('NEXT_PUBLIC_STORIES_API_BASE_URL is not configured', 0);
   }
   const token = readAuthToken();
   if (!token) {

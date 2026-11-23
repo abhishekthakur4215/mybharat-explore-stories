@@ -2,7 +2,6 @@ import {
   resolveAppApiBaseUrl,
   resolveArticleApiBaseUrl,
   resolveBlogWpApiBase,
-  resolveFeaturedApiBaseUrl,
   resolvePlatformBaseUrl,
   resolveSearchApiBaseUrl,
   resolveYouthPublicProfileUrl,
@@ -21,7 +20,7 @@ describe('env resolution', () => {
     delete process.env.NEXT_PUBLIC_WP_API_BASE_URL;
     delete process.env.NEXT_PUBLIC_WORDPRESS_BASE_URL;
     delete process.env.WP_API_BASE_URL;
-    delete process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL;
+    delete process.env.NEXT_PUBLIC_STORIES_API_BASE_URL;
     delete process.env.NEXT_PUBLIC_YUVA_BASE_URL;
     delete process.env.NEXT_PUBLIC_TENANT_ID;
   });
@@ -37,7 +36,6 @@ describe('env resolution', () => {
     expect(resolveArticleApiBaseUrl()).toBe(
       'https://api.example.test/api/v1',
     );
-    expect(resolveFeaturedApiBaseUrl()).toBe('https://api.example.test/api');
   });
 
   it('derives youth public profile url from yuva base', () => {

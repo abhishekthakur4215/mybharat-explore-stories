@@ -28,25 +28,10 @@ function resolveMockArticlesApiBase(): string {
 }
 
 function resolveMockFeaturedApiBase(): string {
-  const explicit = trimTrailingSlash(
-    process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL?.trim() || '',
-  );
-  if (explicit) return explicit;
-
-  const articleRaw = trimTrailingSlash(
-    process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL?.trim() || '',
-  );
-  if (articleRaw) {
-    if (/\/api\/v1$/i.test(articleRaw)) return articleRaw.replace(/\/v1$/i, '');
-    if (/\/api$/i.test(articleRaw)) return articleRaw;
-    return `${articleRaw}/api`;
-  }
-
   return trimTrailingSlash(
-    process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || 'https://api.test',
+    process.env.NEXT_PUBLIC_STORIES_API_BASE_URL?.trim() || 'https://api.test/api',
   );
 }
-
 const FEATURED_API = resolveMockFeaturedApiBase();
 const ARTICLES_API = resolveMockArticlesApiBase();
 const SEARCH_API = 'https://search-api.test';
