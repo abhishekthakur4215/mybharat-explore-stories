@@ -1,7 +1,8 @@
 /**
- * Client for the MyBharat Reels API (`mybharat_reels_backend`).
+ * Client for the Success Stories Reels API (`mybharat_success_stories_fastify_APIs`,
+ * served under `/api/stories/v1`).
  * Every route is POST + JSON. Auth = portal JWT (cookie `token`) + `x-tenant-id`;
- * the backend only allows admin / super_admin users.
+ * the backend only allows users in its admin allowlist (NEXT_PUBLIC_ADMIN_USER_IDS).
  * Media is uploaded to S3 first (Yuva presigned PUT); only object URLs are sent to the API.
  */
 import { appBasePath, COMMON_CDN_BASE_URL } from '@/constants/constants';
@@ -60,7 +61,7 @@ function toReelsApiError(message: string, status: number): ReelsApiError {
 async function reelsPost<T>(path: string, body: unknown): Promise<Envelope<T>> {
   const base = resolveReelsApiBaseUrl();
   if (!base) {
-    throw toReelsApiError('NEXT_PUBLIC_REELS_API_BASE_URL is not configured', 0);
+    throw toReelsApiError('NEXT_PUBLIC_STORIES_API_BASE_URL is not configured', 0);
   }
   const token = readAuthToken();
   if (!token) {

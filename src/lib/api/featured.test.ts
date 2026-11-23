@@ -4,12 +4,10 @@ import { server } from '@/mocks/server';
 
 import {
   createFeatured,
-  deleteFeatured,
   getFeaturedErrorMessage,
   listFeatured,
   reorderFeatured,
   toggleFeatured,
-  updateFeatured,
 } from './featured';
 
 jest.mock('js-cookie', () => ({
@@ -19,7 +17,7 @@ jest.mock('js-cookie', () => ({
 }));
 
 const FEATURED_API = 'https://api.test/api';
-const FEATURED_V1 = `${FEATURED_API}/success-stories/v1`;
+const FEATURED_V1 = `${FEATURED_API}/stories/v1`;
 
 describe('featured API client', () => {
   it('lists featured placements from the backend status_code envelope', async () => {
@@ -32,48 +30,54 @@ describe('featured API client', () => {
     expect(items[0]?.content_type).toBe('blog');
   });
 
-  it('creates, updates, toggles, reorders, and deletes', async () => {
-    const created = await createFeatured({
+  it('queues a placement with post-featured without expecting a row back', async () => {
+    let seenAuth = '';
+    let seenBody: Record<string, unknown> = {};
+    server.use(
+      rest.post(`${FEATURED_V1}/post-featured`, async (req, res, ctx) => {
+        seenAuth = req.headers.get('authorization') ?? '';
+        seenBody = (await req.json()) as Record<string, unknown>;
+        return res(
+          ctx.status(201),
+          ctx.json({
+            status_code: 201,
+            data: {
+              debugging_details: { rmq_name: 'featured_queue', payload: seenBody },
+            },
+            message: 'Featured content queued successfully',
+          }),
+        );
+      }),
+    );
+    const result = await createFeatured({
       content_type: 'blog',
       content_id: 101,
       category: 'youth',
       from_date: '2026-07-20',
       to_date: '2026-08-20',
+      posted_by: '42',
       featured_by: '42',
+      approved_at: '2026-07-20 10:00:00',
     });
-    expect(created.id).toBe(99);
-
-    const updated = await updateFeatured(1, {
-      position: 2,
-      featured_by: '42',
-    });
-    expect(updated.position).toBe(2);
-
+    expect(result).toEqual({ queued: true, rmq_name: 'featured_queue' });
+    expect(result).not.toHaveProperty('id');
+    expect(seenAuth).toBe('Bearer test-featured-token');
+    expect(seenBody).toMatchObject({ content_type: 'blog', content_id: 101 });
+  });
+  it('toggles and reorders through the supported endpoints', async () => {
     const toggled = await toggleFeatured({
       id: 1,
       featured: false,
       featured_by: '42',
     });
     expect(toggled.featured).toBe(false);
-
     const reordered = await reorderFeatured({
       category: 'youth',
       ordered_ids: [2, 1],
       featured_by: '42',
     });
     expect(reordered.map((item) => item.id)).toEqual([2, 1]);
-
-    await expect(
-      deleteFeatured({
-        id: 1,
-        content_type: 'blog',
-        content_id: 101,
-        category: 'youth',
-      }),
-    ).resolves.toBeNull();
-  });
-
-  it('requires auth token for mutations', async () => {
+  });  it('requires auth token for mutations', async () => {
     const cookies = jest.requireMock('js-cookie') as {
       get: jest.Mock;
     };

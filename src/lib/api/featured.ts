@@ -1,6 +1,6 @@
 /**
  * Client for the Success Stories featured-placement API
- * (`POST /success-stories/v1/*`). All routes require portal JWT
+ * (`POST /stories/v1/*`). All routes require portal JWT
  * (cookie `token` → Bearer + `token` headers, with env fallback).
  */
 import { FEATURED_API_BASE_URL as SHARED_FEATURED_API_BASE_URL } from '@/constants/constants';
@@ -36,10 +36,11 @@ import type {
   FeaturedListParams,
   FeaturedPaginatedApiData,
   FeaturedPaginatedData,
+  FeaturedQueuedData,
+  FeaturedQueuedResult,
   RemoveFeaturedPayload,
   ReorderFeaturedPayload,
   ToggleFeaturedPayload,
-  UpdateFeaturedPayload,
 } from '@/types/featured';
 import type {
   ModerationContentType,
@@ -73,7 +74,7 @@ export function isFeaturedApiConfigured(): boolean {
   return Boolean(FEATURED_API_BASE);
 }
 
-/** Join featured API base with a path (e.g. `/success-stories/v1/fetch-featured`). */
+/** Join featured API base with a path (e.g. `/stories/v1/fetch-featured`). */
 export function buildFeaturedUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return `${FEATURED_API_BASE}${normalized}`;
@@ -121,7 +122,8 @@ const ERROR_MESSAGES: Record<string, string> = {
 const FEATURED_LIST_PAGE_SIZE = 100;
 const FEATURED_LIST_MAX_PAGES = 50;
 
-const FEATURED_V1 = '/success-stories/v1';
+/** Fastify route prefix (`/api` comes from the featured API base URL). */
+const FEATURED_V1 = '/stories/v1';
 
 export function getFeaturedErrorMessage(
   errorCode?: FeaturedErrorCode,
@@ -431,43 +433,28 @@ export async function listAllFeatured(
   return all;
 }
 
+/**
+ * POST /post-featured. The backend only queues the placement (a RabbitMQ consumer writes the
+ * row later), so a successful call does NOT mean the row exists yet. Re-fetch to confirm.
+ */
 export async function createFeatured(
   payload: CreateFeaturedPayload,
   options?: { token?: string },
-): Promise<FeaturedContent> {
-  return featuredApi<FeaturedContent>(`${FEATURED_V1}/post-featured`, {
-    body: JSON.stringify(payload),
-    requireAuth: true,
-    token: options?.token,
-    revalidate: false,
-  });
+): Promise<FeaturedQueuedResult> {
+  const data = await featuredApi<FeaturedQueuedData | null>(
+    `${FEATURED_V1}/post-featured`,
+    {
+      body: JSON.stringify(payload),
+      requireAuth: true,
+      token: options?.token,
+      revalidate: false,
+    },
+  );
+  return {
+    queued: true,
+    rmq_name: data?.debugging_details?.rmq_name,
+  };
 }
-
-export async function updateFeatured(
-  id: number,
-  payload: UpdateFeaturedPayload,
-  options?: { token?: string },
-): Promise<FeaturedContent> {
-  return featuredApi<FeaturedContent>(`${FEATURED_V1}/update-featured`, {
-    body: JSON.stringify({ id, ...payload }),
-    requireAuth: true,
-    token: options?.token,
-    revalidate: false,
-  });
-}
-
-export async function deleteFeatured(
-  payload: RemoveFeaturedPayload,
-  options?: { token?: string },
-): Promise<null> {
-  return featuredApi<null>(`${FEATURED_V1}/remove-featured`, {
-    body: JSON.stringify(payload),
-    requireAuth: true,
-    token: options?.token,
-    revalidate: false,
-  });
-}
-
 /**
  * Unfeature a placement (soft-off). Frees its homepage slot (1–3) for reuse.
  */
@@ -1044,7 +1031,10 @@ export async function hydrateModerationFeaturedItems(
  */
 
 export type SyncFeaturedPlacementResult = {
+  /** Always null after post-featured: the row is created later by the queue consumer. */
   placement: FeaturedContent | null;
+  /** True when a new placement was queued but is not confirmed in the database yet. */
+  queued?: boolean;
   message: string;
 };
 
@@ -1189,12 +1179,6 @@ export async function claimFeaturedPosition(
   );
 }
 
-function isDuplicateFeaturedContentError(error: unknown): boolean {
-  if (!isFeaturedApiError(error)) return false;
-  if (error.error_code === 'DUPLICATE_FEATURED_CONTENT') return true;
-  return /already featured/i.test(error.message);
-}
-
 /**
  * Create / remove a featured placement from Publishing Settings.
  * Adding always uses post-featured (never update-featured).
@@ -1305,35 +1289,15 @@ export async function syncFeaturedPlacementFromSettings(
       approved_at: nowApprovedAt(),
     };
 
-    let placement: FeaturedContent;
-    try {
-      placement = await createFeatured(createPayload);
-    } catch (createError) {
-      // Stale inactive row for this content — remove then post again.
-      if (isDuplicateFeaturedContentError(createError) && existing) {
-        try {
-          await deleteFeatured({
-            id: existing.id,
-            content_type: existing.content_type,
-            content_id: existing.content_id,
-            category: existing.category || FEATURED_DEFAULT_CATEGORY,
-          });
-        } catch {
-          // fall through — rethrow original if post still fails
-        }
-        placement = await createFeatured(createPayload);
-      } else {
-        throw createError;
-      }
-    }
-
+    // post-featured only queues the placement (RabbitMQ). Do not treat success as a created row.
+    await createFeatured(createPayload);
     return {
-      placement,
+      placement: null,
+      queued: true,
       message: existing
-        ? `Featured placement updated for “${row.title}”.`
-        : `“${row.title}” is now featured.`,
-    };
-  } catch (error) {
+        ? `Featured placement update for “${row.title}” was submitted. It will appear once processing completes.`
+        : `“${row.title}” was submitted for featuring. It will appear once processing completes.`,
+    };  } catch (error) {
     if (isFeaturedApiError(error)) {
       throw Object.assign(
         new Error(getFeaturedErrorMessage(error.error_code, error.message)),

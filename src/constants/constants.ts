@@ -28,7 +28,7 @@ export const BLOG_CDN_BASE_URL = COMMON_CDN_BASE_URL;
 /** Podcast API origin for public podcast endpoints (AJAX / REST). */
 export const PODCAST_API_BASE_URL = resolvePodcastApiBaseUrl();
 
-/** Success Stories featured-placement API (`…/api/success-stories/v1/*`). */
+/** Success Stories featured-placement API (`…/api/stories/v1/*`). */
 export const FEATURED_API_BASE_URL = resolveFeaturedApiBaseUrl();
 
 /** Articles API origin from `NEXT_PUBLIC_ARTICLE_API_BASE_URL`. */

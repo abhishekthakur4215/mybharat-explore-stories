@@ -28,25 +28,10 @@ function resolveMockArticlesApiBase(): string {
 }
 
 function resolveMockFeaturedApiBase(): string {
-  const explicit = trimTrailingSlash(
-    process.env.NEXT_PUBLIC_FEATURED_API_BASE_URL?.trim() || '',
-  );
-  if (explicit) return explicit;
-
-  const articleRaw = trimTrailingSlash(
-    process.env.NEXT_PUBLIC_ARTICLE_API_BASE_URL?.trim() || '',
-  );
-  if (articleRaw) {
-    if (/\/api\/v1$/i.test(articleRaw)) return articleRaw.replace(/\/v1$/i, '');
-    if (/\/api$/i.test(articleRaw)) return articleRaw;
-    return `${articleRaw}/api`;
-  }
-
   return trimTrailingSlash(
-    process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || 'https://api.test',
+    process.env.NEXT_PUBLIC_STORIES_API_BASE_URL?.trim() || 'https://api.test/api',
   );
 }
-
 const FEATURED_API = resolveMockFeaturedApiBase();
 const ARTICLES_API = resolveMockArticlesApiBase();
 const SEARCH_API = 'https://search-api.test';
@@ -139,18 +124,6 @@ const samplePendingArticle = {
     liked_by_me: false,
   },
 };
-
-function sampleFeaturedByType(contentType?: unknown) {
-  if (contentType === 'article') return sampleFeaturedArticle;
-  if (contentType === 'podcast') return sampleFeaturedPodcast;
-  return sampleFeaturedBlog;
-}
-
-function sampleFeaturedById(id: number) {
-  if (id === sampleFeaturedArticle.id) return sampleFeaturedArticle;
-  if (id === sampleFeaturedPodcast.id) return sampleFeaturedPodcast;
-  return sampleFeaturedBlog;
-}
 
 function featuredEnvelope<T>(
   statusCode: number,
@@ -574,7 +547,7 @@ export const handlers = [
   ),
 
   rest.post(
-    `${FEATURED_API}/success-stories/v1/fetch-featured`,
+    `${FEATURED_API}/stories/v1/fetch-featured`,
     async (req, res, ctx) => {
       const body = (await req.json().catch(() => ({}))) as {
         content_type?: string;
@@ -613,60 +586,28 @@ export const handlers = [
   ),
 
   rest.post(
-    `${FEATURED_API}/success-stories/v1/post-featured`,
+    `${FEATURED_API}/stories/v1/post-featured`,
     async (req, res, ctx) => {
       const body = (await req.json()) as Record<string, unknown>;
-      const base = sampleFeaturedByType(body.content_type);
+      // Fastify queues the placement (RabbitMQ); no row is returned.
       return res(
         ctx.status(201),
         ctx.json(
           featuredEnvelope(
             201,
             {
-              ...base,
-              ...body,
-              id: 99,
+              debugging_details: {
+                rmq_name: 'Success_Featured_Data_to_ELK_BETA',
+                payload: body,
+              },
             },
-            'Featured content created successfully',
+            'Featured content queued successfully',
           ),
         ),
       );
     },
-  ),
-
-  rest.post(
-    `${FEATURED_API}/success-stories/v1/update-featured`,
-    async (req, res, ctx) => {
-      const body = (await req.json()) as Record<string, unknown>;
-      const base = sampleFeaturedById(Number(body.id ?? 1));
-      return res(
-        ctx.json(
-          featuredEnvelope(
-            200,
-            {
-              ...base,
-              ...body,
-              id: Number(body.id ?? 1),
-            },
-            'Featured content updated successfully',
-          ),
-        ),
-      );
-    },
-  ),
-
-  rest.post(
-    `${FEATURED_API}/success-stories/v1/remove-featured`,
-    (_req, res, ctx) =>
-      res(
-        ctx.json(
-          featuredEnvelope(200, null, 'Featured content removed successfully'),
-        ),
-      ),
-  ),
-
-  rest.post(
-    `${FEATURED_API}/success-stories/v1/reorder-featured`,
+  ),  rest.post(
+    `${FEATURED_API}/stories/v1/reorder-featured`,
     async (req, res, ctx) => {
       const body = (await req.json()) as { ordered_ids?: number[] };
       return res(
@@ -686,7 +627,7 @@ export const handlers = [
   ),
 
   rest.post(
-    `${FEATURED_API}/success-stories/v1/toggle-featured`,
+    `${FEATURED_API}/stories/v1/toggle-featured`,
     async (req, res, ctx) => {
       const body = (await req.json()) as { id?: number; featured?: boolean };
       return res(
