@@ -3,8 +3,11 @@ import Cookies from 'js-cookie';
 import {
   CDN_BASE_URL,
   IDEA_SUBMISSION_ENABLED,
+  PLATFORM_BASE_URL,
   YUVA_API_BASE_URL,
 } from '@/constants/constants';
+import { setPostLoginRedirectCookies } from '@/utils/loginRedirect';
+import { portalLoginPageUrl } from '@/utils/rememberLoginReturnUrl';
 
 const IDEA_BOX_SCRIPT_PATH = '/mybharat/assets/idea_box/idea-box.js';
 const WIDGET_READY_TIMEOUT_MS = 4_000;
@@ -35,6 +38,15 @@ let closeTimer: number | null = null;
 
 function hasAuthToken(): boolean {
   return Boolean(Cookies.get('token'));
+}
+
+function portalBaseUrl(): string {
+  return (YUVA_API_BASE_URL || PLATFORM_BASE_URL || '').replace(/\/$/, '');
+}
+
+function ideaSubmissionReturnUrl(): string {
+  const base = portalBaseUrl();
+  return base ? `${base}/idea-submission-box` : '/idea-submission-box';
 }
 
 function ideaBoxScriptSrc(): string {
@@ -181,10 +193,10 @@ export function openIdeaSubmissionPopup(): void {
   if (typeof window === 'undefined') return;
 
   if (!hasAuthToken()) {
-    document.cookie = 'redirect_flag=accept; path=/; max-age=180';
-    document.cookie = `redirect_url=${encodeURIComponent(YUVA_API_BASE_URL ?? '')}; path=/; max-age=180`;
-    document.cookie = 'target=Home; path=/; max-age=180';
-    window.location.href = `${YUVA_API_BASE_URL}/#login`;
+    setPostLoginRedirectCookies(ideaSubmissionReturnUrl());
+    document.cookie = 'target=IdeaSubmission; path=/; max-age=180';
+    // Same login entry as header Sign In — portal `/#login` modal.
+    window.location.href = portalLoginPageUrl();
     return;
   }
 

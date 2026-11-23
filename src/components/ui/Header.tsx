@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 import Link from "next/link";
 import {
   buildCdnAssetUrl,
@@ -12,11 +19,16 @@ import {
 import { Dropdown } from "@/components/ui/Dropdown/HeaderDropdown";
 import { useApp } from "@/contexts/context";
 import LanguageIcon from "@/components/icons/LanguageIcon";
+import { ArrowDownIcon } from "@/components/icons/ArrowDownIcon";
 import { UserDropdown } from "@/components/ui/Dropdown/UserDropdown";
 import {
   loadIdeaSubmissionWidget,
   openIdeaSubmissionPopup,
 } from "@/utils/ideaSubmission";
+import {
+  openPortalLoginWithReturn,
+  portalLoginPageUrl,
+} from "@/utils/rememberLoginReturnUrl";
 
 /** CDN paths only; host from `buildCdnAssetUrl` / `CDN_BASE_URL`. */
 const HEADER_LOGO_PATHS = {
@@ -45,6 +57,7 @@ export default function Header() {
 
   /** Controls the right-hand mobile drawer and its dimmed backdrop. */
   const [menuOpen, setMenuOpen] = useState(false);
+  const [expandedMobile, setExpandedMobile] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -52,6 +65,19 @@ export default function Header() {
       document.body.style.overflow = "";
     };
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) setExpandedMobile(new Set());
+  }, [menuOpen]);
+
+  const toggleMobileSection = (key: string) => {
+    setExpandedMobile((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   /** Keep page content below the fixed header at every responsive height. */
   useLayoutEffect(() => {
@@ -80,17 +106,19 @@ export default function Header() {
       .then(() => openIdeaSubmissionPopup());
   };
 
-  const faqHref =
-    PLATFORM_HOME_URL === "/"
-      ? "/#faq"
-      : `${PLATFORM_HOME_URL.replace(/\/$/, "")}#faq`;
-
-  /** Top-level desktop/mobile nav entries; `item` means a nested submenu rendered via `Dropdown` on desktop. */
+  /**
+   * Match newsletter / mybharat.gov.in header order:
+   * Nasha Mukt Yuva → Youth → Quiz & Challenges → Events & Program → Resources → VBYLD-2027
+   */
   const menu: HeaderMenuItem[] = [
+    {
+      name: "Nasha Mukt Yuva",
+      href: buildPlatformUrl("/events/nasha_mukt_yuva"),
+    },
     {
       key: "youth",
       name: "Youth",
-      href: YOUTH_PUBLIC_PROFILE_URL,
+      href: YOUTH_PUBLIC_PROFILE_URL || buildPlatformUrl("/ypp/youth-public-profile"),
     },
     {
       name: "Quiz & Challenges",
@@ -98,17 +126,7 @@ export default function Header() {
       item: [
         {
           name: "Quizzes & Essays",
-          href: buildPlatformUrl("/quiz"),
-        },
-        {
-          name: "Special Drives",
-          href: "",
-          item: [
-            {
-              name: "Nasha Mukt Yuva",
-              href: buildPlatformUrl("/events/nasha_mukt_yuva"),
-            },
-          ],
+          href: buildPlatformUrl("/quizzes/yuva"),
         },
       ],
     },
@@ -116,6 +134,14 @@ export default function Header() {
       name: "Events & Program",
       href: "",
       item: [
+        {
+          name: "Nasha Mukt Yuva",
+          href: buildPlatformUrl("/events/nasha_mukt_yuva"),
+        },
+        {
+          name: "VBYLD-2027",
+          href: buildPlatformUrl("/vbyld-2027"),
+        },
         {
           name: "Experiential Learning",
           href: buildPlatformUrl("/elp/listing"),
@@ -138,10 +164,6 @@ export default function Header() {
             ]
           : []),
         {
-          name: "VBYLD-2026",
-          href: buildPlatformUrl("/pages/vbyld_2026"),
-        },
-        {
           name: "BRICS 2026",
           href: buildPlatformUrl("/pages/brics_2026"),
         },
@@ -152,8 +174,8 @@ export default function Header() {
       href: "",
       item: [
         {
-          name: "Mentorship",
-          href: buildPlatformUrl("/mentorship"),
+          name: "Friends of MY Bharat",
+          href: buildPlatformUrl("/pages/mb_friends"),
         },
         {
           name: "Voices",
@@ -171,6 +193,10 @@ export default function Header() {
               name: "MY Bharat Podcast",
               href: buildPlatformUrl("/pages/podcasts"),
             },
+            {
+              name: "Stories from the ground",
+              href: buildPlatformUrl("/stories-from-ground"),
+            },
           ],
         },
         {
@@ -182,10 +208,22 @@ export default function Header() {
           href: buildPlatformUrl("/resources-list"),
         },
         {
+          name: "Public Dashboard",
+          href: buildPlatformUrl("/public-dashboard"),
+        },
+        {
+          name: "Letter of Recognition",
+          href: buildPlatformUrl("/incentives/recognition-letters"),
+        },
+        {
           name: "FAQs",
-          href: faqHref,
+          href: buildPlatformUrl("/#faq"),
         },
       ],
+    },
+    {
+      name: "VBYLD-2027",
+      href: buildPlatformUrl("/vbyld-2027"),
     },
   ];
 
@@ -219,41 +257,21 @@ export default function Header() {
   );
 
   /** Guest CTAs in the desktop header when not authenticated. */
-  const buttons = [
-    { name: "Sign In", href: buildPlatformUrl("/yuva_register") },
+  const buttons: {
+    name: string;
+    href: string;
+    onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  }[] = [
+    {
+      name: "Sign In",
+      href: portalLoginPageUrl(),
+      onClick: (event) => {
+        event.preventDefault();
+        openPortalLoginWithReturn();
+      },
+    },
     { name: "Register Now", href: buildPlatformUrl("/yuva_register") },
   ];
-
-  /** Flat mobile nav list (yuva beta style — no nested section headers). */
-  const mobileMenuItems = useMemo(() => {
-    const items: { name: string; href: string; onClick?: () => void }[] = [];
-
-    for (const item of menu) {
-      if (item.item) {
-        for (const sub of item.item) {
-          if (sub.item) {
-            for (const leaf of sub.item) {
-              items.push({
-                name: leaf.name,
-                href: leaf.href ?? "",
-                onClick: leaf.onClick,
-              });
-            }
-          } else {
-            items.push({
-              name: sub.name,
-              href: sub.href ?? "",
-              onClick: sub.onClick,
-            });
-          }
-        }
-      } else {
-        items.push({ name: item.name, href: item.href ?? "" });
-      }
-    }
-
-    return items;
-  }, [menu]);
 
   return (
     <>
@@ -434,6 +452,7 @@ export default function Header() {
                           href={item.href}
                           prefetch={false}
                           className="ux4g-btn-primary ux4g-btn-md header-auth-btn"
+                          onClick={item.onClick}
                         >
                           {item.name}
                         </Link>
@@ -478,96 +497,199 @@ export default function Header() {
             <div>
               <div className="m-menu">
                 <ul>
-                  {mobileMenuItems.map((item) =>
-                    item.href ? (
-                      <Link
-                        key={item.name}
-                        href={item.href}
-                        prefetch={false}
-                        onClick={() => setMenuOpen(false)}
+                  {menu.map((item) => {
+                    const itemKey = item.key ?? item.name;
+                    if (!item.item) {
+                      return (
+                        <li key={itemKey} className="m-menu-row">
+                          <Link
+                            href={item.href ?? "#"}
+                            prefetch={false}
+                            className="m-menu-link"
+                            onClick={() => setMenuOpen(false)}
+                          >
+                            {item.name}
+                          </Link>
+                        </li>
+                      );
+                    }
+
+                    const isOpen = expandedMobile.has(itemKey);
+                    return (
+                      <li
+                        key={itemKey}
+                        className={`m-menu-row m-menu-accordion${isOpen ? " is-open" : ""}`}
                       >
-                        <li>{item.name}</li>
-                      </Link>
-                    ) : (
-                      <button
-                        key={item.name}
-                        type="button"
-                        onClick={() => {
-                          item.onClick?.();
-                          setMenuOpen(false);
-                        }}
-                      >
-                        <li>{item.name}</li>
-                      </button>
-                    ),
-                  )}
+                        <button
+                          type="button"
+                          className="m-menu-accordion-trigger"
+                          aria-expanded={isOpen}
+                          onClick={() => toggleMobileSection(itemKey)}
+                        >
+                          <span>{item.name}</span>
+                          <ArrowDownIcon className="m-menu-chevron" />
+                        </button>
+                        {isOpen && (
+                          <ul className="m-menu-sub">
+                            {item.item.map((sub) => {
+                              const subKey = `${itemKey}/${sub.name}`;
+                              if (sub.item?.length) {
+                                const subOpen = expandedMobile.has(subKey);
+                                return (
+                                  <li
+                                    key={subKey}
+                                    className={`m-menu-sub-row m-menu-accordion${subOpen ? " is-open" : ""}`}
+                                  >
+                                    <button
+                                      type="button"
+                                      className="m-menu-accordion-trigger m-menu-accordion-trigger-sub"
+                                      aria-expanded={subOpen}
+                                      onClick={() =>
+                                        toggleMobileSection(subKey)
+                                      }
+                                    >
+                                      <span>{sub.name}</span>
+                                      <ArrowDownIcon className="m-menu-chevron" />
+                                    </button>
+                                    {subOpen && (
+                                      <ul className="m-menu-sub m-menu-sub-nested">
+                                        {sub.item.map((leaf) => (
+                                          <li key={leaf.name}>
+                                            <Link
+                                              href={leaf.href ?? "#"}
+                                              prefetch={false}
+                                              onClick={() => setMenuOpen(false)}
+                                            >
+                                              {leaf.name}
+                                            </Link>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                  </li>
+                                );
+                              }
+                              return (
+                                <li key={sub.name}>
+                                  {sub.href ? (
+                                    <Link
+                                      href={sub.href}
+                                      prefetch={false}
+                                      onClick={() => setMenuOpen(false)}
+                                    >
+                                      {sub.name}
+                                    </Link>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="m-menu-link"
+                                      onClick={() => {
+                                        sub.onClick?.();
+                                        setMenuOpen(false);
+                                      }}
+                                    >
+                                      {sub.name}
+                                    </button>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  })}
 
                   {isLogin ? (
                     showExtendedUserMenu ? (
                       <>
-                        <Link
-                          href={buildPlatformUrl("/dashboard")}
-                          prefetch={false}
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          <li>Dashboard</li>
-                        </Link>
-                        <Link
-                          href={buildPlatformUrl("/users/editpartnerprofile")}
-                          prefetch={false}
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          <li>My Account</li>
-                        </Link>
-                        <Link
-                          href={buildPlatformUrl("/reports/partner_profile")}
-                          prefetch={false}
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          <li>View Profile</li>
-                        </Link>
-                        <button
-                          type="button"
-                          className="is-logout"
-                          onClick={() => {
-                            setMenuOpen(false);
-                            logout();
-                          }}
-                        >
-                          <li>Log Out</li>
-                        </button>
+                        <li className="m-menu-row">
+                          <Link
+                            href={buildPlatformUrl("/dashboard")}
+                            prefetch={false}
+                            className="m-menu-link"
+                            onClick={() => setMenuOpen(false)}
+                          >
+                            Dashboard
+                          </Link>
+                        </li>
+                        <li className="m-menu-row">
+                          <Link
+                            href={buildPlatformUrl("/users/editpartnerprofile")}
+                            prefetch={false}
+                            className="m-menu-link"
+                            onClick={() => setMenuOpen(false)}
+                          >
+                            My Account
+                          </Link>
+                        </li>
+                        <li className="m-menu-row">
+                          <Link
+                            href={buildPlatformUrl("/reports/partner_profile")}
+                            prefetch={false}
+                            className="m-menu-link"
+                            onClick={() => setMenuOpen(false)}
+                          >
+                            View Profile
+                          </Link>
+                        </li>
+                        <li className="m-menu-row">
+                          <button
+                            type="button"
+                            className="m-menu-link is-logout"
+                            onClick={() => {
+                              setMenuOpen(false);
+                              logout();
+                            }}
+                          >
+                            Log Out
+                          </button>
+                        </li>
                       </>
                     ) : (
                       <>
-                        <Link
-                          href={buildPlatformUrl("/youth-profile")}
-                          prefetch={false}
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          <li>MY Bharat Profile</li>
-                        </Link>
-                        <button
-                          type="button"
-                          className="is-logout"
-                          onClick={() => {
-                            setMenuOpen(false);
-                            logout();
-                          }}
-                        >
-                          <li>Logout</li>
-                        </button>
+                        <li className="m-menu-row">
+                          <Link
+                            href={buildPlatformUrl("/youth-profile")}
+                            prefetch={false}
+                            className="m-menu-link"
+                            onClick={() => setMenuOpen(false)}
+                          >
+                            MY Bharat Profile
+                          </Link>
+                        </li>
+                        <li className="m-menu-row">
+                          <button
+                            type="button"
+                            className="m-menu-link is-logout"
+                            onClick={() => {
+                              setMenuOpen(false);
+                              logout();
+                            }}
+                          >
+                            Logout
+                          </button>
+                        </li>
                       </>
                     )
                   ) : (
                     buttons.map((item) => (
-                      <Link
+                      <li
                         key={item.name}
-                        href={item.href}
-                        prefetch={false}
-                        onClick={() => setMenuOpen(false)}
+                        className="m-menu-row m-menu-auth-row"
                       >
-                        <li>{item.name}</li>
-                      </Link>
+                        <Link
+                          href={item.href}
+                          prefetch={false}
+                          className="m-menu-auth-btn"
+                          onClick={(event) => {
+                            item.onClick?.(event);
+                            setMenuOpen(false);
+                          }}
+                        >
+                          {item.name}
+                        </Link>
+                      </li>
                     ))
                   )}
                 </ul>

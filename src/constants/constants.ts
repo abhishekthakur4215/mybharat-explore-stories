@@ -37,6 +37,12 @@ export const ARTICLE_API_BASE_URL = resolveArticleApiBaseUrl();
 /** Platform origin for auth redirects and external nav links (no trailing slash). */
 export const baseUrl = PLATFORM_BASE_URL;
 
+/** Post-login redirect cookies read by the Yuva portal after auth. */
+export const redirectFlagCookie = 'redirect_flag';
+export const redirectUrlCookie = 'redirect_url';
+export const redirectActivityCookie = 'redirect_activity';
+export const redirectFlagAcceptValue = 'accept';
+
 /**
  * Main MY Bharat site homepage for header/footer logo links.
  * Always from `NEXT_PUBLIC_BASE_URL` — set per environment (local / beta / prod).

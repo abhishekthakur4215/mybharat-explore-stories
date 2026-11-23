@@ -234,6 +234,9 @@
 
 .site-header-main .header-dropdown.ux4g-dropdown {
   position: relative;
+  /* Prevent flex row from stretching the trigger; panel sizes to link text. */
+  width: max-content;
+  max-width: 100%;
 }
 
 .site-header-main .header-dropdown-trigger.ux4g-dropdown-control {
@@ -399,7 +402,9 @@
   top: calc(100% + 8px);
   left: 0;
   z-index: 120;
-  min-width: 220px;
+  width: max-content;
+  min-width: 180px;
+  max-width: min(280px, 92vw);
   margin: 0;
   padding: 8px 0;
   list-style: none;
@@ -419,7 +424,9 @@
 .header-dropdown-action {
   display: block;
   width: 100%;
+  box-sizing: border-box;
   padding: 10px 16px;
+  white-space: nowrap;
   border: none;
   background: transparent;
   font-family: inherit;

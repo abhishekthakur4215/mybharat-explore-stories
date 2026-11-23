@@ -4,6 +4,7 @@
  */
 
 import { resolvePlatformBaseUrl } from '@/lib/env';
+import { openPortalLoginWithReturn } from '@/utils/rememberLoginReturnUrl';
 
 export function trimTrailingSlash(value: string): string {
   return value.replace(/\/$/, '');
@@ -39,12 +40,13 @@ export function buildPlatformRegisterUrl(
   return base ? `${base}${path}` : path;
 }
 
-/** Client redirect to platform login/register when the user is not signed in. */
-export function redirectToPlatformRegister(
-  platformBaseUrl = getPlatformBaseUrl(),
-): void {
+/**
+ * Client redirect to platform login (modal via `#login`) when the user is not signed in.
+ * Sets return cookies so Yuva can send the user back after auth.
+ */
+export function redirectToPlatformRegister(returnUrl?: string): void {
   if (typeof window === 'undefined') return;
-  window.location.assign(buildPlatformRegisterUrl(platformBaseUrl));
+  openPortalLoginWithReturn(returnUrl);
 }
 
 /** Yuva unauthorized / access-denied page for non-moderator users. */

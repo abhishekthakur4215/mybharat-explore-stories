@@ -5,9 +5,21 @@ jest.mock('js-cookie', () => ({
   default: { get: (...args: unknown[]) => mockGet(...args) },
 }));
 
+const mockSetPostLoginRedirectCookies = jest.fn();
+
+jest.mock('@/utils/loginRedirect', () => ({
+  setPostLoginRedirectCookies: (...args: unknown[]) =>
+    mockSetPostLoginRedirectCookies(...args),
+}));
+
+jest.mock('@/utils/rememberLoginReturnUrl', () => ({
+  portalLoginPageUrl: () => 'https://yuva-beta.mybharats.in/#login',
+}));
+
 jest.mock('@/constants/constants', () => ({
   CDN_BASE_URL: 'https://cdn-beta.mybharats.in',
   YUVA_API_BASE_URL: 'https://yuva-beta.mybharats.in',
+  PLATFORM_BASE_URL: 'https://yuva-beta.mybharats.in',
   IDEA_SUBMISSION_ENABLED: true,
 }));
 
@@ -15,6 +27,7 @@ describe('ideaSubmission', () => {
   beforeEach(() => {
     jest.resetModules();
     mockGet.mockReset();
+    mockSetPostLoginRedirectCookies.mockReset();
     document.body.innerHTML = '';
     delete window.MybIdeaBox;
   });
@@ -93,16 +106,14 @@ describe('ideaSubmission', () => {
     mockGet.mockReturnValue(undefined);
     const open = jest.fn();
     window.MybIdeaBox = { open };
-
     const { openIdeaSubmissionPopup } = await import('./ideaSubmission');
     openIdeaSubmissionPopup();
 
     expect(open).not.toHaveBeenCalled();
-    expect(document.cookie).toContain('redirect_flag=accept');
-    expect(document.cookie).toContain('target=Home');
-    expect(document.cookie).toContain(
-      `redirect_url=${encodeURIComponent('https://yuva-beta.mybharats.in')}`,
+    expect(mockSetPostLoginRedirectCookies).toHaveBeenCalledWith(
+      'https://yuva-beta.mybharats.in/idea-submission-box',
     );
+    expect(document.cookie).toContain('target=IdeaSubmission');
   });
 
   it('does nothing when IDEA_SUBMISSION_ENABLED is false', async () => {

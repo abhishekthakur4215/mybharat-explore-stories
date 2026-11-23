@@ -5,10 +5,28 @@ import {
   isLocalOrUnsetBaseUrl,
   isProtectedAppPath,
   PROTECTED_ROUTE_PREFIXES,
+  redirectToPlatformRegister,
   YUVA_REGISTER_PATH,
 } from '@/lib/auth/route-guard';
 
+jest.mock('@/utils/rememberLoginReturnUrl', () => ({
+  openPortalLoginWithReturn: jest.fn(),
+}));
+
+import { openPortalLoginWithReturn } from '@/utils/rememberLoginReturnUrl';
+
 describe('route-guard', () => {
+  beforeEach(() => {
+    jest.mocked(openPortalLoginWithReturn).mockReset();
+  });
+
+  it('redirectToPlatformRegister opens portal login with return URL', () => {
+    redirectToPlatformRegister('https://stories.test/page');
+    expect(openPortalLoginWithReturn).toHaveBeenCalledWith(
+      'https://stories.test/page',
+    );
+  });
+
   it('detects local platform base urls', () => {
     expect(isLocalOrUnsetBaseUrl('')).toBe(true);
     expect(isLocalOrUnsetBaseUrl('http://localhost:3000/')).toBe(true);

@@ -18,7 +18,7 @@ type HeroShareCtaProps = {
 
 /**
  * Share Your Story CTA — same auth gate as blog "Write a Blog":
- * no cookie `token` → platform `/yuva_register` (via `NEXT_PUBLIC_BASE_URL`).
+ * no cookie `token` → platform `/#login` with return cookies.
  */
 export function HeroShareCta({ className }: HeroShareCtaProps) {
   const router = useRouter();
