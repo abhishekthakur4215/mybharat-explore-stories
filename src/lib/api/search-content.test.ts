@@ -180,4 +180,70 @@ describe('search-content API', () => {
     );
     await expect(fetchBlogByIdFromSearchApi(sampleBlogItem.blog_id)).resolves.toBeNull();
   });
+
+  it('posts reel list pages with page, limit, and optional filters', async () => {
+    let requestBody: {
+      page?: number;
+      limit?: number;
+      from_date?: string;
+      to_date?: string;
+      creator_state?: string | string[];
+      creator_district?: string | string[];
+      category_name?: string | string[];
+      sort?: unknown;
+    } | null = null;
+    server.use(
+      rest.post('https://search-api.test/reels_list', async (req, res, ctx) => {
+        requestBody = (await req.json()) as typeof requestBody;
+        return res(
+          ctx.json({
+            statusCode: 200,
+            total: 2,
+            records: [
+              {
+                _source: {
+                  id: 'reel-1',
+                  title: 'Learning Today, Leading Tomorrow',
+                  category_name: 'Volunteering',
+                  creator_name: 'Sneha Verma',
+                  creator_state: 'Rajasthan',
+                  creator_district: 'Jaipur',
+                  published_at: '2026-10-15T10:00:00Z',
+                  like_count: 3200,
+                  view_count: 12400,
+                  duration_sec: 36,
+                  thumbnail_url: '/images/journeys/reel-1.jpg',
+                },
+              },
+            ],
+          }),
+        );
+      }),
+    );
+
+    const { fetchReelsPageFromSearchApi } = await import('./search-content');
+    const page = await fetchReelsPageFromSearchApi({
+      page: 1,
+      limit: 4,
+      from_date: '2026-09-01',
+      to_date: '2026-11-07',
+      creator_state: ['Rajasthan', 'Assam'],
+      creator_district: ['Jaipur', 'Bongaigaon'],
+      category_name: ['Volunteering', 'Events'],
+    });
+
+    expect(page.total).toBe(2);
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0].title).toBe('Learning Today, Leading Tomorrow');
+    expect(requestBody).toMatchObject({
+      page: 1,
+      limit: 4,
+      from_date: '2026-09-01',
+      to_date: '2026-11-07',
+      creator_state: ['Rajasthan', 'Assam'],
+      creator_district: ['Jaipur', 'Bongaigaon'],
+      category_name: ['Volunteering', 'Events'],
+      sort: [{ published_at: { order: 'desc' } }],
+    });
+  });
 });

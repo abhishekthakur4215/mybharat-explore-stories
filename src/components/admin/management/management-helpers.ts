@@ -16,26 +16,31 @@ const APP_AUTHORED_MY_STORIES_MESSAGES = new Set([
   'Article saved as draft successfully.',
   'Blog saved as draft successfully.',
   'Podcast saved as draft successfully.',
+  'Reel saved as draft successfully.',
   'Article submitted for review successfully.',
   'Blog submitted for review successfully.',
   'Podcast submitted for review successfully.',
+  'Reel submitted for review successfully.',
 ]);
 
 function defaultSavedMessage(type: MyStoriesTypeParam): string {
   if (type === 'article') return 'Article saved successfully.';
   if (type === 'podcast') return 'Podcast saved successfully.';
+  if (type === 'reel') return 'Reel saved successfully.';
   return 'Blog saved successfully.';
 }
 
 function defaultDraftMessage(type: MyStoriesTypeParam): string {
   if (type === 'article') return 'Article saved as draft successfully.';
   if (type === 'podcast') return 'Podcast saved as draft successfully.';
+  if (type === 'reel') return 'Reel saved as draft successfully.';
   return 'Blog saved as draft successfully.';
 }
 
 function defaultSubmittedMessage(type: MyStoriesTypeParam): string {
   if (type === 'article') return 'Article submitted for review successfully.';
   if (type === 'podcast') return 'Podcast submitted for review successfully.';
+  if (type === 'reel') return 'Reel submitted for review successfully.';
   return 'Blog submitted for review successfully.';
 }
 
@@ -158,6 +163,10 @@ export function shouldIncludeWrittenStories(filters: FiltersState): boolean {
 
 export function shouldIncludePodcasts(filters: FiltersState): boolean {
   return filters.contentType.includes('Podcast');
+}
+
+export function shouldIncludeReels(filters: FiltersState): boolean {
+  return filters.contentType.includes('Reel');
 }
 
 export function canEditStoryRow(row: AdminStoryRow): boolean {

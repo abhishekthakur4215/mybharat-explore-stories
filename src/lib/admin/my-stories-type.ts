@@ -2,19 +2,21 @@ import { MY_STORIES_TYPE_STORAGE_KEY } from '@/constants/constants';
 import { MODERATION_PATHS } from '@/lib/api/moderation';
 
 /** Query param values for `/my-stories?type=`. */
-export type MyStoriesTypeParam = 'article' | 'written' | 'podcast';
+export type MyStoriesTypeParam = 'article' | 'written' | 'podcast' | 'reel';
 
 const LABEL_TO_PARAM: Record<string, MyStoriesTypeParam> = {
   Article: 'article',
   Blog: 'written',
   'Written Story': 'written',
   Podcast: 'podcast',
+  Reel: 'reel',
 };
 
 const PARAM_TO_LABEL: Record<MyStoriesTypeParam, string> = {
   article: 'Article',
   written: 'Blog',
   podcast: 'Podcast',
+  reel: 'Reel',
 };
 
 const DEFAULT_TYPE_PARAM: MyStoriesTypeParam = 'written';
@@ -47,7 +49,12 @@ export function writeCachedMyStoriesTypeParam(param: MyStoriesTypeParam): void {
 export function isMyStoriesTypeParam(
   value: string | null | undefined,
 ): value is MyStoriesTypeParam {
-  return value === 'article' || value === 'written' || value === 'podcast';
+  return (
+    value === 'article' ||
+    value === 'written' ||
+    value === 'podcast' ||
+    value === 'reel'
+  );
 }
 
 /** Map UI Content Type label → URL `type` param. */

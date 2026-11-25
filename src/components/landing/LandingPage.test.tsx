@@ -8,6 +8,8 @@ import {
   loadJourneyArticlePage,
   loadJourneyBlogPage,
   loadJourneyPodcastPage,
+  loadJourneyReelPage,
+  loadMomentsStrip,
 } from '@/lib/api/landing-sections';
 
 jest.mock('@/lib/api/landing-sections', () => ({
@@ -19,7 +21,10 @@ jest.mock('@/lib/api/landing-sections', () => ({
   loadJourneyArticlePage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
   loadJourneyBlogPage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
   loadJourneyPodcastPage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
+  loadJourneyReelPage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
+  loadMomentsStrip: jest.fn(() => Promise.resolve([])),
   PODCAST_STRIP_LIMIT: 3,
+  MOMENTS_STRIP_LIMIT: 4,
   CHANGE_STORIES_LIMIT: 10,
   resetLandingSectionCaches: jest.fn(),
 }));
@@ -86,9 +91,11 @@ describe('LandingPage lazy section fetch', () => {
     expect(loadFeaturedStoriesStrip).not.toHaveBeenCalled();
     expect(loadFeaturedPodcastStrip).not.toHaveBeenCalled();
     expect(loadChangeSectionStories).not.toHaveBeenCalled();
+    expect(loadMomentsStrip).not.toHaveBeenCalled();
     expect(loadJourneyBlogPage).not.toHaveBeenCalled();
     expect(loadJourneyArticlePage).not.toHaveBeenCalled();
     expect(loadJourneyPodcastPage).not.toHaveBeenCalled();
+    expect(loadJourneyReelPage).not.toHaveBeenCalled();
 
     act(() => {
       observerFor(instances, 'featured-stories')?.trigger(true);
@@ -99,6 +106,7 @@ describe('LandingPage lazy section fetch', () => {
     });
     expect(loadFeaturedPodcastStrip).not.toHaveBeenCalled();
     expect(loadChangeSectionStories).not.toHaveBeenCalled();
+    expect(loadMomentsStrip).not.toHaveBeenCalled();
     expect(loadJourneyBlogPage).not.toHaveBeenCalled();
   });
 });

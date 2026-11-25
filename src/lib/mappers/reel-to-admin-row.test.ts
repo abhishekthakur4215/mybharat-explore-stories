@@ -1,0 +1,42 @@
+import {
+  mapReelItemToAdminStoryRow,
+  mapReelStatusToAdmin,
+} from './reel-to-admin-row';
+
+describe('reel-to-admin-row', () => {
+  it('maps reel statuses to admin labels', () => {
+    expect(mapReelStatusToAdmin('PUBLISHED')).toBe('Published');
+    expect(mapReelStatusToAdmin('DRAFT')).toBe('Draft');
+    expect(mapReelStatusToAdmin('ARCHIVED')).toBe('Unpublished');
+    expect(mapReelStatusToAdmin('PENDING')).toBe('Pending');
+    expect(mapReelStatusToAdmin('SCHEDULED')).toBe('Pending');
+  });
+
+  it('maps a fetch-reels item to an AdminStoryRow', () => {
+    const row = mapReelItemToAdminStoryRow({
+      id: 'reel-1',
+      title: 'Youth moment',
+      status: 'PUBLISHED',
+      category_name: 'Volunteering',
+      creator_name: 'Asha',
+      created_at: '2026-01-15T10:00:00+05:30',
+      view_count: 42,
+      like_count: 7,
+    });
+    expect(row).toMatchObject({
+      id: 'reel-1',
+      title: 'Youth moment',
+      type: 'Reel',
+      category: 'Volunteering',
+      createdBy: 'Asha',
+      status: 'Published',
+      views: '42',
+      likes: '7',
+    });
+  });
+
+  it('returns null when id or title is missing', () => {
+    expect(mapReelItemToAdminStoryRow({ id: '', title: 'x' })).toBeNull();
+    expect(mapReelItemToAdminStoryRow({ id: 'r1', title: '' })).toBeNull();
+  });
+});

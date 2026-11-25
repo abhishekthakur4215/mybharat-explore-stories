@@ -38,7 +38,7 @@ export const JOURNEYS_CONTENT = {
 /** Flip to `true` when a Journeys tab should appear again. */
 export const SHOW_JOURNEY_VIDEOS_TAB = false;
 export const SHOW_JOURNEY_GALLERY_TAB = false;
-export const SHOW_JOURNEY_REELS_TAB = false;
+export const SHOW_JOURNEY_REELS_TAB = true;
 
 const ALL_JOURNEY_TABS: { key: JourneyTabKey; label: string }[] = [
   { key: 'articles', label: 'Article' },

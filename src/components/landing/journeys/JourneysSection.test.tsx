@@ -6,12 +6,14 @@ import {
   loadJourneyArticlePage,
   loadJourneyBlogPage,
   loadJourneyPodcastPage,
+  loadJourneyReelPage,
 } from '@/lib/api/landing-sections';
 
 jest.mock('@/lib/api/landing-sections', () => ({
   loadJourneyArticlePage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
   loadJourneyBlogPage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
   loadJourneyPodcastPage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
+  loadJourneyReelPage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
 }));
 
 type TriggerableObserver = IntersectionObserver & {
