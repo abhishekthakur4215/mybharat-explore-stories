@@ -357,6 +357,8 @@ export function JourneysExplorer({
 
   const filteredReelMoments = resolvedReelMoments;
 
+  // Reels always use server totals (`serverSideFilteredTab` is true when
+  // `activeTab === 'reels'`), so the client-side branch never sees that tab.
   const totalItems = serverSideFilteredTab
     ? activeTab === 'written'
       ? blogTotal
@@ -371,9 +373,7 @@ export function JourneysExplorer({
       ? filteredWrittenStories.length
       : activeTab === 'articles'
         ? filteredArticleStories.length
-        : activeTab === 'reels'
-          ? filteredReelMoments.length
-          : filteredStaticStories.length;
+        : filteredStaticStories.length;
 
   const paginatedWrittenStories = useMemo(() => {
     if (lazy) return filteredWrittenStories;
