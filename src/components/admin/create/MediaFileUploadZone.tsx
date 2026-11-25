@@ -15,6 +15,7 @@ import styles from './written-story.module.css';
 const FILE_ICON_COLORS = ['#f15b43', '#4f6bed', '#7b61ff', '#2a9d8f', '#e09f3e'];
 
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.webm', '.m4v'];
 
 /**
  * Treat a file as an image if its MIME type says so OR its name ends in a known
@@ -25,6 +26,27 @@ function isImageFile(file: File): boolean {
   if (file.type.toLowerCase().startsWith('image/')) return true;
   const name = file.name.toLowerCase();
   return IMAGE_EXTENSIONS.some((ext) => name.endsWith(ext));
+}
+
+function isVideoFile(file: File): boolean {
+  if (file.type.toLowerCase().startsWith('video/')) return true;
+  const name = file.name.toLowerCase();
+  return VIDEO_EXTENSIONS.some((ext) => name.endsWith(ext));
+}
+
+function hasVideoExtension(value: string): boolean {
+  const lower = value.toLowerCase();
+  return VIDEO_EXTENSIONS.some((ext) => lower.endsWith(ext) || lower.includes(`${ext}?`));
+}
+
+function isVideoUpload(item: MediaUploadFile): boolean {
+  if (item.file) return isVideoFile(item.file);
+  if (hasVideoExtension(item.name)) return true;
+  return Boolean(item.previewUrl && hasVideoExtension(item.previewUrl));
+}
+
+function canPreviewMedia(file: File): boolean {
+  return isImageFile(file) || isVideoFile(file);
 }
 
 function isAcceptedFile(file: File, accept: string): boolean {
@@ -170,7 +192,7 @@ export function filesFromFileList(fileList: FileList | null): MediaUploadFile[] 
     name: file.name,
     sizeLabel: formatFileSize(file.size),
     file,
-    previewUrl: isImageFile(file) ? URL.createObjectURL(file) : undefined,
+    previewUrl: canPreviewMedia(file) ? URL.createObjectURL(file) : undefined,
   }));
 }
 
@@ -285,6 +307,12 @@ export function MediaFileUploadZone({
   }
 
   const singleCoverFile = !multiple && files.length === 1 && files[0]?.previewUrl ? files[0] : null;
+  const singleCoverIsVideo = singleCoverFile ? isVideoUpload(singleCoverFile) : false;
+  const uploadingLabel = singleCoverIsVideo ? 'Uploading video…' : 'Uploading cover…';
+  const changeLabel = singleCoverIsVideo ? 'Change Video' : 'Change Image';
+  const previewAlt = singleCoverFile
+    ? singleCoverFile.name || (singleCoverIsVideo ? 'Video preview' : 'Cover preview')
+    : '';
 
   return (
     <div className={styles.mediaUploadBlock}>
@@ -294,21 +322,32 @@ export function MediaFileUploadZone({
           aria-busy={uploading || undefined}
         >
           <div className={styles.coverPreviewImageWrap}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- cover preview */}
-            <img
-              className={styles.coverPreviewImage}
-              src={singleCoverFile.previewUrl}
-              alt={singleCoverFile.name || 'Cover preview'}
-              onError={(event) => {
-                // Never render a broken-image icon — hide a preview that fails
-                // to decode (e.g. an unreadable local blob on some devices).
-                event.currentTarget.style.display = 'none';
-              }}
-            />
+            {singleCoverIsVideo ? (
+              <video
+                className={styles.coverPreviewImage}
+                src={singleCoverFile.previewUrl}
+                controls
+                playsInline
+                preload="metadata"
+                aria-label={previewAlt}
+              />
+            ) : (
+              /* eslint-disable-next-line @next/next/no-img-element -- cover preview */
+              <img
+                className={styles.coverPreviewImage}
+                src={singleCoverFile.previewUrl}
+                alt={previewAlt}
+                onError={(event) => {
+                  // Never render a broken-image icon — hide a preview that fails
+                  // to decode (e.g. an unreadable local blob on some devices).
+                  event.currentTarget.style.display = 'none';
+                }}
+              />
+            )}
             {uploading ? (
               <div className={styles.coverUploadOverlay} role="status">
                 <span className={styles.coverUploadSpinner} aria-hidden="true" />
-                <p>Uploading cover…</p>
+                <p>{uploadingLabel}</p>
               </div>
             ) : null}
           </div>
@@ -324,7 +363,7 @@ export function MediaFileUploadZone({
               <div>
                 <p className={styles.fileName}>{singleCoverFile.name}</p>
                 <p className={styles.fileMeta}>
-                  {uploading ? 'Uploading cover…' : 'Uploaded'}
+                  {uploading ? uploadingLabel : 'Uploaded'}
                 </p>
               </div>
             </div>
@@ -334,7 +373,7 @@ export function MediaFileUploadZone({
                 htmlFor={disabled || uploading ? undefined : id}
                 style={disabled || uploading ? { pointerEvents: 'none', opacity: 0.6 } : undefined}
               >
-                Change Image
+                {changeLabel}
               </label>
               <button
                 type="button"
@@ -412,7 +451,16 @@ export function MediaFileUploadZone({
         <ul className={styles.fileList} aria-label={listLabel}>
           {files.map((file, index) => (
             <li key={file.id} className={styles.fileRow}>
-              {file.previewUrl ? (
+              {file.previewUrl && isVideoUpload(file) ? (
+                <video
+                  className={styles.filePreview}
+                  src={file.previewUrl}
+                  muted
+                  playsInline
+                  preload="metadata"
+                  aria-label={file.name}
+                />
+              ) : file.previewUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- remote CDN cover preview
                 <img
                   className={styles.filePreview}
