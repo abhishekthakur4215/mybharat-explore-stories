@@ -34,15 +34,15 @@ export const ADMIN_CREATE_OPTIONS: AdminCreateOption[] = [
     actionLabel: 'Upload Podcast',
     href: ADMIN_CREATE_ROUTES.podcast,
   },
-  // Temporarily hidden — re-enable Reel / Media options when ready.
-  // {
-  //   id: 'reel',
-  //   title: 'Reel',
-  //   description:
-  //     'Upload short videos highlighting youth moments, activities, and achievements.',
-  //   actionLabel: 'Upload Reel',
-  //   href: ADMIN_CREATE_ROUTES.reel,
-  // },
+  {
+    id: 'reel',
+    title: 'Reel',
+    description:
+      'Upload short videos highlighting youth moments, activities, and achievements.',
+    actionLabel: 'Upload Reel',
+    href: ADMIN_CREATE_ROUTES.reel,
+  },
+  // Temporarily hidden — re-enable Media when ready.
   // {
   //   id: 'media',
   //   title: 'Media',

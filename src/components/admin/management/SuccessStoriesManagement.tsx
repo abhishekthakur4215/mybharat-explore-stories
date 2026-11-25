@@ -33,6 +33,7 @@ import {
   mapPodcastItemToDuplicateFormInput,
   savePodcastFromForm,
 } from '@/lib/api/podcast-write';
+import { fetchReels } from '@/lib/api/reels';
 import {
   adminContentTypeToQueryParam,
   isMyStoriesTypeParam,
@@ -64,13 +65,16 @@ import {
   buildMyStoriesPodcastListFilters,
 } from '@/lib/mappers/my-stories-list-filters';
 import { mapPodcastItemsToAdminStoryRows } from '@/lib/mappers/podcast-to-admin-row';
+import { mapReelItemsToAdminStoryRows } from '@/lib/mappers/reel-to-admin-row';
 
 import { DateRangeFilter, MultiSelectFilter } from './ManagementFilters';
 import { ManagementStoriesTable } from './ManagementStoriesTable';
 import {
   createEmptyFilters,
+  matchesFilters,
   shouldIncludeArticles,
   shouldIncludePodcasts,
+  shouldIncludeReels,
   shouldIncludeWrittenStories,
   type FilterKey,
   type FiltersState,
@@ -93,6 +97,11 @@ export function SuccessStoriesManagement() {
   const filtersRef = useRef<HTMLDivElement>(null);
   const contentTypeFromUrlRef = useRef(contentTypeFromUrl);
   const podcastInflightRef = useRef<{
+    key: string;
+    generation: number;
+    promise: Promise<void>;
+  } | null>(null);
+  const reelInflightRef = useRef<{
     key: string;
     generation: number;
     promise: Promise<void>;
@@ -126,7 +135,8 @@ export function SuccessStoriesManagement() {
   const [articleRows, setArticleRows] = useState<AdminStoryRow[]>([]);
   const [blogRows, setBlogRows] = useState<AdminStoryRow[]>([]);
   const [podcastRows, setPodcastRows] = useState<AdminStoryRow[]>([]);
-  /** Server-reported total for Article / Blog; unused for Podcast. */
+  const [reelRows, setReelRows] = useState<AdminStoryRow[]>([]);
+  /** Server-reported total for Article / Blog / Podcast / Reel. */
   const [listTotal, setListTotal] = useState(0);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
@@ -190,6 +200,7 @@ export function SuccessStoriesManagement() {
   const includeArticles = shouldIncludeArticles(filters);
   const includeWritten = shouldIncludeWrittenStories(filters);
   const includePodcast = shouldIncludePodcasts(filters);
+  const includeReels = shouldIncludeReels(filters);
 
   type LoadListOptions = { bypassCache?: boolean };
 
@@ -253,6 +264,7 @@ export function SuccessStoriesManagement() {
       setListError(null);
       setBlogRows([]);
       setPodcastRows([]);
+      setReelRows([]);
 
       try {
         const result = await fetchMyArticles(
@@ -329,6 +341,7 @@ export function SuccessStoriesManagement() {
     setListError(null);
     setArticleRows([]);
     setPodcastRows([]);
+    setReelRows([]);
 
     const cacheKey = buildMyStoriesListCacheKey({
       type: 'written',
@@ -452,6 +465,7 @@ export function SuccessStoriesManagement() {
       setListError(null);
       setArticleRows([]);
       setBlogRows([]);
+      setReelRows([]);
 
       try {
         const result = await fetchPodcastManagementList({
@@ -503,6 +517,126 @@ export function SuccessStoriesManagement() {
     listCacheFilters,
   ]);
 
+  const loadReels = useCallback(async (options?: LoadListOptions) => {
+    if (!includeReels) {
+      setReelRows([]);
+      return;
+    }
+
+    if (!authorUserId) {
+      setReelRows([]);
+      setListTotal(0);
+      return;
+    }
+
+    const generation = listFetchGenerationRef.current;
+    const queryFilters = filters;
+    const queryPage = currentPage;
+    const queryPageSize = pageSize;
+    const queryListCacheFilters = listCacheFilters;
+
+    const cacheKey = buildMyStoriesListCacheKey({
+      type: 'reel',
+      page: queryPage,
+      pageSize: queryPageSize,
+      filters: queryListCacheFilters,
+      authorUserId,
+    });
+
+    if (!options?.bypassCache && !isMyStoriesListCacheStale('reel')) {
+      const cached = readMyStoriesListCache(cacheKey);
+      if (cached) {
+        if (generation !== listFetchGenerationRef.current) return;
+        setReelRows(cached.rows);
+        setListTotal(cached.listTotal);
+        setListLoading(false);
+        return;
+      }
+    }
+
+    if (
+      !options?.bypassCache &&
+      reelInflightRef.current?.key === cacheKey &&
+      reelInflightRef.current.generation === generation
+    ) {
+      await reelInflightRef.current.promise;
+      if (generation !== listFetchGenerationRef.current) return;
+      const cached = readMyStoriesListCache(cacheKey);
+      if (cached) {
+        setReelRows(cached.rows);
+        setListTotal(cached.listTotal);
+      }
+      return;
+    }
+
+    const run = async () => {
+      setListLoading(true);
+      setListError(null);
+      setArticleRows([]);
+      setBlogRows([]);
+      setPodcastRows([]);
+
+      try {
+        // API accepts only page/offset — status/category/date are filtered client-side.
+        const result = await fetchReels({
+          page: queryPage,
+          offset: queryPageSize,
+        });
+        if (generation !== listFetchGenerationRef.current) return;
+
+        const mapped = mapReelItemsToAdminStoryRows(result.items, {
+          createdByFallback: user?.name?.trim() || undefined,
+        });
+        const rows = mapped.filter((row) =>
+          matchesFilters(row, queryFilters),
+        );
+        const listTotal =
+          queryFilters.status.length > 0 ||
+          queryFilters.category.length > 0 ||
+          queryFilters.dateFrom ||
+          queryFilters.dateTo
+            ? rows.length
+            : result.total;
+        setListTotal(listTotal);
+        writeMyStoriesListCache(cacheKey, {
+          rows,
+          listTotal,
+        });
+
+        if (generation !== listFetchGenerationRef.current) return;
+        setReelRows(rows);
+        clearMyStoriesListCacheStale('reel');
+      } catch {
+        if (generation !== listFetchGenerationRef.current) return;
+        setReelRows([]);
+        setListTotal(0);
+        setListError(SOMETHING_WENT_WRONG);
+      } finally {
+        if (generation === listFetchGenerationRef.current) {
+          setListLoading(false);
+        }
+      }
+    };
+
+    const promise = run();
+    reelInflightRef.current = { key: cacheKey, generation, promise };
+    try {
+      await promise;
+    } finally {
+      if (reelInflightRef.current?.promise === promise) {
+        reelInflightRef.current = null;
+      }
+    }
+  }, [
+    includeReels,
+    authorUserId,
+    currentPage,
+    pageSize,
+    filters,
+    listCacheFilters,
+    user?.name,
+  ]);
+
   const handleEditRow = useCallback((row: AdminStoryRow) => {
     const cacheType = adminContentTypeToQueryParam(row.type);
     if (!cacheType) return;
@@ -521,6 +655,10 @@ export function SuccessStoriesManagement() {
       }
       if (includePodcast && isMyStoriesListCacheStale('podcast')) {
         void loadPodcasts({ bypassCache: true });
+        return;
+      }
+      if (includeReels && isMyStoriesListCacheStale('reel')) {
+        void loadReels({ bypassCache: true });
       }
     }
 
@@ -530,9 +668,11 @@ export function SuccessStoriesManagement() {
     includeArticles,
     includeWritten,
     includePodcast,
+    includeReels,
     loadArticles,
     loadBlogs,
     loadPodcasts,
+    loadReels,
   ]);
 
   useEffect(() => {
@@ -546,6 +686,10 @@ export function SuccessStoriesManagement() {
   useEffect(() => {
     void loadPodcasts();
   }, [loadPodcasts]);
+
+  useEffect(() => {
+    void loadReels();
+  }, [loadReels]);
 
   /** After create/edit save, force a fresh list (queued WP posts can lag). */
   useEffect(() => {
@@ -576,6 +720,10 @@ export function SuccessStoriesManagement() {
         void loadPodcasts({ bypassCache: true });
         return;
       }
+      if (managementTypeParam === 'reel') {
+        void loadReels({ bypassCache: true });
+        return;
+      }
       void loadBlogs({ bypassCache: true });
     };
 
@@ -596,6 +744,7 @@ export function SuccessStoriesManagement() {
     loadArticles,
     loadBlogs,
     loadPodcasts,
+    loadReels,
   ]);
 
   useEffect(() => {
@@ -610,6 +759,7 @@ export function SuccessStoriesManagement() {
     if (includeArticles) rows.push(...articleRows);
     else if (includeWritten) rows.push(...blogRows);
     else if (includePodcast) rows.push(...podcastRows);
+    else if (includeReels) rows.push(...reelRows);
 
     return rows.sort(
       (a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0),
@@ -618,9 +768,11 @@ export function SuccessStoriesManagement() {
     includeArticles,
     includeWritten,
     includePodcast,
+    includeReels,
     articleRows,
     blogRows,
     podcastRows,
+    reelRows,
   ]);
 
   const totalItems = listTotal;

@@ -1,6 +1,12 @@
 import { rest } from 'msw';
 import { server } from '@/mocks/server';
-import { postReel } from './reels';
+import {
+  fetchReel,
+  fetchReelCategories,
+  fetchReels,
+  postReel,
+  updateReel,
+} from './reels';
 
 jest.mock('js-cookie', () => ({
   get: jest.fn((key: string) =>
@@ -104,5 +110,142 @@ describe('reels API client', () => {
     await expect(postReel({ title: 'x' })).rejects.toMatchObject({
       message: expect.stringMatching(/NEXT_PUBLIC_STORIES_API_BASE_URL/),
     });
+  });
+
+  it('fetchReels POSTs page/offset and parses data.reels + total', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/fetch-reels`, async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: {
+              reels: [
+                {
+                  id: 'reel-1',
+                  title: 'First reel',
+                  status: 'PUBLISHED',
+                  category_name: 'Volunteering',
+                  view_count: 12,
+                  like_count: 3,
+                },
+              ],
+              total: 1,
+            },
+          }),
+        );
+      }),
+    );
+
+    const result = await fetchReels({ page: 1, offset: 10 });
+    expect(body).toEqual({ page: 1, offset: 10 });
+    expect(result.total).toBe(1);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      id: 'reel-1',
+      title: 'First reel',
+      status: 'PUBLISHED',
+    });
+  });
+
+  it('fetchReels accepts data.items when reels key is absent', async () => {
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/fetch-reels`, (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 200,
+            data: {
+              items: [{ id: 'r2', title: 'Alt' }],
+              total_count: 5,
+            },
+          }),
+        ),
+      ),
+    );
+    const result = await fetchReels({ page: 2, offset: 5 });
+    expect(result.page).toBe(2);
+    expect(result.offset).toBe(5);
+    expect(result.total).toBe(5);
+    expect(result.items[0]?.id).toBe('r2');
+  });
+
+  it('fetchReels coerces numeric ids and only sends page/offset', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/fetch-reels`, async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: {
+              reels: [{ id: 42, title: 'Numeric id', status: 'PENDING' }],
+              total: 1,
+            },
+          }),
+        );
+      }),
+    );
+    const result = await fetchReels({ page: 1, offset: 10 });
+    expect(body).toEqual({ page: 1, offset: 10 });
+    expect(result.items[0]?.id).toBe('42');
+  });
+
+  it('fetchReel POSTs id and returns one reel', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/fetch-reel`, async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: { id: '1', title: 'One reel', status: 'DRAFT' },
+          }),
+        );
+      }),
+    );
+    const reel = await fetchReel('1');
+    expect(body).toEqual({ id: '1' });
+    expect(reel).toMatchObject({ id: '1', title: 'One reel' });
+  });
+
+  it('fetchReelCategories parses data.categories', async () => {
+    server.use(
+      rest.post(
+        `${REELS_API}/stories/v1/fetch-reel-categories`,
+        (_req, res, ctx) =>
+          res(
+            ctx.json({
+              status_code: 200,
+              data: {
+                categories: [
+                  { id: 1, name: 'Volunteering', slug: 'volunteering' },
+                  { id: 2, name: 'Sports' },
+                ],
+              },
+            }),
+          ),
+      ),
+    );
+    const categories = await fetchReelCategories();
+    expect(categories).toEqual([
+      { id: 1, name: 'Volunteering', slug: 'volunteering' },
+      { id: 2, name: 'Sports' },
+    ]);
+  });
+
+  it('updateReel POSTs id + fields', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/update-reel`, async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(
+          ctx.json({ status_code: 200, message: 'Reel updated successfully' }),
+        );
+      }),
+    );
+    const message = await updateReel({ id: '1', title: 'Updated title' });
+    expect(message).toBe('Reel updated successfully');
+    expect(body).toMatchObject({ id: '1', title: 'Updated title' });
   });
 });

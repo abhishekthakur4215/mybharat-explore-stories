@@ -43,20 +43,19 @@ export function parseAdminCreatedAtMs(raw?: string | null): number {
 }
 
 /**
- * When true, Reel and Media appear in the Content Type filter.
- * Keep false until those content APIs are wired into management.
+ * When true, Media appears in the Content Type filter.
+ * Keep false until the Media API is wired into management.
  */
-export const SHOW_REEL_MEDIA_CONTENT_TYPE_FILTER = false;
+export const SHOW_MEDIA_CONTENT_TYPE_FILTER = false;
 
-/** Filter option labels — static until admin APIs are wired. */
+/** Filter option labels — Reel is live via fetch-reels. */
 export const ADMIN_CONTENT_TYPES = [
   'All',
   'Article',
   'Blog',
   'Podcast',
-  ...(SHOW_REEL_MEDIA_CONTENT_TYPE_FILTER
-    ? (['Reel', 'Media'] as const)
-    : []),
+  'Reel',
+  ...(SHOW_MEDIA_CONTENT_TYPE_FILTER ? (['Media'] as const) : []),
 ] as const;
 
 export const ADMIN_CATEGORIES = [

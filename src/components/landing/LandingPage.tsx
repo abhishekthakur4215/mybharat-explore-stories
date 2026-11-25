@@ -8,7 +8,7 @@ import { PodcastsSection } from '@/components/landing/podcasts/PodcastsSection';
 import { StoriesCreatingChangeSection } from '@/components/landing/stories-creating-change/StoriesCreatingChangeSection';
 
 /** Set to `true` when Moments from MY Bharat Community should appear on the landing page. */
-const SHOW_MOMENTS_SECTION = false;
+const SHOW_MOMENTS_SECTION = true;
 
 export function LandingPage() {
   return (

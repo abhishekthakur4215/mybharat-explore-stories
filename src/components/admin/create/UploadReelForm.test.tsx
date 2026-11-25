@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UploadReelForm } from '@/components/admin/create/UploadReelForm';
-import { postReel } from '@/lib/api/reels';
+import { postReel, uploadReelMedia } from '@/lib/api/reels';
 
 jest.mock('@/lib/api/reels', () => ({
   ...jest.requireActual('@/lib/api/reels'),
@@ -24,12 +24,44 @@ jest.mock('@/lib/api/states-districts', () => ({
   fetchMasterDistricts: jest.fn(async () => []),
 }));
 
+jest.mock('@/contexts/context', () => ({
+  useApp: () => ({
+    user: {
+      name: 'Aishwarya singh',
+      type: 2,
+      state_id: 5,
+      district_id: 101,
+      userId: 1,
+    },
+    isLogin: true,
+    isLoading: false,
+    login: jest.fn(),
+    logout: jest.fn(),
+  }),
+}));
+
 const mockPostReel = postReel as jest.Mock;
+const mockUploadReelMedia = uploadReelMedia as jest.Mock;
 
 describe('UploadReelForm blog category and tags', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockPostReel.mockResolvedValue('Reel saved.');
+    mockUploadReelMedia.mockResolvedValue('https://cdn.test/reels/thumb.jpg');
+    if (!URL.createObjectURL) {
+      Object.defineProperty(URL, 'createObjectURL', {
+        configurable: true,
+        writable: true,
+        value: jest.fn(() => 'blob:mock-preview'),
+      });
+    }
+    if (!URL.revokeObjectURL) {
+      Object.defineProperty(URL, 'revokeObjectURL', {
+        configurable: true,
+        writable: true,
+        value: jest.fn(),
+      });
+    }
   });
 
   it('shows the blog categories and a tags field that unlocks after choosing one', async () => {
@@ -90,6 +122,30 @@ describe('UploadReelForm blog category and tags', () => {
     const message = await screen.findByText(/Please fill:/i);
     expect(message.textContent).toMatch(/Category/);
     expect(message.textContent).toMatch(/Tags/);
+    expect(mockPostReel).not.toHaveBeenCalled();
+  });
+
+  it('uploads thumbnail via presign as soon as a file is selected', async () => {
+    render(<UploadReelForm />);
+    const file = new File(['thumb-bytes'], 'thumb.jpg', { type: 'image/jpeg' });
+    const input = document.querySelector(
+      'input[type="file"][accept*="image/jpeg"]',
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: {
+        0: file,
+        length: 1,
+        item: (index: number) => (index === 0 ? file : null),
+        [Symbol.iterator]: function* () {
+          yield file;
+        },
+      },
+    });
+    fireEvent.change(input);
+    await waitFor(() => expect(mockUploadReelMedia).toHaveBeenCalledTimes(1));
+    expect(mockUploadReelMedia).toHaveBeenCalledWith(file);
     expect(mockPostReel).not.toHaveBeenCalled();
   });
 });

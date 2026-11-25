@@ -14,7 +14,7 @@ import { getPresignedUploadUrl } from '@/lib/api/blogs';
 export const REELS_S3_FOLDER = 'reels';
 const REQUEST_TIMEOUT_MS = 30_000;
 
-export type ReelStatus = 'DRAFT' | 'PUBLISHED';
+export type ReelStatus = 'DRAFT' | 'PENDING' | 'PUBLISHED';
 export type ReelVideoSource = 'UPLOAD' | 'URL';
 
 /** Body of POST /post-reel (snake_case, as the backend expects). */
@@ -93,10 +93,196 @@ async function reelsPost<T>(path: string, body: unknown): Promise<Envelope<T>> {
   return json ?? {};
 }
 
-/** POST /post-reel: Save as Draft (status DRAFT) or Publish (status PUBLISHED). */
+/** POST /post-reel: Save as Draft (DRAFT) or submit for review (PENDING). */
 export async function postReel(payload: PostReelPayload): Promise<string> {
   const json = await reelsPost<unknown>('/post-reel', payload);
   return json.message?.trim() || 'Reel saved.';
+}
+
+/** One row from POST /fetch-reels (snake_case, mirrors vms_reels). */
+export type ReelListItem = {
+  id: string;
+  title?: string;
+  description?: string | null;
+  thumbnail_url?: string | null;
+  video_url?: string | null;
+  video_source?: ReelVideoSource | string | null;
+  status?: string | null;
+  category_name?: string | null;
+  tag_name?: string | null;
+  creator_name?: string | null;
+  creator_type?: string | null;
+  creator_profile_image_url?: string | null;
+  view_count?: number | string | null;
+  like_count?: number | string | null;
+  created_at?: string | null;
+  published_at?: string | null;
+  posted_at?: string | null;
+  created_by?: string | null;
+  [key: string]: unknown;
+};
+
+export type FetchReelsPage = {
+  items: ReelListItem[];
+  total: number;
+  page: number;
+  offset: number;
+};
+
+export type FetchReelsOptions = {
+  page?: number;
+  /** Page size (API field name is `offset`). */
+  offset?: number;
+};
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function toPositiveInt(value: unknown, fallback: number): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : fallback;
+}
+
+/** Normalize one API row — accept `id` or `reel_id` as string/number. */
+function normalizeReelItem(item: unknown): ReelListItem | null {
+  const record = asRecord(item);
+  if (!record) return null;
+  const rawId = record.id ?? record.reel_id;
+  if (rawId == null || rawId === '') return null;
+  const id = String(rawId).trim();
+  if (!id) return null;
+  return { ...record, id };
+}
+
+function extractReelItems(data: unknown): ReelListItem[] {
+  const fromArray = (value: unknown): ReelListItem[] => {
+    if (!Array.isArray(value)) return [];
+    return value
+      .map(normalizeReelItem)
+      .filter((item): item is ReelListItem => item != null);
+  };
+
+  if (Array.isArray(data)) return fromArray(data);
+
+  const record = asRecord(data);
+  if (!record) return [];
+  for (const key of ['reels', 'items', 'rows', 'list', 'data']) {
+    const items = fromArray(record[key]);
+    if (items.length > 0 || Array.isArray(record[key])) return items;
+  }
+  return [];
+}
+
+function extractTotal(data: unknown, itemsLength: number): number {
+  const record = asRecord(data);
+  if (!record) return itemsLength;
+  for (const key of ['total', 'total_count', 'count', 'totalCount']) {
+    if (record[key] != null) return toPositiveInt(record[key], itemsLength);
+  }
+  const pagination = asRecord(record.pagination);
+  if (pagination?.total != null) {
+    return toPositiveInt(pagination.total, itemsLength);
+  }
+  return itemsLength;
+}
+
+/**
+ * POST /fetch-reels — paginated admin list (My Stories table).
+ * Body uses `offset` as page size (backend naming). Extra filter fields → 400.
+ */
+export async function fetchReels(
+  options?: FetchReelsOptions,
+): Promise<FetchReelsPage> {
+  const page = Math.max(1, options?.page ?? 1);
+  const offset = Math.max(1, options?.offset ?? 10);
+  // Backend currently accepts only page/offset (extra fields → 400).
+  const json = await reelsPost<unknown>('/fetch-reels', { page, offset });
+  const items = extractReelItems(json.data ?? json);
+  const total = extractTotal(json.data ?? json, items.length);
+  return { items, total, page, offset };
+}
+
+/** One option from POST /fetch-reel-categories. */
+export type ReelCategory = {
+  id: number;
+  name: string;
+  slug?: string;
+};
+
+function extractReelCategories(data: unknown): ReelCategory[] {
+  const record = asRecord(data);
+  const raw = Array.isArray(data)
+    ? data
+    : Array.isArray(record?.categories)
+      ? record.categories
+      : Array.isArray(record?.items)
+        ? record.items
+        : Array.isArray(record?.rows)
+          ? record.rows
+          : [];
+  return raw
+    .map((item) => {
+      const row = asRecord(item);
+      if (!row) return null;
+      const id = Number(row.id);
+      const name = typeof row.name === 'string' ? row.name.trim() : '';
+      if (!Number.isInteger(id) || !name) return null;
+      return {
+        id,
+        name,
+        ...(typeof row.slug === 'string' ? { slug: row.slug } : {}),
+      } satisfies ReelCategory;
+    })
+    .filter((item): item is ReelCategory => item != null);
+}
+
+/** POST /fetch-reel-categories — category options for Upload Reel. */
+export async function fetchReelCategories(): Promise<ReelCategory[]> {
+  const json = await reelsPost<unknown>('/fetch-reel-categories', {});
+  return extractReelCategories(json.data ?? json);
+}
+
+/**
+ * POST /fetch-reel — single reel by id (edit / detail).
+ * Not used for My Stories list (that is /fetch-reels).
+ */
+export async function fetchReel(id: string): Promise<ReelListItem | null> {
+  const trimmed = id.trim();
+  if (!trimmed) return null;
+  const json = await reelsPost<unknown>('/fetch-reel', { id: trimmed });
+  const data = json.data ?? json;
+  const direct = normalizeReelItem(data);
+  if (direct) return direct;
+  const record = asRecord(data);
+  if (!record) return null;
+  return (
+    normalizeReelItem(record.reel) ??
+    normalizeReelItem(record.item) ??
+    normalizeReelItem(record.data) ??
+    null
+  );
+}
+
+/** Body of POST /update-reel. */
+export type UpdateReelPayload = Partial<Omit<PostReelPayload, 'title'>> & {
+  id: string;
+  title?: string;
+};
+
+/** POST /update-reel — patch an existing reel. */
+export async function updateReel(payload: UpdateReelPayload): Promise<string> {
+  const id = payload.id?.trim();
+  if (!id) {
+    throw toReelsApiError('Reel id is required to update.', 0);
+  }
+  const json = await reelsPost<unknown>('/update-reel', {
+    ...payload,
+    id,
+  });
+  return json.message?.trim() || 'Reel updated.';
 }
 
 /** "MY Bharat Volunteer" -> "MY_BHARAT_VOLUNTEER" (backend dropdown code). */

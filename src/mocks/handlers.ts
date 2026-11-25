@@ -248,6 +248,55 @@ export const handlers = [
     );
   }),
 
+  rest.post(`${SEARCH_API}/reels_list`, (_req, res, ctx) => {
+    return res(
+      ctx.json({
+        statusCode: 200,
+        total: 2,
+        records: [
+          {
+            _source: {
+              id: 'reel-learning-leading',
+              title: 'Learning Today, Leading Tomorrow',
+              description:
+                'A short reel capturing how youth volunteers turn everyday service into lasting community leadership.',
+              category_name: 'Volunteering',
+              tags: ['Volunteering', 'Community Outreach'],
+              creator_name: 'Sneha Verma',
+              creator_state: 'Rajasthan',
+              creator_district: 'Jaipur',
+              published_at: '2026-10-15T10:00:00Z',
+              like_count: 3200,
+              view_count: 12400,
+              duration_sec: 36,
+              thumbnail_url: '/images/journeys/reel-1.jpg',
+              video_url: '/videos/reel-1.mp4',
+            },
+          },
+          {
+            _source: {
+              id: 'reel-designing-future',
+              title: 'Designing the Future with Passion',
+              description:
+                'Young innovators share how creative collaboration helps them design solutions for tomorrow.',
+              category_name: 'Events',
+              tags: ['Events', 'Youth Leadership'],
+              creator_name: 'Arjun Patel',
+              creator_state: 'Assam',
+              creator_district: 'Bongaigaon',
+              published_at: '2026-10-12T10:00:00Z',
+              like_count: 3200,
+              view_count: 10800,
+              duration_sec: 54,
+              thumbnail_url: '/images/journeys/reel-2.jpg',
+              video_url: '/videos/reel-2.mp4',
+            },
+          },
+        ],
+      }),
+    );
+  }),
+
 
   rest.post(`${WP}/fetch-blog-kpi`, (_req, res, ctx) =>
     res(

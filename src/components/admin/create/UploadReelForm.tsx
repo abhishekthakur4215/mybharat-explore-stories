@@ -12,11 +12,14 @@ import {
 } from 'react';
 
 import { Toast } from '@/components/ui/Toast/Toast';
+import { useApp } from '@/contexts/context';
 import {
   buildMyStoriesManagementHref,
   resolveMyStoriesTypeParam,
+  writeCachedMyStoriesTypeParam,
 } from '@/lib/admin/my-stories-type';
-import { CREATOR_TYPES, type MediaUploadFile } from '@/data/reel-media-form';
+import { invalidateMyStoriesListCache } from '@/lib/admin/my-stories-list-cache';
+import { type MediaUploadFile } from '@/data/reel-media-form';
 import {
   isReelsApiConfigured,
   postReel,
@@ -29,10 +32,14 @@ import {
 import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import {
   EMPTY_WRITTEN_STORY_CATEGORY_TAGS,
+  WRITTEN_AUTHOR_TYPE_OPTIONS,
   getWrittenStoryTagsForCategory,
   listWrittenStoryCategories,
+  resolveWrittenAuthorTypeValue,
+  writtenAuthorTypeLabel,
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
+import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import {
   fetchMasterDistricts,
@@ -48,6 +55,7 @@ import {
 } from '@/lib/form/sanitizedTextHandlers';
 
 import { PlainShortDescriptionInput } from './written-story-form/PlainShortDescriptionInput';
+import { ValidatedDateInput } from './ValidatedDateInput';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
 import styles from './written-story.module.css';
 
@@ -64,28 +72,6 @@ function CameraIcon() {
         strokeLinejoin="round"
       />
       <circle cx="12" cy="13" r="2.75" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-function CalendarIcon() {
-  return (
-    <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
-      <rect
-        x="2.5"
-        y="4"
-        width="15"
-        height="13"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M2.5 8.5h15M6.5 2.5v3M13.5 2.5v3"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
     </svg>
   );
 }
@@ -109,6 +95,7 @@ function revokePreview(url?: string) {
 export function UploadReelForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useApp();
   const myStoriesHref = buildMyStoriesManagementHref(
     resolveMyStoriesTypeParam(searchParams.get('type')),
   );
@@ -118,9 +105,6 @@ export function UploadReelForm() {
     thumb: useId(),
     video: useId(),
     videoUrl: useId(),
-    creatorName: useId(),
-    creatorLocation: useId(),
-    creatorType: useId(),
     creatorImage: useId(),
     publishCreatorName: useId(),
     publishCreatorType: useId(),
@@ -135,7 +119,6 @@ export function UploadReelForm() {
   const [step, setStep] = useState<Step>(1);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const uploadedUrls = useRef(new Map<File, string>());
 
   // Step 1
   const [title, setTitle] = useState('');
@@ -162,31 +145,41 @@ export function UploadReelForm() {
     return `${tags.length} tags selected`;
   }, [category, tags]);
   const [thumbFiles, setThumbFiles] = useState<MediaUploadFile[]>([]);
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
+  const [thumbUploading, setThumbUploading] = useState(false);
 
   // Step 2
   const [videoSource, setVideoSource] = useState<VideoSource>('file');
   const [videoFiles, setVideoFiles] = useState<MediaUploadFile[]>([]);
+  const [uploadedVideoUrl, setUploadedVideoUrl] = useState('');
+  const [videoUploading, setVideoUploading] = useState(false);
   const [videoUrl, setVideoUrl] = useState('');
   const [creatorName, setCreatorName] = useState('');
   const [creatorLocation, setCreatorLocation] = useState('');
-  const [creatorType, setCreatorType] = useState('');
+  const [creatorType, setCreatorType] = useState('youth');
   const [creatorImageName, setCreatorImageName] = useState<string | undefined>();
   const [creatorImageFile, setCreatorImageFile] = useState<File | undefined>();
+  const [creatorImageUrl, setCreatorImageUrl] = useState('');
+  const [creatorUploading, setCreatorUploading] = useState(false);
   const [creatorImagePreview, setCreatorImagePreview] = useState<
     string | undefined
   >();
   const creatorImagePreviewRef = useRef(creatorImagePreview);
   creatorImagePreviewRef.current = creatorImagePreview;
 
-  // Step 3
+  // Step 3 — creator/location locked from getYouthProfile when available
   const [state, setState] = useState('');
   const [district, setDistrict] = useState('');
-  const [publishDate, setPublishDate] = useState('');
+  const [stateLocked, setStateLocked] = useState(false);
+  const [districtLocked, setDistrictLocked] = useState(false);
+  const [publishDate, setPublishDate] = useState(() => todayIstIsoDate());
 
   const [masterStates, setMasterStates] = useState<MasterState[]>([]);
   const [statesLoading, setStatesLoading] = useState(true);
   const [masterDistricts, setMasterDistricts] = useState<MasterDistrict[]>([]);
   const [districtsLoading, setDistrictsLoading] = useState(false);
+  const creatorTypeValue = resolveWrittenAuthorTypeValue(creatorType);
+  const locationEditable = !stateLocked || !districtLocked;
 
   const stateOptions = useMemo(
     () =>
@@ -294,6 +287,170 @@ export function UploadReelForm() {
     };
   }, [selectedStateId]);
 
+  // Prefill creator fields from getYouthProfile (via App context), same as article/blog.
+  useEffect(() => {
+    if (!user) return;
+    if (user.name) setCreatorName(user.name);
+    setCreatorType(resolveWrittenAuthorTypeValue(user.type));
+    setPublishDate(todayIstIsoDate());
+
+    const profilePic = (user.profile_pic || user.logoImage || '').trim();
+    if (!profilePic) return;
+    // Seed once from profile; skip if the user already picked/replaced an image.
+    setCreatorImageUrl((prev) => prev || profilePic);
+    setCreatorImagePreview((prev) => prev || profilePic);
+    setCreatorImageName((prev) => prev || 'Profile photo');
+  }, [user]);
+
+  useEffect(() => {
+    setPublishDate(todayIstIsoDate());
+  }, [step]);
+
+  useEffect(() => {
+    if (stateOptions.length === 0) return;
+    if (!user?.state_id) {
+      setStateLocked(false);
+      return;
+    }
+    const nextState = String(user.state_id);
+    if (stateOptions.some((item) => String(item.id) === nextState)) {
+      setState(nextState);
+      setStateLocked(true);
+      return;
+    }
+    setStateLocked(false);
+    setState((prev) => (prev === nextState ? '' : prev));
+  }, [user?.state_id, stateOptions]);
+
+  useEffect(() => {
+    if (districtOptions.length === 0) return;
+    const userDistrictId = user?.district_id ?? user?.city_id;
+    if (!userDistrictId) {
+      setDistrictLocked(false);
+      return;
+    }
+    const nextDistrict = String(userDistrictId);
+    if (districtOptions.some((item) => String(item.id) === nextDistrict)) {
+      setDistrict(nextDistrict);
+      setDistrictLocked(true);
+      return;
+    }
+    setDistrictLocked(false);
+    setDistrict((prev) => (prev === nextDistrict ? '' : prev));
+  }, [user?.district_id, user?.city_id, districtOptions]);
+
+  useEffect(() => {
+    const parts = [
+      stateOptions.find((item) => String(item.id) === state)?.label,
+      districtOptions.find((item) => String(item.id) === district)?.label,
+    ].filter(Boolean);
+    if (parts.length) setCreatorLocation(parts.join(', '));
+  }, [state, district, stateOptions, districtOptions]);
+
+  function onStateChange(next: string) {
+    if (stateLocked) return;
+    setState(next);
+    setDistrict('');
+    if (districtLocked) setDistrictLocked(false);
+  }
+
+  function onDistrictChange(next: string) {
+    if (districtLocked) return;
+    setDistrict(next);
+  }
+
+  function handleThumbFilesChange(files: MediaUploadFile[]) {
+    if (!files.length) {
+      setThumbFiles([]);
+      setThumbnailUrl('');
+      setThumbUploading(false);
+      return;
+    }
+
+    const picked = files[0];
+    if (!picked?.file) {
+      setThumbFiles(files);
+      return;
+    }
+
+    setThumbFiles(files);
+    setThumbUploading(true);
+    setThumbnailUrl('');
+
+    void uploadReelMedia(picked.file)
+      .then((fileUrl) => {
+        setThumbnailUrl(fileUrl);
+        setThumbFiles([
+          {
+            id: picked.id,
+            name: picked.name,
+            sizeLabel: picked.sizeLabel,
+            previewUrl: picked.previewUrl,
+          },
+        ]);
+      })
+      .catch((error) => {
+        setThumbFiles([]);
+        setThumbnailUrl('');
+        setToast({
+          type: 'error',
+          message:
+            error instanceof Error && error.message
+              ? error.message
+              : 'Thumbnail upload failed. Please try again.',
+        });
+      })
+      .finally(() => {
+        setThumbUploading(false);
+      });
+  }
+
+  function handleVideoFilesChange(files: MediaUploadFile[]) {
+    if (!files.length) {
+      setVideoFiles([]);
+      setUploadedVideoUrl('');
+      setVideoUploading(false);
+      return;
+    }
+
+    const picked = files[0];
+    if (!picked?.file) {
+      setVideoFiles(files);
+      return;
+    }
+
+    setVideoFiles(files);
+    setVideoUploading(true);
+    setUploadedVideoUrl('');
+
+    void uploadReelMedia(picked.file)
+      .then((fileUrl) => {
+        setUploadedVideoUrl(fileUrl);
+        setVideoFiles([
+          {
+            id: picked.id,
+            name: picked.name,
+            sizeLabel: picked.sizeLabel,
+            previewUrl: picked.previewUrl,
+          },
+        ]);
+      })
+      .catch((error) => {
+        setVideoFiles([]);
+        setUploadedVideoUrl('');
+        setToast({
+          type: 'error',
+          message:
+            error instanceof Error && error.message
+              ? error.message
+              : 'Video upload failed. Please try again.',
+        });
+      })
+      .finally(() => {
+        setVideoUploading(false);
+      });
+  }
+
   function setCreatorImage(file: File | undefined) {
     if (file && file.size > CREATOR_IMAGE_MAX_BYTES) {
       setToast({
@@ -304,13 +461,39 @@ export function UploadReelForm() {
     }
     revokePreview(creatorImagePreview);
     setCreatorImageFile(file);
+    setCreatorImageUrl('');
     if (!file) {
       setCreatorImageName(undefined);
       setCreatorImagePreview(undefined);
+      setCreatorUploading(false);
       return;
     }
     setCreatorImageName(file.name);
     setCreatorImagePreview(URL.createObjectURL(file));
+    setCreatorUploading(true);
+
+    void uploadReelMedia(file)
+      .then((fileUrl) => {
+        setCreatorImageUrl(fileUrl);
+        setCreatorImageFile(undefined);
+      })
+      .catch((error) => {
+        revokePreview(creatorImagePreviewRef.current);
+        setCreatorImageFile(undefined);
+        setCreatorImageName(undefined);
+        setCreatorImagePreview(undefined);
+        setCreatorImageUrl('');
+        setToast({
+          type: 'error',
+          message:
+            error instanceof Error && error.message
+              ? error.message
+              : 'Creator image upload failed. Please try again.',
+        });
+      })
+      .finally(() => {
+        setCreatorUploading(false);
+      });
   }
 
   function goBack() {
@@ -322,7 +505,7 @@ export function UploadReelForm() {
     if (step < 3) setStep((prev) => (prev + 1) as Step);
   }
 
-  /** Required fields per backend: draft needs a title; publish needs all of these. */
+  /** Required fields per backend: draft needs a title; submit/publish needs all of these. */
   function missingFields(status: ReelStatus): string[] {
     const missing: string[] = [];
     if (!title.trim()) missing.push('Reel Title');
@@ -330,25 +513,34 @@ export function UploadReelForm() {
     if (!description.trim()) missing.push('Reel Description');
     if (!category) missing.push('Category');
     if (!tags.length) missing.push('Tags');
-    if (!thumbFiles[0]?.file) missing.push('Reel Thumbnail');
-    if (videoSource === 'file' ? !videoFiles[0]?.file : !videoUrl.trim()) {
+    if (!thumbnailUrl.trim()) missing.push('Reel Thumbnail');
+    if (videoSource === 'file' ? !uploadedVideoUrl.trim() : !videoUrl.trim()) {
       missing.push(videoSource === 'file' ? 'Video file' : 'Video URL');
     }
     if (!creatorName.trim()) missing.push('Creator Name');
     return missing;
   }
 
-  /** Upload each File once; a retry after a failed save reuses the earlier URL. */
-  async function uploadOnce(file: File): Promise<string> {
-    const cached = uploadedUrls.current.get(file);
-    if (cached) return cached;
-    const url = await uploadReelMedia(file);
-    uploadedUrls.current.set(file, url);
-    return url;
+  /** Safety fallback if a File is still present without a CDN URL. */
+  async function ensureUploadedUrl(
+    existingUrl: string,
+    file: File | undefined,
+  ): Promise<string | undefined> {
+    if (existingUrl.trim()) return existingUrl.trim();
+    if (!file) return undefined;
+    return uploadReelMedia(file);
   }
 
   async function submitReel(status: ReelStatus) {
-    if (submitting) return;
+    if (submitting || thumbUploading || videoUploading || creatorUploading) {
+      if (thumbUploading || videoUploading || creatorUploading) {
+        setToast({
+          type: 'error',
+          message: 'Please wait for media upload to finish.',
+        });
+      }
+      return;
+    }
     if (!isReelsApiConfigured()) {
       setToast({
         type: 'error',
@@ -366,34 +558,53 @@ export function UploadReelForm() {
     }
     setSubmitting(true);
     try {
-      const thumbnailFile = thumbFiles[0]?.file;
-      const videoFile = videoFiles[0]?.file;
       const payload: PostReelPayload = { title: title.trim(), status };
       if (description.trim()) payload.description = description.trim();
       if (category) payload.category_name = category;
       if (tags.length) payload.tags = tags;
-      if (thumbnailFile) payload.thumbnail_url = await uploadOnce(thumbnailFile);
-      if (videoSource === 'file' && videoFile) {
-        payload.video_source = 'UPLOAD';
-        payload.video_url = await uploadOnce(videoFile);
-      } else if (videoSource === 'url' && videoUrl.trim()) {
+
+      const resolvedThumb = await ensureUploadedUrl(
+        thumbnailUrl,
+        thumbFiles[0]?.file,
+      );
+      if (resolvedThumb) payload.thumbnail_url = resolvedThumb;
+
+      if (videoSource === 'file') {
+        const resolvedVideo = await ensureUploadedUrl(
+          uploadedVideoUrl,
+          videoFiles[0]?.file,
+        );
+        if (resolvedVideo) {
+          payload.video_source = 'UPLOAD';
+          payload.video_url = resolvedVideo;
+        }
+      } else if (videoUrl.trim()) {
         payload.video_source = 'URL';
         payload.video_url = videoUrl.trim();
       }
+
       if (creatorName.trim()) payload.creator_name = creatorName.trim();
-      const creatorTypeCode = creatorType ? toCreatorTypeCode(creatorType) : undefined;
+      const creatorTypeCode = toCreatorTypeCode(
+        writtenAuthorTypeLabel(creatorTypeValue),
+      );
       if (creatorTypeCode) payload.creator_type = creatorTypeCode;
       if (creatorLocation.trim()) payload.creator_location = creatorLocation.trim();
-      if (creatorImageFile) {
-        payload.creator_image_url = await uploadOnce(creatorImageFile);
+      const resolvedCreatorImage = await ensureUploadedUrl(
+        creatorImageUrl,
+        creatorImageFile,
+      );
+      if (resolvedCreatorImage) {
+        payload.creator_image_url = resolvedCreatorImage;
       }
       if (state) payload.state_code = state;
       if (district) payload.district_code = district;
       const publishAt = toPublishAt(publishDate);
       if (publishAt) payload.publish_at = publishAt;
       await postReel(payload);
-      if (status === 'PUBLISHED') {
-        router.push(myStoriesHref);
+      writeCachedMyStoriesTypeParam('reel');
+      invalidateMyStoriesListCache('reel');
+      if (status === 'PENDING' || status === 'PUBLISHED') {
+        router.push(buildMyStoriesManagementHref('reel'));
         return;
       }
       setToast({ type: 'success', message: 'Draft saved successfully.' });
@@ -411,7 +622,8 @@ export function UploadReelForm() {
   }
 
   function onPublish() {
-    void submitReel('PUBLISHED');
+    // Publish submits for moderation review (Pending), same as blog/podcast.
+    void submitReel('PENDING');
   }
 
 
@@ -421,10 +633,13 @@ export function UploadReelForm() {
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.inner}>
-        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <ReturnNavLink href={myStoriesHref}>
+    <div className={`ux4g-container-fluid ${styles.page}`}>
+      <div className={`ux4g-container-fluid ${styles.inner}`}>
+        <nav
+          className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.breadcrumb}`}
+          aria-label="Breadcrumb"
+        >
+          <ReturnNavLink href={myStoriesHref} className="ux4g-text-primary">
             My Stories
           </ReturnNavLink>
           <span aria-hidden="true">/</span>
@@ -432,24 +647,38 @@ export function UploadReelForm() {
         </nav>
 
         <header className={styles.header}>
-          <h1 className={styles.title}>Upload Reel</h1>
-          <p className={styles.subtitle}>
+          <h1
+            className={`ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.title}`}
+          >
+            Upload Reel
+          </h1>
+          <p
+            className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
+          >
             Upload short videos highlighting youth moments, activities, and
             achievements.
           </p>
         </header>
 
         {step === 1 ? (
-          <section className={styles.card} aria-labelledby="reel-step-1">
+          <section
+            className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
+            aria-labelledby="reel-step-1"
+          >
             <div className={styles.sectionHead}>
               <span className={styles.stepBadge} aria-hidden="true">
                 1
               </span>
               <div>
-                <h2 id="reel-step-1" className={styles.sectionTitle}>
+                <h2
+                  id="reel-step-1"
+                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.sectionTitle}`}
+                >
                   Reel Details
                 </h2>
-                <p className={styles.sectionHint}>
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
                   Basic information displayed on reel cards and detail page.
                 </p>
               </div>
@@ -655,7 +884,7 @@ export function UploadReelForm() {
                 <MediaFileUploadZone
                   inputId={ids.thumb}
                   files={thumbFiles}
-                  onChange={setThumbFiles}
+                  onChange={handleThumbFilesChange}
                   accept={IMAGE_ACCEPT}
                   hint="File type: JPG PNG Max size: 5 MB"
                   dropTitle="Drop file here"
@@ -663,6 +892,8 @@ export function UploadReelForm() {
                   maxSizeBytes={THUMBNAIL_MAX_BYTES}
                   maxSizeError="Thumbnail must be 5 MB or less."
                   acceptError="Only JPG or PNG images are allowed."
+                  uploading={thumbUploading}
+                  disabled={thumbUploading || submitting}
                 />
               </div>
             </div>
@@ -682,16 +913,24 @@ export function UploadReelForm() {
         ) : null}
 
         {step === 2 ? (
-          <section className={styles.card} aria-labelledby="reel-step-2">
+          <section
+            className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
+            aria-labelledby="reel-step-2"
+          >
             <div className={styles.sectionHead}>
               <span className={styles.stepBadge} aria-hidden="true">
                 2
               </span>
               <div>
-                <h2 id="reel-step-2" className={styles.sectionTitle}>
+                <h2
+                  id="reel-step-2"
+                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.sectionTitle}`}
+                >
                   Reel Content
                 </h2>
-                <p className={styles.sectionHint}>
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
                   Upload video and creator information.
                 </p>
               </div>
@@ -711,7 +950,10 @@ export function UploadReelForm() {
                     className={`${styles.sourceTab} ${
                       videoSource === 'file' ? styles.sourceTabActive : ''
                     }`}
-                    onClick={() => setVideoSource('file')}
+                    onClick={() => {
+                      setVideoSource('file');
+                      setVideoUrl('');
+                    }}
                   >
                     Upload Video File
                   </button>
@@ -722,7 +964,12 @@ export function UploadReelForm() {
                     className={`${styles.sourceTab} ${
                       videoSource === 'url' ? styles.sourceTabActive : ''
                     }`}
-                    onClick={() => setVideoSource('url')}
+                    onClick={() => {
+                      setVideoSource('url');
+                      setVideoFiles([]);
+                      setUploadedVideoUrl('');
+                      setVideoUploading(false);
+                    }}
                   >
                     Add Video URL
                   </button>
@@ -732,13 +979,15 @@ export function UploadReelForm() {
                   <MediaFileUploadZone
                     inputId={ids.video}
                     files={videoFiles}
-                    onChange={setVideoFiles}
+                    onChange={handleVideoFilesChange}
                     accept="video/mp4,video/quicktime,.mp4,.mov"
                     hint="File type: MP4, MOV. Max 200MB"
                     dropTitle="Drop video file here"
                     listLabel="Uploaded video"
                     maxSizeBytes={200 * 1024 * 1024}
                     maxSizeError="Video must be 200 MB or less. Please choose a smaller file."
+                    uploading={videoUploading}
+                    disabled={videoUploading || submitting}
                   />
                 ) : (
                   <div className={styles.field}>
@@ -759,96 +1008,50 @@ export function UploadReelForm() {
               </div>
 
               <div className={styles.creatorBlock}>
-                <h3 className={styles.creatorHeading}>Creator Details</h3>
+                <h3 className={styles.creatorHeading}>Creator Image</h3>
+                <p className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}>
+                  Loaded from your profile. You can change it if you want.
+                </p>
 
-                <div className={styles.fieldRow}>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor={ids.creatorName}>
-                      Creator Name
-                    </label>
-                    <input
-                      id={ids.creatorName}
-                      className={styles.input}
-                      value={creatorName}
-                      onChange={(event) => setCreatorName(event.target.value)}
-                      placeholder="Enter creator name"
-                      maxLength={120}
-                    />
-                  </div>
-                  <div className={styles.field}>
+                <div className={styles.field}>
+                  <div className={styles.creatorImageRow}>
                     <label
-                      className={styles.label}
-                      htmlFor={ids.creatorLocation}
+                      className={styles.creatorThumb}
+                      htmlFor={ids.creatorImage}
                     >
-                      Location
+                      {creatorImagePreview ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- local blob / profile preview
+                        <img src={creatorImagePreview} alt="" />
+                      ) : (
+                        <CameraIcon />
+                      )}
                     </label>
-                    <input
-                      id={ids.creatorLocation}
-                      className={styles.input}
-                      value={creatorLocation}
-                      onChange={(event) =>
-                        setCreatorLocation(event.target.value)
-                      }
-                      placeholder="Enter location"
-                      maxLength={120}
-                    />
-                  </div>
-                </div>
-
-                <div className={styles.fieldRow}>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor={ids.creatorType}>
-                      Creator Type
-                    </label>
-                    <select
-                      id={ids.creatorType}
-                      className={styles.select}
-                      value={creatorType}
-                      onChange={(event) => setCreatorType(event.target.value)}
-                    >
-                      <option value="">Select creator type</option>
-                      {CREATOR_TYPES.map((item) => (
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className={styles.field}>
-                    <span className={styles.label}>Creator Image</span>
-                    <div className={styles.creatorImageRow}>
+                    <div className={styles.creatorUploadMeta}>
                       <label
-                        className={styles.creatorThumb}
+                        className={styles.creatorUploadLink}
                         htmlFor={ids.creatorImage}
                       >
-                        {creatorImagePreview ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- local blob preview
-                          <img src={creatorImagePreview} alt="" />
-                        ) : (
-                          <CameraIcon />
-                        )}
+                        {creatorUploading
+                          ? 'Uploading…'
+                          : creatorImagePreview || creatorImageUrl
+                            ? 'Change Profile photo'
+                            : 'Upload Profile Image'}
                       </label>
-                      <div className={styles.creatorUploadMeta}>
-                        <label
-                          className={styles.creatorUploadLink}
-                          htmlFor={ids.creatorImage}
-                        >
-                          {creatorImageName || 'Upload Profile Image'}
-                        </label>
+                      {!creatorImagePreview && !creatorImageUrl ? (
                         <p className={styles.helpText}>JPG, PNG. Max 2MB</p>
-                      </div>
-                      <input
-                        id={ids.creatorImage}
-                        className={styles.fileInput}
-                        type="file"
-                        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                        onChange={(event) => {
-                          setCreatorImage(event.target.files?.[0]);
-                          event.target.value = '';
-                        }}
-                      />
+                      ) : null}
                     </div>
+                    <input
+                      id={ids.creatorImage}
+                      className={styles.fileInput}
+                      type="file"
+                      accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                      disabled={creatorUploading || submitting}
+                      onChange={(event) => {
+                        setCreatorImage(event.target.files?.[0]);
+                        event.target.value = '';
+                      }}
+                    />
                   </div>
                 </div>
               </div>
@@ -866,17 +1069,27 @@ export function UploadReelForm() {
         ) : null}
 
         {step === 3 ? (
-          <section className={styles.card} aria-labelledby="reel-step-3">
+          <section
+            className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
+            aria-labelledby="reel-step-3"
+          >
             <div className={styles.sectionHead}>
               <span className={styles.stepBadge} aria-hidden="true">
                 3
               </span>
               <div>
-                <h2 id="reel-step-3" className={styles.sectionTitle}>
+                <h2
+                  id="reel-step-3"
+                  className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.sectionTitle}`}
+                >
                   Creator &amp; Publishing Details
                 </h2>
-                <p className={styles.sectionHint}>
-                  Manage contributor details and story visibility.
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
+                  {locationEditable
+                    ? 'Creator name is from your profile. State and district can be selected when not available on your profile.'
+                    : 'These details are auto-filled from your profile and cannot be edited.'}
                 </p>
               </div>
             </div>
@@ -884,113 +1097,146 @@ export function UploadReelForm() {
             <div className={styles.fields}>
               <div className={styles.field}>
                 <label
-                  className={styles.label}
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
                   htmlFor={ids.publishCreatorName}
                 >
                   Creator Name
+                  <span className={styles.required}>*</span>
                 </label>
-                <PlainShortDescriptionInput
-                  id={ids.publishCreatorName}
-                  singleLine
-                  showCounter={false}
-                  value={creatorName}
-                  onChange={setCreatorName}
-                  placeholder="Enter creator name"
-                  maxLength={120}
-                  ariaLabel="Creator Name"
-                />
+                <div className={`ux4g-input ${styles.readOnlyControl}`}>
+                  <input
+                    id={ids.publishCreatorName}
+                    className={`ux4g-input-input ${styles.readOnlyField}`}
+                    value={creatorName}
+                    readOnly
+                    tabIndex={-1}
+                    placeholder="Creator name autofill"
+                    maxLength={120}
+                    autoComplete="off"
+                    required
+                    aria-readonly="true"
+                    onFocus={(event) => event.currentTarget.blur()}
+                  />
+                </div>
               </div>
 
               <div className={styles.field}>
                 <label
-                  className={styles.label}
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
                   htmlFor={ids.publishCreatorType}
                 >
                   Creator Type
+                  <span className={styles.required}>*</span>
                 </label>
-                <select
-                  id={ids.publishCreatorType}
-                  className={styles.select}
-                  value={creatorType}
-                  onChange={(event) => setCreatorType(event.target.value)}
-                >
-                  <option value="">Select creator type</option>
-                  {CREATOR_TYPES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
+                <div className={`ux4g-input ${styles.readOnlyControl}`}>
+                  <select
+                    id={ids.publishCreatorType}
+                    className={`ux4g-input-input ${styles.selectNative}`}
+                    value={creatorTypeValue}
+                    disabled
+                    required
+                  >
+                    {WRITTEN_AUTHOR_TYPE_OPTIONS.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                  <label className={styles.label} htmlFor={ids.state}>
-                    State
-                  </label>
-                  <select
-                    id={ids.state}
-                    className={styles.select}
-                    value={state}
-                    onChange={(event) => {
-                      setState(event.target.value);
-                      setDistrict('');
-                    }}
-                    disabled={statesLoading}
+                  <label
+                    className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                    htmlFor={ids.state}
                   >
-                    <option value="">
-                      {statesLoading ? 'Loading states...' : 'Select State'}
-                    </option>
-                    {stateOptions.map((item) => (
-                      <option key={item.id} value={String(item.id)}>
-                        {item.label}
+                    State
+                    <span className={styles.required}>*</span>
+                  </label>
+                  <div
+                    className={`ux4g-input ${
+                      stateLocked ? styles.readOnlyControl : ''
+                    }`}
+                  >
+                    <select
+                      id={ids.state}
+                      className={`ux4g-input-input ${styles.selectNative}`}
+                      value={state}
+                      disabled={stateLocked || statesLoading}
+                      required
+                      onChange={(event) => onStateChange(event.target.value)}
+                    >
+                      <option value="">
+                        {statesLoading ? 'Loading states...' : 'Select State'}
                       </option>
-                    ))}
-                  </select>
+                      {stateOptions.map((item) => (
+                        <option key={item.id} value={String(item.id)}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <div className={styles.field}>
-                  <label className={styles.label} htmlFor={ids.district}>
-                    District
-                  </label>
-                  <select
-                    id={ids.district}
-                    className={styles.select}
-                    value={district}
-                    onChange={(event) => setDistrict(event.target.value)}
-                    disabled={!state || districtsLoading}
+                  <label
+                    className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                    htmlFor={ids.district}
                   >
-                    <option value="">
-                      {!state
-                        ? 'Select District'
-                        : districtsLoading
-                          ? 'Loading districts...'
-                          : 'Select District'}
-                    </option>
-                    {districtOptions.map((item) => (
-                      <option key={item.id} value={String(item.id)}>
-                        {item.label}
+                    District
+                    <span className={styles.required}>*</span>
+                  </label>
+                  <div
+                    className={`ux4g-input ${
+                      districtLocked ? styles.readOnlyControl : ''
+                    }`}
+                  >
+                    <select
+                      id={ids.district}
+                      className={`ux4g-input-input ${styles.selectNative}`}
+                      value={district}
+                      disabled={
+                        districtLocked || !state || districtsLoading
+                      }
+                      required
+                      onChange={(event) =>
+                        onDistrictChange(event.target.value)
+                      }
+                    >
+                      <option value="">
+                        {!state
+                          ? 'Select District'
+                          : districtsLoading
+                            ? 'Loading districts...'
+                            : 'Select District'}
                       </option>
-                    ))}
-                  </select>
+                      {districtOptions.map((item) => (
+                        <option key={item.id} value={String(item.id)}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.publishDate}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.publishDate}
+                >
                   Publish Date
+                  <span className={styles.required}>*</span>
                 </label>
-                <div className={styles.dateField}>
-                  <input
-                    id={ids.publishDate}
-                    className={styles.input}
-                    type="date"
-                    value={publishDate}
-                    onChange={(event) => setPublishDate(event.target.value)}
-                  />
-                  <span className={styles.dateIcon}>
-                    <CalendarIcon />
-                  </span>
-                </div>
+                <ValidatedDateInput
+                  id={ids.publishDate}
+                  value={publishDate}
+                  onChange={() => {
+                    // Publish date is fixed to today (article/blog parity).
+                  }}
+                  required
+                  disabled
+                />
               </div>
             </div>
 

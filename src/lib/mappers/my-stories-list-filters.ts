@@ -158,3 +158,56 @@ export function buildMyStoriesPodcastListFilters(
 
   return { statuses: statusCodes, ...shared };
 }
+
+export type MyStoriesReelListFilters = {
+  status?: string;
+  statuses?: string[];
+  category_name?: string;
+  category_names?: string[];
+  from_date?: string;
+  to_date?: string;
+};
+
+/** Map UI status labels → reels API status strings. */
+export function adminStatusesToReelStatuses(
+  statuses: string[],
+): string[] | undefined {
+  if (statuses.length === 0) return undefined;
+
+  const mapLabel = (label: string): string | null => {
+    if (label === 'Draft') return 'DRAFT';
+    if (label === 'Pending') return 'PENDING';
+    if (label === 'Published') return 'PUBLISHED';
+    if (label === 'Unpublished') return 'ARCHIVED';
+    if (label === 'Rejected') return 'REJECTED';
+    return null;
+  };
+
+  const codes = new Set<string>();
+  for (const label of statuses) {
+    const code = mapLabel(label);
+    if (code) codes.add(code);
+  }
+  return codes.size > 0 ? [...codes] : undefined;
+}
+
+export function buildMyStoriesReelListFilters(
+  filters: FiltersState,
+): MyStoriesReelListFilters {
+  const dates = resolveMyStoriesDateRange(filters.dateFrom, filters.dateTo);
+  const categoryName = resolveMyStoriesCategoryName(filters.category);
+  const categoryNames = resolveMyStoriesCategoryNames(filters.category);
+  const statusCodes = adminStatusesToReelStatuses(filters.status);
+
+  const shared: MyStoriesReelListFilters = {
+    ...(categoryName ? { category_name: categoryName } : {}),
+    ...(categoryNames ? { category_names: categoryNames } : {}),
+    ...dates,
+  };
+
+  if (!statusCodes || statusCodes.length === 0) return shared;
+  if (statusCodes.length === 1) {
+    return { status: statusCodes[0], ...shared };
+  }
+  return { statuses: statusCodes, ...shared };
+}

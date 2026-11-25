@@ -2,6 +2,11 @@ import { BLOG_PUBLISHED_STATUS } from "@/lib/api/blogs";
 import { resolveBlogRouteId } from "@/lib/id-crypto/route-id";
 import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 import { resolveSearchApiBaseUrl } from "@/lib/env";
+import {
+  mapElkReelSourceToCommunityMoment,
+  type ElkReelSource,
+} from "@/lib/mappers/elk-reel-to-moment";
+import type { CommunityMoment } from "@/data/moments";
 import type { ArticleApiItem } from "@/types/articles";
 import type { BlogApiItem } from "@/types/blog";
 
@@ -593,5 +598,117 @@ export async function fetchArticleDropdownCategories(
     return await response.json();
   } catch {
     return [];
+  }
+}
+
+// --- ELK Reels API (POST /reels_list) ---
+
+export type ElkReelListParams = {
+  page?: number;
+  limit?: number;
+  from_date?: string;
+  to_date?: string;
+  /** Creator state name(s). */
+  creator_state?: string | string[];
+  /** Creator district name(s). */
+  creator_district?: string | string[];
+  /** Category name(s). */
+  category_name?: string | string[];
+};
+
+type ElkReelRecord = {
+  _source?: ElkReelSource;
+};
+
+type ElkReelListResponse = {
+  statusCode?: number;
+  total?: number;
+  records?: ElkReelRecord[];
+  items?: ElkReelSource[];
+  reels?: ElkReelSource[];
+  message?: string;
+};
+
+function extractElkReelSources(body: ElkReelListResponse): ElkReelSource[] {
+  if (Array.isArray(body.records)) {
+    return body.records
+      .map((record) => record?._source)
+      .filter((source): source is ElkReelSource =>
+        Boolean(source && typeof source === "object"),
+      );
+  }
+  if (Array.isArray(body.items)) {
+    return body.items.filter(
+      (item): item is ElkReelSource => Boolean(item && typeof item === "object"),
+    );
+  }
+  if (Array.isArray(body.reels)) {
+    return body.reels.filter(
+      (item): item is ElkReelSource => Boolean(item && typeof item === "object"),
+    );
+  }
+  return [];
+}
+
+/**
+ * Fetch published reels from ELK (POST /reels_list).
+ * Public read — no auth. Used by Moments strip and Journeys › Reels.
+ */
+export async function fetchReelsPageFromSearchApi(
+  params?: ElkReelListParams,
+): Promise<ElkListPage<CommunityMoment>> {
+  if (!isSearchApiConfigured()) {
+    return { items: [], total: 0 };
+  }
+
+  const fromDate = (params?.from_date ?? "").trim();
+  const toDate = (params?.to_date ?? "").trim();
+  const creatorState = normalizeNameFilter(params?.creator_state);
+  const creatorDistrict = normalizeNameFilter(params?.creator_district);
+  const categoryName = normalizeNameFilter(params?.category_name);
+  const payload = {
+    page: params?.page ?? 1,
+    limit: params?.limit ?? 4,
+    sort: [{ published_at: { order: "desc" } }],
+    ...(fromDate ? { from_date: fromDate } : {}),
+    ...(toDate ? { to_date: toDate } : {}),
+    ...(creatorState ? { creator_state: creatorState } : {}),
+    ...(creatorDistrict ? { creator_district: creatorDistrict } : {}),
+    ...(categoryName ? { category_name: categoryName } : {}),
+  };
+
+  try {
+    const response = await fetchWithTimeout(buildSearchApiUrl("/reels_list"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/plain, */*",
+      },
+      body: JSON.stringify(payload),
+      next: { revalidate: 300 },
+    });
+
+    if (!response.ok) {
+      console.error(
+        `[search-content] POST /reels_list failed: ${response.status}`,
+      );
+      return { items: [], total: 0 };
+    }
+
+    const body = (await response.json()) as ElkReelListResponse;
+    const sources = extractElkReelSources(body);
+    const items: CommunityMoment[] = [];
+    for (const source of sources) {
+      const moment = mapElkReelSourceToCommunityMoment(source);
+      if (moment) items.push(moment);
+    }
+    const total = Number(body.total);
+    return {
+      items,
+      total: Number.isFinite(total) && total >= 0 ? total : items.length,
+    };
+  } catch (error) {
+    console.error("[search-content] Failed to fetch reels from ELK:", error);
+    return { items: [], total: 0 };
   }
 }

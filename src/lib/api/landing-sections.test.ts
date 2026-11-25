@@ -11,8 +11,12 @@ import {
   loadFeaturedPodcastStrip,
   loadJourneyArticleStoryCards,
   loadJourneyPodcastPage,
+  loadJourneyReelPage,
+  loadMomentsStrip,
   resetLandingSectionCaches,
 } from './landing-sections';
+import { fetchReelsPageFromSearchApi } from '@/lib/api/search-content';
+import type { CommunityMoment } from '@/data/moments';
 
 jest.mock('@/lib/api/featured', () => {
   const actual = jest.requireActual('@/lib/api/featured');
@@ -26,6 +30,19 @@ jest.mock('@/lib/api/podcasts', () => {
     fetchPublicPodcastPage: jest.fn(),
   };
 });
+
+jest.mock('@/lib/api/search-content', () => {
+  const actual = jest.requireActual('@/lib/api/search-content');
+  return {
+    ...actual,
+    fetchReelsPageFromSearchApi: jest.fn(),
+  };
+});
+
+const mockedFetchReelsPage =
+  fetchReelsPageFromSearchApi as jest.MockedFunction<
+    typeof fetchReelsPageFromSearchApi
+  >;
 
 const mockedListFeatured = listFeatured as jest.MockedFunction<typeof listFeatured>;
 const mockedFetchPublicPodcastPage =
@@ -193,6 +210,65 @@ describe('loadJourneyPodcastPage', () => {
     expect(mockedFetchPublicPodcastPage).toHaveBeenCalledWith({
       page: 1,
       limit: 4,
+    });
+  });
+});
+
+function sampleMoment(id: string): CommunityMoment {
+  return {
+    id,
+    tag: 'Volunteering',
+    title: `Moment ${id}`,
+    author: 'Creator',
+    location: 'Jaipur, Rajasthan',
+    likes: '1K',
+    views: '2K',
+    duration: '30s',
+    imageSrc: '/images/journeys/reel-1.jpg',
+    imageAlt: `Moment ${id}`,
+  };
+}
+
+describe('loadMomentsStrip / loadJourneyReelPage', () => {
+  afterEach(() => {
+    mockedFetchReelsPage.mockReset();
+  });
+
+  it('loads the Moments strip from ELK reels_list', async () => {
+    mockedFetchReelsPage.mockResolvedValue({
+      items: [sampleMoment('r1'), sampleMoment('r2')],
+      total: 2,
+    });
+
+    const moments = await loadMomentsStrip(4);
+
+    expect(moments.map((item) => item.id)).toEqual(['r1', 'r2']);
+    expect(mockedFetchReelsPage).toHaveBeenCalledWith({ page: 1, limit: 4 });
+  });
+
+  it('forwards journey filters to ELK creator/category fields', async () => {
+    mockedFetchReelsPage.mockResolvedValue({
+      items: [sampleMoment('r1')],
+      total: 1,
+    });
+
+    const result = await loadJourneyReelPage(1, 4, {
+      dateFrom: '2026-09-01',
+      dateTo: '2026-11-07',
+      states: ['Rajasthan', 'Assam'],
+      districts: ['Jaipur', 'Bongaigaon'],
+      categories: ['Volunteering', 'Events'],
+    });
+
+    expect(result.items).toHaveLength(1);
+    expect(mockedFetchReelsPage).toHaveBeenCalledWith({
+      page: 1,
+      limit: 4,
+      from_date: '2026-09-01',
+      to_date: '2026-11-07',
+      creator_state: ['Rajasthan', 'Assam'],
+      creator_district: ['Jaipur', 'Bongaigaon'],
+      category_name: ['Volunteering', 'Events'],
     });
   });
 });

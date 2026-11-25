@@ -13,11 +13,13 @@ import {
   toFeaturedDateString,
 } from '@/lib/api/featured';
 import { fetchPublicPodcastPage } from '@/lib/api/podcasts';
+import { fetchReelsPageFromSearchApi } from '@/lib/api/search-content';
 import {
   mapPodcastItemsToEpisodes,
   mergePodcastEpisodes,
   podcastEpisodesToJourneyItems,
 } from '@/lib/mappers/podcast-to-ui';
+import type { CommunityMoment } from '@/data/moments';
 import type { PodcastEpisode } from '@/data/podcasts';
 import type { JourneyItem } from '@/data/journeys';
 import type { BlogStoryCard, ChangeStorySideCard } from '@/types/blog';
@@ -25,6 +27,9 @@ import type { PodcastApiItem } from '@/types/podcast';
 
 /** Featured strip / carousel shows up to 3 episodes. */
 export const PODCAST_STRIP_LIMIT = 3;
+
+/** Moments strip / carousel shows up to 4 reels. */
+export const MOMENTS_STRIP_LIMIT = 4;
 
 /** Stories Creating Change uses a short slice of the article catalog. */
 export const CHANGE_STORIES_LIMIT = 10;
@@ -226,6 +231,41 @@ export async function loadJourneyPodcastPage(
     };
   } catch (error) {
     console.error('[home] Journey podcasts failed:', error);
+    return { items: [], total: 0 };
+  }
+}
+
+/** Landing Moments strip — latest published reels from ELK. */
+export async function loadMomentsStrip(
+  limit = MOMENTS_STRIP_LIMIT,
+): Promise<CommunityMoment[]> {
+  try {
+    const page = await fetchReelsPageFromSearchApi({ page: 1, limit });
+    return page.items.slice(0, limit);
+  } catch (error) {
+    console.error('[home] Moments strip failed:', error);
+    return [];
+  }
+}
+
+/** Journeys › Reels tab — paged ELK `/reels_list` with journey filters. */
+export async function loadJourneyReelPage(
+  page: number,
+  limit: number,
+  filters?: JourneyListFilters,
+): Promise<JourneyListPage<CommunityMoment>> {
+  try {
+    return await fetchReelsPageFromSearchApi({
+      page,
+      limit,
+      from_date: filters?.dateFrom,
+      to_date: filters?.dateTo,
+      creator_state: toNameFilter(filters?.states),
+      creator_district: toNameFilter(filters?.districts),
+      category_name: toNameFilter(filters?.categories),
+    });
+  } catch (error) {
+    console.error('[home] Journey reels failed:', error);
     return { items: [], total: 0 };
   }
 }
