@@ -48,6 +48,7 @@ import {
   type MasterDistrict,
   type MasterState,
 } from '@/lib/api/states-districts';
+import { extractYouTubeVideoId } from '@/lib/mappers/podcast-to-ui';
 
 import {
   createSanitizedChangeHandler,
@@ -61,6 +62,52 @@ import styles from './written-story.module.css';
 
 type Step = 1 | 2 | 3;
 type VideoSource = 'file' | 'url';
+
+const DIRECT_VIDEO_EXTENSIONS = ['.mp4', '.mov', '.webm', '.m4v', '.ogg'];
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function isDirectVideoUrl(value: string): boolean {
+  try {
+    const path = new URL(value).pathname.toLowerCase();
+    return DIRECT_VIDEO_EXTENSIONS.some((ext) => path.endsWith(ext));
+  } catch {
+    return false;
+  }
+}
+
+type UrlVideoPreview =
+  | { kind: 'youtube'; id: string; embedSrc: string }
+  | { kind: 'file'; src: string };
+
+function resolveUrlVideoPreview(raw: string): UrlVideoPreview | null {
+  const value = raw.trim();
+  if (!value || !isHttpUrl(value)) return null;
+
+  const youtubeId = extractYouTubeVideoId(value);
+  if (youtubeId) {
+    return {
+      kind: 'youtube',
+      id: youtubeId,
+      embedSrc: `https://www.youtube.com/embed/${youtubeId}`,
+    };
+  }
+
+  if (isDirectVideoUrl(value)) {
+    return { kind: 'file', src: value };
+  }
+
+  // Attempt a native player for other absolute media URLs (CDN links without
+  // a clear extension still often work; hide on error).
+  return { kind: 'file', src: value };
+}
 
 function CameraIcon() {
   return (
@@ -104,6 +151,7 @@ export function UploadReelForm() {
     description: useId(),
     thumb: useId(),
     video: useId(),
+    videoSource: useId(),
     videoUrl: useId(),
     creatorImage: useId(),
     publishCreatorName: useId(),
@@ -154,6 +202,11 @@ export function UploadReelForm() {
   const [uploadedVideoUrl, setUploadedVideoUrl] = useState('');
   const [videoUploading, setVideoUploading] = useState(false);
   const [videoUrl, setVideoUrl] = useState('');
+  const [videoUrlPreviewFailed, setVideoUrlPreviewFailed] = useState(false);
+  const urlVideoPreview = useMemo(
+    () => resolveUrlVideoPreview(videoUrl),
+    [videoUrl],
+  );
   const [creatorName, setCreatorName] = useState('');
   const [creatorLocation, setCreatorLocation] = useState('');
   const [creatorType, setCreatorType] = useState('youth');
@@ -938,41 +991,63 @@ export function UploadReelForm() {
 
             <div className={styles.fields}>
               <div className={styles.field}>
+                <span className={styles.label} id={ids.videoSource}>
+                  Video source
+                  <span className={styles.required}>*</span>
+                </span>
                 <div
-                  className={styles.sourceTabs}
-                  role="tablist"
-                  aria-label="Video source"
+                  className={styles.radioGroup}
+                  role="radiogroup"
+                  aria-labelledby={ids.videoSource}
                 >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={videoSource === 'file'}
-                    className={`${styles.sourceTab} ${
-                      videoSource === 'file' ? styles.sourceTabActive : ''
-                    }`}
-                    onClick={() => {
-                      setVideoSource('file');
-                      setVideoUrl('');
-                    }}
+                  <label
+                    className={`ux4g-radio ux4g-radio-md ${styles.radioLabel}`}
                   >
-                    Upload Video File
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={videoSource === 'url'}
-                    className={`${styles.sourceTab} ${
-                      videoSource === 'url' ? styles.sourceTabActive : ''
-                    }`}
-                    onClick={() => {
-                      setVideoSource('url');
-                      setVideoFiles([]);
-                      setUploadedVideoUrl('');
-                      setVideoUploading(false);
-                    }}
+                    <input
+                      type="radio"
+                      name="reel-video-source"
+                      className="ux4g-radio-input"
+                      value="file"
+                      checked={videoSource === 'file'}
+                      disabled={submitting}
+                      onChange={() => {
+                        setVideoSource('file');
+                        setVideoUrl('');
+                        setVideoUrlPreviewFailed(false);
+                      }}
+                    />
+                    <span className="ux4g-radio-control">
+                      <span className="ux4g-radiomark" />
+                    </span>
+                    <span className="ux4g-radio-label ux4g-text ux4g-fs-14">
+                      Creator will upload the video
+                    </span>
+                  </label>
+                  <label
+                    className={`ux4g-radio ux4g-radio-md ${styles.radioLabel}`}
                   >
-                    Add Video URL
-                  </button>
+                    <input
+                      type="radio"
+                      name="reel-video-source"
+                      className="ux4g-radio-input"
+                      value="url"
+                      checked={videoSource === 'url'}
+                      disabled={submitting}
+                      onChange={() => {
+                        setVideoSource('url');
+                        setVideoFiles([]);
+                        setUploadedVideoUrl('');
+                        setVideoUploading(false);
+                        setVideoUrlPreviewFailed(false);
+                      }}
+                    />
+                    <span className="ux4g-radio-control">
+                      <span className="ux4g-radiomark" />
+                    </span>
+                    <span className="ux4g-radio-label ux4g-text ux4g-fs-14">
+                      Add the URL
+                    </span>
+                  </label>
                 </div>
 
                 {videoSource === 'file' ? (
@@ -1000,9 +1075,79 @@ export function UploadReelForm() {
                       className={styles.input}
                       type="url"
                       value={videoUrl}
-                      onChange={(event) => setVideoUrl(event.target.value)}
+                      onChange={(event) => {
+                        setVideoUrl(event.target.value);
+                        setVideoUrlPreviewFailed(false);
+                      }}
                       placeholder="Paste video URL"
                     />
+                    {urlVideoPreview && !videoUrlPreviewFailed ? (
+                      <div className={styles.coverPreviewCard}>
+                        <div className={styles.coverPreviewImageWrap}>
+                          {urlVideoPreview.kind === 'youtube' ? (
+                            <iframe
+                              className={styles.coverPreviewEmbed}
+                              src={urlVideoPreview.embedSrc}
+                              title="Video preview"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                              allowFullScreen
+                              referrerPolicy="strict-origin-when-cross-origin"
+                            />
+                          ) : (
+                            <video
+                              key={urlVideoPreview.src}
+                              className={styles.coverPreviewImage}
+                              src={urlVideoPreview.src}
+                              controls
+                              playsInline
+                              preload="metadata"
+                              aria-label="Video preview"
+                              onError={() => setVideoUrlPreviewFailed(true)}
+                            />
+                          )}
+                        </div>
+                        <div className={styles.coverPreviewMetaRow}>
+                          <div className={styles.coverPreviewInfo}>
+                            <span className={styles.fileDone} aria-label="Preview ready">
+                              <svg
+                                viewBox="0 0 12 12"
+                                width="12"
+                                height="12"
+                                fill="none"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  d="m2.5 6 2.5 2.5 4.5-5"
+                                  stroke="currentColor"
+                                  strokeWidth="1.6"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            </span>
+                            <div>
+                              <p className={styles.fileName}>
+                                {urlVideoPreview.kind === 'youtube'
+                                  ? 'YouTube preview'
+                                  : 'Video preview'}
+                              </p>
+                              <p className={styles.fileMeta}>
+                                Preview loaded from URL
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+                    {videoUrl.trim() && videoUrlPreviewFailed ? (
+                      <p
+                        className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.sectionHint}`}
+                        role="status"
+                      >
+                        Preview unavailable for this URL. You can still submit
+                        if the link is valid.
+                      </p>
+                    ) : null}
                   </div>
                 )}
               </div>

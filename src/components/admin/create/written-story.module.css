@@ -1194,6 +1194,15 @@
   display: block;
 }
 
+.coverPreviewEmbed {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 480px;
+  border: 0;
+  display: block;
+  background: #000;
+}
+
 .coverPreviewMetaRow {
   display: flex;
   align-items: center;
