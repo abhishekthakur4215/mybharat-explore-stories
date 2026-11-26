@@ -8,7 +8,8 @@ export type ArticleTag = {
 };
 
 export type TagFieldsSource = {
-  tags?: Array<string | ArticleTag> | null;
+  /** String names, article `{ id, name }`, or loose `{ name }` from reel/list APIs. */
+  tags?: Array<string | ArticleTag | { name?: string | null }> | null;
   tag_name?: string | null;
 };
 
