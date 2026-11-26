@@ -4,6 +4,9 @@
  */
 
 :root {
+  /* Matches former next/font variables; stylesheet loaded from layout <link>. */
+  --font-noto-sans: 'Noto Sans';
+  --font-noto-meetei-mayek: 'Noto Sans Meetei Mayek';
   --font-header: var(--font-noto-meetei-mayek), 'Noto Sans Meetei Mayek', sans-serif;
 
   /* MY Bharat brand → UX4G primary (base #f15b43 at 600) */

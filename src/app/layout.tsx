@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Noto_Sans, Noto_Sans_Meetei_Mayek } from 'next/font/google';
 import 'ux4g-web-components/styles.css';
 
 import Footer from '@/components/ui/Footer';
@@ -20,18 +19,13 @@ import '@/styles/site-chrome.css';
 /** Linked stylesheet (not inline) so CSP style-src-elem does not strip backgrounds. */
 import '@/styles/public-backgrounds.css';
 
-const notoSans = Noto_Sans({
-  variable: '--font-noto-sans',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-});
-
-/** MY Bharat header / mobile nav font (see `.site-header-font`). */
-const notoMeeteiMayek = Noto_Sans_Meetei_Mayek({
-  variable: '--font-noto-meetei-mayek',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-});
+/**
+ * Load Google fonts via <link>, not next/font/google.
+ * Google sometimes returns extensionless `/l/font?kit=...` URLs that break
+ * Next 16 Turbopack CI builds (`next/font/google queries have exactly one entry`).
+ */
+const GOOGLE_FONTS_STYLESHEET =
+  'https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Meetei+Mayek:wght@400;500;600;700&display=swap';
 
 export const metadata: Metadata = {
   title: {
@@ -51,12 +45,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      data-theme="light"
-      className={`${notoSans.variable} ${notoMeeteiMayek.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link href={GOOGLE_FONTS_STYLESHEET} rel="stylesheet" />
+      </head>
       <body>
         <Ux4gProvider>
           <Providers>
