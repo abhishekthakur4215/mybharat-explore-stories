@@ -7,7 +7,6 @@ describe('reel-to-admin-row', () => {
   it('maps reel statuses to admin labels', () => {
     expect(mapReelStatusToAdmin('PUBLISHED')).toBe('Published');
     expect(mapReelStatusToAdmin('DRAFT')).toBe('Draft');
-    expect(mapReelStatusToAdmin('ARCHIVED')).toBe('Unpublished');
     expect(mapReelStatusToAdmin('UNPUBLISHED')).toBe('Unpublished');
     expect(mapReelStatusToAdmin('unpublished')).toBe('Unpublished');
     expect(mapReelStatusToAdmin('PENDING')).toBe('Pending');

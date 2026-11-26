@@ -29,9 +29,7 @@ function matchesQueueStatus(
     .toUpperCase();
   // Approved tab mirrors podcasts: published + unpublished (so it can be re-published).
   if (queue === 'approved') {
-    return (
-      status === 'PUBLISHED' || status === 'UNPUBLISHED' || status === 'ARCHIVED'
-    );
+    return status === 'PUBLISHED' || status === 'UNPUBLISHED';
   }
   return status === 'PENDING' || status === 'SCHEDULED';
 }
