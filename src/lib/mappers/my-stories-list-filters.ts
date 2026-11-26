@@ -178,7 +178,7 @@ export function adminStatusesToReelStatuses(
     if (label === 'Draft') return 'DRAFT';
     if (label === 'Pending') return 'PENDING';
     if (label === 'Published') return 'PUBLISHED';
-    if (label === 'Unpublished') return 'ARCHIVED';
+    if (label === 'Unpublished') return 'UNPUBLISHED';
     if (label === 'Rejected') return 'REJECTED';
     return null;
   };

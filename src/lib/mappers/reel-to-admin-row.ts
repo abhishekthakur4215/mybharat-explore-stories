@@ -28,7 +28,10 @@ export function mapReelStatusToAdmin(
 ): AdminStoryStatus {
   const normalized = (status ?? '').trim().toUpperCase();
   if (normalized === 'PUBLISHED') return 'Published';
-  if (normalized === 'ARCHIVED') return 'Unpublished';
+  // ARCHIVED kept for older rows saved before UNPUBLISHED existed.
+  if (normalized === 'UNPUBLISHED' || normalized === 'ARCHIVED') {
+    return 'Unpublished';
+  }
   if (normalized === 'PENDING' || normalized === 'SCHEDULED') return 'Pending';
   if (normalized === 'REJECTED') return 'Rejected';
   if (normalized === 'DRAFT') return 'Draft';

@@ -21,7 +21,12 @@ import type { ModerationKpiCounts } from '@/types/moderation';
 export const REELS_S3_FOLDER = 'reels';
 const REQUEST_TIMEOUT_MS = 30_000;
 
-export type ReelStatus = 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'REJECTED';
+export type ReelStatus =
+  | 'DRAFT'
+  | 'PENDING'
+  | 'PUBLISHED'
+  | 'UNPUBLISHED'
+  | 'REJECTED';
 export type ReelVideoSource = 'UPLOAD' | 'URL';
 
 /** Body of POST /post-reel (snake_case, as the backend expects). */

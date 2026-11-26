@@ -27,7 +27,12 @@ function matchesQueueStatus(
   const status = String(item.status ?? '')
     .trim()
     .toUpperCase();
-  if (queue === 'approved') return status === 'PUBLISHED';
+  // Approved tab mirrors podcasts: published + unpublished (so it can be re-published).
+  if (queue === 'approved') {
+    return (
+      status === 'PUBLISHED' || status === 'UNPUBLISHED' || status === 'ARCHIVED'
+    );
+  }
   return status === 'PENDING' || status === 'SCHEDULED';
 }
 
@@ -88,7 +93,10 @@ export async function fetchReelModerationPage(
 
 export async function changeReelModerationStatus(options: {
   id: string;
-  status: Extract<ReelStatus, 'PUBLISHED' | 'REJECTED' | 'PENDING' | 'DRAFT'>;
+  status: Extract<
+    ReelStatus,
+    'PUBLISHED' | 'UNPUBLISHED' | 'REJECTED' | 'PENDING' | 'DRAFT'
+  >;
 }): Promise<string> {
   const id = options.id.trim();
   if (!id) {

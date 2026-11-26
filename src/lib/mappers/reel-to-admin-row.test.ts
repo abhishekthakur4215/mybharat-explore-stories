@@ -8,6 +8,8 @@ describe('reel-to-admin-row', () => {
     expect(mapReelStatusToAdmin('PUBLISHED')).toBe('Published');
     expect(mapReelStatusToAdmin('DRAFT')).toBe('Draft');
     expect(mapReelStatusToAdmin('ARCHIVED')).toBe('Unpublished');
+    expect(mapReelStatusToAdmin('UNPUBLISHED')).toBe('Unpublished');
+    expect(mapReelStatusToAdmin('unpublished')).toBe('Unpublished');
     expect(mapReelStatusToAdmin('PENDING')).toBe('Pending');
     expect(mapReelStatusToAdmin('SCHEDULED')).toBe('Pending');
     expect(mapReelStatusToAdmin('REJECTED')).toBe('Rejected');

@@ -53,7 +53,12 @@ function normalizeReelStatus(status?: string | null): string {
 function queueFromReelStatus(
   status?: string | null,
 ): Extract<ModerationQueue, 'pending' | 'approved'> {
-  return normalizeReelStatus(status) === 'PUBLISHED' ? 'approved' : 'pending';
+  const normalized = normalizeReelStatus(status);
+  return normalized === 'PUBLISHED' ||
+    normalized === 'UNPUBLISHED' ||
+    normalized === 'ARCHIVED'
+    ? 'approved'
+    : 'pending';
 }
 
 /** Human-readable reel status for moderation chrome. */
@@ -62,7 +67,10 @@ export function reelStatusDisplayLabel(status?: string | null): string {
   if (normalized === 'PUBLISHED') return 'Approved';
   if (normalized === 'PENDING' || normalized === 'SCHEDULED') return 'Pending';
   if (normalized === 'REJECTED') return 'Rejected';
-  if (normalized === 'ARCHIVED') return 'Unpublished';
+  // ARCHIVED kept for older rows saved before UNPUBLISHED existed.
+  if (normalized === 'UNPUBLISHED' || normalized === 'ARCHIVED') {
+    return 'Unpublished';
+  }
   if (normalized === 'DRAFT') return 'Draft';
   return 'Pending';
 }

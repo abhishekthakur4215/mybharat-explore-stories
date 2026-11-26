@@ -68,6 +68,48 @@ describe('reel-moderation', () => {
     });
   });
 
+  it('approved queue includes UNPUBLISHED reels so they can be re-published', async () => {
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/fetch-reels`, (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 200,
+            data: {
+              total: 3,
+              reels: [
+                { id: '1', title: 'Live', status: 'PUBLISHED' },
+                { id: '2', title: 'Taken down', status: 'UNPUBLISHED' },
+                { id: '3', title: 'Waiting', status: 'PENDING' },
+              ],
+            },
+          }),
+        ),
+      ),
+    );
+
+    const page = await fetchReelModerationPage('approved');
+
+    expect(page.rows.map((row) => row.sourceId)).toEqual(['1', '2']);
+    expect(page.rows[1]).toMatchObject({
+      statusDisplay: 'Unpublished',
+      published: false,
+      queue: 'approved',
+    });
+  });
+
+  it('changeReelModerationStatus can unpublish with UNPUBLISHED', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/update-reel`, async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(ctx.json({ status_code: 200, message: 'Unpublished' }));
+      }),
+    );
+
+    await changeReelModerationStatus({ id: '9', status: 'UNPUBLISHED' });
+    expect(body).toMatchObject({ id: '9', status: 'UNPUBLISHED' });
+  });
+
   it('changeReelModerationStatus POSTs update-reel with status', async () => {
     let body: Record<string, unknown> = {};
     server.use(

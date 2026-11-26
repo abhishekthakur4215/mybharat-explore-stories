@@ -10,6 +10,7 @@ describe('reel-to-moderation', () => {
     expect(reelStatusDisplayLabel('PENDING')).toBe('Pending');
     expect(reelStatusDisplayLabel('REJECTED')).toBe('Rejected');
     expect(reelStatusDisplayLabel('ARCHIVED')).toBe('Unpublished');
+    expect(reelStatusDisplayLabel('UNPUBLISHED')).toBe('Unpublished');
     expect(reelStatusDisplayLabel('DRAFT')).toBe('Draft');
   });
 

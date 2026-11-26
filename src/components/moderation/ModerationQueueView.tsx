@@ -718,7 +718,7 @@ export function ModerationQueueView({
       } else if (row.contentType === 'reel') {
         await changeReelModerationStatus({
           id: row.sourceId,
-          status: nextPublished ? 'PUBLISHED' : 'PENDING',
+          status: nextPublished ? 'PUBLISHED' : 'UNPUBLISHED',
         });
         setRows((prev) =>
           prev.map((item) =>
@@ -726,7 +726,7 @@ export function ModerationQueueView({
               ? {
                   ...item,
                   published: nextPublished,
-                  statusDisplay: nextPublished ? 'Approved' : 'Pending',
+                  statusDisplay: nextPublished ? 'Approved' : 'Unpublished',
                 }
               : item,
           ),
