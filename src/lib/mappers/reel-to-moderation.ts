@@ -1,0 +1,170 @@
+import { buildModerationReviewHref } from '@/lib/api/moderation';
+import type { ReelListItem } from '@/lib/api/reels';
+import { firstString } from '@/lib/strings';
+import type { DetailPageContent } from '@/types/detail';
+import type {
+  ModerationQueue,
+  ModerationSubmissionRow,
+  ModerationUserType,
+} from '@/types/moderation';
+
+function shortModerationDate(raw?: string | null): string {
+  if (!raw?.trim()) return '—';
+  const parsed = new Date(raw.trim());
+  if (Number.isNaN(parsed.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  }).format(parsed);
+}
+
+function formatCount(value: number | string | null | undefined): string {
+  if (value === null || value === undefined) return '—';
+  const text = String(value).trim();
+  if (!text) return '—';
+  return text.replace(/\s*(Views?|Likes?)\s*$/i, '').trim() || '—';
+}
+
+function guessUserType(name: string, creatorType?: string | null): ModerationUserType {
+  const fromType = (creatorType ?? '').toLowerCase();
+  if (fromType.includes('admin')) return 'Admin';
+  if (fromType.includes('volunteer') || fromType.includes('partner')) {
+    return 'Volunteer';
+  }
+  const lower = name.toLowerCase();
+  if (lower.includes('admin')) return 'Admin';
+  if (lower.includes('volunteer')) return 'Volunteer';
+  return 'Youth';
+}
+
+function normalizeReelStatus(status?: string | null): string {
+  return (status ?? '').trim().toUpperCase();
+}
+
+function queueFromReelStatus(
+  status?: string | null,
+): Extract<ModerationQueue, 'pending' | 'approved'> {
+  return normalizeReelStatus(status) === 'PUBLISHED' ? 'approved' : 'pending';
+}
+
+/** Human-readable reel status for moderation chrome. */
+export function reelStatusDisplayLabel(status?: string | null): string {
+  const normalized = normalizeReelStatus(status);
+  if (normalized === 'PUBLISHED') return 'Approved';
+  if (normalized === 'PENDING' || normalized === 'SCHEDULED') return 'Pending';
+  if (normalized === 'REJECTED') return 'Rejected';
+  if (normalized === 'ARCHIVED') return 'Unpublished';
+  if (normalized === 'DRAFT') return 'Draft';
+  return 'Pending';
+}
+
+export function mapReelToModerationRow(
+  item: ReelListItem,
+  queueOverride?: Extract<ModerationQueue, 'pending' | 'approved'>,
+): ModerationSubmissionRow | null {
+  const id = typeof item.id === 'string' ? item.id.trim() : '';
+  const title = firstString(item.title);
+  if (!id || !title) return null;
+
+  const submittedBy =
+    firstString(item.creator_name, item.created_by) || '—';
+  const dateRaw = firstString(
+    item.published_at,
+    item.posted_at,
+    item.created_at,
+  );
+  const status = typeof item.status === 'string' ? item.status : undefined;
+  const queue = queueOverride ?? queueFromReelStatus(status);
+  const statusDisplay = reelStatusDisplayLabel(status);
+  const isPublished = statusDisplay === 'Approved';
+  const location = firstString(item.creator_location);
+
+  return {
+    id: `reel-${id}`,
+    sourceId: id,
+    title,
+    contentType: 'reel',
+    typeLabel: 'Reel',
+    submittedBy,
+    userType: guessUserType(
+      submittedBy,
+      typeof item.creator_type === 'string' ? item.creator_type : undefined,
+    ),
+    state: location || 'India',
+    district: '—',
+    dateLabel: dateRaw ? shortModerationDate(dateRaw) : '—',
+    dateIso: dateRaw || undefined,
+    queue,
+    published: isPublished,
+    statusDisplay,
+    reviewHref: buildModerationReviewHref('reel', id),
+    views: isPublished ? formatCount(item.view_count) : '—',
+    likes: isPublished ? formatCount(item.like_count) : '—',
+  };
+}
+
+export function mapReelsToModerationRows(
+  items: ReelListItem[],
+  queueOverride?: Extract<ModerationQueue, 'pending' | 'approved'>,
+): ModerationSubmissionRow[] {
+  return items
+    .map((item) => mapReelToModerationRow(item, queueOverride))
+    .filter((row): row is ModerationSubmissionRow => row != null);
+}
+
+/**
+ * Map a reel API item → detail preview for moderation review.
+ * Uses podcast detail chrome so moderators can play `video_url`.
+ */
+export function mapReelItemToDetailContent(
+  item: ReelListItem,
+): DetailPageContent | null {
+  const id = typeof item.id === 'string' ? item.id.trim() : '';
+  const title = firstString(item.title);
+  if (!id || !title) return null;
+
+  const description = firstString(item.description) || title;
+  const tag = firstString(item.category_name, item.tag_name) || 'Reel';
+  const imageSrc = firstString(
+    item.thumbnail_url,
+    item.creator_profile_image_url,
+  );
+  const videoUrl = firstString(item.video_url);
+  const dateRaw = firstString(
+    item.published_at,
+    item.posted_at,
+    item.created_at,
+  );
+  const author = firstString(item.creator_name, item.created_by) || 'MY Bharat';
+  const location = firstString(item.creator_location) || 'India';
+  const videoSource = String(item.video_source ?? '').toUpperCase();
+  const videoType =
+    videoSource === 'URL' && videoUrl && !/\.(mp4|mov|webm|m4v|ogg)(\?|$)/i.test(videoUrl)
+      ? 'link'
+      : 'file';
+
+  return {
+    id,
+    type: 'podcast',
+    typeLabel: 'Reel',
+    tag,
+    tags: tag ? [tag] : undefined,
+    title,
+    description,
+    body: [description],
+    author,
+    location,
+    date: dateRaw ? shortModerationDate(dateRaw) : '—',
+    likes: formatCount(item.like_count),
+    views: formatCount(item.view_count),
+    imageSrc: imageSrc || '',
+    imageAlt: title,
+    heroMediaType: 'video',
+    relatedIds: [],
+    videoSrc: videoUrl || undefined,
+    videoType: videoUrl ? videoType : undefined,
+    status: typeof item.status === 'string' ? item.status : undefined,
+  };
+}

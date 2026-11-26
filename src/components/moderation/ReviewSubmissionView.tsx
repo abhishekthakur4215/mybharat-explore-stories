@@ -22,11 +22,17 @@ import {
   PODCAST_MODERATION_STATUS,
 } from '@/lib/api/podcast-moderation';
 import { fetchPodcastDetail } from '@/lib/api/podcasts';
+import { changeReelModerationStatus } from '@/lib/api/reel-moderation';
+import { fetchReel, isReelsApiConfigured } from '@/lib/api/reels';
 import { mapArticleItemToDetailContent } from '@/lib/mappers/article-to-detail';
 import {
   mapArticleToModerationRow,
   resolveArticleFeaturedId,
 } from '@/lib/mappers/article-to-moderation';
+import {
+  mapReelItemToDetailContent,
+  mapReelToModerationRow,
+} from '@/lib/mappers/reel-to-moderation';
 import { applyWrittenModerationAction } from '@/lib/moderation/apply-written-action';
 import type { DetailPageContent } from '@/types/detail';
 import type {
@@ -219,6 +225,37 @@ function ReviewSubmissionViewInner({
           return;
         }
 
+        if (contentType === 'reel') {
+          if (!isReelsApiConfigured()) {
+            throw new Error('Reels API is not configured.');
+          }
+          const cleanId = id.split('?')[0]?.split('#')[0]?.trim() ?? '';
+          if (!cleanId) {
+            throw new Error('Reel details not found for this submission.');
+          }
+          const reel = await fetchReel(cleanId);
+          if (cancelled) return;
+          if (!reel) {
+            throw new Error('Reel details not found for this submission.');
+          }
+
+          const queueOverride =
+            fromQueue === 'approved'
+              ? 'approved'
+              : fromQueue === 'pending'
+                ? 'pending'
+                : undefined;
+          const detail = mapReelItemToDetailContent(reel);
+          const metaRow = mapReelToModerationRow(reel, queueOverride);
+          if (!detail || !metaRow) {
+            throw new Error('Reel details not found for this submission.');
+          }
+
+          setContent(detail);
+          setMeta(metaRow);
+          return;
+        }
+
         throw new Error(
           'Detail preview is not available for this content type yet.',
         );
@@ -255,7 +292,9 @@ function ReviewSubmissionViewInner({
         ? 'Article'
         : contentType === 'podcast'
           ? 'Podcast'
-          : contentType);
+          : contentType === 'reel'
+            ? 'Reel'
+            : contentType);
 
   /** Approve/Reject only for truly pending submissions. */
   const isPendingReview = isPendingModerationStatus(meta, fromQueue);
@@ -315,6 +354,11 @@ function ReviewSubmissionViewInner({
           postId: row.sourceId,
           status: PODCAST_MODERATION_STATUS.published,
         });
+      } else if (row.contentType === 'reel') {
+        await changeReelModerationStatus({
+          id: row.sourceId,
+          status: 'PUBLISHED',
+        });
       } else {
         await applyWrittenModerationAction({
           row,
@@ -341,6 +385,11 @@ function ReviewSubmissionViewInner({
         await changePodcastModerationStatus({
           postId: row.sourceId,
           status: PODCAST_MODERATION_STATUS.rejected,
+        });
+      } else if (row.contentType === 'reel') {
+        await changeReelModerationStatus({
+          id: row.sourceId,
+          status: 'REJECTED',
         });
       } else {
         await applyWrittenModerationAction({
@@ -487,7 +536,9 @@ function ReviewSubmissionViewInner({
                   ? 'Loading article details…'
                   : contentType === 'podcast'
                     ? 'Loading podcast details…'
-                    : 'Loading submission details from WordPress…'}
+                    : contentType === 'reel'
+                      ? 'Loading reel details…'
+                      : 'Loading submission details from WordPress…'}
               </p>
             </div>
           ) : content ? (
@@ -505,6 +556,11 @@ function ReviewSubmissionViewInner({
                   Articles load from <code>GET /articles/:id</code>. Ensure you
                   are logged in (cookie <code>token</code>) with moderator
                   access.
+                </p>
+              ) : contentType === 'reel' ? (
+                <p>
+                  Reels load from <code>POST /fetch-reel</code>. Ensure you are
+                  logged in (cookie <code>token</code>) with moderator access.
                 </p>
               ) : (
                 <p>

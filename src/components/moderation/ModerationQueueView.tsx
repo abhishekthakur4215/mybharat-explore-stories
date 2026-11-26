@@ -26,6 +26,11 @@ import {
 } from '@/lib/api/podcast-moderation';
 import { isPodcastApiConfigured } from '@/lib/api/podcast-config';
 import {
+  changeReelModerationStatus,
+  fetchReelModerationPage,
+} from '@/lib/api/reel-moderation';
+import { isReelsApiConfigured } from '@/lib/api/reels';
+import {
   countModerationFilterSelections,
   matchesModerationFilters,
   matchesModerationTab,
@@ -239,6 +244,37 @@ export function ModerationQueueView({
         });
         setRows(authPage.rows);
         setTotalItems(authPage.total);
+      } catch {
+        setRows([]);
+        setTotalItems(0);
+        setStatusMessage(SOMETHING_WENT_WRONG);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (tab === 'reel') {
+      if (!isReelsApiConfigured()) {
+        setStatusMessage(
+          'Reels API is not configured. Cannot load reel submissions.',
+        );
+        setRows([]);
+        setTotalItems(0);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setStatusMessage('');
+      try {
+        const reelQueue = writtenQueue === 'approved' ? 'approved' : 'pending';
+        const reelPage = await fetchReelModerationPage(reelQueue, {
+          page: currentPage,
+          pageSize,
+        });
+        setRows(reelPage.rows);
+        setTotalItems(reelPage.total);
       } catch {
         setRows([]);
         setTotalItems(0);
@@ -560,6 +596,11 @@ export function ModerationQueueView({
           postId: row.sourceId,
           status: PODCAST_MODERATION_STATUS.published,
         });
+      } else if (row.contentType === 'reel') {
+        await changeReelModerationStatus({
+          id: row.sourceId,
+          status: 'PUBLISHED',
+        });
       } else {
         await applyWrittenModerationAction({
           row,
@@ -599,6 +640,11 @@ export function ModerationQueueView({
         await changePodcastModerationStatus({
           postId: rejectRow.sourceId,
           status: PODCAST_MODERATION_STATUS.rejected,
+        });
+      } else if (rejectRow.contentType === 'reel') {
+        await changeReelModerationStatus({
+          id: rejectRow.sourceId,
+          status: 'REJECTED',
         });
       } else {
         await applyWrittenModerationAction({
@@ -660,6 +706,27 @@ export function ModerationQueueView({
                   ...item,
                   published: nextPublished,
                   statusDisplay: nextPublished ? 'Approved' : 'Unpublished',
+                }
+              : item,
+          ),
+        );
+        const msg = nextPublished
+          ? `“${row.title}” published.`
+          : `“${row.title}” unpublished.`;
+        setStatusMessage(msg);
+        setToast({ message: msg, type: 'success' });
+      } else if (row.contentType === 'reel') {
+        await changeReelModerationStatus({
+          id: row.sourceId,
+          status: nextPublished ? 'PUBLISHED' : 'PENDING',
+        });
+        setRows((prev) =>
+          prev.map((item) =>
+            item.id === row.id
+              ? {
+                  ...item,
+                  published: nextPublished,
+                  statusDisplay: nextPublished ? 'Approved' : 'Pending',
                 }
               : item,
           ),
@@ -951,7 +1018,9 @@ export function ModerationQueueView({
                             ? 'Loading Podcasts of Young India…'
                             : tab === 'article'
                               ? 'Loading article submissions…'
-                              : 'Loading written story submissions…'
+                              : tab === 'reel'
+                                ? 'Loading reel submissions…'
+                                : 'Loading written story submissions…'
                           : statusMessage
                             ? statusMessage
                             : tab === 'podcast'
@@ -966,9 +1035,17 @@ export function ModerationQueueView({
                                   : filterCount > 0
                                     ? 'No approved articles match the selected filters.'
                                     : 'No approved articles are available.'
-                                : filterCount > 0
-                                  ? 'No written story submissions match the selected filters.'
-                                  : 'No written story submissions are available.'}
+                                : tab === 'reel'
+                                  ? mode === 'pending'
+                                    ? filterCount > 0
+                                      ? 'No pending reels match the selected filters.'
+                                      : 'No pending reels in the moderation queue.'
+                                    : filterCount > 0
+                                      ? 'No approved reels match the selected filters.'
+                                      : 'No approved reels are available.'
+                                  : filterCount > 0
+                                    ? 'No written story submissions match the selected filters.'
+                                    : 'No written story submissions are available.'}
                       </td>
                     </tr>
                   ) : (

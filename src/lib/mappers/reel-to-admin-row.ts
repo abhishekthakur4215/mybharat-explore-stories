@@ -28,6 +28,7 @@ export function mapReelStatusToAdmin(
   if (normalized === 'PUBLISHED') return 'Published';
   if (normalized === 'ARCHIVED') return 'Unpublished';
   if (normalized === 'PENDING' || normalized === 'SCHEDULED') return 'Pending';
+  if (normalized === 'REJECTED') return 'Rejected';
   if (normalized === 'DRAFT') return 'Draft';
   return 'Draft';
 }

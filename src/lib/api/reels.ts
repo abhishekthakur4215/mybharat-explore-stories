@@ -14,7 +14,7 @@ import { getPresignedUploadUrl } from '@/lib/api/blogs';
 export const REELS_S3_FOLDER = 'reels';
 const REQUEST_TIMEOUT_MS = 30_000;
 
-export type ReelStatus = 'DRAFT' | 'PENDING' | 'PUBLISHED';
+export type ReelStatus = 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'REJECTED';
 export type ReelVideoSource = 'UPLOAD' | 'URL';
 
 /** Body of POST /post-reel (snake_case, as the backend expects). */
