@@ -84,10 +84,15 @@ function VolumeIcon({ muted }: { muted: boolean }) {
   );
 }
 
+function youtubePosterUrl(youtubeId: string): string {
+  return `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
+}
+
 export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [youtubeStarted, setYoutubeStarted] = useState(false);
   const [currentSeconds, setCurrentSeconds] = useState(0);
   const [durationSeconds, setDurationSeconds] = useState(
     parseDurationSeconds(content.duration),
@@ -101,12 +106,23 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
       /\.(mp4|mov|webm|m4v|ogg)(\?|$)/i.test(videoSrc));
   const totalSeconds = Math.max(1, durationSeconds);
   const progress = Math.min(100, (currentSeconds / totalSeconds) * 100);
+  const posterSrc =
+    content.imageSrc?.trim() ||
+    (youtubeId ? youtubePosterUrl(youtubeId) : '');
+  const showYoutubeEmbed = Boolean(youtubeId && youtubeStarted);
+  const showCustomChrome = !showYoutubeEmbed;
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     video.muted = muted;
   }, [muted]);
+
+  useEffect(() => {
+    setYoutubeStarted(false);
+    setPlaying(false);
+    setCurrentSeconds(0);
+  }, [videoSrc]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -139,7 +155,11 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
   }, [videoSrc]);
 
   async function togglePlayback() {
-    if (youtubeId) return;
+    if (youtubeId) {
+      setYoutubeStarted(true);
+      setPlaying(true);
+      return;
+    }
     const video = videoRef.current;
     if (video && isFileVideo) {
       if (video.paused) {
@@ -163,15 +183,15 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
           <div
             className={styles.reelMedia}
             style={
-              content.imageSrc
-                ? { backgroundImage: publicAssetCssUrl(content.imageSrc) }
+              posterSrc && !showYoutubeEmbed
+                ? { backgroundImage: publicAssetCssUrl(posterSrc) }
                 : undefined
             }
           >
-            {youtubeId ? (
+            {showYoutubeEmbed && youtubeId ? (
               <iframe
                 className={styles.reelImage}
-                src={`https://www.youtube.com/embed/${youtubeId}?rel=0`}
+                src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`}
                 title={content.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
@@ -184,14 +204,14 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
                 src={videoSrc}
                 playsInline
                 preload="metadata"
-                poster={content.imageSrc || undefined}
+                poster={posterSrc || undefined}
                 muted={muted}
                 aria-label={content.imageAlt || content.title}
               />
-            ) : content.imageSrc ? (
+            ) : posterSrc ? (
               <Image
-                src={content.imageSrc}
-                alt={content.imageAlt}
+                src={posterSrc}
+                alt={content.imageAlt || content.title}
                 fill
                 priority
                 sizes="(max-width: 768px) 90vw, 420px"
@@ -199,13 +219,13 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
               />
             ) : null}
           </div>
-          {!youtubeId ? (
+          {showCustomChrome ? (
             <div className={styles.reelOverlay} aria-hidden="true" />
           ) : null}
 
           <div className={styles.reelTop}>
             <span className={styles.reelTopSpacer} aria-hidden="true" />
-            {!youtubeId ? (
+            {isFileVideo ? (
               <button
                 type="button"
                 className={styles.muteBtn}
@@ -218,7 +238,7 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
             ) : null}
           </div>
 
-          {!youtubeId ? (
+          {showCustomChrome ? (
             <div className={styles.reelCenter}>
               <button
                 type="button"
@@ -231,12 +251,12 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
                   void togglePlayback();
                 }}
               >
-                {playing ? <PauseIcon /> : <PlayIcon />}
+                {playing && isFileVideo ? <PauseIcon /> : <PlayIcon />}
               </button>
             </div>
           ) : null}
 
-          {!youtubeId ? (
+          {isFileVideo ? (
             <div className={styles.reelProgress}>
               <div className={styles.progressTrack} aria-hidden="true">
                 <div

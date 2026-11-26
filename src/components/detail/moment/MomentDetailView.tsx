@@ -1,6 +1,7 @@
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
 import { UnlikeIcon } from '@/components/icons/CommonDetailIcons';
 import { DetailShareBar } from '@/components/detail/shared/DetailShareBar';
+import { SanitizedHtml } from '@/components/ui/SanitizedHtml/SanitizedHtml';
 import type { DetailPageContent } from '@/types/detail';
 
 import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
@@ -126,34 +127,43 @@ export function MomentDetailView({ content }: MomentDetailViewProps) {
 
               <div className={styles.shareWrap}>
                 <DetailShareBar
-                  shareLabel="Share this article"
-                  likeLabel="Like this article"
+                  shareLabel="Share this Reel"
+                  likeLabel="Like this Reel"
                   title={content.title}
                 />
               </div>
-              <section
-                className={`ux4g-card ${styles.about}`}
-                aria-labelledby="about-reel-heading"
-              >
-                <div className={`ux4g-card-body ${styles.aboutInner}`}>
-                  <h2
-                    id="about-reel-heading"
-                    className={`ux4g-card-title ux4g-text ux4g-fs-24 ux4g-fw-semibold ux4g-lh-28 ${styles.aboutTitle}`}
-                  >
-                    About This Reel
-                  </h2>
-                  <div className={styles.body}>
-                    {content.body.map((paragraph, index) => (
-                      <p
-                        key={index}
-                        className="ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary"
-                      >
-                        {paragraph}
-                      </p>
-                    ))}
+              {content.bodyHtml || content.body.length > 0 ? (
+                <section
+                  className={`ux4g-card ${styles.about}`}
+                  aria-labelledby="about-reel-heading"
+                >
+                  <div className={`ux4g-card-body ${styles.aboutInner}`}>
+                    <h2
+                      id="about-reel-heading"
+                      className={`ux4g-card-title ux4g-text ux4g-fs-24 ux4g-fw-semibold ux4g-lh-28 ${styles.aboutTitle}`}
+                    >
+                      About This Reel
+                    </h2>
+                    <div className={styles.body}>
+                      {content.bodyHtml ? (
+                        <SanitizedHtml
+                          html={content.bodyHtml}
+                          className={styles.bodyHtml}
+                        />
+                      ) : (
+                        content.body.map((paragraph, index) => (
+                          <p
+                            key={index}
+                            className="ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ux4g-text-neutral-secondary"
+                          >
+                            {paragraph}
+                          </p>
+                        ))
+                      )}
+                    </div>
                   </div>
-                </div>
-              </section>
+                </section>
+              ) : null}
             </div>
           </article>
 

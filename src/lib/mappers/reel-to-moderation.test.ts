@@ -46,7 +46,7 @@ describe('reel-to-moderation', () => {
     const detail = mapReelItemToDetailContent({
       id: '9',
       title: 'Campus moment',
-      description: 'Short clip',
+      description: 'Short clip\n\nLong about this reel.',
       thumbnail_url: 'https://cdn.test/thumb.jpg',
       video_url: 'https://cdn.test/reel.mp4',
       video_source: 'UPLOAD',
@@ -61,12 +61,31 @@ describe('reel-to-moderation', () => {
       typeLabel: 'Reel',
       title: 'Campus moment',
       description: 'Short clip',
+      body: ['Long about this reel.'],
       author: 'Riya',
       tag: 'Volunteering',
       imageSrc: 'https://cdn.test/thumb.jpg',
       videoSrc: 'https://cdn.test/reel.mp4',
       videoType: 'file',
       heroMediaType: 'video',
+    });
+  });
+
+  it('maps rich long_description HTML onto bodyHtml', () => {
+    const detail = mapReelItemToDetailContent({
+      id: '10',
+      title: 'HTML about',
+      description: 'Short intro',
+      long_description: '<h2>Beginning of Journey</h2><p>Story body</p>',
+      thumbnail_url: 'https://cdn.test/thumb.jpg',
+      video_url: 'https://cdn.test/reel.mp4',
+      video_source: 'UPLOAD',
+    });
+
+    expect(detail).toMatchObject({
+      description: 'Short intro',
+      body: [],
+      bodyHtml: '<h2>Beginning of Journey</h2><p>Story body</p>',
     });
   });
 });

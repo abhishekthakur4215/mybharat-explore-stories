@@ -838,6 +838,12 @@ export function SuccessStoriesManagement() {
         if (typeof reel.description === 'string' && reel.description.trim()) {
           payload.description = reel.description.trim();
         }
+        if (
+          typeof reel.long_description === 'string' &&
+          reel.long_description.trim()
+        ) {
+          payload.long_description = reel.long_description.trim();
+        }
         if (typeof reel.category_name === 'string' && reel.category_name.trim()) {
           payload.category_name = reel.category_name.trim();
         }

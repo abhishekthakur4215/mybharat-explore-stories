@@ -20,7 +20,10 @@ export type ReelVideoSource = 'UPLOAD' | 'URL';
 /** Body of POST /post-reel (snake_case, as the backend expects). */
 export type PostReelPayload = {
   title: string;
+  /** Short description (card + detail intro). May also be short\\n\\nlong packed. */
   description?: string;
+  /** Optional long "About This Reel" body when the API supports it. */
+  long_description?: string;
   /** Blog category name (CDN categories-tags.json), same as the blog form. */
   category_name?: string;
   /** Blog tag names for that category. */
@@ -104,6 +107,7 @@ export type ReelListItem = {
   id: string;
   title?: string;
   description?: string | null;
+  long_description?: string | null;
   thumbnail_url?: string | null;
   video_url?: string | null;
   video_source?: ReelVideoSource | string | null;
