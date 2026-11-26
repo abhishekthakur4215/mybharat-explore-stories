@@ -24,7 +24,7 @@ describe('article-to-detail mapper', () => {
       location: 'LUCKNOW',
       imageSrc: '',
     });
-    expect(content?.body[0]).toBe('<p>Full article body.</p>');
+    expect(content?.body[0]).toBe('Full article body.');
   });
 
   it('uses API cover image when present and skips local fallback', () => {
@@ -57,7 +57,7 @@ describe('article-to-detail mapper', () => {
       tag: 'Leadership',
       location: 'AIZAWL',
     });
-    expect(content?.body[0]).toBe('<p>Body from article_description.</p>');
+    expect(content?.body[0]).toBe('Body from article_description.');
   });
 
   it('uses short description / summary as description and full body for body blocks', () => {
@@ -75,7 +75,7 @@ describe('article-to-detail mapper', () => {
 
     expect(content?.description).toBe('Short teaser only.');
     expect(content?.body[0]).toBe(
-      '<p>Full body from DB that should appear on both detail pages.</p>',
+      'Full body from DB that should appear on both detail pages.',
     );
   });
 

@@ -9,11 +9,7 @@ export function resolveAuthorBioForDisplay(
     .trim();
   if (!bio || bio.length > 480) return undefined;
 
-  const body = bodyPlain
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+  const body = bodyPlain.replace(/\s+/g, ' ').trim().toLowerCase();
   const summary = summaryPlain.replace(/\s+/g, ' ').trim().toLowerCase();
   const normalized = bio.toLowerCase();
 
