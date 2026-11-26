@@ -43,6 +43,7 @@ import {
 } from '@/data/written-story-form';
 import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
 import { unpackReelDescription } from '@/lib/mappers/reel-description';
+import { repairMediaUrlMissingExtensionDot } from '@/lib/media/s3-file-name';
 import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import {
@@ -338,7 +339,9 @@ export function UploadReelForm() {
             tags: reel.tags ?? undefined,
           }),
         );
-        const thumb = String(reel.thumbnail_url ?? '').trim();
+        const thumb = repairMediaUrlMissingExtensionDot(
+          String(reel.thumbnail_url ?? '').trim(),
+        );
         setThumbnailUrl(thumb);
         if (thumb) {
           setThumbFiles([
@@ -792,7 +795,10 @@ export function UploadReelForm() {
         thumbnailUrl,
         thumbFiles[0]?.file,
       );
-      if (resolvedThumb) payload.thumbnail_url = resolvedThumb;
+      if (resolvedThumb) {
+        payload.thumbnail_url =
+          repairMediaUrlMissingExtensionDot(resolvedThumb);
+      }
 
       if (videoSource === 'file') {
         const resolvedVideo = await ensureUploadedUrl(
