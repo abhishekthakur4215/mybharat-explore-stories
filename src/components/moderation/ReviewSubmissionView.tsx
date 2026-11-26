@@ -13,6 +13,10 @@ import { fetchWrittenStoryDetails } from '@/lib/api/blog-moderation';
 import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation';
 import { MODERATION_PATHS } from '@/lib/api/moderation';
 import {
+  buildMyStoriesManagementHref,
+  resolveMyStoriesTypeParam,
+} from '@/lib/admin/my-stories-type';
+import {
   resolveArticleRouteId,
   resolveBlogRouteId,
 } from '@/lib/id-crypto/route-id';
@@ -96,6 +100,8 @@ function ReviewSubmissionViewInner({
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromQueue = searchParams.get('from');
+  const fromType = searchParams.get('type');
+  const isManagementPreview = fromQueue === 'management';
   const { user } = useApp();
   const { approve, disapprove } = useModerationDecisions();
   const [busy, setBusy] = useState(false);
@@ -296,8 +302,9 @@ function ReviewSubmissionViewInner({
             ? 'Reel'
             : contentType);
 
-  /** Approve/Reject only for truly pending submissions. */
-  const isPendingReview = isPendingModerationStatus(meta, fromQueue);
+  /** Approve/Reject only for truly pending submissions (not My Stories preview). */
+  const isPendingReview =
+    !isManagementPreview && isPendingModerationStatus(meta, fromQueue);
   const moderationStatusText = statusLabel(meta);
   const statusChipClass =
     moderationStatusText === 'Approved' ||
@@ -309,14 +316,16 @@ function ReviewSubmissionViewInner({
           ? styles.statusChipRejected
           : styles.statusChipNeutral;
 
-  const parentPath =
-    fromQueue === 'featured'
+  const parentPath = isManagementPreview
+    ? buildMyStoriesManagementHref(resolveMyStoriesTypeParam(fromType))
+    : fromQueue === 'featured'
       ? MODERATION_PATHS.featured
       : fromQueue === 'approved' || meta?.queue === 'approved'
         ? MODERATION_PATHS.approved
         : MODERATION_PATHS.pending;
-  const parentLabel =
-    parentPath === MODERATION_PATHS.featured
+  const parentLabel = isManagementPreview
+    ? 'My Stories'
+    : parentPath === MODERATION_PATHS.featured
       ? 'Featured content'
       : parentPath === MODERATION_PATHS.approved
         ? 'Approved submissions'

@@ -4,6 +4,7 @@ import {
   storyEditHref,
 } from '@/components/admin/management/management-helpers';
 import { ADMIN_CREATE_ROUTES } from '@/data/admin-create';
+import type { AdminStoryRow } from '@/data/admin-stories';
 
 function baseRow(overrides: Partial<AdminStoryRow>): AdminStoryRow {
   return {
@@ -47,6 +48,26 @@ describe('management-helpers podcast edit', () => {
         }),
       ),
     ).toBe(`${ADMIN_CREATE_ROUTES.podcast}?id=enc-77&type=podcast`);
+  });
+});
+
+describe('management-helpers reel edit', () => {
+  it('allows editing draft reels only', () => {
+    expect(
+      canEditStoryRow(baseRow({ type: 'Reel', status: 'Draft' })),
+    ).toBe(true);
+    expect(
+      canEditStoryRow(baseRow({ type: 'Reel', status: 'Pending' })),
+    ).toBe(false);
+    expect(
+      canEditStoryRow(baseRow({ type: 'Reel', status: 'Published' })),
+    ).toBe(false);
+  });
+
+  it('builds reel edit href from row id', () => {
+    expect(
+      storyEditHref(baseRow({ type: 'Reel', status: 'Draft', id: '99' })),
+    ).toBe(`${ADMIN_CREATE_ROUTES.reel}?id=99&type=reel`);
   });
 });
 

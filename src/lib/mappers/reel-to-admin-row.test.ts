@@ -36,6 +36,44 @@ describe('reel-to-admin-row', () => {
     });
   });
 
+  it('resolves category from alternate API shapes', () => {
+    expect(
+      mapReelItemToAdminStoryRow({
+        id: 'r2',
+        title: 'Alt category string',
+        category: 'Events',
+      })?.category,
+    ).toBe('Events');
+    expect(
+      mapReelItemToAdminStoryRow({
+        id: 'r3',
+        title: 'Alt category object',
+        category: { name: 'Youth Leadership' },
+      })?.category,
+    ).toBe('Youth Leadership');
+    expect(
+      mapReelItemToAdminStoryRow({
+        id: 'r4',
+        title: 'Tag only without map',
+        tag_name: 'Community Service,Leadership',
+      })?.category,
+    ).toBe('—');
+    expect(
+      mapReelItemToAdminStoryRow(
+        {
+          id: 'r5',
+          title: 'Tag mapped to CDN category',
+          tag_name: 'Community Service',
+        },
+        {
+          categoryTagsMap: {
+            Volunteering: ['Community Service', 'NYV'],
+          },
+        },
+      )?.category,
+    ).toBe('Volunteering');
+  });
+
   it('returns null when id or title is missing', () => {
     expect(mapReelItemToAdminStoryRow({ id: '', title: 'x' })).toBeNull();
     expect(mapReelItemToAdminStoryRow({ id: 'r1', title: '' })).toBeNull();

@@ -137,8 +137,12 @@ export function buildAdminStoryViewHref(row: AdminStoryRow): string | null {
     case 'Podcast':
       href = getDetailRoute('podcast', id);
       break;
+    case 'Reel':
+      // Public reel detail page (`/moments/[id]`), same pattern as podcasts.
+      href = getDetailRoute('moment', id);
+      break;
     default:
-      // Reel / Media detail routes are not wired for admin listing yet.
+      // Media detail routes are not wired for admin listing yet.
       return null;
   }
 

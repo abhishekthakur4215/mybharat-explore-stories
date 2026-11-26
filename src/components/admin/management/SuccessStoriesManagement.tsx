@@ -33,7 +33,13 @@ import {
   mapPodcastItemToDuplicateFormInput,
   savePodcastFromForm,
 } from '@/lib/api/podcast-write';
-import { fetchReels } from '@/lib/api/reels';
+import {
+  fetchReel,
+  fetchReels,
+  postReel,
+  type PostReelPayload,
+} from '@/lib/api/reels';
+import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
 import {
   adminContentTypeToQueryParam,
   isMyStoriesTypeParam,
@@ -578,14 +584,18 @@ export function SuccessStoriesManagement() {
 
       try {
         // API accepts only page/offset — status/category/date are filtered client-side.
-        const result = await fetchReels({
-          page: queryPage,
-          offset: queryPageSize,
-        });
+        const [result, categoryTagsMap] = await Promise.all([
+          fetchReels({
+            page: queryPage,
+            offset: queryPageSize,
+          }),
+          getWrittenStoryCategoryTagsMap(),
+        ]);
         if (generation !== listFetchGenerationRef.current) return;
 
         const mapped = mapReelItemsToAdminStoryRows(result.items, {
           createdByFallback: user?.name?.trim() || undefined,
+          categoryTagsMap,
         });
         const rows = mapped.filter((row) =>
           matchesFilters(row, queryFilters),
@@ -785,7 +795,8 @@ export function SuccessStoriesManagement() {
     if (
       row.type !== 'Article' &&
       row.type !== 'Blog' &&
-      row.type !== 'Podcast'
+      row.type !== 'Podcast' &&
+      row.type !== 'Reel'
     ) {
       return;
     }
@@ -799,6 +810,85 @@ export function SuccessStoriesManagement() {
     }
 
     try {
+      if (row.type === 'Reel') {
+        const sourceId = row.id?.trim() || '';
+        if (!sourceId) {
+          setActionToast({
+            type: 'error',
+            message: 'Failed to duplicate story. Please try again.',
+          });
+          return;
+        }
+
+        const reel = await fetchReel(sourceId);
+        if (!reel) {
+          throw new Error('Failed to load reel for duplicate.');
+        }
+
+        const copyTitle = `Copy of ${String(reel.title ?? row.title).trim() || 'Reel'}`;
+        const tags = parseTagNamesFromApi({
+          tag_name:
+            typeof reel.tag_name === 'string' ? reel.tag_name : undefined,
+          tags: reel.tags ?? undefined,
+        });
+        const payload: PostReelPayload = {
+          title: copyTitle.slice(0, 200),
+          status: 'DRAFT',
+        };
+        if (typeof reel.description === 'string' && reel.description.trim()) {
+          payload.description = reel.description.trim();
+        }
+        if (typeof reel.category_name === 'string' && reel.category_name.trim()) {
+          payload.category_name = reel.category_name.trim();
+        }
+        if (tags.length) payload.tags = tags;
+        if (typeof reel.thumbnail_url === 'string' && reel.thumbnail_url.trim()) {
+          payload.thumbnail_url = reel.thumbnail_url.trim();
+        }
+        if (typeof reel.video_url === 'string' && reel.video_url.trim()) {
+          payload.video_url = reel.video_url.trim();
+          const source = String(reel.video_source ?? '').toUpperCase();
+          payload.video_source = source === 'URL' ? 'URL' : 'UPLOAD';
+        }
+        if (typeof reel.creator_name === 'string' && reel.creator_name.trim()) {
+          payload.creator_name = reel.creator_name.trim();
+        }
+        if (typeof reel.creator_type === 'string' && reel.creator_type.trim()) {
+          payload.creator_type = reel.creator_type.trim();
+        }
+        if (
+          typeof reel.creator_location === 'string' &&
+          reel.creator_location.trim()
+        ) {
+          payload.creator_location = reel.creator_location.trim();
+        }
+        if (
+          typeof reel.creator_profile_image_url === 'string' &&
+          reel.creator_profile_image_url.trim()
+        ) {
+          payload.creator_image_url = reel.creator_profile_image_url.trim();
+        }
+        if (typeof reel.state_code === 'string' && reel.state_code.trim()) {
+          payload.state_code = reel.state_code.trim();
+        }
+        if (typeof reel.district_code === 'string' && reel.district_code.trim()) {
+          payload.district_code = reel.district_code.trim();
+        }
+
+        await postReel(payload);
+        setActionToast({
+          type: 'success',
+          message: `Draft copy created for “${copyTitle}”.`,
+        });
+        invalidateMyStoriesListCache('reel');
+        try {
+          await loadReels({ bypassCache: true });
+        } catch {
+          // Keep the success toast even if the list refresh fails.
+        }
+        return;
+      }
+
       if (row.type === 'Article') {
         const sourceId =
           row.id?.trim() ||

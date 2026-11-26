@@ -1,6 +1,8 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { parseAdminCreatedAtMs } from '@/data/admin-stories';
+import type { WrittenStoryCategoryTagsMap } from '@/data/written-story-form';
 import type { ReelListItem } from '@/lib/api/reels';
+import { resolveReelCategory } from '@/lib/mappers/reel-category';
 import { firstString } from '@/lib/strings';
 
 function shortAdminDate(raw?: string | null): string {
@@ -36,7 +38,10 @@ export function mapReelStatusToAdmin(
 /** Map fetch-reels API item → My Stories table row. */
 export function mapReelItemToAdminStoryRow(
   item: ReelListItem,
-  options?: { createdByFallback?: string },
+  options?: {
+    createdByFallback?: string;
+    categoryTagsMap?: WrittenStoryCategoryTagsMap;
+  },
 ): AdminStoryRow | null {
   const id = typeof item.id === 'string' ? item.id.trim() : '';
   const title = firstString(item.title);
@@ -56,7 +61,7 @@ export function mapReelItemToAdminStoryRow(
     id,
     title,
     type: 'Reel',
-    category: firstString(item.category_name) || '—',
+    category: resolveReelCategory(item, options?.categoryTagsMap) || '—',
     createdBy:
       firstString(
         item.creator_name,
@@ -73,7 +78,10 @@ export function mapReelItemToAdminStoryRow(
 
 export function mapReelItemsToAdminStoryRows(
   items: ReelListItem[],
-  options?: { createdByFallback?: string },
+  options?: {
+    createdByFallback?: string;
+    categoryTagsMap?: WrittenStoryCategoryTagsMap;
+  },
 ): AdminStoryRow[] {
   const rows: AdminStoryRow[] = [];
   for (const item of items) {
