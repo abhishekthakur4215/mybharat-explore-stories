@@ -71,6 +71,22 @@ describe('reel-to-moderation', () => {
     });
   });
 
+  it('repairs thumbnail URLs missing a dot before the extension', () => {
+    const detail = mapReelItemToDetailContent({
+      id: '11',
+      title: 'Broken thumb',
+      description: 'Short',
+      thumbnail_url:
+        'https://cdn-beta.mybharats.in/reels/blog19_1795674935png',
+      video_url: 'https://cdn.test/reel.mp4',
+      video_source: 'UPLOAD',
+    });
+
+    expect(detail?.imageSrc).toBe(
+      'https://cdn-beta.mybharats.in/reels/blog19_1795674935.png',
+    );
+  });
+
   it('maps rich long_description HTML onto bodyHtml', () => {
     const detail = mapReelItemToDetailContent({
       id: '10',

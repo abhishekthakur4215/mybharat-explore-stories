@@ -35,4 +35,17 @@ describe('mapElkReelSourceToCommunityMoment', () => {
     expect(mapElkReelSourceToCommunityMoment({ title: 'Only title' })).toBeNull();
     expect(mapElkReelSourceToCommunityMoment({ id: 'reel-1' })).toBeNull();
   });
+
+  it('repairs thumbnail URLs missing a dot before the extension', () => {
+    const moment = mapElkReelSourceToCommunityMoment({
+      id: '7',
+      title: 'Youth reel',
+      thumbnail_url:
+        'https://cdn-beta.mybharats.in/reels/blog19_1795674935png',
+    });
+
+    expect(moment?.imageSrc).toBe(
+      'https://cdn-beta.mybharats.in/reels/blog19_1795674935.png',
+    );
+  });
 });

@@ -10,6 +10,7 @@ import { resolveReelsApiBaseUrl, TENANT_ID } from '@/lib/env';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { getPresignedUploadUrl } from '@/lib/api/blogs';
+import { repairMediaUrlMissingExtensionDot } from '@/lib/media/s3-file-name';
 
 export const REELS_S3_FOLDER = 'reels';
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -372,5 +373,6 @@ export async function uploadReelMedia(file: File): Promise<string> {
   if (!putRes.ok) {
     throw toReelsApiError(`S3 upload failed (${putRes.status})`, putRes.status);
   }
-  return `${COMMON_CDN_BASE_URL}/${REELS_S3_FOLDER}/${presigned.s3_file_name}`;
+  const objectName = repairMediaUrlMissingExtensionDot(presigned.s3_file_name);
+  return `${COMMON_CDN_BASE_URL}/${REELS_S3_FOLDER}/${objectName}`;
 }

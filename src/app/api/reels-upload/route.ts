@@ -7,6 +7,10 @@
  * straight from the browser like the other forms.
  */
 import { resolveCdnBaseUrl, resolveYuvaBaseUrl } from '@/lib/env';
+import {
+  ensureDotBeforeExtension,
+  resolvePresignedObjectFileName,
+} from '@/lib/media/s3-file-name';
 
 export const runtime = 'nodejs';
 
@@ -102,5 +106,12 @@ export async function POST(request: Request): Promise<Response> {
     return json({ message: `S3 upload failed (${putRes.status})` }, 502);
   }
 
-  return json({ url: `${cdnBase}/${FOLDER}/${presigned.s3_file_name}` }, 200);
+  const lastDot = file.name.lastIndexOf('.');
+  const extension =
+    lastDot > 0 ? file.name.slice(lastDot + 1).toLowerCase() : '';
+  const objectName = resolvePresignedObjectFileName({
+    s3FileName: ensureDotBeforeExtension(presigned.s3_file_name, extension),
+    extension,
+  });
+  return json({ url: `${cdnBase}/${FOLDER}/${objectName}` }, 200);
 }

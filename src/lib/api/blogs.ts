@@ -18,6 +18,7 @@ import {
   resolveBlogRouteId,
 } from '@/lib/id-crypto';
 import { readAuthToken } from '@/lib/auth-token';
+import { resolvePresignedObjectFileName } from '@/lib/media/s3-file-name';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import { mapArticleItemToCard } from '@/lib/mappers/article-to-story';
 import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
@@ -524,15 +525,24 @@ type PresignedUploadApiEnvelope = {
 
 function parsePresignedUploadResponse(
   raw: PresignedUploadApiEnvelope,
+  extension?: string,
 ): PresignedUploadResponse {
   const inner = raw.data;
   const presigned_url =
     inner?.s3_presigned_put_url ?? raw.presigned_url ?? undefined;
-  const s3_file_name = inner?.s3_file_name ?? raw.s3_file_name ?? undefined;
+  const rawName = inner?.s3_file_name ?? raw.s3_file_name ?? undefined;
 
-  if (!presigned_url || !s3_file_name) {
+  if (!presigned_url || !rawName) {
     throw new Error('Invalid presigned URL response');
   }
+
+  // Yuva sometimes returns `namepng` without a `.` — normalize before CDN URL build.
+  const s3_file_name = resolvePresignedObjectFileName({
+    s3FileName: rawName,
+    path: inner?.path,
+    presignedUrl: presigned_url,
+    extension,
+  });
 
   return { presigned_url, s3_file_name };
 }
@@ -571,9 +581,18 @@ export async function getPresignedUploadUrl(
     );
   }
 
+  const extension = getFileExtension(file);
+  const baseName = buildFileName(file);
   const body = new URLSearchParams();
-  body.append('file_name', buildFileName(file));
-  body.append('file_extension', getFileExtension(file));
+  // Reels Yuva path often concatenates name+extension without inserting `.`.
+  // Include the dotted extension in `file_name` (same approach as /api/reels-upload).
+  if (folderName === 'reels' && extension) {
+    body.append('file_name', `${baseName}.${extension}`);
+    body.append('file_extension', extension);
+  } else {
+    body.append('file_name', baseName);
+    body.append('file_extension', extension);
+  }
   body.append('folder_name', folderName);
 
   const res = await fetch(
@@ -595,7 +614,7 @@ export async function getPresignedUploadUrl(
   }
 
   const raw = (await res.json()) as PresignedUploadApiEnvelope;
-  return parsePresignedUploadResponse(raw);
+  return parsePresignedUploadResponse(raw, extension);
 }
 
 async function uploadImageToS3(
