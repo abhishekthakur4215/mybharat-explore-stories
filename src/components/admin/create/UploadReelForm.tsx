@@ -21,10 +21,12 @@ import {
 import { invalidateMyStoriesListCache } from '@/lib/admin/my-stories-list-cache';
 import { type MediaUploadFile } from '@/data/reel-media-form';
 import {
+  fetchReel,
   isReelsApiConfigured,
   postReel,
   toCreatorTypeCode,
   toPublishAt,
+  updateReel,
   uploadReelMedia,
   type PostReelPayload,
   type ReelStatus,
@@ -39,6 +41,7 @@ import {
   writtenAuthorTypeLabel,
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
+import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
 import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import {
@@ -139,10 +142,18 @@ function revokePreview(url?: string) {
   if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
 }
 
+function publishAtToDateInput(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) return todayIstIsoDate();
+  const match = value.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+  return match?.[1] ?? todayIstIsoDate();
+}
+
 export function UploadReelForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useApp();
+  const editId = searchParams.get('id')?.trim() ?? '';
+  const isEditMode = Boolean(editId);
   const myStoriesHref = buildMyStoriesManagementHref(
     resolveMyStoriesTypeParam(searchParams.get('type')),
   );
@@ -167,6 +178,8 @@ export function UploadReelForm() {
   const [step, setStep] = useState<Step>(1);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [loadingEdit, setLoadingEdit] = useState(isEditMode);
+  const [loadError, setLoadError] = useState('');
 
   // Step 1
   const [title, setTitle] = useState('');
@@ -273,6 +286,121 @@ export function UploadReelForm() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!editId) {
+      setLoadingEdit(false);
+      setLoadError('');
+      return;
+    }
+    let cancelled = false;
+    setLoadingEdit(true);
+    setLoadError('');
+    void fetchReel(editId)
+      .then((reel) => {
+        if (cancelled) return;
+        if (!reel) {
+          setLoadError('Could not load this reel for editing.');
+          return;
+        }
+        setTitle(String(reel.title ?? '').trim());
+        setDescription(String(reel.description ?? '').trim());
+        setCategory(String(reel.category_name ?? '').trim());
+        setTags(
+          parseTagNamesFromApi({
+            tag_name:
+              typeof reel.tag_name === 'string' ? reel.tag_name : undefined,
+            tags: reel.tags ?? undefined,
+          }),
+        );
+        const thumb = String(reel.thumbnail_url ?? '').trim();
+        setThumbnailUrl(thumb);
+        if (thumb) {
+          setThumbFiles([
+            {
+              id: `existing-thumb-${editId}`,
+              name: 'Thumbnail',
+              sizeLabel: '',
+              previewUrl: thumb,
+            },
+          ]);
+        }
+        const video = String(reel.video_url ?? '').trim();
+        const source = String(reel.video_source ?? '').toUpperCase();
+        if (source === 'URL' || (video && !source)) {
+          const looksFile = /\.(mp4|mov|webm|m4v|ogg)(\?|$)/i.test(video);
+          if (source === 'URL' || (video && !looksFile)) {
+            setVideoSource('url');
+            setVideoUrl(video);
+            setUploadedVideoUrl('');
+            setVideoFiles([]);
+          } else {
+            setVideoSource('file');
+            setUploadedVideoUrl(video);
+            setVideoUrl('');
+            if (video) {
+              setVideoFiles([
+                {
+                  id: `existing-video-${editId}`,
+                  name: 'Video',
+                  sizeLabel: '',
+                  previewUrl: video,
+                },
+              ]);
+            }
+          }
+        } else if (video) {
+          setVideoSource('file');
+          setUploadedVideoUrl(video);
+          setVideoUrl('');
+          setVideoFiles([
+            {
+              id: `existing-video-${editId}`,
+              name: 'Video',
+              sizeLabel: '',
+              previewUrl: video,
+            },
+          ]);
+        }
+        setCreatorName(String(reel.creator_name ?? '').trim());
+        setCreatorLocation(String(reel.creator_location ?? '').trim());
+        setCreatorType(
+          resolveWrittenAuthorTypeValue(String(reel.creator_type ?? '')),
+        );
+        const creatorImage = String(
+          reel.creator_profile_image_url ?? reel.creator_image_url ?? '',
+        ).trim();
+        setCreatorImageUrl(creatorImage);
+        if (creatorImage) {
+          setCreatorImagePreview(creatorImage);
+          setCreatorImageName('Creator image');
+        }
+        if (typeof reel.state_code === 'string' && reel.state_code.trim()) {
+          setState(reel.state_code.trim());
+        }
+        if (typeof reel.district_code === 'string' && reel.district_code.trim()) {
+          setDistrict(reel.district_code.trim());
+        }
+        setPublishDate(
+          publishAtToDateInput(reel.publish_at ?? reel.published_at),
+        );
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : 'Could not load this reel for editing.',
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingEdit(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [editId]);
+
   useEffect(() => {
     if (!tagsMenuOpen) return;
     function onPointerDown(event: MouseEvent) {
@@ -653,10 +781,14 @@ export function UploadReelForm() {
       if (district) payload.district_code = district;
       const publishAt = toPublishAt(publishDate);
       if (publishAt) payload.publish_at = publishAt;
-      await postReel(payload);
+      if (isEditMode) {
+        await updateReel({ ...payload, id: editId });
+      } else {
+        await postReel(payload);
+      }
       writeCachedMyStoriesTypeParam('reel');
       invalidateMyStoriesListCache('reel');
-      if (status === 'PENDING' || status === 'PUBLISHED') {
+      if (status === 'PENDING' || status === 'PUBLISHED' || isEditMode) {
         router.push(buildMyStoriesManagementHref('reel'));
         return;
       }
@@ -696,24 +828,38 @@ export function UploadReelForm() {
             My Stories
           </ReturnNavLink>
           <span aria-hidden="true">/</span>
-          <span className={styles.breadcrumbCurrent}>Upload Reel</span>
+          <span className={styles.breadcrumbCurrent}>
+            {isEditMode ? 'Edit Reel' : 'Upload Reel'}
+          </span>
         </nav>
 
         <header className={styles.header}>
           <h1
             className={`ux4g-text ux4g-fs-28 ux4g-fw-semibold ux4g-lh-32 ${styles.title}`}
           >
-            Upload Reel
+            {isEditMode ? 'Edit Reel' : 'Upload Reel'}
           </h1>
           <p
             className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.subtitle}`}
           >
-            Upload short videos highlighting youth moments, activities, and
-            achievements.
+            {isEditMode
+              ? 'Update your reel details, media, and publishing information.'
+              : 'Upload short videos highlighting youth moments, activities, and achievements.'}
           </p>
         </header>
 
-        {step === 1 ? (
+        {loadingEdit ? (
+          <p className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`} role="status">
+            Loading reel for editing…
+          </p>
+        ) : null}
+        {loadError ? (
+          <p className={`ux4g-text ux4g-fs-14 ux4g-lh-20`} role="alert" style={{ color: '#b42318' }}>
+            {loadError}
+          </p>
+        ) : null}
+
+        {!loadingEdit && !loadError && step === 1 ? (
           <section
             className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
             aria-labelledby="reel-step-1"
@@ -965,7 +1111,7 @@ export function UploadReelForm() {
           </section>
         ) : null}
 
-        {step === 2 ? (
+        {!loadingEdit && !loadError && step === 2 ? (
           <section
             className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
             aria-labelledby="reel-step-2"
@@ -1213,7 +1359,7 @@ export function UploadReelForm() {
           </section>
         ) : null}
 
-        {step === 3 ? (
+        {!loadingEdit && !loadError && step === 3 ? (
           <section
             className={`ux4g-card ux4g-bg-neutral-elevated ${styles.card}`}
             aria-labelledby="reel-step-3"

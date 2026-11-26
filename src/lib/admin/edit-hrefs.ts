@@ -75,3 +75,19 @@ export function buildPodcastEditHref(
   const base = `${ADMIN_CREATE_ROUTES.podcast}?id=${encodeURIComponent(id)}`;
   return appendMyStoriesTypeQuery(base, typeParam ?? 'podcast');
 }
+
+/** Upload reel route with optional My Stories return type. */
+export function buildReelUploadHref(typeParam?: string | null): string {
+  return appendMyStoriesTypeQuery(ADMIN_CREATE_ROUTES.reel, typeParam ?? 'reel');
+}
+
+/** Admin edit URL for a reel (same form + `?id=`). */
+export function buildReelEditHref(
+  reelId: string,
+  typeParam?: string | null,
+): string {
+  const id = reelId.trim();
+  if (!id) return buildReelUploadHref(typeParam ?? 'reel');
+  const base = `${ADMIN_CREATE_ROUTES.reel}?id=${encodeURIComponent(id)}`;
+  return appendMyStoriesTypeQuery(base, typeParam ?? 'reel');
+}

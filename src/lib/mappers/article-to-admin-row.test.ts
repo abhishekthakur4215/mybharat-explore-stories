@@ -113,6 +113,22 @@ describe('article-to-admin-row mapper', () => {
     ).toBe('/podcasts/my-journey?from=management&type=podcast');
   });
 
+  it('builds moments detail href for reel view action', () => {
+    expect(
+      buildAdminStoryViewHref({
+        id: '42',
+        title: 'Youth reel',
+        type: 'Reel',
+        category: 'Volunteering',
+        createdBy: 'Asha',
+        dateCreated: '10 Mar',
+        status: 'Draft',
+        views: '—',
+        likes: '—',
+      }),
+    ).toBe('/moments/42?from=management&type=reel');
+  });
+
   it('maps numeric article statuses', () => {
     expect(mapArticleStatusToAdmin(4)).toBe('Draft');
     expect(mapArticleStatusToAdmin(0)).toBe('Unpublished');

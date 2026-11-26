@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from '@/components/ui/AppImage';
 
 import { publicAssetCssUrl } from '@/constants/constants';
+import { extractYouTubeVideoId } from '@/lib/mappers/podcast-to-ui';
 import type { DetailPageContent } from '@/types/detail';
 
 import styles from './detail-moment.module.css';
@@ -84,11 +85,76 @@ function VolumeIcon({ muted }: { muted: boolean }) {
 }
 
 export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
-  const totalSeconds = parseDurationSeconds(content.duration);
-  const currentSeconds = playing ? Math.min(12, totalSeconds) : 0;
+  const [currentSeconds, setCurrentSeconds] = useState(0);
+  const [durationSeconds, setDurationSeconds] = useState(
+    parseDurationSeconds(content.duration),
+  );
+  const videoSrc = content.videoSrc?.trim() ?? '';
+  const youtubeId = videoSrc ? extractYouTubeVideoId(videoSrc) : null;
+  const isFileVideo =
+    Boolean(videoSrc) &&
+    !youtubeId &&
+    (content.videoType === 'file' ||
+      /\.(mp4|mov|webm|m4v|ogg)(\?|$)/i.test(videoSrc));
+  const totalSeconds = Math.max(1, durationSeconds);
   const progress = Math.min(100, (currentSeconds / totalSeconds) * 100);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = muted;
+  }, [muted]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    function onTimeUpdate() {
+      setCurrentSeconds(Math.floor(video?.currentTime ?? 0));
+    }
+    function onLoadedMetadata() {
+      const next = Math.floor(video?.duration ?? 0);
+      if (Number.isFinite(next) && next > 0) setDurationSeconds(next);
+    }
+    function onPlay() {
+      setPlaying(true);
+    }
+    function onPause() {
+      setPlaying(false);
+    }
+
+    video.addEventListener('timeupdate', onTimeUpdate);
+    video.addEventListener('loadedmetadata', onLoadedMetadata);
+    video.addEventListener('play', onPlay);
+    video.addEventListener('pause', onPause);
+    return () => {
+      video.removeEventListener('timeupdate', onTimeUpdate);
+      video.removeEventListener('loadedmetadata', onLoadedMetadata);
+      video.removeEventListener('play', onPlay);
+      video.removeEventListener('pause', onPause);
+    };
+  }, [videoSrc]);
+
+  async function togglePlayback() {
+    if (youtubeId) return;
+    const video = videoRef.current;
+    if (video && isFileVideo) {
+      if (video.paused) {
+        try {
+          await video.play();
+        } catch {
+          setPlaying(false);
+        }
+      } else {
+        video.pause();
+      }
+      return;
+    }
+    setPlaying((prev) => !prev);
+  }
 
   return (
     <div className={styles.reelColumn}>
@@ -96,52 +162,93 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
         <div className={styles.reelPlayer}>
           <div
             className={styles.reelMedia}
-            style={{ backgroundImage: publicAssetCssUrl(content.imageSrc) }}
+            style={
+              content.imageSrc
+                ? { backgroundImage: publicAssetCssUrl(content.imageSrc) }
+                : undefined
+            }
           >
-            <Image
-              src={content.imageSrc}
-              alt={content.imageAlt}
-              fill
-              priority
-              sizes="(max-width: 768px) 90vw, 420px"
-              className={styles.reelImage}
-            />
+            {youtubeId ? (
+              <iframe
+                className={styles.reelImage}
+                src={`https://www.youtube.com/embed/${youtubeId}?rel=0`}
+                title={content.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                style={{ border: 0, width: '100%', height: '100%' }}
+              />
+            ) : isFileVideo ? (
+              <video
+                ref={videoRef}
+                className={styles.reelImage}
+                src={videoSrc}
+                playsInline
+                preload="metadata"
+                poster={content.imageSrc || undefined}
+                muted={muted}
+                aria-label={content.imageAlt || content.title}
+              />
+            ) : content.imageSrc ? (
+              <Image
+                src={content.imageSrc}
+                alt={content.imageAlt}
+                fill
+                priority
+                sizes="(max-width: 768px) 90vw, 420px"
+                className={styles.reelImage}
+              />
+            ) : null}
           </div>
-          <div className={styles.reelOverlay} aria-hidden="true" />
+          {!youtubeId ? (
+            <div className={styles.reelOverlay} aria-hidden="true" />
+          ) : null}
 
           <div className={styles.reelTop}>
             <span className={styles.reelTopSpacer} aria-hidden="true" />
-            <button
-              type="button"
-              className={styles.muteBtn}
-              aria-label={muted ? 'Unmute video' : 'Mute video'}
-              aria-pressed={muted}
-              onClick={() => setMuted((prev) => !prev)}
-            >
-              <VolumeIcon muted={muted} />
-            </button>
+            {!youtubeId ? (
+              <button
+                type="button"
+                className={styles.muteBtn}
+                aria-label={muted ? 'Unmute video' : 'Mute video'}
+                aria-pressed={muted}
+                onClick={() => setMuted((prev) => !prev)}
+              >
+                <VolumeIcon muted={muted} />
+              </button>
+            ) : null}
           </div>
 
-          <div className={styles.reelCenter}>
-            <button
-              type="button"
-              className={styles.playBtn}
-              aria-label={playing ? `Pause ${content.title}` : `Play ${content.title}`}
-              aria-pressed={playing}
-              onClick={() => setPlaying((prev) => !prev)}
-            >
-              {playing ? <PauseIcon /> : <PlayIcon />}
-            </button>
-          </div>
-
-          <div className={styles.reelProgress}>
-            <div className={styles.progressTrack} aria-hidden="true">
-              <div className={styles.progressFill} style={{ width: `${progress}%` }} />
+          {!youtubeId ? (
+            <div className={styles.reelCenter}>
+              <button
+                type="button"
+                className={styles.playBtn}
+                aria-label={
+                  playing ? `Pause ${content.title}` : `Play ${content.title}`
+                }
+                aria-pressed={playing}
+                onClick={() => {
+                  void togglePlayback();
+                }}
+              >
+                {playing ? <PauseIcon /> : <PlayIcon />}
+              </button>
             </div>
-            <p className={styles.progressTime}>
-              {formatTime(currentSeconds)} / {formatTime(totalSeconds)}
-            </p>
-          </div>
+          ) : null}
+
+          {!youtubeId ? (
+            <div className={styles.reelProgress}>
+              <div className={styles.progressTrack} aria-hidden="true">
+                <div
+                  className={styles.progressFill}
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+              <p className={styles.progressTime}>
+                {formatTime(currentSeconds)} / {formatTime(totalSeconds)}
+              </p>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

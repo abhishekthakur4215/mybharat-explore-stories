@@ -1,5 +1,7 @@
 import { buildModerationReviewHref } from '@/lib/api/moderation';
 import type { ReelListItem } from '@/lib/api/reels';
+import { resolveReelCategory } from '@/lib/mappers/reel-category';
+import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
 import { firstString } from '@/lib/strings';
 import type { DetailPageContent } from '@/types/detail';
 import type {
@@ -126,10 +128,16 @@ export function mapReelItemToDetailContent(
   if (!id || !title) return null;
 
   const description = firstString(item.description) || title;
-  const tag = firstString(item.category_name, item.tag_name) || 'Reel';
+  const category = resolveReelCategory(item);
+  const tagNames = parseTagNamesFromApi({
+    tag_name: typeof item.tag_name === 'string' ? item.tag_name : undefined,
+    tags: item.tags ?? undefined,
+  });
+  const tag = category || tagNames[0] || 'Reel';
   const imageSrc = firstString(
     item.thumbnail_url,
     item.creator_profile_image_url,
+    item.creator_image_url,
   );
   const videoUrl = firstString(item.video_url);
   const dateRaw = firstString(
@@ -150,7 +158,7 @@ export function mapReelItemToDetailContent(
     type: 'podcast',
     typeLabel: 'Reel',
     tag,
-    tags: tag ? [tag] : undefined,
+    tags: tagNames.length > 0 ? tagNames : tag ? [tag] : undefined,
     title,
     description,
     body: [description],
@@ -166,5 +174,19 @@ export function mapReelItemToDetailContent(
     videoSrc: videoUrl || undefined,
     videoType: videoUrl ? videoType : undefined,
     status: typeof item.status === 'string' ? item.status : undefined,
+  };
+}
+
+/** Map a reel API item → public `/moments/[id]` detail content. */
+export function mapReelItemToMomentDetailContent(
+  item: ReelListItem,
+): DetailPageContent | null {
+  const base = mapReelItemToDetailContent(item);
+  if (!base) return null;
+  return {
+    ...base,
+    type: 'moment',
+    typeLabel: 'Reel',
+    heroMediaType: 'reel',
   };
 }

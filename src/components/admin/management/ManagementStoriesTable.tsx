@@ -342,7 +342,8 @@ export function ManagementStoriesTable({
 
                         {row.type === 'Article' ||
                         row.type === 'Blog' ||
-                        row.type === 'Podcast' ? (
+                        row.type === 'Podcast' ||
+                        row.type === 'Reel' ? (
                           <span
                             className={styles.tooltipWrapper}
                             data-tooltip={duplicatingId === row.id ? 'Duplicating...' : 'Duplicate'}
@@ -394,7 +395,9 @@ export function ManagementStoriesTable({
                             type="button"
                             className="ux4g-icon-btn ux4g-icon-btn-outline-primary ux4g-icon-btn-sm"
                             aria-label={
-                              row.type === 'Article' || row.type === 'Blog'
+                              row.type === 'Article' ||
+                              row.type === 'Blog' ||
+                              row.type === 'Reel'
                                 ? `Edit ${row.title} (available for Draft)`
                                 : `Edit ${row.title} (not available)`
                             }

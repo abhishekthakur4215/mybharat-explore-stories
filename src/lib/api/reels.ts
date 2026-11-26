@@ -109,10 +109,16 @@ export type ReelListItem = {
   video_source?: ReelVideoSource | string | null;
   status?: string | null;
   category_name?: string | null;
+  /** Some list payloads use `category` (string or `{ name }`) instead of `category_name`. */
+  category?: string | { name?: string | null; category_name?: string | null } | null;
+  /** Some payloads return category labels as a list (may be empty). */
+  categories?: Array<string | { name?: string | null; category_name?: string | null }> | null;
   tag_name?: string | null;
+  tags?: Array<string | { name?: string }> | null;
   creator_name?: string | null;
   creator_type?: string | null;
   creator_location?: string | null;
+  creator_image_url?: string | null;
   creator_profile_image_url?: string | null;
   state_code?: string | null;
   district_code?: string | null;
@@ -121,6 +127,7 @@ export type ReelListItem = {
   created_at?: string | null;
   published_at?: string | null;
   posted_at?: string | null;
+  publish_at?: string | null;
   created_by?: string | null;
   [key: string]: unknown;
 };

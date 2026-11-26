@@ -2,6 +2,7 @@ import type { AdminStoryRow } from '@/data/admin-stories';
 import {
   buildArticleEditHref,
   buildPodcastEditHref,
+  buildReelEditHref,
   buildWrittenStoryEditHref,
   resolveAdminWrittenStoryBlogId,
 } from '@/lib/admin/edit-hrefs';
@@ -173,7 +174,7 @@ export function canEditStoryRow(row: AdminStoryRow): boolean {
   if (row.status !== 'Draft') {
     return false;
   }
-  return row.type === 'Article' || row.type === 'Blog';
+  return row.type === 'Article' || row.type === 'Blog' || row.type === 'Reel';
 }
 
 function articleEditHref(row: AdminStoryRow): string {
@@ -192,9 +193,15 @@ function podcastEditHref(row: AdminStoryRow): string {
   return buildPodcastEditHref(id, 'podcast');
 }
 
+function reelEditHref(row: AdminStoryRow): string {
+  const id = row.id?.trim() || '';
+  return buildReelEditHref(id, 'reel');
+}
+
 export function storyEditHref(row: AdminStoryRow): string | null {
   if (row.type === 'Article') return articleEditHref(row);
   if (row.type === 'Blog') return writtenStoryEditHref(row);
   if (row.type === 'Podcast') return podcastEditHref(row);
+  if (row.type === 'Reel') return reelEditHref(row);
   return null;
 }
