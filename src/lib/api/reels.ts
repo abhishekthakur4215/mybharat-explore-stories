@@ -112,7 +112,10 @@ export type ReelListItem = {
   tag_name?: string | null;
   creator_name?: string | null;
   creator_type?: string | null;
+  creator_location?: string | null;
   creator_profile_image_url?: string | null;
+  state_code?: string | null;
+  district_code?: string | null;
   view_count?: number | string | null;
   like_count?: number | string | null;
   created_at?: string | null;
