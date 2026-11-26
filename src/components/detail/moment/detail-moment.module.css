@@ -277,6 +277,52 @@
   margin: 0;
 }
 
+.bodyHtml {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #424242;
+  letter-spacing: 0.5px;
+}
+
+.bodyHtml :global(p) {
+  margin: 0 0 12px;
+  color: #424242;
+}
+
+.bodyHtml :global(p:last-child) {
+  margin-bottom: 0;
+}
+
+.bodyHtml :global(h1),
+.bodyHtml :global(h2),
+.bodyHtml :global(h3) {
+  margin: 8px 0 6px;
+  color: #091b5d;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.bodyHtml :global(h2) {
+  font-size: 20px;
+}
+
+.bodyHtml :global(h3) {
+  font-size: 18px;
+}
+
+.bodyHtml :global(ul),
+.bodyHtml :global(ol) {
+  margin: 0 0 12px 1.25rem;
+  padding-left: 0.25rem;
+}
+
+.bodyHtml :global(li) {
+  margin: 0 0 4px;
+}
+
 .related {
   margin-top: 72px;
   padding-top: 48px;

@@ -43,6 +43,8 @@ export type DetailPageContent = {
   body: string[];
   /** When present, prefer over `body` for story detail rendering (keeps inline images). */
   bodyBlocks?: DetailBodyBlock[];
+  /** Rich HTML for About This Reel / similar sections (sanitized on render). */
+  bodyHtml?: string;
   summaryTitle?: string;
   articleSections?: ArticleSection[];
   inlineImagePairs?: ArticleImagePair[];

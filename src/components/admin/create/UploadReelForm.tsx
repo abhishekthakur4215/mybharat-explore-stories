@@ -42,6 +42,7 @@ import {
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
 import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
+import { unpackReelDescription } from '@/lib/mappers/reel-description';
 import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import {
@@ -52,6 +53,7 @@ import {
   type MasterState,
 } from '@/lib/api/states-districts';
 import { extractYouTubeVideoId } from '@/lib/mappers/podcast-to-ui';
+import { isValidHttpUrl } from '@/lib/validation/upload-podcast';
 
 import {
   createSanitizedChangeHandler,
@@ -59,8 +61,10 @@ import {
 } from '@/lib/form/sanitizedTextHandlers';
 
 import { PlainShortDescriptionInput } from './written-story-form/PlainShortDescriptionInput';
+import { StoryRichTextEditor } from './StoryRichTextEditor';
 import { ValidatedDateInput } from './ValidatedDateInput';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
+import { stripHtmlText } from '@/lib/validation/written-story';
 import styles from './written-story.module.css';
 
 type Step = 1 | 2 | 3;
@@ -107,9 +111,20 @@ function resolveUrlVideoPreview(raw: string): UrlVideoPreview | null {
     return { kind: 'file', src: value };
   }
 
-  // Attempt a native player for other absolute media URLs (CDN links without
-  // a clear extension still often work; hide on error).
-  return { kind: 'file', src: value };
+  return null;
+}
+
+/** YouTube watch/shorts/youtu.be or a direct video file URL. */
+function getVideoUrlValidationError(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return 'Video URL is required.';
+  if (!isValidHttpUrl(value)) {
+    return 'Enter a valid http(s) video URL.';
+  }
+  if (extractYouTubeVideoId(value) || isDirectVideoUrl(value)) {
+    return null;
+  }
+  return 'Enter a valid YouTube URL or a direct video link (.mp4, .mov, .webm, .m4v, .ogg).';
 }
 
 function CameraIcon() {
@@ -160,6 +175,7 @@ export function UploadReelForm() {
   const ids = {
     title: useId(),
     description: useId(),
+    longDescription: useId(),
     thumb: useId(),
     video: useId(),
     videoSource: useId(),
@@ -184,6 +200,7 @@ export function UploadReelForm() {
   // Step 1
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [longDescription, setLongDescription] = useState('');
   // Category -> Tags, same as the blog form (CDN categories-tags.json master).
   const [categoryTagsMap, setCategoryTagsMap] =
     useState<WrittenStoryCategoryTagsMap>(EMPTY_WRITTEN_STORY_CATEGORY_TAGS);
@@ -212,6 +229,7 @@ export function UploadReelForm() {
   // Step 2
   const [videoSource, setVideoSource] = useState<VideoSource>('file');
   const [videoFiles, setVideoFiles] = useState<MediaUploadFile[]>([]);
+  const [videoUrlError, setVideoUrlError] = useState('');
   const [uploadedVideoUrl, setUploadedVideoUrl] = useState('');
   const [videoUploading, setVideoUploading] = useState(false);
   const [videoUrl, setVideoUrl] = useState('');
@@ -304,7 +322,14 @@ export function UploadReelForm() {
           return;
         }
         setTitle(String(reel.title ?? '').trim());
-        setDescription(String(reel.description ?? '').trim());
+        const unpacked = unpackReelDescription(
+          typeof reel.description === 'string' ? reel.description : undefined,
+          typeof reel.long_description === 'string'
+            ? reel.long_description
+            : undefined,
+        );
+        setDescription(unpacked.shortDescription);
+        setLongDescription(unpacked.longDescription);
         setCategory(String(reel.category_name ?? '').trim());
         setTags(
           parseTagNamesFromApi({
@@ -691,12 +716,16 @@ export function UploadReelForm() {
     const missing: string[] = [];
     if (!title.trim()) missing.push('Reel Title');
     if (status === 'DRAFT') return missing;
-    if (!description.trim()) missing.push('Reel Description');
+    if (!description.trim()) missing.push('Short Description');
+    if (!stripHtmlText(longDescription)) missing.push('Long Description');
     if (!category) missing.push('Category');
     if (!tags.length) missing.push('Tags');
     if (!thumbnailUrl.trim()) missing.push('Reel Thumbnail');
-    if (videoSource === 'file' ? !uploadedVideoUrl.trim() : !videoUrl.trim()) {
-      missing.push(videoSource === 'file' ? 'Video file' : 'Video URL');
+    if (videoSource === 'file') {
+      if (!uploadedVideoUrl.trim()) missing.push('Video file');
+    } else {
+      const urlError = getVideoUrlValidationError(videoUrl);
+      if (urlError) missing.push('Video URL');
     }
     if (!creatorName.trim()) missing.push('Creator Name');
     return missing;
@@ -729,6 +758,17 @@ export function UploadReelForm() {
       });
       return;
     }
+    if (videoSource === 'url') {
+      const urlError = getVideoUrlValidationError(videoUrl);
+      setVideoUrlError(urlError ?? '');
+      if (urlError && status !== 'DRAFT') {
+        setToast({ type: 'error', message: urlError });
+        return;
+      }
+    } else {
+      setVideoUrlError('');
+    }
+
     const missing = missingFields(status);
     if (missing.length) {
       setToast({
@@ -740,7 +780,11 @@ export function UploadReelForm() {
     setSubmitting(true);
     try {
       const payload: PostReelPayload = { title: title.trim(), status };
-      if (description.trim()) payload.description = description.trim();
+      const shortText = description.trim();
+      const longHtml = longDescription.trim();
+      const longPlain = stripHtmlText(longHtml);
+      if (shortText) payload.description = shortText;
+      if (longPlain) payload.long_description = longHtml;
       if (category) payload.category_name = category;
       if (tags.length) payload.tags = tags;
 
@@ -905,7 +949,7 @@ export function UploadReelForm() {
 
               <div className={styles.field}>
                 <label className={styles.label} htmlFor={ids.description}>
-                  Reel Description
+                  Short Description
                   <span className={styles.required}>*</span>
                 </label>
                 <PlainShortDescriptionInput
@@ -914,9 +958,9 @@ export function UploadReelForm() {
                   value={description}
                   onChange={setDescription}
                   placeholder="Write a short description about this reel"
-                  maxLength={2000}
+                  maxLength={500}
                   required
-                  ariaLabel="Reel Description"
+                  ariaLabel="Short Description"
                 />
               </div>
 
@@ -1095,6 +1139,7 @@ export function UploadReelForm() {
                   disabled={thumbUploading || submitting}
                 />
               </div>
+
             </div>
 
             <div className={styles.actions}>
@@ -1137,6 +1182,30 @@ export function UploadReelForm() {
 
             <div className={styles.fields}>
               <div className={styles.field}>
+                <label
+                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
+                  htmlFor={ids.longDescription}
+                >
+                  Long Description
+                  <span className={styles.required}>*</span>
+                </label>
+                <p
+                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
+                >
+                  Share the complete journey. Limit: 1000 characters.
+                </p>
+                <StoryRichTextEditor
+                  id={ids.longDescription}
+                  value={longDescription}
+                  onChange={setLongDescription}
+                  required
+                  maxLength={1000}
+                  allowImages={false}
+                  ariaLabel="Long Description"
+                />
+              </div>
+
+              <div className={styles.field}>
                 <span className={styles.label} id={ids.videoSource}>
                   Video source
                   <span className={styles.required}>*</span>
@@ -1159,6 +1228,7 @@ export function UploadReelForm() {
                       onChange={() => {
                         setVideoSource('file');
                         setVideoUrl('');
+                        setVideoUrlError('');
                         setVideoUrlPreviewFailed(false);
                       }}
                     />
@@ -1218,15 +1288,46 @@ export function UploadReelForm() {
                     </label>
                     <input
                       id={ids.videoUrl}
-                      className={styles.input}
+                      className={`${styles.input} ${
+                        videoUrlError ? styles.inputInvalid : ''
+                      }`}
                       type="url"
                       value={videoUrl}
                       onChange={(event) => {
-                        setVideoUrl(event.target.value);
+                        const next = event.target.value;
+                        setVideoUrl(next);
                         setVideoUrlPreviewFailed(false);
+                        setVideoUrlError(
+                          next.trim()
+                            ? getVideoUrlValidationError(next) ?? ''
+                            : '',
+                        );
                       }}
-                      placeholder="Paste video URL"
+                      onBlur={() => {
+                        if (!videoUrl.trim()) {
+                          setVideoUrlError('Video URL is required.');
+                          return;
+                        }
+                        setVideoUrlError(
+                          getVideoUrlValidationError(videoUrl) ?? '',
+                        );
+                      }}
+                      placeholder="Paste YouTube or direct video URL"
+                      aria-invalid={Boolean(videoUrlError) || undefined}
+                      aria-describedby={
+                        videoUrlError ? `${ids.videoUrl}-error` : undefined
+                      }
+                      required
                     />
+                    {videoUrlError ? (
+                      <p
+                        id={`${ids.videoUrl}-error`}
+                        className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
+                        role="alert"
+                      >
+                        {videoUrlError}
+                      </p>
+                    ) : null}
                     {urlVideoPreview && !videoUrlPreviewFailed ? (
                       <div className={styles.coverPreviewCard}>
                         <div className={styles.coverPreviewImageWrap}>
@@ -1285,13 +1386,24 @@ export function UploadReelForm() {
                         </div>
                       </div>
                     ) : null}
+                    {videoUrl.trim() &&
+                    !videoUrlError &&
+                    !urlVideoPreview ? (
+                      <p
+                        className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.sectionHint}`}
+                        role="status"
+                      >
+                        Enter a YouTube URL or a direct video file link to
+                        preview.
+                      </p>
+                    ) : null}
                     {videoUrl.trim() && videoUrlPreviewFailed ? (
                       <p
                         className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.sectionHint}`}
                         role="status"
                       >
-                        Preview unavailable for this URL. You can still submit
-                        if the link is valid.
+                        Preview unavailable for this URL. Fix the link if
+                        playback fails after submit.
                       </p>
                     ) : null}
                   </div>

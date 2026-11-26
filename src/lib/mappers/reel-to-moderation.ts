@@ -1,6 +1,10 @@
 import { buildModerationReviewHref } from '@/lib/api/moderation';
 import type { ReelListItem } from '@/lib/api/reels';
 import { resolveReelCategory } from '@/lib/mappers/reel-category';
+import {
+  longDescriptionToBodyParagraphs,
+  unpackReelDescription,
+} from '@/lib/mappers/reel-description';
 import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
 import { firstString } from '@/lib/strings';
 import type { DetailPageContent } from '@/types/detail';
@@ -127,7 +131,15 @@ export function mapReelItemToDetailContent(
   const title = firstString(item.title);
   if (!id || !title) return null;
 
-  const description = firstString(item.description) || title;
+  const { shortDescription, longDescription } = unpackReelDescription(
+    typeof item.description === 'string' ? item.description : undefined,
+    typeof item.long_description === 'string' ? item.long_description : undefined,
+  );
+  const description = shortDescription || title;
+  const longLooksHtml = /<[a-z][\s\S]*>/i.test(longDescription);
+  const aboutParagraphs = longLooksHtml
+    ? []
+    : longDescriptionToBodyParagraphs(longDescription);
   const category = resolveReelCategory(item);
   const tagNames = parseTagNamesFromApi({
     tag_name: typeof item.tag_name === 'string' ? item.tag_name : undefined,
@@ -161,7 +173,14 @@ export function mapReelItemToDetailContent(
     tags: tagNames.length > 0 ? tagNames : tag ? [tag] : undefined,
     title,
     description,
-    body: [description],
+    // About This Reel = long description; fall back to short when long is empty.
+    body:
+      aboutParagraphs.length > 0
+        ? aboutParagraphs
+        : longLooksHtml
+          ? []
+          : [description],
+    bodyHtml: longLooksHtml ? longDescription : undefined,
     author,
     location,
     date: dateRaw ? shortModerationDate(dateRaw) : '—',
