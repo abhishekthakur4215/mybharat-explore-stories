@@ -25,6 +25,7 @@ import {
   getBlogEngagementBrowser,
   removeBlogLikeBrowser,
 } from '@/lib/api/blog-engagement-client';
+import { fetchReelEngagement, likeReel, unlikeReel } from '@/lib/api/reels';
 import { redirectToPlatformRegister } from '@/lib/auth/route-guard';
 import type { ArticlesApiError } from '@/types/articles';
 
@@ -46,6 +47,8 @@ type DetailShareBarProps = {
   articleId?: string;
   /** When set (and no articleId), like/unlike hit the WP blog engagement API. */
   blogId?: string;
+  /** When set (and no articleId/blogId), like/unlike hit the stories reels API. */
+  reelId?: string;
   initialLiked?: boolean;
   /**
    * When false, hide the like/unlike glyph until engagement is known
@@ -92,6 +95,7 @@ export function DetailShareBar({
   description,
   articleId,
   blogId,
+  reelId,
   initialLiked = false,
   likeReady = true,
   showLike = true,
@@ -101,8 +105,13 @@ export function DetailShareBar({
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
   const userToggledRef = useRef(false);
-  const liveId = articleId || blogId;
-  const isBlog = Boolean(blogId) && !articleId;
+  const liveId = articleId || blogId || reelId;
+  const kind: 'article' | 'blog' | 'reel' = articleId
+    ? 'article'
+    : blogId
+      ? 'blog'
+      : 'reel';
+  const isBlog = kind === 'blog';
   const liveIdRef = useRef(liveId);
 
   useEffect(() => {
@@ -157,13 +166,18 @@ export function DetailShareBar({
 
     void (async () => {
       try {
-        const result = isBlog
-          ? nextLiked
-            ? await addBlogLikeBrowser(liveId)
-            : await removeBlogLikeBrowser(liveId)
-          : nextLiked
-            ? await likeArticleBrowser(liveId)
-            : await unlikeArticleBrowser(liveId);
+        const result =
+          kind === 'blog'
+            ? nextLiked
+              ? await addBlogLikeBrowser(liveId)
+              : await removeBlogLikeBrowser(liveId)
+            : kind === 'reel'
+              ? nextLiked
+                ? await likeReel(liveId)
+                : await unlikeReel(liveId)
+              : nextLiked
+                ? await likeArticleBrowser(liveId)
+                : await unlikeArticleBrowser(liveId);
         const counts = readEngagementCounts(result);
         setLiked(nextLiked);
         onEngagementChange?.({
@@ -185,12 +199,16 @@ export function DetailShareBar({
         }
         // Upstream unlike sometimes 500s after deleting; resync from engagement.
         try {
-          const engagement = isBlog
-            ? await getBlogEngagementBrowser(liveId)
-            : await getArticleEngagementBrowser(liveId);
-          setLiked(engagement.liked_by_me);
+          const engagement =
+            kind === 'blog'
+              ? await getBlogEngagementBrowser(liveId)
+              : kind === 'reel'
+                ? await fetchReelEngagement(liveId)
+                : await getArticleEngagementBrowser(liveId);
+          const likedNow = Boolean(engagement.liked_by_me);
+          setLiked(likedNow);
           onEngagementChange?.({
-            likedByMe: engagement.liked_by_me,
+            likedByMe: likedNow,
             likeCount: engagement.like_count,
             viewCount: engagement.view_count,
           });
@@ -254,13 +272,9 @@ export function DetailShareBar({
               aria-label={
                 !likeReady
                   ? 'Loading like status'
-                  : liked
-                    ? isBlog
-                      ? 'Unlike story'
-                      : 'Unlike article'
-                    : isBlog
-                      ? 'Like story'
-                      : 'Like article'
+                  : `${liked ? 'Unlike' : 'Like'} ${
+                      kind === 'reel' ? 'reel' : isBlog ? 'story' : 'article'
+                    }`
               }
               aria-pressed={likeReady ? liked : undefined}
               aria-busy={!likeReady || pending || undefined}

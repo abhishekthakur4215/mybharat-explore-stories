@@ -76,9 +76,9 @@ describe('blog-to-detail html helpers', () => {
     const blocks = htmlToBodyBlocks(
       '<p>Hello</p><img src="/img.jpg" alt="pic" /><p>World</p>',
     );
-    expect(blocks[0]).toEqual({ type: 'paragraph', text: 'Hello' });
+    expect(blocks[0]).toEqual({ type: 'paragraph', text: '<p>Hello</p>' });
     expect(blocks[1]).toMatchObject({ type: 'image', alt: 'pic' });
-    expect(blocks[2]).toEqual({ type: 'paragraph', text: 'World' });
+    expect(blocks[2]).toEqual({ type: 'paragraph', text: '<p>World</p>' });
   });
 
   it('returns empty for blank html', () => {

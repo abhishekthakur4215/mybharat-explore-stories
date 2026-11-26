@@ -3,6 +3,7 @@ import { rest } from 'msw';
 import { server } from '@/mocks/server';
 import {
   changeReelModerationStatus,
+  fetchReelModerationKpi,
   fetchReelModerationPage,
 } from '@/lib/api/reel-moderation';
 
@@ -85,6 +86,55 @@ describe('reel-moderation', () => {
 
     expect(message).toBe('Reel updated successfully');
     expect(body).toMatchObject({ id: '42', status: 'PUBLISHED' });
+  });
+
+  it('fetchReelModerationKpi POSTs fetch-reel-kpi with tenant + bearer and maps counts', async () => {
+    let headers: Record<string, string | null> = {};
+    let body: unknown;
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/fetch-reel-kpi`, async (req, res, ctx) => {
+        headers = {
+          tenant: req.headers.get('x-tenant-id'),
+          auth: req.headers.get('authorization'),
+        };
+        body = await req.json();
+        return res(
+          ctx.json({
+            status_code: 200,
+            data: {
+              pending: 3,
+              approved: '12',
+              rejected: 1,
+              this_week: { pending: 2, approved: 4, rejected: 0 },
+            },
+          }),
+        );
+      }),
+    );
+
+    const kpi = await fetchReelModerationKpi();
+
+    expect(headers).toEqual({
+      tenant: 'MYB0001',
+      auth: 'Bearer test-reels-token',
+    });
+    expect(body).toEqual({});
+    expect(kpi).toEqual({
+      pending: 3,
+      approved: 12,
+      rejected: 1,
+      this_week: { pending: 2, approved: 4, rejected: 0 },
+    });
+  });
+
+  it('fetchReelModerationKpi throws the backend message on a non-200 envelope', async () => {
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/fetch-reel-kpi`, (_req, res, ctx) =>
+        res(ctx.json({ status_code: 500, message: 'KPI unavailable' })),
+      ),
+    );
+
+    await expect(fetchReelModerationKpi()).rejects.toThrow('KPI unavailable');
   });
 
   it('changeReelModerationStatus can reject with REJECTED', async () => {

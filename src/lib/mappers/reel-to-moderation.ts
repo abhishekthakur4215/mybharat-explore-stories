@@ -210,5 +210,6 @@ export function mapReelItemToMomentDetailContent(
     type: 'moment',
     typeLabel: 'Reel',
     heroMediaType: 'reel',
+    enableReelEngagement: true,
   };
 }

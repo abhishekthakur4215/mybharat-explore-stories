@@ -4,6 +4,8 @@ import { isBlogWpApiConfigured } from '@/lib/api/blog-moderation';
 import { isArticlesApiConfigured } from '@/lib/api/articles';
 import { fetchPodcastModerationKpi } from '@/lib/api/podcast-moderation';
 import { isPodcastApiConfigured } from '@/lib/api/podcast-config';
+import { fetchReelModerationKpi } from '@/lib/api/reel-moderation';
+import { isReelsApiConfigured } from '@/lib/api/reels';
 import {
   EMPTY_MODERATION_KPI,
   EMPTY_MODERATION_KPI_WEEK,
@@ -34,7 +36,7 @@ export function sumModerationKpi(
 
 /**
  * Load combined moderation KPI for Pending submissions stat cards.
- * Fetches blog + article KPI in parallel; partial success when one backend fails.
+ * Fetches blog + article + podcast + reel KPI in parallel; partial success when one backend fails.
  */
 export async function fetchCombinedModerationKpi(options?: {
   token?: string;
@@ -49,6 +51,9 @@ export async function fetchCombinedModerationKpi(options?: {
   }
   if (isPodcastApiConfigured()) {
     tasks.push(fetchPodcastModerationKpi({ token: options?.token }));
+  }
+  if (isReelsApiConfigured()) {
+    tasks.push(fetchReelModerationKpi());
   }
 
   if (tasks.length === 0) {

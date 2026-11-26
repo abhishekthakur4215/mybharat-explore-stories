@@ -98,6 +98,12 @@ export type DetailPageContent = {
   engagementPostId?: string | number;
   /** When true, detail chrome loads comments and increments views via podcast AJAX. */
   enablePodcastEngagement?: boolean;
+  /**
+   * When true, the reel detail page records a view, loads live counts and
+   * enables like/unlike via the stories reels API (`id` is the reel id).
+   * Set only for reels-API mapped `/moments/[id]` content.
+   */
+  enableReelEngagement?: boolean;
   status?: string | number;
 };
 

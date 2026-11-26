@@ -3,8 +3,12 @@ import { server } from '@/mocks/server';
 import {
   fetchReel,
   fetchReelCategories,
+  fetchReelEngagement,
   fetchReels,
+  likeReel,
   postReel,
+  recordReelView,
+  unlikeReel,
   updateReel,
 } from './reels';
 
@@ -34,6 +38,104 @@ describe('reels API client', () => {
     } else {
       process.env.NEXT_PUBLIC_STORIES_API_BASE_URL = previousBase;
     }
+  });
+
+  describe('engagement', () => {
+    const calls: Array<{
+      path: string;
+      body: unknown;
+      tenant: string | null;
+      auth: string | null;
+    }> = [];
+
+    beforeEach(() => {
+      calls.length = 0;
+      const handler =
+        (path: string, data: Record<string, unknown>) =>
+        async (
+          req: Parameters<Parameters<typeof rest.post>[1]>[0],
+          res: Parameters<Parameters<typeof rest.post>[1]>[1],
+          ctx: Parameters<Parameters<typeof rest.post>[1]>[2],
+        ) => {
+          calls.push({
+            path,
+            body: await req.json(),
+            tenant: req.headers.get('x-tenant-id'),
+            auth: req.headers.get('authorization'),
+          });
+          return res(ctx.json({ status_code: 200, data }));
+        };
+      server.use(
+        rest.post(
+          `${REELS_API}/stories/v1/record-reel-view`,
+          handler('record-reel-view', { reel_id: 'r9', view_count: '11' }),
+        ),
+        rest.post(
+          `${REELS_API}/stories/v1/like-reel`,
+          handler('like-reel', { like_count: 3 }),
+        ),
+        rest.post(
+          `${REELS_API}/stories/v1/unlike-reel`,
+          handler('unlike-reel', { like_count: 2 }),
+        ),
+        rest.post(
+          `${REELS_API}/stories/v1/fetch-reel-engagement`,
+          handler('fetch-reel-engagement', {
+            reel_id: 'r9',
+            view_count: 11,
+            like_count: 3,
+            liked_by_me: true,
+          }),
+        ),
+      );
+    });
+
+    it('sends reel_id with tenant + bearer to all four endpoints', async () => {
+      await recordReelView('r9');
+      await likeReel('r9');
+      await unlikeReel('r9');
+      await fetchReelEngagement('r9');
+
+      expect(calls.map((c) => c.path)).toEqual([
+        'record-reel-view',
+        'like-reel',
+        'unlike-reel',
+        'fetch-reel-engagement',
+      ]);
+      for (const call of calls) {
+        expect(call.body).toEqual({ reel_id: 'r9' });
+        expect(call.tenant).toBe('MYB0001');
+        expect(call.auth).toBe('Bearer test-reels-token');
+      }
+    });
+
+    it('normalizes counts and liked state', async () => {
+      await expect(recordReelView('r9')).resolves.toEqual({
+        reel_id: 'r9',
+        view_count: 11,
+      });
+      await expect(likeReel('r9')).resolves.toEqual({
+        reel_id: 'r9',
+        like_count: 3,
+        liked_by_me: true,
+      });
+      await expect(unlikeReel('r9')).resolves.toEqual({
+        reel_id: 'r9',
+        like_count: 2,
+        liked_by_me: false,
+      });
+      await expect(fetchReelEngagement('r9')).resolves.toEqual({
+        reel_id: 'r9',
+        view_count: 11,
+        like_count: 3,
+        liked_by_me: true,
+      });
+    });
+
+    it('rejects an empty reel id without calling the API', async () => {
+      await expect(likeReel('  ')).rejects.toThrow('Reel id is required.');
+      expect(calls).toHaveLength(0);
+    });
   });
 
   it('posts the blog category name and tags with bearer token and tenant header', async () => {

@@ -13,6 +13,14 @@ import { firstNonEmpty } from '@/lib/strings';
 import type { BlogApiItem } from '@/types/blog';
 import type { DetailBodyBlock, DetailPageContent } from '@/types/detail';
 
+/** A blank editor line, kept so the detail page spacing matches what was typed. */
+const EMPTY_PARAGRAPH = '<p><br></p>';
+
+/** Keep each line in its own `<p>` so lines do not run together; headings stay as they are. */
+function wrapParagraph(line: string): string {
+  return /^<h[1-6]\b/i.test(line) ? line : `<p>${line}</p>`;
+}
+
 export function htmlToParagraphs(html: string): string[] {
   if (!html || !html.trim()) return [];
 
@@ -40,21 +48,17 @@ export function htmlToParagraphs(html: string): string[] {
     if (/<[a-z][\s\S]*>/i.test(part)) {
       const rawLines = withBreaks.split('\n');
       for (let i = 0; i < rawLines.length; i++) {
-        const line = rawLines[i].replace(/^<p\b[^>]*>/gi, '').trim();
+        const line = rawLines[i].replace(/^<(?:p|div)\b[^>]*>/gi, '').trim();
         if (line) {
-          blocks.push(line);
-        } else if (
-          i < rawLines.length - 1 &&
-          blocks.length > 0 &&
-          blocks[blocks.length - 1] !== '<br>'
-        ) {
-          blocks.push('<br>');
+          blocks.push(wrapParagraph(line));
+        } else if (i < rawLines.length - 1 && blocks.length > 0) {
+          blocks.push(EMPTY_PARAGRAPH);
         }
       }
     } else {
       for (const line of stripHtml(withBreaks).split('\n')) {
         const trimmed = line.trim();
-        if (trimmed) blocks.push(trimmed);
+        if (trimmed) blocks.push(wrapParagraph(trimmed));
       }
     }
   }

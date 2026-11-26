@@ -30,6 +30,12 @@ jest.mock('@/lib/api/blog-engagement-client', () => ({
   getBlogEngagementBrowser: jest.fn(),
 }));
 
+jest.mock('@/lib/api/reels', () => ({
+  likeReel: jest.fn(),
+  unlikeReel: jest.fn(),
+  fetchReelEngagement: jest.fn(),
+}));
+
 jest.mock('@/lib/auth/route-guard', () => ({
   redirectToPlatformRegister: jest.fn(),
 }));
@@ -104,6 +110,48 @@ describe('DetailShareBar engagement', () => {
       likedByMe: true,
       likeCount: 2,
     });
+  });
+
+  it('likes and unlikes a reel via the reels API', async () => {
+    const reels = jest.requireMock('@/lib/api/reels') as {
+      likeReel: jest.Mock;
+      unlikeReel: jest.Mock;
+    };
+    const user = userEvent.setup();
+    Cookies.get.mockReturnValue('jwt-token');
+    reels.likeReel.mockResolvedValue({
+      reel_id: 'r1',
+      like_count: 5,
+      liked_by_me: true,
+    });
+    reels.unlikeReel.mockResolvedValue({
+      reel_id: 'r1',
+      like_count: 4,
+      liked_by_me: false,
+    });
+    const onEngagementChange = jest.fn();
+
+    render(
+      <DetailShareBar reelId="r1" onEngagementChange={onEngagementChange} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Like reel$/i }));
+    await waitFor(() => expect(reels.likeReel).toHaveBeenCalledWith('r1'));
+    expect(onEngagementChange).toHaveBeenLastCalledWith({
+      likedByMe: true,
+      likeCount: 5,
+    });
+
+    await user.click(
+      await screen.findByRole('button', { name: /^Unlike reel$/i }),
+    );
+    await waitFor(() => expect(reels.unlikeReel).toHaveBeenCalledWith('r1'));
+    expect(onEngagementChange).toHaveBeenLastCalledWith({
+      likedByMe: false,
+      likeCount: 4,
+    });
+    expect(mockLikeArticle).not.toHaveBeenCalled();
+    expect(mockAddBlogLike).not.toHaveBeenCalled();
   });
 
   it('unlikes an article when already liked', async () => {

@@ -11,6 +11,12 @@ import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { getPresignedUploadUrl } from '@/lib/api/blogs';
 import { repairMediaUrlMissingExtensionDot } from '@/lib/media/s3-file-name';
+import {
+  EMPTY_MODERATION_KPI,
+  EMPTY_MODERATION_KPI_WEEK,
+  normalizeModerationKpiEnvelope,
+} from '@/lib/moderation/kpi-normalize';
+import type { ModerationKpiCounts } from '@/types/moderation';
 
 export const REELS_S3_FOLDER = 'reels';
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -62,13 +68,17 @@ function toReelsApiError(message: string, status: number): ReelsApiError {
   return Object.assign(new Error(message), { status, apiMessage: message });
 }
 
-async function reelsPost<T>(path: string, body: unknown): Promise<Envelope<T>> {
+async function reelsPost<T>(
+  path: string,
+  body: unknown,
+  options?: { authOptional?: boolean },
+): Promise<Envelope<T>> {
   const base = resolveReelsApiBaseUrl();
   if (!base) {
     throw toReelsApiError('NEXT_PUBLIC_STORIES_API_BASE_URL is not configured', 0);
   }
   const token = readAuthToken();
-  if (!token) {
+  if (!token && !options?.authOptional) {
     throw toReelsApiError('Please log in again (token is missing).', 401);
   }
   const res = await fetchWithTimeout(`${base}${path}`, {
@@ -78,7 +88,7 @@ async function reelsPost<T>(path: string, body: unknown): Promise<Envelope<T>> {
       Accept: 'application/json',
       'Content-Type': 'application/json',
       'x-tenant-id': TENANT_ID,
-      ...authHeadersFromToken(token),
+      ...(token ? authHeadersFromToken(token) : {}),
     },
     body: JSON.stringify(body ?? {}),
   });
@@ -298,6 +308,99 @@ export async function updateReel(payload: UpdateReelPayload): Promise<string> {
     id,
   });
   return json.message?.trim() || 'Reel updated.';
+}
+
+/**
+ * POST /fetch-reel-kpi — moderation dashboard counts for reels
+ * (`{ pending, approved, rejected, this_week }`, same shape as blog/article KPI).
+ */
+export async function fetchReelKpi(): Promise<ModerationKpiCounts> {
+  if (!isReelsApiConfigured()) {
+    return {
+      ...EMPTY_MODERATION_KPI,
+      this_week: { ...EMPTY_MODERATION_KPI_WEEK },
+    };
+  }
+  const json = await reelsPost<unknown>('/fetch-reel-kpi', {});
+  return normalizeModerationKpiEnvelope(json);
+}
+
+/** Normalized engagement for one reel (`fetch-reel-engagement`, like/unlike, record-view). */
+export type ReelEngagement = {
+  reel_id: string;
+  view_count?: number;
+  like_count?: number;
+  liked_by_me?: boolean;
+};
+
+function readCount(value: unknown): number | undefined {
+  if (value == null || value === '') return undefined;
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : undefined;
+}
+
+function normalizeReelEngagement(json: Envelope<unknown>, reelId: string): ReelEngagement {
+  const data = asRecord(json.data) ?? asRecord(json) ?? {};
+  const nested =
+    asRecord(data.engagement) ?? asRecord(data.reel) ?? asRecord(data.data);
+  const record = nested ? { ...data, ...nested } : data;
+  const result: ReelEngagement = {
+    reel_id:
+      record.reel_id != null && String(record.reel_id).trim()
+        ? String(record.reel_id).trim()
+        : reelId,
+  };
+  const views = readCount(record.view_count ?? record.views);
+  const likes = readCount(record.like_count ?? record.likes);
+  if (views !== undefined) result.view_count = views;
+  if (likes !== undefined) result.like_count = likes;
+  const liked = record.liked_by_me ?? record.is_liked ?? record.liked;
+  if (typeof liked === 'boolean') result.liked_by_me = liked;
+  else if (liked === 1 || liked === '1' || liked === 'true') result.liked_by_me = true;
+  else if (liked === 0 || liked === '0' || liked === 'false') result.liked_by_me = false;
+  return result;
+}
+
+function requireReelId(reelId: string): string {
+  const id = String(reelId ?? '').split('?')[0]?.split('#')[0]?.trim() ?? '';
+  if (!id) throw toReelsApiError('Reel id is required.', 400);
+  return id;
+}
+
+/** POST /record-reel-view — count one view (token optional). */
+export async function recordReelView(reelId: string): Promise<ReelEngagement> {
+  const id = requireReelId(reelId);
+  const json = await reelsPost<unknown>(
+    '/record-reel-view',
+    { reel_id: id },
+    { authOptional: true },
+  );
+  return normalizeReelEngagement(json, id);
+}
+
+/** POST /like-reel — requires a signed-in user. */
+export async function likeReel(reelId: string): Promise<ReelEngagement> {
+  const id = requireReelId(reelId);
+  const json = await reelsPost<unknown>('/like-reel', { reel_id: id });
+  return { liked_by_me: true, ...normalizeReelEngagement(json, id) };
+}
+
+/** POST /unlike-reel — requires a signed-in user. */
+export async function unlikeReel(reelId: string): Promise<ReelEngagement> {
+  const id = requireReelId(reelId);
+  const json = await reelsPost<unknown>('/unlike-reel', { reel_id: id });
+  return { liked_by_me: false, ...normalizeReelEngagement(json, id) };
+}
+
+/** POST /fetch-reel-engagement — view/like counts + liked_by_me (token optional). */
+export async function fetchReelEngagement(reelId: string): Promise<ReelEngagement> {
+  const id = requireReelId(reelId);
+  const json = await reelsPost<unknown>(
+    '/fetch-reel-engagement',
+    { reel_id: id },
+    { authOptional: true },
+  );
+  return normalizeReelEngagement(json, id);
 }
 
 /** "MY Bharat Volunteer" -> "MY_BHARAT_VOLUNTEER" (backend dropdown code). */

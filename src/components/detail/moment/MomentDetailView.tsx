@@ -1,12 +1,18 @@
+'use client';
+
+import { useSearchParams } from 'next/navigation';
+
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
 import { UnlikeIcon } from '@/components/icons/CommonDetailIcons';
 import { DetailShareBar } from '@/components/detail/shared/DetailShareBar';
 import { SanitizedHtml } from '@/components/ui/SanitizedHtml/SanitizedHtml';
+import { formatEngagementCount } from '@/lib/mappers/article-to-admin-row';
 import type { DetailPageContent } from '@/types/detail';
 
 import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
 import { DetailHeroMoment } from './DetailHeroMoment';
 import { DetailMomentRelated } from './DetailMomentRelated';
+import { useReelEngagement } from './useReelEngagement';
 import styles from './detail-moment.module.css';
 
 type MomentDetailViewProps = {
@@ -59,6 +65,34 @@ export function MomentDetailView({ content }: MomentDetailViewProps) {
   const tags = content.tags?.length ? content.tags : [content.tag];
   const durationLabel = formatDurationLabel(content.duration);
 
+  const searchParams = useSearchParams();
+  const fromManagement = searchParams?.get('from') === 'management';
+  const isPublished =
+    String(content.status ?? '').trim().toUpperCase() === 'PUBLISHED';
+  const engagement = useReelEngagement({
+    reelId: content.id,
+    // Unpublished reels previewed from management have no public engagement.
+    enabled:
+      Boolean(content.enableReelEngagement) && (!fromManagement || isPublished),
+    // Admin previews must not inflate view counts.
+    recordView: !fromManagement,
+    initialLikes: content.likes,
+    initialViews: content.views,
+  });
+
+  const viewsLabel = engagement.enabled
+    ? engagement.likeReady || engagement.viewCount > 0
+      ? formatCountLabel(formatEngagementCount(engagement.viewCount), 'Views')
+      : ''
+    : content.views
+      ? formatCountLabel(content.views, 'Views')
+      : '';
+  const likesLabel = engagement.enabled
+    ? engagement.likeReady || engagement.likeCount > 0
+      ? formatCountLabel(formatEngagementCount(engagement.likeCount), 'Likes')
+      : ''
+    : formatCountLabel(content.likes, 'Likes');
+
   return (
     <div className={`ux4g-container-fluid ${styles.page}`}>
       <main id="main-content" className={styles.main}>
@@ -109,20 +143,24 @@ export function MomentDetailView({ content }: MomentDetailViewProps) {
                     </span>
                   </>
                 ) : null}
-                {content.views ? (
+                {viewsLabel ? (
                   <>
                     <span className={styles.metaDivider} aria-hidden="true" />
                     <span className={styles.metaItem}>
                       <EyeIcon />
-                      {formatCountLabel(content.views, 'Views')}
+                      {viewsLabel}
                     </span>
                   </>
                 ) : null}
-                <span className={styles.metaDivider} aria-hidden="true" />
-                <span className={styles.metaItem}>
-                  <UnlikeIcon size={16} />
-                  {formatCountLabel(content.likes, 'Likes')}
-                </span>
+                {likesLabel ? (
+                  <>
+                    <span className={styles.metaDivider} aria-hidden="true" />
+                    <span className={styles.metaItem}>
+                      <UnlikeIcon size={16} />
+                      {likesLabel}
+                    </span>
+                  </>
+                ) : null}
               </div>
 
               <div className={styles.shareWrap}>
@@ -130,6 +168,11 @@ export function MomentDetailView({ content }: MomentDetailViewProps) {
                   shareLabel="Share this Reel"
                   likeLabel="Like this Reel"
                   title={content.title}
+                  description={content.description}
+                  reelId={engagement.enabled ? content.id : undefined}
+                  initialLiked={engagement.likedByMe}
+                  likeReady={engagement.likeReady}
+                  onEngagementChange={engagement.onEngagementChange}
                 />
               </div>
               {content.bodyHtml || content.body.length > 0 ? (

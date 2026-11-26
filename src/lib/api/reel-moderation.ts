@@ -99,3 +99,6 @@ export async function changeReelModerationStatus(options: {
 
 /** Re-export for callers that only need a single-row map. */
 export { mapReelToModerationRow };
+
+/** Reel moderation KPI — POST /fetch-reel-kpi. */
+export { fetchReelKpi as fetchReelModerationKpi } from '@/lib/api/reels';
