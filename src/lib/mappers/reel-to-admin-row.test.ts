@@ -10,6 +10,7 @@ describe('reel-to-admin-row', () => {
     expect(mapReelStatusToAdmin('ARCHIVED')).toBe('Unpublished');
     expect(mapReelStatusToAdmin('PENDING')).toBe('Pending');
     expect(mapReelStatusToAdmin('SCHEDULED')).toBe('Pending');
+    expect(mapReelStatusToAdmin('REJECTED')).toBe('Rejected');
   });
 
   it('maps a fetch-reels item to an AdminStoryRow', () => {

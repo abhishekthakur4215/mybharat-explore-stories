@@ -67,6 +67,15 @@ jest.mock('@/lib/api/podcast-moderation', () => ({
   changePodcastModerationStatus: jest.fn(),
 }));
 
+jest.mock('@/lib/api/reel-moderation', () => ({
+  fetchReelModerationPage: jest.fn().mockResolvedValue({ rows: [], total: 0 }),
+  changeReelModerationStatus: jest.fn().mockResolvedValue('ok'),
+}));
+
+jest.mock('@/lib/api/reels', () => ({
+  isReelsApiConfigured: jest.fn().mockReturnValue(true),
+}));
+
 jest.mock('@/lib/api/moderation', () => ({
   MODERATION_PATHS: {
     pending: '/pending-submissions',
@@ -104,6 +113,15 @@ describe('ModerationQueueView', () => {
     ) as { fetchPodcastModerationPage: jest.Mock };
     fetchPodcastModerationPage.mockReset();
     fetchPodcastModerationPage.mockResolvedValue({ rows: [], total: 0 });
+    const { fetchReelModerationPage, changeReelModerationStatus } =
+      jest.requireMock('@/lib/api/reel-moderation') as {
+        fetchReelModerationPage: jest.Mock;
+        changeReelModerationStatus: jest.Mock;
+      };
+    fetchReelModerationPage.mockReset();
+    fetchReelModerationPage.mockResolvedValue({ rows: [], total: 0 });
+    changeReelModerationStatus.mockReset();
+    changeReelModerationStatus.mockResolvedValue('ok');
     const { applyWrittenModerationAction } = jest.requireMock(
       '@/lib/moderation/apply-written-action',
     ) as { applyWrittenModerationAction: jest.Mock };
@@ -130,11 +148,76 @@ describe('ModerationQueueView', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Article' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Blog' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Reel' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(
         screen.getByText('Learning Today, Leading Tomorrow'),
       ).toBeInTheDocument();
+    });
+  });
+
+  it('loads reel rows when the Reel tab is selected and can approve via update-reel', async () => {
+    const { fetchReelModerationPage, changeReelModerationStatus } =
+      jest.requireMock('@/lib/api/reel-moderation') as {
+        fetchReelModerationPage: jest.Mock;
+        changeReelModerationStatus: jest.Mock;
+      };
+    fetchReelModerationPage.mockResolvedValue({
+      rows: [
+        {
+          id: 'reel-9',
+          title: 'Pending youth reel',
+          contentType: 'reel',
+          typeLabel: 'Reel',
+          submittedBy: 'Asha',
+          userType: 'Youth',
+          state: 'India',
+          district: '—',
+          dateLabel: '10 Mar 2026',
+          queue: 'pending',
+          statusDisplay: 'Pending',
+          reviewHref: '/review-submission/reel/9',
+          sourceId: '9',
+          published: false,
+        },
+      ],
+      total: 1,
+    });
+    changeReelModerationStatus.mockResolvedValue('Reel updated successfully');
+
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="pending"
+            title="Pending submissions"
+            subtitle="Review queue"
+            stats={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Reel' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Pending youth reel')).toBeInTheDocument();
+    });
+    expect(fetchReelModerationPage).toHaveBeenCalledWith('pending', {
+      page: 1,
+      pageSize: 10,
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Approve Pending youth reel' }),
+    );
+
+    await waitFor(() => {
+      expect(changeReelModerationStatus).toHaveBeenCalledWith({
+        id: '9',
+        status: 'PUBLISHED',
+      });
     });
   });
 
