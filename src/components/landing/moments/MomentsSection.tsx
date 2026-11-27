@@ -113,7 +113,12 @@ export function MomentsSection({
             Fetching moments…
           </p>
         ) : moments.length > 0 ? (
-          <MomentsCarousel moments={moments} visibleCount={4} />
+          <MomentsCarousel
+            // Remount (fresh position) when the reel list changes.
+            key={moments.map((moment) => moment.id).join('|')}
+            moments={moments}
+            visibleCount={4}
+          />
         ) : hasFetched ? (
           <p className={styles.sectionSubtitle}>No moments to show yet.</p>
         ) : null}
