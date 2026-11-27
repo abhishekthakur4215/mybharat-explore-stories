@@ -39,4 +39,36 @@ describe('JourneysPagination', () => {
     expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
   });
+
+  it('shows 2 / 4 / 10 / 20 by default', () => {
+    render(
+      <JourneysPagination
+        currentPage={1}
+        totalItems={8}
+        pageSize={4}
+        onPageChange={jest.fn()}
+        onPageSizeChange={jest.fn()}
+      />,
+    );
+
+    const options = screen.getAllByRole('option').map((o) => o.textContent);
+    expect(options).toEqual(['2', '4', '10', '20']);
+  });
+
+  it('uses custom page size options when given', () => {
+    render(
+      <JourneysPagination
+        currentPage={1}
+        totalItems={8}
+        pageSize={6}
+        pageSizeOptions={[3, 6, 12, 18]}
+        onPageChange={jest.fn()}
+        onPageSizeChange={jest.fn()}
+      />,
+    );
+
+    const options = screen.getAllByRole('option').map((o) => o.textContent);
+    expect(options).toEqual(['3', '6', '12', '18']);
+    expect(screen.getByLabelText('Items per page')).toHaveValue('6');
+  });
 });

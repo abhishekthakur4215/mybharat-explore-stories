@@ -1,6 +1,7 @@
 import styles from './journeys.module.css';
 
-const PAGE_SIZE_OPTIONS = [2, 4, 10, 20] as const;
+/** Default "Showing" options (Blog / Article / Podcasts tabs). */
+export const DEFAULT_PAGE_SIZE_OPTIONS: readonly number[] = [2, 4, 10, 20];
 
 type JourneysPaginationProps = {
   currentPage: number;
@@ -10,6 +11,8 @@ type JourneysPaginationProps = {
   onPageSizeChange: (size: number) => void;
   /** More catalog pages exist but are not loaded yet (Journeys › Podcasts). */
   hasMore?: boolean;
+  /** "Showing" dropdown values; defaults to 2 / 4 / 10 / 20. */
+  pageSizeOptions?: readonly number[];
 };
 
 /** Figma-style window: 1 2 3 4 5 6 … N (or surrounding current when deeper). */
@@ -64,6 +67,7 @@ export function JourneysPagination({
   onPageChange,
   onPageSizeChange,
   hasMore = false,
+  pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
 }: JourneysPaginationProps) {
   const loadedPages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
   const totalPages = hasMore ? loadedPages + 1 : loadedPages;
@@ -124,7 +128,7 @@ export function JourneysPagination({
               value={pageSize}
               onChange={(event) => onPageSizeChange(Number(event.target.value))}
             >
-              {PAGE_SIZE_OPTIONS.map((size) => (
+              {pageSizeOptions.map((size) => (
                 <option key={size} value={size}>
                   {size}
                 </option>

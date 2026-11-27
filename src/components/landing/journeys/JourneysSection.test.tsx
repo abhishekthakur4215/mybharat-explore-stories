@@ -154,6 +154,71 @@ describe('JourneysSection lazy per-tab fetch', () => {
     expect(loadJourneyPodcastPage).not.toHaveBeenCalled();
   });
 
+  describe('Reels page size', () => {
+    const reelItems = Array.from({ length: 6 }, (_, i) => ({
+      id: `r${i}`,
+      tag: 'Reel',
+      title: `Reel ${i}`,
+      author: 'A',
+      location: 'L',
+      likes: '0',
+      duration: '0s',
+      imageSrc: '/x.jpg',
+      imageAlt: 'x',
+    }));
+
+    beforeEach(() => {
+      (
+        loadJourneyReelPage as jest.MockedFunction<typeof loadJourneyReelPage>
+      ).mockResolvedValue({ items: reelItems, total: 20 });
+    });
+
+    async function openReels() {
+      const user = userEvent.setup();
+      const instances = installTriggerableObserver();
+      render(<JourneysSection />);
+      act(() => {
+        instances[0]?.trigger(true);
+      });
+      await waitFor(() => {
+        expect(loadJourneyArticlePage).toHaveBeenCalledTimes(1);
+      });
+      await user.click(screen.getByRole('tab', { name: 'Reels' }));
+      await screen.findByText('Reel 0');
+      return user;
+    }
+
+    it('opens at 6 per page with 3 / 6 / 12 / 18 options', async () => {
+      await openReels();
+
+      expect(loadJourneyReelPage).toHaveBeenLastCalledWith(1, 6, expect.anything());
+      expect(screen.getByLabelText('Items per page')).toHaveValue('6');
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+        '3',
+        '6',
+        '12',
+        '18',
+      ]);
+    });
+
+    it('fetches the chosen size, and resets to 6 when the tab is reopened', async () => {
+      const user = await openReels();
+
+      await user.selectOptions(screen.getByLabelText('Items per page'), '12');
+      await waitFor(() => {
+        expect(loadJourneyReelPage).toHaveBeenLastCalledWith(1, 12, expect.anything());
+      });
+
+      // Other tabs keep their own options.
+      await user.click(screen.getByRole('tab', { name: 'Podcasts' }));
+      await user.click(screen.getByRole('tab', { name: 'Reels' }));
+      await waitFor(() => {
+        expect(screen.getByLabelText('Items per page')).toHaveValue('6');
+      });
+      expect(loadJourneyReelPage).toHaveBeenLastCalledWith(1, 6, expect.anything());
+    });
+  });
+
   it('fetches podcasts from a ?tab=podcasts deep link when hashed to Journeys', async () => {
     window.history.replaceState(null, '', '/?tab=podcasts#journeys-section');
     installTriggerableObserver();
