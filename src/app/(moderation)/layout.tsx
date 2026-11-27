@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { ProtectedRouteGate } from '@/components/auth/ProtectedRouteGate';
+import AdminHeader from '@/components/ui/AdminHeader';
+import adminHeaderStyles from '@/components/ui/AdminHeader.module.css';
 import { ModerationDecisionsProvider } from '@/contexts/ModerationDecisionsContext';
 import { baseUrl } from '@/constants/constants';
 import { useApp } from '@/contexts/context';
@@ -17,6 +19,12 @@ type ModerationLayoutProps = {
 
 /**
  * Moderation route group — profile refresh + protected gate before rendering children.
+ *
+ * Once allowed in, every moderation page (pending, approved, featured, review)
+ * renders the admin header (same as the blog repo's Blogs Dashboard) instead of
+ * the public header/footer, which PublicSiteChrome skips for these paths.
+ * The wrapper is a <div> (not <main>) because each page renders its own
+ * <main id="main-content"> for the skip link.
  */
 export default function ModerationLayout({ children }: ModerationLayoutProps) {
   const { login, user } = useApp();
@@ -62,7 +70,10 @@ export default function ModerationLayout({ children }: ModerationLayoutProps) {
         adminDeniedAction="yuva-unauthorized"
         statusMessage={statusMessage}
       >
-        {children}
+        <div className={adminHeaderStyles.shell}>
+          <AdminHeader />
+          <div className={adminHeaderStyles.shellContent}>{children}</div>
+        </div>
       </ProtectedRouteGate>
     </ModerationDecisionsProvider>
   );
