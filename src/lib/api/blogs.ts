@@ -18,7 +18,10 @@ import {
   resolveBlogRouteId,
 } from '@/lib/id-crypto';
 import { readAuthToken } from '@/lib/auth-token';
-import { resolvePresignedObjectFileName } from '@/lib/media/s3-file-name';
+import {
+  requestMybPresignedUrl,
+  type MybPresignedUpload,
+} from '@/lib/api/myb-presigned-url';
 import { mapBlogItemToDetailContent } from '@/lib/mappers/blog-to-detail';
 import { mapArticleItemToCard } from '@/lib/mappers/article-to-story';
 import { WRITTEN_CATEGORY_IDS } from '@/lib/mappers/written-story-to-article';
@@ -501,79 +504,21 @@ export async function fetchStoryDetailFromManagementInBrowser(
   return mapBlogItemToDetailContent(blog, [blog]);
 }
 
-// --- Cover image upload (Yuva presigned PUT) ---
-
-type PresignedUploadResponse = {
-  presigned_url: string;
-  s3_file_name: string;
-};
-
-type PresignedUploadApiData = {
-  s3_presigned_put_url: string;
-  path?: string;
-  s3_file_name: string;
-};
-
-type PresignedUploadApiEnvelope = {
-  status_code?: number;
-  message?: string;
-  data?: PresignedUploadApiData;
-  /** Legacy flat response */
-  presigned_url?: string;
-  s3_file_name?: string;
-};
-
-function parsePresignedUploadResponse(
-  raw: PresignedUploadApiEnvelope,
-  extension?: string,
-): PresignedUploadResponse {
-  const inner = raw.data;
-  const presigned_url =
-    inner?.s3_presigned_put_url ?? raw.presigned_url ?? undefined;
-  const rawName = inner?.s3_file_name ?? raw.s3_file_name ?? undefined;
-
-  if (!presigned_url || !rawName) {
-    throw new Error('Invalid presigned URL response');
-  }
-
-  // Yuva sometimes returns `namepng` without a `.` — normalize before CDN URL build.
-  const s3_file_name = resolvePresignedObjectFileName({
-    s3FileName: rawName,
-    path: inner?.path,
-    presignedUrl: presigned_url,
-    extension,
-  });
-
-  return { presigned_url, s3_file_name };
-}
+// --- Media upload (presigned S3 PUT via Voices `get-myb-presigned-url`) ---
 
 type YuvaUploadTarget = {
   folderName: string;
   pathPrefix: string;
 };
 
-function getFileExtension(file: File): string {
-  const lastDot = file.name.lastIndexOf('.');
-  if (lastDot > 0) {
-    return file.name.slice(lastDot + 1).toLowerCase();
-  }
-  const subtype = file.type?.split('/')[1]?.split('+')[0];
-  return subtype?.toLowerCase() ?? '';
-}
-
-function buildFileName(file: File): string {
-  const lastDot = file.name.lastIndexOf('.');
-  const base =
-    (lastDot > 0 ? file.name.slice(0, lastDot) : file.name || 'file')
-      .trim()
-      .replace(/[^a-zA-Z0-9]/g, '') || 'file';
-  return base;
-}
-
+/**
+ * Presigned PUT URL for `file` in `folderName` (folder names are unchanged:
+ * `blogs/blog_images`, `articles`, `reels`). Used by blog/article images and reels.
+ */
 export async function getPresignedUploadUrl(
   file: File,
   folderName: string,
-): Promise<PresignedUploadResponse> {
+): Promise<MybPresignedUpload> {
   const token = readAuthToken();
   if (!token) {
     throw new Error(
@@ -581,40 +526,12 @@ export async function getPresignedUploadUrl(
     );
   }
 
-  const extension = getFileExtension(file);
-  const baseName = buildFileName(file);
-  const body = new URLSearchParams();
-  // Reels Yuva path often concatenates name+extension without inserting `.`.
-  // Include the dotted extension in `file_name` (same approach as /api/reels-upload).
-  if (folderName === 'reels' && extension) {
-    body.append('file_name', `${baseName}.${extension}`);
-    body.append('file_extension', extension);
-  } else {
-    body.append('file_name', baseName);
-    body.append('file_extension', extension);
-  }
-  body.append('folder_name', folderName);
-
-  const res = await fetch(
-    'https://usergen-beta.mybharats.in/api/get_file_presigned_url',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        'X-Requested-With': 'XMLHttpRequest',
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body,
-    },
-  );
-
-  if (!res.ok) {
-    throw new Error(`Failed to get upload URL (${res.status})`);
-  }
-
-  const raw = (await res.json()) as PresignedUploadApiEnvelope;
-  return parsePresignedUploadResponse(raw, extension);
+  return requestMybPresignedUrl({
+    fileName: file.name,
+    mimeType: file.type,
+    folderName,
+    authorization: `Bearer ${token}`,
+  });
 }
 
 async function uploadImageToS3(

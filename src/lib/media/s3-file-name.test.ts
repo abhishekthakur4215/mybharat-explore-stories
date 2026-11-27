@@ -1,58 +1,37 @@
 import {
-  ensureDotBeforeExtension,
-  repairMediaUrlMissingExtensionDot,
+  basenameFromPathOrUrl,
   resolvePresignedObjectFileName,
 } from './s3-file-name';
 
-describe('ensureDotBeforeExtension', () => {
-  it('inserts a missing dot before a glued png extension', () => {
-    expect(ensureDotBeforeExtension('blog19_1795674935png', 'png')).toBe(
-      'blog19_1795674935.png',
-    );
-  });
-
-  it('leaves already-correct names alone', () => {
-    expect(
-      ensureDotBeforeExtension(
-        '1778169629833_1221158546-clip-60kb.jpg',
-        'jpg',
-      ),
-    ).toBe('1778169629833_1221158546-clip-60kb.jpg');
-  });
-
-  it('detects glued extensions without an explicit preferred extension', () => {
-    expect(ensureDotBeforeExtension('reel_thumb_123jpeg')).toBe(
-      'reel_thumb_123.jpeg',
-    );
-  });
-});
-
 describe('resolvePresignedObjectFileName', () => {
-  it('prefers path basename and repairs missing dots', () => {
+  it('keeps a dot-less object name exactly as stored (CDN serves it; the dotted name 403s)', () => {
     expect(
       resolvePresignedObjectFileName({
         s3FileName: 'ignoredpng',
         path: 'reels/blog19_1795674935png',
-        extension: 'png',
       }),
-    ).toBe('blog19_1795674935.png');
+    ).toBe('blog19_1795674935png');
+  });
+
+  it('falls back to the presigned URL path, then s3_file_name', () => {
+    expect(
+      resolvePresignedObjectFileName({
+        presignedUrl: 'https://bucket.s3.test/reels/clip_1.mp4?X-Amz-Signature=x',
+        s3FileName: 'other.mp4',
+      }),
+    ).toBe('clip_1.mp4');
+    expect(resolvePresignedObjectFileName({ s3FileName: ' cover_9png ' })).toBe(
+      'cover_9png',
+    );
   });
 });
 
-describe('repairMediaUrlMissingExtensionDot', () => {
-  it('repairs CDN thumbnail URLs missing the extension dot', () => {
+describe('basenameFromPathOrUrl', () => {
+  it('decodes URL basenames and ignores query strings', () => {
     expect(
-      repairMediaUrlMissingExtensionDot(
-        'https://cdn-beta.mybharats.in/reels/blog19_1795674935png',
-      ),
-    ).toBe('https://cdn-beta.mybharats.in/reels/blog19_1795674935.png');
-  });
-
-  it('does not alter correct URLs', () => {
-    expect(
-      repairMediaUrlMissingExtensionDot(
-        'https://cdn-beta.mybharats.in/users/clip-60kb.jpg',
-      ),
-    ).toBe('https://cdn-beta.mybharats.in/users/clip-60kb.jpg');
+      basenameFromPathOrUrl('https://cdn.test/reels/my%20clip.mp4?sig=1'),
+    ).toBe('my clip.mp4');
+    expect(basenameFromPathOrUrl('blogs/blog_images/a.webp')).toBe('a.webp');
+    expect(basenameFromPathOrUrl('')).toBeNull();
   });
 });

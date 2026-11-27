@@ -7,8 +7,8 @@ import {
   uploadBlogImageToS3,
 } from '@/lib/api/blogs';
 
-const PRESIGNED_URL_ENDPOINT =
-  'https://usergen-beta.mybharats.in/api/get_file_presigned_url';
+const STORIES_API_BASE = 'https://api.test/api';
+const PRESIGNED_URL_ENDPOINT = `${STORIES_API_BASE}/voices/v1/get-myb-presigned-url`;
 
 function presignedApiJson(
   s3_file_name: string,
@@ -49,11 +49,11 @@ function makeFile(name = 'cover.png'): File {
 }
 
 describe('uploadBlogImageToS3', () => {
-  const originalYuva = process.env.NEXT_PUBLIC_YUVA_BASE_URL;
+  const originalStoriesBase = process.env.NEXT_PUBLIC_STORIES_API_BASE_URL;
 
   beforeEach(() => {
     jest.useFakeTimers();
-    process.env.NEXT_PUBLIC_YUVA_BASE_URL = 'https://yuva.test';
+    process.env.NEXT_PUBLIC_STORIES_API_BASE_URL = `${STORIES_API_BASE}/`;
     mockedCompress.mockResolvedValue(makeFile());
     mockedReadAuthToken.mockReturnValue('test-token');
   });
@@ -61,8 +61,12 @@ describe('uploadBlogImageToS3', () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
-    process.env.NEXT_PUBLIC_YUVA_BASE_URL = originalYuva;
+    process.env.NEXT_PUBLIC_STORIES_API_BASE_URL = originalStoriesBase;
   });
+
+  function presignBody(fetchMock: jest.Mock): Record<string, unknown> {
+    return JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+  }
 
   it('uploads and returns the CDN-relative object path on success', async () => {
     const fetchMock = jest
@@ -83,9 +87,16 @@ describe('uploadBlogImageToS3', () => {
         method: 'POST',
         headers: expect.objectContaining({
           Authorization: 'Bearer test-token',
+          'Content-Type': 'application/json',
         }),
       }),
     );
+    // Folder name unchanged; JSON body as the Voices API expects.
+    expect(presignBody(fetchMock)).toEqual({
+      file_name: 'cover',
+      folder_name: 'blogs/blog_images',
+      file_extension: '.png',
+    });
     expect(result).toBe('/blogs/blog_images/cover-123.png');
   });
 
@@ -103,16 +114,9 @@ describe('uploadBlogImageToS3', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       PRESIGNED_URL_ENDPOINT,
-      expect.objectContaining({
-        method: 'POST',
-        body: expect.any(URLSearchParams),
-        headers: expect.objectContaining({
-          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        }),
-      }),
+      expect.objectContaining({ method: 'POST' }),
     );
-    const body = fetchMock.mock.calls[0]?.[1]?.body as URLSearchParams;
-    expect(body.get('folder_name')).toBe('articles');
+    expect(presignBody(fetchMock)).toMatchObject({ folder_name: 'articles' });
     expect(result).toBe('/articles/cover-456.png');
   });
 

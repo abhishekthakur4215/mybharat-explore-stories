@@ -1,36 +1,23 @@
 /**
  * Development-only upload proxy for Upload Reel.
  *
- * In a browser on `localhost`, the Yuva presign endpoint and the S3 PUT are blocked by CORS
- * ("Failed to fetch"). This route runs both steps server-side (no CORS) and returns the
- * object URL. It is disabled outside `NODE_ENV=development`; deployed builds upload
- * straight from the browser like the other forms.
+ * In a browser on `localhost`, the S3 PUT (and possibly the presign call) is blocked
+ * by CORS ("Failed to fetch"). This route runs both steps server-side (no CORS) and
+ * returns the object URL. It is disabled outside `NODE_ENV=development`; deployed
+ * builds upload straight from the browser like the other forms.
+ * Presign uses the same Voices `get-myb-presigned-url` API as every other upload.
  */
-import { resolveCdnBaseUrl, resolveYuvaBaseUrl } from '@/lib/env';
-import {
-  ensureDotBeforeExtension,
-  resolvePresignedObjectFileName,
-} from '@/lib/media/s3-file-name';
+import { requestMybPresignedUrl } from '@/lib/api/myb-presigned-url';
+import { resolveCdnBaseUrl } from '@/lib/env';
 
 export const runtime = 'nodejs';
 
+/** Same as REELS_S3_FOLDER in `@/lib/api/reels` (not imported: client-only module). */
 const FOLDER = 'reels';
 const MAX_BYTES = 200 * 1024 * 1024;
 
-type PresignedResponse = { presigned_url?: string; s3_file_name?: string };
-
 function json(body: unknown, status: number): Response {
   return Response.json(body, { status });
-}
-
-function safeFileName(name: string): string {
-  const lastDot = name.lastIndexOf('.');
-  const ext = lastDot > 0 ? name.slice(lastDot) : '';
-  const base =
-    (lastDot > 0 ? name.slice(0, lastDot) : name || 'file')
-      .trim()
-      .replace(/[^a-zA-Z0-9]/g, '') || 'file';
-  return `${base}${ext}`;
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -43,13 +30,9 @@ export async function POST(request: Request): Promise<Response> {
     return json({ message: 'Token is missing' }, 401);
   }
 
-  const yuvaBase = resolveYuvaBaseUrl();
   const cdnBase = resolveCdnBaseUrl();
-  if (!yuvaBase || !cdnBase) {
-    return json(
-      { message: 'NEXT_PUBLIC_YUVA_BASE_URL / NEXT_PUBLIC_CDN_BASE_URL is not configured' },
-      500,
-    );
+  if (!cdnBase) {
+    return json({ message: 'NEXT_PUBLIC_CDN_BASE_URL is not configured' }, 500);
   }
 
   const form = await request.formData().catch(() => null);
@@ -61,35 +44,19 @@ export async function POST(request: Request): Promise<Response> {
     return json({ message: 'File is too large' }, 413);
   }
 
-  const body = new URLSearchParams();
-  body.append('file_name', safeFileName(file.name));
-  body.append('folder_name', FOLDER);
-
-  const presignRes = await fetch(`${yuvaBase}/index.php/tasks/get_file_presigned_url`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-      'X-Requested-With': 'XMLHttpRequest',
-      Accept: 'application/json',
-      Authorization: authorization,
-    },
-    body,
-  });
-  if (!presignRes.ok) {
-    return json({ message: `Failed to get upload URL (${presignRes.status})` }, 502);
-  }
-  const presignText = await presignRes.text();
-  let presigned: PresignedResponse | null = null;
+  let presigned;
   try {
-    presigned = JSON.parse(presignText) as PresignedResponse;
-  } catch {
-    presigned = null;
-  }
-  if (!presigned?.presigned_url || !presigned.s3_file_name) {
-    // Dev-only route: show what Yuva actually returned (token is never included).
-    const upstream = presignText.replace(/\s+/g, ' ').slice(0, 300);
+    presigned = await requestMybPresignedUrl({
+      fileName: file.name,
+      mimeType: file.type,
+      folderName: FOLDER,
+      authorization,
+    });
+  } catch (error) {
     return json(
-      { message: `Invalid presigned URL response from Yuva (folder "${FOLDER}"): ${upstream}` },
+      {
+        message: `${error instanceof Error ? error.message : 'Failed to get upload URL'} (folder "${FOLDER}")`,
+      },
       502,
     );
   }
@@ -106,12 +73,5 @@ export async function POST(request: Request): Promise<Response> {
     return json({ message: `S3 upload failed (${putRes.status})` }, 502);
   }
 
-  const lastDot = file.name.lastIndexOf('.');
-  const extension =
-    lastDot > 0 ? file.name.slice(lastDot + 1).toLowerCase() : '';
-  const objectName = resolvePresignedObjectFileName({
-    s3FileName: ensureDotBeforeExtension(presigned.s3_file_name, extension),
-    extension,
-  });
-  return json({ url: `${cdnBase}/${FOLDER}/${objectName}` }, 200);
+  return json({ url: `${cdnBase}/${FOLDER}/${presigned.s3_file_name}` }, 200);
 }
