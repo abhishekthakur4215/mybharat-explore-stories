@@ -304,10 +304,15 @@ export function MomentsCarousel({
   }
 
   return (
-    <div className={className ? `${styles.carouselRoot} ${className}` : styles.carouselRoot}>
+    <div
+      // UX4G carousel markup; sliding is driven by React. `data-ux4g-init` marks it
+      // as already initialised so the UX4G runtime script doesn't also bind to it.
+      className={`ux4g-carousel ${styles.carouselRoot}${className ? ` ${className}` : ''}`}
+      data-ux4g-init="true"
+    >
       <div
         ref={containerRef}
-        className={styles.carouselViewport}
+        className={`ux4g-carousel-viewport ${styles.carouselViewport}`}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         role="region"
@@ -315,7 +320,7 @@ export function MomentsCarousel({
         aria-roledescription="carousel"
       >
         <div
-          className={styles.cardsTrack}
+          className={`ux4g-carousel-slides ${styles.cardsTrack}`}
           style={{
             transform: `translateX(${translateX}px)`,
             transition: withTransition
@@ -327,7 +332,7 @@ export function MomentsCarousel({
           {extendedMoments.map((moment, index) => (
             <div
               key={`${moment.id}-${index}`}
-              className={styles.cardSlot}
+              className={`ux4g-carousel-slide ${styles.cardSlot}`}
               style={cardWidth > 0 ? { width: `${cardWidth}px` } : undefined}
             >
               <MomentReelCard moment={moment} href={getMomentHref(moment)} />
@@ -339,20 +344,24 @@ export function MomentsCarousel({
       <div className={styles.navRow} aria-label="Carousel navigation">
         <button
           type="button"
-          className={styles.navArrow}
+          className={`ux4g-carousel-arrow ux4g-carousel-arrow-prev ${styles.navArrow}`}
           onClick={() => handleArrowClick(goPrev)}
           aria-label="Previous moment"
         >
           <ChevronLeftIcon />
         </button>
 
-        <div className={styles.dots} role="tablist" aria-label="Moment slides">
+        <div
+          className={`ux4g-carousel-pagination ${styles.dots}`}
+          role="tablist"
+          aria-label="Moment slides"
+        >
           {moments.map((_, index) => (
             <button
               key={index}
               type="button"
               role="tab"
-              className={`${styles.dot} ${index === realIndex ? styles.dotActive : ''}`}
+              className={`ux4g-carousel-dot ${styles.dot}${index === realIndex ? ' is-active' : ''}`}
               onClick={() => {
                 resetAuto();
                 goTo(index);
@@ -365,7 +374,7 @@ export function MomentsCarousel({
 
         <button
           type="button"
-          className={styles.navArrow}
+          className={`ux4g-carousel-arrow ux4g-carousel-arrow-next ${styles.navArrow}`}
           onClick={() => handleArrowClick(goNext)}
           aria-label="Next moment"
         >

@@ -101,6 +101,28 @@
   min-width: 0;
 }
 
+/*
+ * UX4G carousel defaults are for a full-width hero (one 600px slide, padding,
+ * centred text, dark image overlay). Adapt its slides to a row of reel cards.
+ */
+.cardSlot:global(.ux4g-carousel-slide) {
+  display: block;
+  flex: 0 0 calc((100% - 48px) / 4);
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  color: inherit;
+  text-align: start;
+}
+
+.cardSlot:global(.ux4g-carousel-slide)::after {
+  content: none;
+}
+
+.cardSlot:global(.ux4g-carousel-slide) img {
+  z-index: 0;
+}
+
 .cardDetailLink {
   display: block;
   color: inherit;
@@ -348,52 +370,21 @@
   margin-top: 28px;
 }
 
+/* Arrow and dot look come from UX4G (`ux4g-carousel-arrow`, `ux4g-carousel-dot`). */
 .navArrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
   padding: 0;
-  border: 2px solid var(--ux4g-color-primary-600);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ux4g-color-primary-600);
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    transform 0.15s ease;
 }
 
-.navArrow:hover:not(:disabled) {
-  background: var(--ux4g-color-primary-600);
-  color: #fff;
-  transform: scale(1.07);
+/* UX4G places pagination over the slide; here it sits in the row below. */
+.dots:global(.ux4g-carousel-pagination) {
+  position: static;
+  transform: none;
 }
 
-.dots {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
+/* Reset native button styles on the UX4G dots. */
 .dot {
-  width: 10px;
-  height: 10px;
   padding: 0;
-  border: 2px solid var(--ux4g-color-primary-600);
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-  transition:
-    background 0.22s ease,
-    transform 0.22s ease;
-}
-
-.dotActive {
-  background: var(--ux4g-color-primary-600);
-  transform: scale(1.15);
+  border: 0;
 }
 
 @media (max-width: 1200px) {
@@ -449,7 +440,8 @@
     line-height: 1.43;
   }
 
-  .cardSlot {
+  .cardSlot,
+  .cardSlot:global(.ux4g-carousel-slide) {
     flex-basis: calc((100% - 16px) / 1.5);
   }
 
@@ -467,7 +459,7 @@
     margin-top: 20px;
   }
 
-  .navArrow {
+  .navArrow:global(.ux4g-carousel-arrow) {
     display: none;
   }
 

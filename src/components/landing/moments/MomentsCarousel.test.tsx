@@ -130,6 +130,31 @@ describe('MomentsCarousel infinite loop', () => {
     expect(activeDot()).toBe(3);
   });
 
+  it('renders UX4G carousel markup, opted out of the UX4G runtime script', () => {
+    render(<MomentsCarousel moments={makeMoments(4)} autoAdvance={false} />);
+
+    const viewport = screen.getByRole('region', { name: 'Moments carousel' });
+    const root = viewport.parentElement as HTMLElement;
+    expect(root).toHaveClass('ux4g-carousel');
+    // Without this the UX4G runtime would bind its own click handlers and fight React.
+    expect(root).toHaveAttribute('data-ux4g-init', 'true');
+    expect(viewport).toHaveClass('ux4g-carousel-viewport');
+    expect(track()).toHaveClass('ux4g-carousel-slides');
+    expect(track().firstElementChild).toHaveClass('ux4g-carousel-slide');
+    expect(screen.getByRole('button', { name: 'Previous moment' })).toHaveClass(
+      'ux4g-carousel-arrow',
+      'ux4g-carousel-arrow-prev',
+    );
+    expect(screen.getByRole('button', { name: 'Next moment' })).toHaveClass(
+      'ux4g-carousel-arrow',
+      'ux4g-carousel-arrow-next',
+    );
+    expect(screen.getByRole('tablist')).toHaveClass('ux4g-carousel-pagination');
+    const dots = screen.getAllByRole('tab');
+    expect(dots[0]).toHaveClass('ux4g-carousel-dot', 'is-active');
+    expect(dots[1]).not.toHaveClass('is-active');
+  });
+
   it('fills the clone buffer even with fewer reels than the buffer', () => {
     render(<MomentsCarousel moments={makeMoments(2)} autoAdvance={false} />);
 
