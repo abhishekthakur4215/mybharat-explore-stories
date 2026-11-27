@@ -104,7 +104,7 @@ export type ModerationTabId =
   | 'article'
   | 'written'
   | 'podcast'
-  | 'reel'
+  | 'reels'
   | 'media';
 
 export type ModerationNavIcon = 'clock' | 'tick' | 'star';

@@ -1,4 +1,7 @@
 import { buildModerationReviewHref } from '@/lib/api/moderation';
+import { formatMasterName } from '@/lib/api/states-districts';
+import type { LocationContext } from '@/lib/mappers/location-context';
+import { parseMasterId } from '@/lib/mappers/location-context';
 import type { ReelListItem } from '@/lib/api/reels';
 import { resolveReelCategory } from '@/lib/mappers/reel-category';
 import {
@@ -70,9 +73,30 @@ export function reelStatusDisplayLabel(status?: string | null): string {
   return 'Pending';
 }
 
+/** Resolve reel state/district labels from `state_code` / `district_code` (CDN master ids). */
+export function resolveReelLocation(
+  item: ReelListItem,
+  locationContext?: Partial<LocationContext>,
+): { state: string; district: string } {
+  const stateId = parseMasterId(item.state_code);
+  const districtId = parseMasterId(item.district_code);
+  const stateName = locationContext?.states?.find((s) => s.id === stateId)?.name;
+  const districtName = locationContext?.districts?.find(
+    (d) => d.id === districtId,
+  )?.name;
+  return {
+    state:
+      (stateName ? formatMasterName(stateName) : '') ||
+      firstString(item.creator_location) ||
+      'India',
+    district: districtName ? formatMasterName(districtName) : '—',
+  };
+}
+
 export function mapReelToModerationRow(
   item: ReelListItem,
   queueOverride?: Extract<ModerationQueue, 'pending' | 'approved'>,
+  locationContext?: Partial<LocationContext>,
 ): ModerationSubmissionRow | null {
   const id = typeof item.id === 'string' ? item.id.trim() : '';
   const title = firstString(item.title);
@@ -89,7 +113,7 @@ export function mapReelToModerationRow(
   const queue = queueOverride ?? queueFromReelStatus(status);
   const statusDisplay = reelStatusDisplayLabel(status);
   const isPublished = statusDisplay === 'Approved';
-  const location = firstString(item.creator_location);
+  const { state, district } = resolveReelLocation(item, locationContext);
 
   return {
     id: `reel-${id}`,
@@ -102,8 +126,8 @@ export function mapReelToModerationRow(
       submittedBy,
       typeof item.creator_type === 'string' ? item.creator_type : undefined,
     ),
-    state: location || 'India',
-    district: '—',
+    state,
+    district,
     dateLabel: dateRaw ? shortModerationDate(dateRaw) : '—',
     dateIso: dateRaw || undefined,
     queue,
@@ -118,9 +142,10 @@ export function mapReelToModerationRow(
 export function mapReelsToModerationRows(
   items: ReelListItem[],
   queueOverride?: Extract<ModerationQueue, 'pending' | 'approved'>,
+  locationContext?: Partial<LocationContext>,
 ): ModerationSubmissionRow[] {
   return items
-    .map((item) => mapReelToModerationRow(item, queueOverride))
+    .map((item) => mapReelToModerationRow(item, queueOverride, locationContext))
     .filter((row): row is ModerationSubmissionRow => row != null);
 }
 
