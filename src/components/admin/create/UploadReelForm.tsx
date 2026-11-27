@@ -24,12 +24,15 @@ import {
   fetchReel,
   isReelsApiConfigured,
   postReel,
+  REEL_IMAGES_FOLDER,
+  REEL_VIDEOS_FOLDER,
   toCreatorTypeCode,
   toPublishAt,
   updateReel,
   uploadReelMedia,
   type PostReelPayload,
   type ReelStatus,
+  type ReelUploadFolder,
 } from '@/lib/api/reels';
 import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import {
@@ -583,7 +586,7 @@ export function UploadReelForm() {
     setThumbUploading(true);
     setThumbnailUrl('');
 
-    void uploadReelMedia(picked.file)
+    void uploadReelMedia(picked.file, REEL_IMAGES_FOLDER)
       .then((fileUrl) => {
         setThumbnailUrl(fileUrl);
         setThumbFiles([
@@ -629,7 +632,7 @@ export function UploadReelForm() {
     setVideoUploading(true);
     setUploadedVideoUrl('');
 
-    void uploadReelMedia(picked.file)
+    void uploadReelMedia(picked.file, REEL_VIDEOS_FOLDER)
       .then((fileUrl) => {
         setUploadedVideoUrl(fileUrl);
         setVideoFiles([
@@ -678,7 +681,7 @@ export function UploadReelForm() {
     setCreatorImagePreview(URL.createObjectURL(file));
     setCreatorUploading(true);
 
-    void uploadReelMedia(file)
+    void uploadReelMedia(file, REEL_IMAGES_FOLDER)
       .then((fileUrl) => {
         setCreatorImageUrl(fileUrl);
         setCreatorImageFile(undefined);
@@ -735,10 +738,11 @@ export function UploadReelForm() {
   async function ensureUploadedUrl(
     existingUrl: string,
     file: File | undefined,
+    folder: ReelUploadFolder,
   ): Promise<string | undefined> {
     if (existingUrl.trim()) return existingUrl.trim();
     if (!file) return undefined;
-    return uploadReelMedia(file);
+    return uploadReelMedia(file, folder);
   }
 
   async function submitReel(status: ReelStatus) {
@@ -791,6 +795,7 @@ export function UploadReelForm() {
       const resolvedThumb = await ensureUploadedUrl(
         thumbnailUrl,
         thumbFiles[0]?.file,
+        REEL_IMAGES_FOLDER,
       );
       if (resolvedThumb) {
         // Save exactly as uploaded — adding a dot points at an object that doesn't exist.
@@ -801,6 +806,7 @@ export function UploadReelForm() {
         const resolvedVideo = await ensureUploadedUrl(
           uploadedVideoUrl,
           videoFiles[0]?.file,
+          REEL_VIDEOS_FOLDER,
         );
         if (resolvedVideo) {
           payload.video_source = 'UPLOAD';
@@ -820,6 +826,7 @@ export function UploadReelForm() {
       const resolvedCreatorImage = await ensureUploadedUrl(
         creatorImageUrl,
         creatorImageFile,
+        REEL_IMAGES_FOLDER,
       );
       if (resolvedCreatorImage) {
         payload.creator_image_url = resolvedCreatorImage;

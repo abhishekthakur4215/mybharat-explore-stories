@@ -10,7 +10,6 @@ import { resolveReelsApiBaseUrl, TENANT_ID } from '@/lib/env';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { getPresignedUploadUrl } from '@/lib/api/blogs';
-import { reelUploadFolder } from '@/lib/media/reel-upload-folder';
 import {
   EMPTY_MODERATION_KPI,
   EMPTY_MODERATION_KPI_WEEK,
@@ -424,13 +423,25 @@ export function toPublishAt(date: string): string | undefined {
     : undefined;
 }
 
-async function uploadReelMediaViaDevProxy(file: File): Promise<string> {
+/** S3 folders for reel uploads. */
+export const REEL_IMAGES_FOLDER = 'reels/reel_images';
+export const REEL_VIDEOS_FOLDER = 'reels/reel_videos';
+
+export type ReelUploadFolder =
+  | typeof REEL_IMAGES_FOLDER
+  | typeof REEL_VIDEOS_FOLDER;
+
+async function uploadReelMediaViaDevProxy(
+  file: File,
+  folder: ReelUploadFolder,
+): Promise<string> {
   const token = readAuthToken();
   if (!token) {
     throw toReelsApiError('Please log in again (token is missing).', 401);
   }
   const form = new FormData();
   form.append('file', file);
+  form.append('folder', folder);
   const res = await fetch(`${appBasePath}/api/reels-upload/`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
@@ -453,16 +464,18 @@ async function uploadReelMediaViaDevProxy(file: File): Promise<string> {
  * Uploads a thumbnail / creator image / video to S3 and returns its plain https object URL
  * (no query string; the backend rejects presigned URLs).
  */
-export async function uploadReelMedia(file: File): Promise<string> {
+export async function uploadReelMedia(
+  file: File,
+  folder: ReelUploadFolder,
+): Promise<string> {
   // Local dev: the browser cannot reach the beta presign / S3 endpoints (CORS), so the
   // Next server does the upload (src/app/api/reels-upload). Deployed builds go direct.
   if (process.env.NODE_ENV === 'development') {
-    return uploadReelMediaViaDevProxy(file);
+    return uploadReelMediaViaDevProxy(file, folder);
   }
   if (!COMMON_CDN_BASE_URL) {
     throw toReelsApiError('NEXT_PUBLIC_CDN_BASE_URL is not configured', 0);
   }
-  const folder = reelUploadFolder(file);
   const presigned = await getPresignedUploadUrl(file, folder);
   const headers = { 'Content-Type': file.type || 'application/octet-stream' };
   let putRes = await fetch(presigned.presigned_url, {

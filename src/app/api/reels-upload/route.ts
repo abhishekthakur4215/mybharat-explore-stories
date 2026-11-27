@@ -1,19 +1,10 @@
-/**
- * Development-only upload proxy for Upload Reel.
- *
- * In a browser on `localhost`, the S3 PUT (and possibly the presign call) is blocked
- * by CORS ("Failed to fetch"). This route runs both steps server-side (no CORS) and
- * returns the object URL. It is disabled outside `NODE_ENV=development`; deployed
- * builds upload straight from the browser like the other forms.
- * Presign uses the same Voices `get-myb-presigned-url` API as every other upload.
- */
 import { requestMybPresignedUrl } from '@/lib/api/myb-presigned-url';
 import { resolveCdnBaseUrl } from '@/lib/env';
-import { reelUploadFolder } from '@/lib/media/reel-upload-folder';
 
 export const runtime = 'nodejs';
 
 const MAX_BYTES = 200 * 1024 * 1024;
+const ALLOWED_FOLDERS = ['reels/reel_images', 'reels/reel_videos'];
 
 function json(body: unknown, status: number): Response {
   return Response.json(body, { status });
@@ -42,8 +33,11 @@ export async function POST(request: Request): Promise<Response> {
   if (file.size > MAX_BYTES) {
     return json({ message: 'File is too large' }, 413);
   }
+  const folder = String(form?.get('folder') ?? '');
+  if (!ALLOWED_FOLDERS.includes(folder)) {
+    return json({ message: 'Invalid folder' }, 400);
+  }
 
-  const folder = reelUploadFolder(file);
   let presigned;
   try {
     presigned = await requestMybPresignedUrl({
