@@ -305,8 +305,6 @@ export function MomentsCarousel({
 
   return (
     <div
-      // UX4G carousel markup; sliding is driven by React. `data-ux4g-init` marks it
-      // as already initialised so the UX4G runtime script doesn't also bind to it.
       className={`ux4g-carousel ${styles.carouselRoot}${className ? ` ${className}` : ''}`}
       data-ux4g-init="true"
     >
