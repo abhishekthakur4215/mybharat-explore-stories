@@ -9,11 +9,10 @@
  */
 import { requestMybPresignedUrl } from '@/lib/api/myb-presigned-url';
 import { resolveCdnBaseUrl } from '@/lib/env';
+import { reelUploadFolder } from '@/lib/media/reel-upload-folder';
 
 export const runtime = 'nodejs';
 
-/** Same as REELS_S3_FOLDER in `@/lib/api/reels` (not imported: client-only module). */
-const FOLDER = 'reels';
 const MAX_BYTES = 200 * 1024 * 1024;
 
 function json(body: unknown, status: number): Response {
@@ -44,19 +43,18 @@ export async function POST(request: Request): Promise<Response> {
     return json({ message: 'File is too large' }, 413);
   }
 
+  const folder = reelUploadFolder(file);
   let presigned;
   try {
     presigned = await requestMybPresignedUrl({
       fileName: file.name,
       mimeType: file.type,
-      folderName: FOLDER,
+      folderName: folder,
       authorization,
     });
   } catch (error) {
     return json(
-      {
-        message: `${error instanceof Error ? error.message : 'Failed to get upload URL'} (folder "${FOLDER}")`,
-      },
+      { message: error instanceof Error ? error.message : 'Failed to get upload URL' },
       502,
     );
   }
@@ -73,5 +71,5 @@ export async function POST(request: Request): Promise<Response> {
     return json({ message: `S3 upload failed (${putRes.status})` }, 502);
   }
 
-  return json({ url: `${cdnBase}/${FOLDER}/${presigned.s3_file_name}` }, 200);
+  return json({ url: `${cdnBase}/${folder}/${presigned.s3_file_name}` }, 200);
 }

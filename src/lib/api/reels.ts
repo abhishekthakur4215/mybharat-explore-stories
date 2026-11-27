@@ -10,6 +10,7 @@ import { resolveReelsApiBaseUrl, TENANT_ID } from '@/lib/env';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { getPresignedUploadUrl } from '@/lib/api/blogs';
+import { reelUploadFolder } from '@/lib/media/reel-upload-folder';
 import {
   EMPTY_MODERATION_KPI,
   EMPTY_MODERATION_KPI_WEEK,
@@ -17,7 +18,6 @@ import {
 } from '@/lib/moderation/kpi-normalize';
 import type { ModerationKpiCounts } from '@/types/moderation';
 
-export const REELS_S3_FOLDER = 'reels';
 const REQUEST_TIMEOUT_MS = 30_000;
 
 export type ReelStatus =
@@ -462,7 +462,8 @@ export async function uploadReelMedia(file: File): Promise<string> {
   if (!COMMON_CDN_BASE_URL) {
     throw toReelsApiError('NEXT_PUBLIC_CDN_BASE_URL is not configured', 0);
   }
-  const presigned = await getPresignedUploadUrl(file, REELS_S3_FOLDER);
+  const folder = reelUploadFolder(file);
+  const presigned = await getPresignedUploadUrl(file, folder);
   const headers = { 'Content-Type': file.type || 'application/octet-stream' };
   let putRes = await fetch(presigned.presigned_url, {
     method: 'PUT',
@@ -480,6 +481,5 @@ export async function uploadReelMedia(file: File): Promise<string> {
   if (!putRes.ok) {
     throw toReelsApiError(`S3 upload failed (${putRes.status})`, putRes.status);
   }
-  // Exact object name from the presign response (may have no dot — that is the real key).
-  return `${COMMON_CDN_BASE_URL}/${REELS_S3_FOLDER}/${presigned.s3_file_name}`;
+  return `${COMMON_CDN_BASE_URL}/${folder}/${presigned.s3_file_name}`;
 }

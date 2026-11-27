@@ -512,8 +512,8 @@ type YuvaUploadTarget = {
 };
 
 /**
- * Presigned PUT URL for `file` in `folderName` (folder names are unchanged:
- * `blogs/blog_images`, `articles`, `reels`). Used by blog/article images and reels.
+ * Presigned PUT URL for `file` in `folderName`: `blogs/blog_images`, `articles`,
+ * `reels/reel_images` (reel thumbnails/creator images) or `reels/reel_videos`.
  */
 export async function getPresignedUploadUrl(
   file: File,

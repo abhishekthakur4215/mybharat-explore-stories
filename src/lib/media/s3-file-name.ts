@@ -1,14 +1,9 @@
 /**
- * Object names for uploaded media.
- *
- * The presign API can return keys with no dot before the extension, e.g.
- * `reels/blog16_1795681747png`. That IS the real S3 object key: the CDN serves
- * `…/reels/blog16_1795681747png` (200) and `…/reels/blog16_1795681747.png` does
- * not exist (403). So names and URLs must be used exactly as returned — never
- * "repaired" by inserting a dot.
+ * File names of uploaded media, used exactly as S3 stores them (no dot is
+ * added or removed), so the CDN URL always points to the real object.
  */
 
-/** Basename from a presign `path` or a full https URL, if present. */
+/** Last path segment of a presign `path` or a full https URL. */
 export function basenameFromPathOrUrl(value?: string | null): string | null {
   const raw = String(value ?? '').trim();
   if (!raw) return null;
@@ -25,10 +20,7 @@ export function basenameFromPathOrUrl(value?: string | null): string | null {
   return base?.trim() || null;
 }
 
-/**
- * The uploaded object's file name, exactly as stored in S3: from the presign
- * `path`, else the presigned PUT URL's path (the real key), else `s3_file_name`.
- */
+/** Uploaded file name: from `path`, else the presigned URL, else `s3_file_name`. */
 export function resolvePresignedObjectFileName(options: {
   s3FileName?: string | null;
   path?: string | null;
