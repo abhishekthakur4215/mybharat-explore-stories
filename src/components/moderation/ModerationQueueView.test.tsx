@@ -148,7 +148,7 @@ describe('ModerationQueueView', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Article' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Blog' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Reel' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Reels' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(
@@ -199,7 +199,7 @@ describe('ModerationQueueView', () => {
       </AppProvider>,
     );
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Reel' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Reels' }));
 
     await waitFor(() => {
       expect(screen.getByText('Pending youth reel')).toBeInTheDocument();

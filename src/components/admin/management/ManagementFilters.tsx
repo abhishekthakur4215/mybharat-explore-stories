@@ -15,6 +15,8 @@ type MultiSelectFilterProps = {
   filterKey: FilterKey;
   label: string;
   options: readonly string[];
+  /** Optional display text per option value (value stays unchanged). */
+  optionLabels?: Readonly<Record<string, string>>;
   selected: string[];
   open: boolean;
   /** Single-select menus use tab-style highlight instead of checkboxes. */
@@ -27,6 +29,7 @@ export function MultiSelectFilter({
   filterKey,
   label,
   options,
+  optionLabels,
   selected,
   open,
   selectionMode = "multi",
@@ -36,11 +39,12 @@ export function MultiSelectFilter({
   const menuId = useId();
   const visibleOptions = options.filter((option) => option !== "All");
   const isSingleSelect = selectionMode === "single";
+  const displayLabel = (value: string) => optionLabels?.[value] ?? value;
   const buttonLabel =
     selected.length === 0
       ? label
       : selected.length === 1
-        ? selected[0]
+        ? displayLabel(selected[0])
         : `${label} (${selected.length})`;
 
   return (
@@ -114,7 +118,7 @@ export function MultiSelectFilter({
                     ) : null}
                   </span>
                 ) : null}
-                <span className={styles.filterOptionLabel}>{option}</span>
+                <span className={styles.filterOptionLabel}>{displayLabel(option)}</span>
               </div>
             );
           })}

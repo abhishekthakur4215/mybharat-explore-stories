@@ -9,6 +9,7 @@ import {
   type ReelListItem,
   type ReelStatus,
 } from '@/lib/api/reels';
+import { loadLocationContext } from '@/lib/mappers/location-context';
 import {
   mapReelsToModerationRows,
   mapReelToModerationRow,
@@ -80,7 +81,14 @@ export async function fetchReelModerationPage(
   const page = Math.max(1, options?.page ?? 1);
   const pageSize = Math.max(1, options?.pageSize ?? 10);
   const items = await fetchMatchingReelItems(queue);
-  const rows = mapReelsToModerationRows(items, queue);
+  const locationContext = await loadLocationContext(
+    items.map((item) => ({
+      stateId: item.state_code,
+      districtId: item.district_code,
+    })),
+    { preferMasterIds: true },
+  );
+  const rows = mapReelsToModerationRows(items, queue, locationContext);
   const start = (page - 1) * pageSize;
 
   return {

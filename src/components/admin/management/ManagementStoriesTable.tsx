@@ -290,7 +290,7 @@ export function ManagementStoriesTable({
                       />
                     </td>
                     <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
-                      <TruncatedCell value={row.type} />
+                      <TruncatedCell value={row.type === 'Reel' ? 'Reels' : row.type} />
                     </td>
                     <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
                       <TruncatedCell value={row.category} />

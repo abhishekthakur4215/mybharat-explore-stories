@@ -1064,7 +1064,7 @@ export function ModerationQueueView({
                         <td
                           className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
                         >
-                          {row.typeLabel}
+                          {row.typeLabel === 'Reel' ? 'Reels' : row.typeLabel}
                         </td>
                         <td
                           className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
@@ -1176,7 +1176,7 @@ export function ModerationQueueView({
                                   <ModerationDisapproveIcon />
                                 </button>
                               </>
-                            ) : tab !== 'podcast' ? (
+                            ) : tab !== 'podcast' && tab !== 'reel' ? (
                               <button
                                 type="button"
                                 className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn} ${

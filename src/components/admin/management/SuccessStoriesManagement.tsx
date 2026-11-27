@@ -1120,6 +1120,7 @@ export function SuccessStoriesManagement() {
                 filterKey="contentType"
                 label="Content Type"
                 options={ADMIN_CONTENT_TYPES}
+                optionLabels={{ Reel: "Reels" }}
                 selected={filters.contentType}
                 selectionMode="single"
                 open={openFilter === 'contentType'}
