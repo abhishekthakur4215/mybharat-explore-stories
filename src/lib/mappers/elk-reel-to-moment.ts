@@ -1,5 +1,4 @@
 import type { CommunityMoment } from '@/data/moments';
-import { repairMediaUrlMissingExtensionDot } from '@/lib/media/s3-file-name';
 
 export type ElkReelSource = Record<string, unknown>;
 
@@ -80,13 +79,12 @@ export function mapElkReelSourceToCommunityMoment(
     [district, state].filter(Boolean).join(', ') ||
     firstString(raw.creator_location, raw.location) ||
     'India';
-  const imageSrc = repairMediaUrlMissingExtensionDot(
-    firstString(
-      raw.thumbnail_url,
-      raw.thumbnail,
-      raw.cover_image,
-      raw.image_url,
-    ),
+  // Use the URL exactly as stored: dot-less keys like `…/reels/x_123png` are real objects.
+  const imageSrc = firstString(
+    raw.thumbnail_url,
+    raw.thumbnail,
+    raw.cover_image,
+    raw.image_url,
   );
   const dateRaw = firstString(
     raw.published_at,

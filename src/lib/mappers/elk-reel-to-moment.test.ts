@@ -44,8 +44,9 @@ describe('mapElkReelSourceToCommunityMoment', () => {
         'https://cdn-beta.mybharats.in/reels/blog19_1795674935png',
     });
 
+    // Dot-less key is the real object (dotted URL 403s on the CDN) — keep as-is.
     expect(moment?.imageSrc).toBe(
-      'https://cdn-beta.mybharats.in/reels/blog19_1795674935.png',
+      'https://cdn-beta.mybharats.in/reels/blog19_1795674935png',
     );
   });
 });
