@@ -254,7 +254,7 @@ export function ModerationQueueView({
       return;
     }
 
-    if (tab === 'reel') {
+    if (tab === 'reels') {
       if (!isReelsApiConfigured()) {
         setStatusMessage(
           'Reels API is not configured. Cannot load reel submissions.',
@@ -1018,7 +1018,7 @@ export function ModerationQueueView({
                             ? 'Loading Podcasts of Young India…'
                             : tab === 'article'
                               ? 'Loading article submissions…'
-                              : tab === 'reel'
+                              : tab === 'reels'
                                 ? 'Loading reel submissions…'
                                 : 'Loading written story submissions…'
                           : statusMessage
@@ -1035,7 +1035,7 @@ export function ModerationQueueView({
                                   : filterCount > 0
                                     ? 'No approved articles match the selected filters.'
                                     : 'No approved articles are available.'
-                                : tab === 'reel'
+                                : tab === 'reels'
                                   ? mode === 'pending'
                                     ? filterCount > 0
                                       ? 'No pending reels match the selected filters.'
@@ -1176,7 +1176,7 @@ export function ModerationQueueView({
                                   <ModerationDisapproveIcon />
                                 </button>
                               </>
-                            ) : tab !== 'podcast' && tab !== 'reel' ? (
+                            ) : tab !== 'podcast' ? (
                               <button
                                 type="button"
                                 className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn} ${

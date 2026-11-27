@@ -19,6 +19,7 @@ export function matchesModerationTab(
   if (tab === 'all') return true;
   if (tab === 'article') return row.contentType === 'article';
   if (tab === 'written') return row.contentType === 'written';
+  if (tab === 'reels') return row.contentType === 'reel';
   return row.contentType === tab;
 }
 
