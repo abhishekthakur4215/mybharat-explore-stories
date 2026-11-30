@@ -24,12 +24,15 @@ import {
   fetchReel,
   isReelsApiConfigured,
   postReel,
+  REEL_IMAGES_FOLDER,
+  REEL_VIDEOS_FOLDER,
   toCreatorTypeCode,
   toPublishAt,
   updateReel,
   uploadReelMedia,
   type PostReelPayload,
   type ReelStatus,
+  type ReelUploadFolder,
 } from '@/lib/api/reels';
 import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import {
@@ -43,7 +46,6 @@ import {
 } from '@/data/written-story-form';
 import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
 import { unpackReelDescription } from '@/lib/mappers/reel-description';
-import { repairMediaUrlMissingExtensionDot } from '@/lib/media/s3-file-name';
 import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import {
@@ -339,9 +341,7 @@ export function UploadReelForm() {
             tags: reel.tags ?? undefined,
           }),
         );
-        const thumb = repairMediaUrlMissingExtensionDot(
-          String(reel.thumbnail_url ?? '').trim(),
-        );
+        const thumb = String(reel.thumbnail_url ?? '').trim();
         setThumbnailUrl(thumb);
         if (thumb) {
           setThumbFiles([
@@ -586,7 +586,7 @@ export function UploadReelForm() {
     setThumbUploading(true);
     setThumbnailUrl('');
 
-    void uploadReelMedia(picked.file)
+    void uploadReelMedia(picked.file, REEL_IMAGES_FOLDER)
       .then((fileUrl) => {
         setThumbnailUrl(fileUrl);
         setThumbFiles([
@@ -632,7 +632,7 @@ export function UploadReelForm() {
     setVideoUploading(true);
     setUploadedVideoUrl('');
 
-    void uploadReelMedia(picked.file)
+    void uploadReelMedia(picked.file, REEL_VIDEOS_FOLDER)
       .then((fileUrl) => {
         setUploadedVideoUrl(fileUrl);
         setVideoFiles([
@@ -681,7 +681,7 @@ export function UploadReelForm() {
     setCreatorImagePreview(URL.createObjectURL(file));
     setCreatorUploading(true);
 
-    void uploadReelMedia(file)
+    void uploadReelMedia(file, REEL_IMAGES_FOLDER)
       .then((fileUrl) => {
         setCreatorImageUrl(fileUrl);
         setCreatorImageFile(undefined);
@@ -738,10 +738,11 @@ export function UploadReelForm() {
   async function ensureUploadedUrl(
     existingUrl: string,
     file: File | undefined,
+    folder: ReelUploadFolder,
   ): Promise<string | undefined> {
     if (existingUrl.trim()) return existingUrl.trim();
     if (!file) return undefined;
-    return uploadReelMedia(file);
+    return uploadReelMedia(file, folder);
   }
 
   async function submitReel(status: ReelStatus) {
@@ -794,16 +795,18 @@ export function UploadReelForm() {
       const resolvedThumb = await ensureUploadedUrl(
         thumbnailUrl,
         thumbFiles[0]?.file,
+        REEL_IMAGES_FOLDER,
       );
       if (resolvedThumb) {
-        payload.thumbnail_url =
-          repairMediaUrlMissingExtensionDot(resolvedThumb);
+        // Save exactly as uploaded — adding a dot points at an object that doesn't exist.
+        payload.thumbnail_url = resolvedThumb;
       }
 
       if (videoSource === 'file') {
         const resolvedVideo = await ensureUploadedUrl(
           uploadedVideoUrl,
           videoFiles[0]?.file,
+          REEL_VIDEOS_FOLDER,
         );
         if (resolvedVideo) {
           payload.video_source = 'UPLOAD';
@@ -823,6 +826,7 @@ export function UploadReelForm() {
       const resolvedCreatorImage = await ensureUploadedUrl(
         creatorImageUrl,
         creatorImageFile,
+        REEL_IMAGES_FOLDER,
       );
       if (resolvedCreatorImage) {
         payload.creator_image_url = resolvedCreatorImage;

@@ -3,9 +3,11 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type TouchEvent,
+  type TransitionEvent,
 } from 'react';
 
 import type { CommunityMoment } from '@/data/moments';
@@ -14,9 +16,16 @@ import { MomentReelCard } from './MomentReelCard';
 import styles from './moments.module.css';
 
 const CARD_GAP = 16;
+/** Clones on each side; must be >= the max number of cards visible at once. */
 const CLONE_BUFFER = 4;
 const AUTO_ADVANCE_MS = 4500;
 const SWIPE_THRESHOLD = 48;
+const TRANSITION_MS = 450;
+/**
+ * `transitionend` does not fire when the transition is skipped (reduced motion,
+ * background tab, unmeasured track, same position). Settle the slide anyway.
+ */
+const SETTLE_FALLBACK_MS = TRANSITION_MS + 150;
 
 type MomentsCarouselProps = {
   moments: CommunityMoment[];
@@ -61,29 +70,47 @@ export function MomentsCarousel({
   autoAdvance = true,
   className,
 }: MomentsCarouselProps) {
+  const count = moments.length;
   const realStart = CLONE_BUFFER;
-  const realEnd = CLONE_BUFFER + moments.length - 1;
 
-  const extendedMoments = [
-    ...moments.slice(-CLONE_BUFFER),
-    ...moments,
-    ...moments.slice(0, CLONE_BUFFER),
-  ];
+  // Clones are built by wrapping indexes, so the buffer is always full even
+  // when there are fewer reels than CLONE_BUFFER (slice() would leave gaps).
+  const extendedMoments = useMemo(() => {
+    if (count === 0) return [];
+    const at = (index: number) => moments[((index % count) + count) % count];
+    return [
+      ...Array.from({ length: CLONE_BUFFER }, (_, i) => at(i - CLONE_BUFFER)),
+      ...moments,
+      ...Array.from({ length: CLONE_BUFFER }, (_, i) => at(i)),
+    ];
+  }, [moments, count]);
 
-  const [trackIndex, setTrackIndex] = useState(realStart);
+  const [trackIndex, setTrackIndexState] = useState(realStart);
   const [withTransition, setWithTransition] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
   const [cardWidth, setCardWidth] = useState(0);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
   const autoTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Refs so the auto-advance interval never reads stale state. */
+  const trackIndexRef = useRef(realStart);
+  const isAnimatingRef = useRef(false);
+  const cardWidthRef = useRef(0);
 
-  useEffect(() => {
-    setTrackIndex(realStart);
-    setWithTransition(false);
-    setIsAnimating(false);
-  }, [moments.length, realStart]);
+  const setTrackIndex = useCallback((index: number) => {
+    trackIndexRef.current = index;
+    setTrackIndexState(index);
+  }, []);
+
+  /** Map any track index back onto the real (non-clone) range. */
+  const normalizeIndex = useCallback(
+    (index: number) =>
+      count === 0
+        ? realStart
+        : realStart + (((index - realStart) % count) + count) % count,
+    [count, realStart],
+  );
 
   useEffect(() => {
     let rafId = 0;
@@ -97,8 +124,10 @@ export function MomentsCarousel({
         return;
       }
 
-      const count = window.innerWidth <= 767 ? 1.5 : visibleCount;
-      setCardWidth((width - CARD_GAP * (count - 1)) / count);
+      const perView = window.innerWidth <= 767 ? 1.5 : visibleCount;
+      const nextWidth = (width - CARD_GAP * (perView - 1)) / perView;
+      cardWidthRef.current = nextWidth;
+      setCardWidth(nextWidth);
     };
 
     measure();
@@ -131,25 +160,38 @@ export function MomentsCarousel({
     };
   }, [visibleCount]);
 
-  const realIndex =
-    ((trackIndex - realStart) % moments.length + moments.length) % moments.length;
+  const realIndex = count === 0 ? 0 : normalizeIndex(trackIndex) - realStart;
 
   const translateX = cardWidth > 0 ? -(trackIndex * (cardWidth + CARD_GAP)) : 0;
 
-  const onTransitionEnd = useCallback(() => {
-    setIsAnimating(false);
-
-    if (trackIndex > realEnd) {
-      setWithTransition(false);
-      setTrackIndex(realStart + (trackIndex - realEnd - 1));
-      return;
+  const clearSettleTimer = useCallback(() => {
+    if (settleTimerRef.current) {
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
     }
+  }, []);
 
-    if (trackIndex < realStart) {
+  /** End of a slide: if we landed on a clone, jump (without animation) to the real card. */
+  const settle = useCallback(() => {
+    clearSettleTimer();
+    isAnimatingRef.current = false;
+    const current = trackIndexRef.current;
+    const normalized = normalizeIndex(current);
+    if (normalized !== current) {
       setWithTransition(false);
-      setTrackIndex(realEnd - (realStart - trackIndex - 1));
+      setTrackIndex(normalized);
     }
-  }, [trackIndex, realEnd, realStart]);
+  }, [clearSettleTimer, normalizeIndex, setTrackIndex]);
+
+  const onTransitionEnd = useCallback(
+    (event: TransitionEvent<HTMLDivElement>) => {
+      // Card hover transitions bubble up here too; only the track's own slide counts.
+      if (event.target !== event.currentTarget) return;
+      if (event.propertyName !== 'transform') return;
+      settle();
+    },
+    [settle],
+  );
 
   useEffect(() => {
     if (!withTransition) {
@@ -161,28 +203,40 @@ export function MomentsCarousel({
     }
   }, [withTransition]);
 
-  const advance = useCallback(
-    (direction: 1 | -1) => {
-      if (isAnimating || moments.length === 0) return;
-      setIsAnimating(true);
+  const slideTo = useCallback(
+    (getTarget: (current: number) => number) => {
+      if (count === 0 || isAnimatingRef.current) return;
+      const target = getTarget(trackIndexRef.current);
+
+      // Nothing will animate when the track is unmeasured or the tab is hidden,
+      // so move straight to the real card instead of drifting into the clones.
+      if (cardWidthRef.current <= 0 || document.hidden) {
+        setWithTransition(false);
+        setTrackIndex(normalizeIndex(target));
+        return;
+      }
+
+      isAnimatingRef.current = true;
       setWithTransition(true);
-      setTrackIndex((current) => current + direction);
+      setTrackIndex(target);
+      clearSettleTimer();
+      settleTimerRef.current = setTimeout(settle, SETTLE_FALLBACK_MS);
     },
-    [isAnimating, moments.length],
+    [count, clearSettleTimer, normalizeIndex, setTrackIndex, settle],
   );
 
-  const goNext = useCallback(() => advance(1), [advance]);
-  const goPrev = useCallback(() => advance(-1), [advance]);
-
+  const goNext = useCallback(() => slideTo((current) => current + 1), [slideTo]);
+  const goPrev = useCallback(() => slideTo((current) => current - 1), [slideTo]);
   const goTo = useCallback(
-    (index: number) => {
-      if (isAnimating) return;
-      setIsAnimating(true);
-      setWithTransition(true);
-      setTrackIndex(realStart + index);
-    },
-    [isAnimating, realStart],
+    (index: number) => slideTo(() => realStart + index),
+    [slideTo, realStart],
   );
+
+  /** Latest goNext for the interval (avoids a stale closure). */
+  const goNextRef = useRef(goNext);
+  useEffect(() => {
+    goNextRef.current = goNext;
+  }, [goNext]);
 
   const resetAuto = useCallback(() => {
     if (!autoAdvance) return;
@@ -192,9 +246,9 @@ export function MomentsCarousel({
     }
 
     autoTimerRef.current = setInterval(() => {
-      setIsAnimating(true);
-      setWithTransition(true);
-      setTrackIndex((current) => current + 1);
+      // Browsers throttle (not stop) timers in background tabs; don't slide there.
+      if (document.hidden) return;
+      goNextRef.current();
     }, AUTO_ADVANCE_MS);
   }, [autoAdvance]);
 
@@ -206,6 +260,18 @@ export function MomentsCarousel({
       }
     };
   }, [resetAuto]);
+
+  // Returning to the tab: finish any slide whose transitionend was lost.
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (!document.hidden) settle();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () =>
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [settle]);
+
+  useEffect(() => clearSettleTimer, [clearSettleTimer]);
 
   const handleArrowClick = (action: () => void) => {
     resetAuto();
@@ -238,10 +304,13 @@ export function MomentsCarousel({
   }
 
   return (
-    <div className={className ? `${styles.carouselRoot} ${className}` : styles.carouselRoot}>
+    <div
+      className={`ux4g-carousel ${styles.carouselRoot}${className ? ` ${className}` : ''}`}
+      data-ux4g-init="true"
+    >
       <div
         ref={containerRef}
-        className={styles.carouselViewport}
+        className={`ux4g-carousel-viewport ${styles.carouselViewport}`}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         role="region"
@@ -249,7 +318,7 @@ export function MomentsCarousel({
         aria-roledescription="carousel"
       >
         <div
-          className={styles.cardsTrack}
+          className={`ux4g-carousel-slides ${styles.cardsTrack}`}
           style={{
             transform: `translateX(${translateX}px)`,
             transition: withTransition
@@ -261,7 +330,7 @@ export function MomentsCarousel({
           {extendedMoments.map((moment, index) => (
             <div
               key={`${moment.id}-${index}`}
-              className={styles.cardSlot}
+              className={`ux4g-carousel-slide ${styles.cardSlot}`}
               style={cardWidth > 0 ? { width: `${cardWidth}px` } : undefined}
             >
               <MomentReelCard moment={moment} href={getMomentHref(moment)} />
@@ -273,20 +342,24 @@ export function MomentsCarousel({
       <div className={styles.navRow} aria-label="Carousel navigation">
         <button
           type="button"
-          className={styles.navArrow}
+          className={`ux4g-carousel-arrow ux4g-carousel-arrow-prev ${styles.navArrow}`}
           onClick={() => handleArrowClick(goPrev)}
           aria-label="Previous moment"
         >
           <ChevronLeftIcon />
         </button>
 
-        <div className={styles.dots} role="tablist" aria-label="Moment slides">
+        <div
+          className={`ux4g-carousel-pagination ${styles.dots}`}
+          role="tablist"
+          aria-label="Moment slides"
+        >
           {moments.map((_, index) => (
             <button
               key={index}
               type="button"
               role="tab"
-              className={`${styles.dot} ${index === realIndex ? styles.dotActive : ''}`}
+              className={`ux4g-carousel-dot ${styles.dot}${index === realIndex ? ' is-active' : ''}`}
               onClick={() => {
                 resetAuto();
                 goTo(index);
@@ -299,7 +372,7 @@ export function MomentsCarousel({
 
         <button
           type="button"
-          className={styles.navArrow}
+          className={`ux4g-carousel-arrow ux4g-carousel-arrow-next ${styles.navArrow}`}
           onClick={() => handleArrowClick(goNext)}
           aria-label="Next moment"
         >

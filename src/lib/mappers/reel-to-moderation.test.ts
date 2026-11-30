@@ -82,8 +82,9 @@ describe('reel-to-moderation', () => {
       video_source: 'UPLOAD',
     });
 
+    // Dot-less key is the real object (dotted URL 403s on the CDN) — keep as-is.
     expect(detail?.imageSrc).toBe(
-      'https://cdn-beta.mybharats.in/reels/blog19_1795674935.png',
+      'https://cdn-beta.mybharats.in/reels/blog19_1795674935png',
     );
   });
 

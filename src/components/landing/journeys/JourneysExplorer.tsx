@@ -44,6 +44,9 @@ import styles from './journeys.module.css';
 const MOBILE_BREAKPOINT = 767;
 const DESKTOP_PAGE_SIZE = 4;
 const MOBILE_WRITTEN_PAGE_SIZE = 2;
+/** Reels tab has its own "Showing" options (3-column grid) and always opens at 6. */
+const REEL_PAGE_SIZE_OPTIONS: readonly number[] = [3, 6, 12, 18];
+const REEL_DEFAULT_PAGE_SIZE = 6;
 
 type FetchableJourneyTab = 'written' | 'articles' | 'podcasts' | 'reels';
 type TabLoadStatus = 'idle' | 'loading' | 'loaded';
@@ -167,6 +170,9 @@ export function JourneysExplorer({
   const [activeTab, setActiveTab] = useState<JourneyTabKey>(defaultTab);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(DESKTOP_PAGE_SIZE);
+  const [reelPageSize, setReelPageSize] = useState(REEL_DEFAULT_PAGE_SIZE);
+  /** Page size for the visible tab: Reels uses its own (3 / 6 / 12 / 18). */
+  const activePageSize = activeTab === 'reels' ? reelPageSize : pageSize;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [appliedFilters, setAppliedFilters] =
     useState<JourneyFiltersState>(EMPTY_JOURNEY_FILTERS);
@@ -210,6 +216,7 @@ export function JourneysExplorer({
       if (!tab) return;
       setActiveTab(tab);
       setCurrentPage(1);
+      if (tab === 'reels') setReelPageSize(REEL_DEFAULT_PAGE_SIZE);
     };
 
     applyTabFromUrl();
@@ -219,6 +226,7 @@ export function JourneysExplorer({
       if (!isJourneyTabKey(tab)) return;
       setActiveTab(tab);
       setCurrentPage(1);
+      if (tab === 'reels') setReelPageSize(REEL_DEFAULT_PAGE_SIZE);
     };
 
     window.addEventListener('popstate', applyTabFromUrl);
@@ -240,7 +248,7 @@ export function JourneysExplorer({
 
     const tab = activeTab;
     const page = currentPage;
-    const limit = pageSize;
+    const limit = activePageSize;
     const listFilters = {
       dateFrom: appliedFilters.dateFrom,
       dateTo: appliedFilters.dateTo,
@@ -291,7 +299,7 @@ export function JourneysExplorer({
     currentPage,
     hasBeenVisible,
     lazy,
-    pageSize,
+    activePageSize,
     appliedFilters.dateFrom,
     appliedFilters.dateTo,
     appliedFilters.states,
@@ -408,6 +416,8 @@ export function JourneysExplorer({
   const handleTabChange = (tab: JourneyTabKey) => {
     setActiveTab(tab);
     setCurrentPage(1);
+    // Reels always open at 6 per page.
+    if (tab === 'reels') setReelPageSize(REEL_DEFAULT_PAGE_SIZE);
   };
 
   const handleApplyFilters = (filters: JourneyFiltersState) => {
@@ -569,10 +579,14 @@ export function JourneysExplorer({
           <JourneysPagination
             currentPage={currentPage}
             totalItems={totalItems}
-            pageSize={pageSize}
+            pageSize={activePageSize}
+            pageSizeOptions={
+              activeTab === 'reels' ? REEL_PAGE_SIZE_OPTIONS : undefined
+            }
             onPageChange={setCurrentPage}
             onPageSizeChange={(size) => {
-              setPageSize(size);
+              if (activeTab === 'reels') setReelPageSize(size);
+              else setPageSize(size);
               setCurrentPage(1);
             }}
           />

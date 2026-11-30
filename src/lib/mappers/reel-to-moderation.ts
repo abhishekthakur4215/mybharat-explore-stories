@@ -9,7 +9,6 @@ import {
   unpackReelDescription,
 } from '@/lib/mappers/reel-description';
 import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
-import { repairMediaUrlMissingExtensionDot } from '@/lib/media/s3-file-name';
 import { firstString } from '@/lib/strings';
 import type { DetailPageContent } from '@/types/detail';
 import type {
@@ -175,12 +174,11 @@ export function mapReelItemToDetailContent(
     tags: item.tags ?? undefined,
   });
   const tag = category || tagNames[0] || 'Reel';
-  const imageSrc = repairMediaUrlMissingExtensionDot(
-    firstString(
-      item.thumbnail_url,
-      item.creator_profile_image_url,
-      item.creator_image_url,
-    ),
+  // Use the URL exactly as stored: dot-less keys like `…/reels/x_123png` are real objects.
+  const imageSrc = firstString(
+    item.thumbnail_url,
+    item.creator_profile_image_url,
+    item.creator_image_url,
   );
   const videoUrl = firstString(item.video_url);
   const dateRaw = firstString(
