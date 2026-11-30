@@ -1,5 +1,5 @@
 /** Content kinds supported by the Success Stories featured-placement API. */
-export type FeaturedContentType = 'article' | 'blog' | 'podcast';
+export type FeaturedContentType = 'article' | 'blog' | 'podcast' | 'reel';
 
 /** Placement row from POST /stories/v1/* featured endpoints. */
 export type FeaturedContent = {
@@ -117,6 +117,8 @@ export type FeaturedErrorCode =
   | 'NOT_FOUND'
   | 'VALIDATION_ERROR'
   | 'RATE_LIMIT_EXCEEDED'
+  | 'REEL_NOT_APPROVED'
+  | 'REEL_NOT_FOUND'
   | string;
 
 export type FeaturedApiError = Error & {
