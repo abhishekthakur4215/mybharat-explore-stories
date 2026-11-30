@@ -9,6 +9,8 @@ import {
   normalizeStoryListFragment,
   readFocusStoryFromNav,
   focusStoryListElementId,
+  rememberReelReturnScroll,
+  restoreReelReturnScroll,
 } from './storyListFocus';
 
 describe('storyListFocus', () => {
@@ -55,5 +57,80 @@ describe('storyListFocus', () => {
     expect(focusStoryListElementId({ kind: 'blog', id: 12 })).toBe(
       `blog-${encodeUrlId('blog', 12)}`,
     );
+  });
+});
+
+describe('reel return scroll', () => {
+  let sectionTopInPage = 1000;
+  let section: HTMLElement;
+  let card: HTMLElement;
+  const scrollTo = jest.fn();
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    sessionStorage.clear();
+    window.history.replaceState(null, '', '/success-stories/');
+    document.body.innerHTML = '';
+    section = document.createElement('section');
+    section.id = 'moments-section';
+    card = document.createElement('a');
+    section.appendChild(card);
+    document.body.appendChild(section);
+    sectionTopInPage = 1000;
+    section.getBoundingClientRect = () =>
+      ({ top: sectionTopInPage - window.scrollY }) as DOMRect;
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    scrollTo.mockClear();
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 1200 });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('returns to the same spot inside the section, even if the section moved', () => {
+    rememberReelReturnScroll(card);
+
+    // Back on the landing page: a section above loaded and pushed this one down.
+    sectionTopInPage = 1300;
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+    const cleanup = restoreReelReturnScroll();
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 1500, behavior: 'instant' });
+    cleanup();
+  });
+
+  it('restores only once and stops when the user scrolls', () => {
+    rememberReelReturnScroll(card);
+    restoreReelReturnScroll();
+    window.dispatchEvent(new Event('wheel'));
+
+    scrollTo.mockClear();
+    restoreReelReturnScroll();
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('keeps the spot for a StrictMode re-run (cleanup, then mount again)', () => {
+    rememberReelReturnScroll(card);
+    const cleanup = restoreReelReturnScroll();
+    cleanup();
+
+    scrollTo.mockClear();
+    restoreReelReturnScroll();
+    expect(scrollTo).toHaveBeenCalledWith({ top: 1200, behavior: 'instant' });
+    jest.advanceTimersByTime(5000);
+  });
+
+  it('reopens the Journeys Reels tab on return', () => {
+    section.id = 'journeys-section';
+    rememberReelReturnScroll(card);
+    expect(window.location.search).toBe('?tab=reels');
+    restoreReelReturnScroll();
+    jest.advanceTimersByTime(5000);
+  });
+
+  it('does nothing when no reel was opened', () => {
+    restoreReelReturnScroll();
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 });

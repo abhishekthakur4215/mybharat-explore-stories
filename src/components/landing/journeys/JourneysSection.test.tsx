@@ -8,6 +8,11 @@ import {
   loadJourneyPodcastPage,
   loadJourneyReelPage,
 } from '@/lib/api/landing-sections';
+import { recordReelView } from '@/lib/api/reels';
+
+jest.mock('@/lib/api/reels', () => ({
+  recordReelView: jest.fn(() => Promise.resolve({ reel_id: 'r0', view_count: 1 })),
+}));
 
 jest.mock('@/lib/api/landing-sections', () => ({
   loadJourneyArticlePage: jest.fn(() => Promise.resolve({ items: [], total: 0 })),
@@ -216,6 +221,63 @@ describe('JourneysSection lazy per-tab fetch', () => {
         expect(screen.getByLabelText('Items per page')).toHaveValue('6');
       });
       expect(loadJourneyReelPage).toHaveBeenLastCalledWith(1, 6, expect.anything());
+    });
+  });
+
+  describe('Reels inline play', () => {
+    const playableReels = Array.from({ length: 3 }, (_, i) => ({
+      id: `r${i}`,
+      tag: 'Reel',
+      title: `Reel ${i}`,
+      author: 'A',
+      location: 'L',
+      likes: '0',
+      duration: '0s',
+      imageSrc: '/x.jpg',
+      imageAlt: 'x',
+      videoSrc: `https://cdn.test/reels/reel_videos/r${i}.mp4`,
+    }));
+
+    beforeEach(() => {
+      jest
+        .spyOn(HTMLMediaElement.prototype, 'play')
+        .mockImplementation(() => Promise.resolve());
+      jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+      (
+        loadJourneyReelPage as jest.MockedFunction<typeof loadJourneyReelPage>
+      ).mockResolvedValue({ items: playableReels, total: 3 });
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('plays a reel on its card, records a view, and plays one at a time', async () => {
+      const user = userEvent.setup();
+      const instances = installTriggerableObserver();
+      const { container } = render(<JourneysSection />);
+      act(() => {
+        instances[0]?.trigger(true);
+      });
+      await waitFor(() => expect(loadJourneyArticlePage).toHaveBeenCalledTimes(1));
+      await user.click(screen.getByRole('tab', { name: 'Reels' }));
+      await screen.findByText('Reel 0');
+
+      // Play button is not the card link: no navigation, video plays on the card.
+      await user.click(screen.getByRole('button', { name: 'Play Reel 0' }));
+      expect(screen.getByRole('button', { name: 'Pause Reel 0' })).toBeInTheDocument();
+      const video = container.querySelector('video') as HTMLVideoElement;
+      expect(video).toHaveAttribute('src', playableReels[0].videoSrc);
+
+      act(() => {
+        video.dispatchEvent(new Event('play'));
+      });
+      expect(recordReelView).toHaveBeenCalledWith('r0');
+
+      // Starting another reel stops the first.
+      await user.click(screen.getByRole('button', { name: 'Play Reel 1' }));
+      expect(screen.getByRole('button', { name: 'Play Reel 0' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Pause Reel 1' })).toBeInTheDocument();
     });
   });
 

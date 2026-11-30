@@ -300,6 +300,52 @@
   background: rgba(255, 255, 255, 0.22);
 }
 
+/* Inline play (landing carousel): button and player sit over the card, outside its link. */
+.cardBorderWrap {
+  position: relative;
+}
+
+.playToggle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  padding: 0;
+  color: #fff;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.cardBorderWrap:hover .playToggle {
+  background: rgba(255, 255, 255, 0.25);
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.playToggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* Clicks pass through the video to the card link (opens the detail page). */
+.inlinePlayer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #000;
+  pointer-events: none;
+}
+
+.inlinePlayer iframe,
+.inlinePlayer video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
 .cardBottom {
   position: relative;
   z-index: 2;

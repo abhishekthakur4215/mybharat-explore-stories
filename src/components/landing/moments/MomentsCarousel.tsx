@@ -88,6 +88,9 @@ export function MomentsCarousel({
   const [trackIndex, setTrackIndexState] = useState(realStart);
   const [withTransition, setWithTransition] = useState(false);
   const [cardWidth, setCardWidth] = useState(0);
+  /** Slide (index in `extendedMoments`) whose video is playing; auto-slide waits for it. */
+  const [playingSlide, setPlayingSlideState] = useState<number | null>(null);
+  const playingSlideRef = useRef<number | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -248,9 +251,32 @@ export function MomentsCarousel({
     autoTimerRef.current = setInterval(() => {
       // Browsers throttle (not stop) timers in background tabs; don't slide there.
       if (document.hidden) return;
+      // Hold still while a reel is playing on its card.
+      if (playingSlideRef.current !== null) return;
       goNextRef.current();
     }, AUTO_ADVANCE_MS);
   }, [autoAdvance]);
+
+  const setPlayingSlide = useCallback((slide: number | null) => {
+    playingSlideRef.current = slide;
+    setPlayingSlideState(slide);
+  }, []);
+
+  const handlePlayingChange = (slide: number, playing: boolean) => {
+    if (playing) {
+      setPlayingSlide(slide);
+      return;
+    }
+    if (playingSlideRef.current !== slide) return;
+    setPlayingSlide(null);
+    // Paused or finished: wait a full interval before the next slide.
+    resetAuto();
+  };
+
+  /** Manual navigation stops the playing reel, then moves as usual. */
+  const stopPlayback = () => {
+    if (playingSlideRef.current !== null) setPlayingSlide(null);
+  };
 
   useEffect(() => {
     resetAuto();
@@ -274,6 +300,7 @@ export function MomentsCarousel({
   useEffect(() => clearSettleTimer, [clearSettleTimer]);
 
   const handleArrowClick = (action: () => void) => {
+    stopPlayback();
     resetAuto();
     action();
   };
@@ -288,6 +315,7 @@ export function MomentsCarousel({
     const diff = touchStartX.current - (event.changedTouches[0]?.clientX ?? 0);
 
     if (Math.abs(diff) > SWIPE_THRESHOLD) {
+      stopPlayback();
       resetAuto();
       if (diff > 0) {
         goNext();
@@ -333,7 +361,12 @@ export function MomentsCarousel({
               className={`ux4g-carousel-slide ${styles.cardSlot}`}
               style={cardWidth > 0 ? { width: `${cardWidth}px` } : undefined}
             >
-              <MomentReelCard moment={moment} href={getMomentHref(moment)} />
+              <MomentReelCard
+                moment={moment}
+                href={getMomentHref(moment)}
+                isPlaying={playingSlide === index}
+                onPlayingChange={(playing) => handlePlayingChange(index, playing)}
+              />
             </div>
           ))}
         </div>
@@ -361,6 +394,7 @@ export function MomentsCarousel({
               role="tab"
               className={`ux4g-carousel-dot ${styles.dot}${index === realIndex ? ' is-active' : ''}`}
               onClick={() => {
+                stopPlayback();
                 resetAuto();
                 goTo(index);
               }}

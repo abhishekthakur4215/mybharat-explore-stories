@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from '@/components/ui/AppImage';
 
+import {
+  listenToYouTubeEmbed,
+  useYouTubePlayState,
+} from '@/components/landing/moments/ReelInlinePlayer';
 import { publicAssetCssUrl } from '@/constants/constants';
 import { extractYouTubeVideoId } from '@/lib/mappers/podcast-to-ui';
 import type { DetailPageContent } from '@/types/detail';
@@ -11,6 +15,8 @@ import styles from './detail-moment.module.css';
 
 type DetailHeroMomentProps = {
   content: DetailPageContent;
+  /** Called every time the video starts playing (records a reel view). */
+  onPlay?: () => void;
 };
 
 function parseDurationSeconds(duration?: string): number {
@@ -88,8 +94,16 @@ function youtubePosterUrl(youtubeId: string): string {
   return `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
 }
 
-export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
+export function DetailHeroMoment({ content, onPlay }: DetailHeroMomentProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const onPlayRef = useRef(onPlay);
+  /** The first YouTube "playing" event is the start already counted on click. */
+  const skipYoutubeStartRef = useRef(false);
+
+  useEffect(() => {
+    onPlayRef.current = onPlay;
+  }, [onPlay]);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [youtubeStarted, setYoutubeStarted] = useState(false);
@@ -111,6 +125,17 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
     (youtubeId ? youtubePosterUrl(youtubeId) : '');
   const showYoutubeEmbed = Boolean(youtubeId && youtubeStarted);
   const showCustomChrome = !showYoutubeEmbed;
+
+  // YouTube: count each later play started from YouTube's own controls.
+  useYouTubePlayState(frameRef, showYoutubeEmbed ? youtubeId : null, {
+    onStarted: () => {
+      if (skipYoutubeStartRef.current) {
+        skipYoutubeStartRef.current = false;
+        return;
+      }
+      onPlayRef.current?.();
+    },
+  });
 
   useEffect(() => {
     const video = videoRef.current;
@@ -137,6 +162,7 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
     }
     function onPlay() {
       setPlaying(true);
+      onPlayRef.current?.();
     }
     function onPause() {
       setPlaying(false);
@@ -156,8 +182,10 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
 
   async function togglePlayback() {
     if (youtubeId) {
+      skipYoutubeStartRef.current = true;
       setYoutubeStarted(true);
       setPlaying(true);
+      onPlayRef.current?.();
       return;
     }
     const video = videoRef.current;
@@ -190,8 +218,10 @@ export function DetailHeroMoment({ content }: DetailHeroMomentProps) {
           >
             {showYoutubeEmbed && youtubeId ? (
               <iframe
+                ref={frameRef}
                 className={styles.reelImage}
-                src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`}
+                src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0&enablejsapi=1`}
+                onLoad={() => listenToYouTubeEmbed(frameRef.current, youtubeId)}
                 title={content.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen

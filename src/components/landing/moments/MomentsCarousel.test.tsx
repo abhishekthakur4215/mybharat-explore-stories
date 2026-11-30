@@ -10,8 +10,20 @@ import { MomentsCarousel } from '@/components/landing/moments/MomentsCarousel';
 import type { CommunityMoment } from '@/data/moments';
 
 jest.mock('./MomentReelCard', () => ({
-  MomentReelCard: ({ moment }: { moment: CommunityMoment }) => (
-    <span data-testid="card">{moment.title}</span>
+  MomentReelCard: ({
+    moment,
+    isPlaying,
+    onPlayingChange,
+  }: {
+    moment: CommunityMoment;
+    isPlaying?: boolean;
+    onPlayingChange?: (playing: boolean) => void;
+  }) => (
+    <span data-playing={isPlaying ? 'true' : 'false'}>
+      <span data-testid="card">{moment.title}</span>
+      <button type="button" data-testid="play" onClick={() => onPlayingChange?.(true)} />
+      <button type="button" data-testid="stop" onClick={() => onPlayingChange?.(false)} />
+    </span>
   ),
 }));
 
@@ -165,5 +177,62 @@ describe('MomentsCarousel infinite loop', () => {
       'Reel 0', 'Reel 1',
       'Reel 0', 'Reel 1', 'Reel 0', 'Reel 1',
     ]);
+  });
+
+  describe('inline play', () => {
+    /** The first real (non-clone) slide. */
+    const realSlide = CLONE_BUFFER;
+
+    function tick(ms: number) {
+      act(() => {
+        jest.advanceTimersByTime(ms);
+      });
+    }
+
+    it('stops auto-slide while a reel plays and resumes after it stops', () => {
+      render(<MomentsCarousel moments={makeMoments(4)} />);
+      fireEvent.click(screen.getAllByTestId('play')[realSlide]);
+      expect(screen.getAllByTestId('card')[realSlide].parentElement).toHaveAttribute(
+        'data-playing',
+        'true',
+      );
+
+      tick(4500 * 4);
+      expect(trackIndex()).toBe(CLONE_BUFFER);
+
+      // Paused or finished: wait one full interval, then slide again.
+      fireEvent.click(screen.getAllByTestId('stop')[realSlide]);
+      tick(4000);
+      expect(trackIndex()).toBe(CLONE_BUFFER);
+      tick(600);
+      expect(trackIndex()).toBe(CLONE_BUFFER + 1);
+    });
+
+    it('stops playback when the user moves with the arrows', () => {
+      render(<MomentsCarousel moments={makeMoments(4)} autoAdvance={false} />);
+      fireEvent.click(screen.getAllByTestId('play')[realSlide]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next moment' }));
+      tick(700);
+
+      expect(
+        screen
+          .getAllByTestId('card')
+          .some((card) => card.parentElement?.getAttribute('data-playing') === 'true'),
+      ).toBe(false);
+      expect(trackIndex()).toBe(CLONE_BUFFER + 1);
+    });
+
+    it('plays only one reel at a time', () => {
+      render(<MomentsCarousel moments={makeMoments(4)} autoAdvance={false} />);
+      fireEvent.click(screen.getAllByTestId('play')[realSlide]);
+      fireEvent.click(screen.getAllByTestId('play')[realSlide + 1]);
+
+      const playing = screen
+        .getAllByTestId('card')
+        .map((card) => card.parentElement?.getAttribute('data-playing'));
+      expect(playing.filter((v) => v === 'true')).toHaveLength(1);
+      expect(playing[realSlide + 1]).toBe('true');
+    });
   });
 });

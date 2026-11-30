@@ -107,5 +107,6 @@ export function mapElkReelSourceToCommunityMoment(
     duration: formatDuration(raw.duration_sec ?? raw.duration) || '0s',
     imageSrc: imageSrc || '/images/journeys/reel-1.jpg',
     imageAlt: title,
+    videoSrc: firstString(raw.video_url, raw.video, raw.youtube_url) || undefined,
   };
 }

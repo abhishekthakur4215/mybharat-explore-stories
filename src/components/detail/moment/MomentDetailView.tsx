@@ -100,7 +100,7 @@ export function MomentDetailView({ content }: MomentDetailViewProps) {
           <DetailBreadcrumb content={content} />
 
           <article className={styles.layout}>
-            <DetailHeroMoment content={content} />
+            <DetailHeroMoment content={content} onPlay={engagement.recordPlayView} />
 
             <div className={styles.contentPanel}>
               <div className={styles.tags}>

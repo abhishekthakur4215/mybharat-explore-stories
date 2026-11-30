@@ -49,4 +49,17 @@ describe('mapElkReelSourceToCommunityMoment', () => {
       'https://cdn-beta.mybharats.in/reels/blog19_1795674935png',
     );
   });
+
+  it('keeps the video URL for inline play', () => {
+    expect(
+      mapElkReelSourceToCommunityMoment({
+        id: '8',
+        title: 'Shorts reel',
+        video_url: 'https://www.youtube.com/shorts/abcdefghijk',
+      })?.videoSrc,
+    ).toBe('https://www.youtube.com/shorts/abcdefghijk');
+    expect(
+      mapElkReelSourceToCommunityMoment({ id: '9', title: 'No video' })?.videoSrc,
+    ).toBeUndefined();
+  });
 });

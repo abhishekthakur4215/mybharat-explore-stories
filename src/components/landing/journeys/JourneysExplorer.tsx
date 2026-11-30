@@ -170,6 +170,8 @@ export function JourneysExplorer({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(DESKTOP_PAGE_SIZE);
   const [reelPageSize, setReelPageSize] = useState(REEL_DEFAULT_PAGE_SIZE);
+  /** Reel playing inline in the Reels grid (one at a time). */
+  const [playingReelId, setPlayingReelId] = useState<string | null>(null);
   /** Page size for the visible tab: Reels uses its own (3 / 6 / 12 / 18). */
   const activePageSize = activeTab === 'reels' ? reelPageSize : pageSize;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -413,6 +415,7 @@ export function JourneysExplorer({
   const handleTabChange = (tab: JourneyTabKey) => {
     setActiveTab(tab);
     setCurrentPage(1);
+    setPlayingReelId(null);
     // Reels always open at 6 per page.
     if (tab === 'reels') setReelPageSize(REEL_DEFAULT_PAGE_SIZE);
   };
@@ -420,6 +423,7 @@ export function JourneysExplorer({
   const handleApplyFilters = (filters: JourneyFiltersState) => {
     setAppliedFilters(filters);
     setCurrentPage(1);
+    setPlayingReelId(null);
   };
 
   const content = (
@@ -506,6 +510,12 @@ export function JourneysExplorer({
                   moment={moment}
                   href={`/moments/${moment.id}`}
                   variant="compact"
+                  isPlaying={playingReelId === moment.id}
+                  onPlayingChange={(playing) =>
+                    setPlayingReelId((current) =>
+                      playing ? moment.id : current === moment.id ? null : current,
+                    )
+                  }
                 />
               ))
             ) : (
@@ -580,11 +590,15 @@ export function JourneysExplorer({
             pageSizeOptions={
               activeTab === 'reels' ? REEL_PAGE_SIZE_OPTIONS : undefined
             }
-            onPageChange={setCurrentPage}
+            onPageChange={(page) => {
+              setCurrentPage(page);
+              setPlayingReelId(null);
+            }}
             onPageSizeChange={(size) => {
               if (activeTab === 'reels') setReelPageSize(size);
               else setPageSize(size);
               setCurrentPage(1);
+              setPlayingReelId(null);
             }}
           />
         ) : null}

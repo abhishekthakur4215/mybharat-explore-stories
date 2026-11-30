@@ -1,16 +1,37 @@
+'use client';
+
+import { useState } from 'react';
 import Image from '@/components/ui/AppImage';
 import Link from 'next/link';
 
 import { publicAssetCssUrl } from '@/constants/constants';
 import type { CommunityMoment } from '@/data/moments';
+import { recordReelView } from '@/lib/api/reels';
+import { rememberReelReturnScroll } from '@/lib/id-crypto/storyListFocus';
 
+import { ReelInlinePlayer } from './ReelInlinePlayer';
 import styles from './moments.module.css';
 
 type MomentReelCardProps = {
   moment: CommunityMoment;
   href: string;
   variant?: 'default' | 'compact';
+  /**
+   * Inline play (landing carousel). When set and the reel has a video, the play
+   * button plays it on the card instead of opening the detail page.
+   */
+  isPlaying?: boolean;
+  onPlayingChange?: (playing: boolean) => void;
 };
+
+function PauseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" width="30" height="30" aria-hidden="true">
+      <rect x="6.5" y="5" width="3.5" height="14" rx="1" fill="white" />
+      <rect x="14" y="5" width="3.5" height="14" rx="1" fill="white" />
+    </svg>
+  );
+}
 
 function PlayIcon() {
   return (
@@ -52,12 +73,28 @@ function DurationIcon() {
   );
 }
 
-export function MomentReelCard({ moment, href, variant = 'default' }: MomentReelCardProps) {
+export function MomentReelCard({
+  moment,
+  href,
+  variant = 'default',
+  isPlaying = false,
+  onPlayingChange,
+}: MomentReelCardProps) {
+  const inlinePlay = Boolean(onPlayingChange && moment.videoSrc);
+  /** Keep the player mounted after the first play so a paused video resumes. */
+  const [started, setStarted] = useState(false);
+
+  const togglePlay = () => {
+    if (!isPlaying) setStarted(true);
+    onPlayingChange?.(!isPlaying);
+  };
+
   return (
     <div className={styles.cardBorderWrap}>
       <Link
         href={href}
         prefetch={false}
+        onClick={(event) => rememberReelReturnScroll(event.currentTarget)}
         className={styles.cardDetailLink}
         aria-label={`${moment.title} by ${moment.author}`}
       >
@@ -83,11 +120,13 @@ export function MomentReelCard({ moment, href, variant = 'default' }: MomentReel
             <span className={styles.tag}>{moment.tag}</span>
           </div>
 
-          <div className={styles.cardCenter} aria-hidden="true">
-            <div className={styles.playBtn}>
-              <PlayIcon />
+          {inlinePlay ? null : (
+            <div className={styles.cardCenter} aria-hidden="true">
+              <div className={styles.playBtn}>
+                <PlayIcon />
+              </div>
             </div>
-          </div>
+          )}
 
           <div className={styles.cardBottom}>
             <div className={styles.cardBottomLeft}>
@@ -109,6 +148,33 @@ export function MomentReelCard({ moment, href, variant = 'default' }: MomentReel
           </div>
         </article>
       </Link>
+
+      {inlinePlay && started && moment.videoSrc ? (
+        <ReelInlinePlayer
+          src={moment.videoSrc}
+          title={moment.title}
+          playing={isPlaying}
+          onStopped={() => onPlayingChange?.(false)}
+          onStarted={() => {
+            void recordReelView(moment.id).catch(() => {
+              // a failed view count must not interrupt playback
+            });
+          }}
+        />
+      ) : null}
+
+      {inlinePlay ? (
+        // Outside the link: playing/pausing never opens the detail page.
+        <button
+          type="button"
+          className={`${styles.playBtn} ${styles.playToggle}`}
+          onClick={togglePlay}
+          aria-label={isPlaying ? `Pause ${moment.title}` : `Play ${moment.title}`}
+          aria-pressed={isPlaying}
+        >
+          {isPlaying ? <PauseIcon /> : <PlayIcon />}
+        </button>
+      ) : null}
     </div>
   );
 }

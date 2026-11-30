@@ -14,6 +14,8 @@ export type CommunityMoment = {
   duration: string;
   imageSrc: string;
   imageAlt: string;
+  /** YouTube link or uploaded video URL, for inline play on the landing carousel. */
+  videoSrc?: string;
 };
 
 export const MOMENTS_CONTENT = {

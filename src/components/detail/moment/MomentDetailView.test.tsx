@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { MomentDetailView } from '@/components/detail/moment/MomentDetailView';
 import { fetchReelEngagement, recordReelView } from '@/lib/api/reels';
@@ -17,7 +17,13 @@ jest.mock('@/lib/api/reels', () => ({
   unlikeReel: jest.fn(),
 }));
 
-jest.mock('./DetailHeroMoment', () => ({ DetailHeroMoment: () => null }));
+jest.mock('./DetailHeroMoment', () => ({
+  DetailHeroMoment: ({ onPlay }: { onPlay?: () => void }) => (
+    <button type="button" onClick={() => onPlay?.()}>
+      play video
+    </button>
+  ),
+}));
 jest.mock('./DetailMomentRelated', () => ({ DetailMomentRelated: () => null }));
 jest.mock('@/components/detail/shared/DetailBreadcrumb', () => ({
   DetailBreadcrumb: () => null,
@@ -63,7 +69,7 @@ describe('MomentDetailView reel engagement', () => {
     });
   });
 
-  it('records a view once, then shows live counts and liked state', async () => {
+  it('shows live counts and liked state without recording a view on open', async () => {
     render(<MomentDetailView content={reelContent()} />);
 
     expect(
@@ -71,18 +77,23 @@ describe('MomentDetailView reel engagement', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('11 Views')).toBeInTheDocument();
     expect(screen.getByText('4 Likes')).toBeInTheDocument();
-    expect(mockRecordView).toHaveBeenCalledTimes(1);
-    expect(mockRecordView).toHaveBeenCalledWith('reel-1');
+    expect(mockRecordView).not.toHaveBeenCalled();
   });
 
-  it('does not record a second view in the same session', async () => {
-    const { unmount } = render(<MomentDetailView content={reelContent()} />);
-    await screen.findByText('11 Views');
-    unmount();
-
+  it('records a view every time the video plays and updates the count', async () => {
     render(<MomentDetailView content={reelContent()} />);
-    await waitFor(() => expect(mockFetchEngagement).toHaveBeenCalledTimes(2));
-    expect(mockRecordView).toHaveBeenCalledTimes(1);
+    await screen.findByText('11 Views');
+
+    mockRecordView.mockResolvedValueOnce({ reel_id: 'reel-1', view_count: 12 });
+    fireEvent.click(screen.getByRole('button', { name: 'play video' }));
+    await screen.findByText('12 Views');
+
+    mockRecordView.mockResolvedValueOnce({ reel_id: 'reel-1', view_count: 13 });
+    fireEvent.click(screen.getByRole('button', { name: 'play video' }));
+    await screen.findByText('13 Views');
+
+    expect(mockRecordView).toHaveBeenCalledTimes(2);
+    expect(mockRecordView).toHaveBeenCalledWith('reel-1');
   });
 
   it('skips view recording for management previews', async () => {
@@ -90,6 +101,7 @@ describe('MomentDetailView reel engagement', () => {
     render(<MomentDetailView content={reelContent()} />);
 
     await waitFor(() => expect(mockFetchEngagement).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'play video' }));
     expect(mockRecordView).not.toHaveBeenCalled();
   });
 
@@ -99,6 +111,7 @@ describe('MomentDetailView reel engagement', () => {
     );
 
     expect(screen.getByText('10 Views')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'play video' }));
     expect(mockRecordView).not.toHaveBeenCalled();
     expect(mockFetchEngagement).not.toHaveBeenCalled();
   });

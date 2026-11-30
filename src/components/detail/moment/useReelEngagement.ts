@@ -18,26 +18,6 @@ export function parseReelCountDisplay(value: string | undefined): number {
   return Math.max(0, Math.trunc(base));
 }
 
-function viewStorageKey(reelId: string): string {
-  return `reel-viewed:${reelId}`;
-}
-
-function hasRecordedViewThisSession(reelId: string): boolean {
-  try {
-    return window.sessionStorage.getItem(viewStorageKey(reelId)) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function markViewRecorded(reelId: string) {
-  try {
-    window.sessionStorage.setItem(viewStorageKey(reelId), '1');
-  } catch {
-    // ignore quota / privacy mode
-  }
-}
-
 export type ReelEngagementState = {
   /** False for static demo reels / unpublished reels opened from management. */
   enabled: boolean;
@@ -47,11 +27,13 @@ export type ReelEngagementState = {
   /** False until engagement resolves (avoids an Unlike → Liked flash). */
   likeReady: boolean;
   onEngagementChange: (next: DetailShareEngagementChange) => void;
+  /** Call every time the reel video starts playing: records a view. */
+  recordPlayView: () => void;
 };
 
 /**
- * Reel detail engagement: records one view per browser session (skipped when
- * previewing from management), then loads live counts + liked_by_me.
+ * Reel detail engagement: loads live counts + liked_by_me, and records a view
+ * each time the video plays (not when previewing from management).
  */
 export function useReelEngagement(options: {
   reelId: string;
@@ -70,8 +52,6 @@ export function useReelEngagement(options: {
   const [likedByMe, setLikedByMe] = useState(false);
   const [engagementLoaded, setEngagementLoaded] = useState(false);
   const live = enabled && Boolean(reelId);
-  /** Survives StrictMode remounts so dev double-invoke does not count +2. */
-  const viewRecordedForIdRef = useRef<string | null>(null);
   const userEngagedRef = useRef(false);
 
   // State is not reset on reelId change: the detail bridge unmounts this view
@@ -81,24 +61,6 @@ export function useReelEngagement(options: {
     let cancelled = false;
 
     void (async () => {
-      if (
-        recordView &&
-        viewRecordedForIdRef.current !== reelId &&
-        !hasRecordedViewThisSession(reelId)
-      ) {
-        viewRecordedForIdRef.current = reelId;
-        try {
-          const recorded = await recordReelView(reelId);
-          markViewRecorded(reelId);
-          if (!cancelled && typeof recorded.view_count === 'number') {
-            const views = recorded.view_count;
-            setViewCount((prev) => Math.max(prev, views));
-          }
-        } catch {
-          viewRecordedForIdRef.current = null;
-        }
-      }
-
       try {
         const engagement = await fetchReelEngagement(reelId);
         if (cancelled || userEngagedRef.current) return;
@@ -120,7 +82,23 @@ export function useReelEngagement(options: {
     return () => {
       cancelled = true;
     };
-  }, [live, recordView, reelId]);
+  }, [live, reelId]);
+
+  const recordPlayView = () => {
+    if (!live || !recordView) return;
+    void recordReelView(reelId)
+      .then((recorded) => {
+        if (typeof recorded.view_count === 'number') {
+          const views = recorded.view_count;
+          setViewCount((prev) => Math.max(prev, views));
+        } else {
+          setViewCount((prev) => prev + 1);
+        }
+      })
+      .catch(() => {
+        // a failed view count must not interrupt playback
+      });
+  };
 
   const onEngagementChange = (next: DetailShareEngagementChange) => {
     userEngagedRef.current = true;
@@ -149,5 +127,6 @@ export function useReelEngagement(options: {
     likedByMe,
     likeReady: !live || engagementLoaded,
     onEngagementChange,
+    recordPlayView,
   };
 }

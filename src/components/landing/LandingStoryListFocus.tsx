@@ -7,10 +7,14 @@ import {
   focusStoryListElementId,
   normalizeStoryListFragment,
   readFocusStoryFromNav,
+  restoreReelReturnScroll,
 } from '@/lib/id-crypto/storyListFocus';
 
-/** Scroll landing page to the story/article card after returning from detail. */
+/** Scroll landing page back to where the user was after returning from detail. */
 export function LandingStoryListFocus() {
+  // Reels: same scroll spot as before opening the reel.
+  useEffect(() => restoreReelReturnScroll(), []);
+
   useEffect(() => {
     normalizeStoryListFragment();
     const target = readFocusStoryFromNav();
