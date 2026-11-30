@@ -4,7 +4,11 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { listAllFeatured, toFeaturedDateString } from '@/lib/api/featured';
-import { FEATURED_ACTIVE_LIMIT_PER_TYPE, FEATURED_DEFAULT_CATEGORY } from '@/lib/api/featured';
+import {
+  FEATURED_ACTIVE_LIMIT_PER_TYPE,
+  featuredCategoryFor,
+  featuredSlotLimitFor,
+} from '@/lib/api/featured';
 import {
   moderationContentTypeToFeatured,
   parseFeaturedContentId,
@@ -93,10 +97,20 @@ export function PublishingSettingsPopup({
       ? existingPosition
       : undefined;
 
+  /** Reels get 5 homepage slots in their own bucket; stories keep 3. */
+  const featuredType = row ? moderationContentTypeToFeatured(row.contentType) : null;
+  const slotLimit = featuredType
+    ? featuredSlotLimitFor(featuredType)
+    : FEATURED_ACTIVE_LIMIT_PER_TYPE;
+
   const positionOptions = useMemo(
     () =>
-      buildFeaturedPositionOptions(occupiedPositions, lockedCurrentPosition),
-    [occupiedPositions, lockedCurrentPosition],
+      buildFeaturedPositionOptions(
+        occupiedPositions,
+        lockedCurrentPosition,
+        slotLimit,
+      ),
+    [occupiedPositions, lockedCurrentPosition, slotLimit],
   );
   const selectablePositionOptions = useMemo(
     () => availableFeaturedPositionOptions(positionOptions),
@@ -121,12 +135,13 @@ export function PublishingSettingsPopup({
     if (!contentType) return;
 
     const contentId = parseFeaturedContentId(row.sourceId);
+    const limit = featuredSlotLimitFor(contentType);
     let cancelled = false;
     setPositionsLoading(true);
 
     void listAllFeatured(
       {
-        category: FEATURED_DEFAULT_CATEGORY,
+        category: featuredCategoryFor(contentType),
         featured: true,
         include_expired: false,
         to_date: toFeaturedDateString(),
@@ -149,7 +164,7 @@ export function PublishingSettingsPopup({
           others
             .map((item) => item.position)
             .filter(
-              (value) => value >= 1 && value <= FEATURED_ACTIVE_LIMIT_PER_TYPE,
+              (value) => value >= 1 && value <= limit,
             ),
         );
       })
@@ -202,14 +217,14 @@ export function PublishingSettingsPopup({
       !draft.featuredPosition &&
       selectablePositionOptions.length > 0
     ) {
-      setErrorMessage('Select a featured position (1–3).');
+      setErrorMessage(`Select a featured position (1–${slotLimit}).`);
       return;
     }
     const selectedPosition = Number(draft.featuredPosition);
     if (
       draft.featuredStory &&
       draft.featuredPosition &&
-      !isFeaturedPositionInRange(selectedPosition)
+      !isFeaturedPositionInRange(selectedPosition, slotLimit)
     ) {
       setErrorMessage('Select a valid featured position.');
       return;
@@ -295,7 +310,7 @@ export function PublishingSettingsPopup({
               </span>
               <p className={styles.infoBannerText}>
                 <strong className={styles.infoBannerLabel}>Info</strong>
-                {` Homepage featured uses positions 1–${FEATURED_ACTIVE_LIMIT_PER_TYPE}. Choosing an occupied slot replaces whatever is there.`}
+                {` Homepage featured uses positions 1–${slotLimit}. Choosing an occupied slot replaces whatever is there.`}
               </p>
             </div>
           </div>

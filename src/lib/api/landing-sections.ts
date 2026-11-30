@@ -7,6 +7,8 @@ import {
 import {
   FEATURED_ACTIVE_LIMIT_PER_TYPE,
   FEATURED_DEFAULT_CATEGORY,
+  FEATURED_REEL_CATEGORY,
+  FEATURED_REEL_LIMIT,
   hydrateFeaturedPodcastEpisodes,
   hydrateFeaturedStoryCards,
   listFeatured,
@@ -87,6 +89,7 @@ export function resetLandingSectionCaches(): void {
   journeyArticleCatalog.fetch = () =>
     getJourneyArticleStoryCards({ limit: CHANGE_STORIES_LIMIT });
   publicPodcastListingPromise = null;
+  featuredReelsPromise = null;
 }
 
 export async function loadFeaturedStoriesStrip(
@@ -238,32 +241,120 @@ export async function loadJourneyPodcastPage(
 /** Landing Moments strip — latest published reels from ELK. */
 export async function loadMomentsStrip(
   limit = MOMENTS_STRIP_LIMIT,
+  options?: { token?: string },
 ): Promise<CommunityMoment[]> {
   try {
-    const page = await fetchReelsPageFromSearchApi({ page: 1, limit });
-    return page.items.slice(0, limit);
+    const [page, featured] = await Promise.all([
+      fetchReelsPageFromSearchApi({ page: 1, limit }),
+      loadFeaturedReels(options?.token),
+    ]);
+    // Featured reels lead in slot order; the rest are latest reels without repeats.
+    const featuredIds = new Set(featured.map((moment) => moment.id));
+    const rest = page.items.filter((moment) => !featuredIds.has(moment.id));
+    return [...featured, ...rest].slice(0, limit);
   } catch (error) {
     console.error('[home] Moments strip failed:', error);
     return [];
   }
 }
 
-/** Journeys › Reels tab — paged ELK `/reels_list` with journey filters. */
+/** Latest ELK reels scanned to find featured reels (ELK `/reels_list` has no id filter). */
+const FEATURED_REEL_CATALOG_SIZE = 50;
+
+let featuredReelsPromise: { token: string; promise: Promise<CommunityMoment[]> } | null =
+  null;
+
+async function fetchFeaturedReels(token?: string): Promise<CommunityMoment[]> {
+  try {
+    const placements = await listFeatured(
+      {
+        content_type: 'reel',
+        category: FEATURED_REEL_CATEGORY,
+        featured: true,
+        include_expired: false,
+        to_date: toFeaturedDateString(),
+        limit: FEATURED_REEL_LIMIT,
+      },
+      { token },
+    );
+    const slots = placements
+      .filter(
+        (item) =>
+          item.content_type === 'reel' &&
+          item.position >= 1 &&
+          item.position <= FEATURED_REEL_LIMIT,
+      )
+      .sort((a, b) => a.position - b.position);
+    if (slots.length === 0) return [];
+
+    const catalog = await fetchReelsPageFromSearchApi({
+      page: 1,
+      limit: FEATURED_REEL_CATALOG_SIZE,
+    });
+    const byId = new Map(catalog.items.map((moment) => [moment.id, moment]));
+    return slots
+      .map((item) => byId.get(String(item.content_id)))
+      .filter((moment): moment is CommunityMoment => Boolean(moment));
+  } catch (error) {
+    // fetch-featured needs a signed-in token; guests just see the normal list.
+    console.warn('[home] Featured reels unavailable:', error);
+    return [];
+  }
+}
+
+/** Featured reels (slots 1–5, in slot order), cached per token for the session. */
+export function loadFeaturedReels(token?: string): Promise<CommunityMoment[]> {
+  const key = token ?? '';
+  if (!featuredReelsPromise || featuredReelsPromise.token !== key) {
+    featuredReelsPromise = { token: key, promise: fetchFeaturedReels(token) };
+  }
+  return featuredReelsPromise.promise;
+}
+
+function hasJourneyFilters(filters?: JourneyListFilters): boolean {
+  return Boolean(
+    filters?.dateFrom ||
+      filters?.dateTo ||
+      filters?.states?.length ||
+      filters?.districts?.length ||
+      filters?.categories?.length,
+  );
+}
+
+/**
+ * Journeys › Reels tab — paged ELK `/reels_list` with journey filters.
+ * Without filters, featured reels lead page 1 (slot order) and are dropped
+ * from every page of the normal list so they do not repeat.
+ */
 export async function loadJourneyReelPage(
   page: number,
   limit: number,
   filters?: JourneyListFilters,
+  options?: { token?: string },
 ): Promise<JourneyListPage<CommunityMoment>> {
   try {
-    return await fetchReelsPageFromSearchApi({
-      page,
-      limit,
-      from_date: filters?.dateFrom,
-      to_date: filters?.dateTo,
-      creator_state: toNameFilter(filters?.states),
-      creator_district: toNameFilter(filters?.districts),
-      category_name: toNameFilter(filters?.categories),
-    });
+    const [result, featured] = await Promise.all([
+      fetchReelsPageFromSearchApi({
+        page,
+        limit,
+        from_date: filters?.dateFrom,
+        to_date: filters?.dateTo,
+        creator_state: toNameFilter(filters?.states),
+        creator_district: toNameFilter(filters?.districts),
+        category_name: toNameFilter(filters?.categories),
+      }),
+      hasJourneyFilters(filters)
+        ? Promise.resolve([] as CommunityMoment[])
+        : loadFeaturedReels(options?.token),
+    ]);
+    if (featured.length === 0) return result;
+
+    const featuredIds = new Set(featured.map((moment) => moment.id));
+    const rest = result.items.filter((moment) => !featuredIds.has(moment.id));
+    return {
+      items: page === 1 ? [...featured, ...rest] : rest,
+      total: result.total,
+    };
   } catch (error) {
     console.error('[home] Journey reels failed:', error);
     return { items: [], total: 0 };

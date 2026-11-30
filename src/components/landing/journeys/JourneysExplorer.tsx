@@ -18,6 +18,7 @@ import {
 } from '@/data/journeys';
 import type { CommunityMoment } from '@/data/moments';
 import { useSectionInView } from '@/hooks/useSectionInView';
+import { readAuthToken } from '@/lib/auth-token';
 import {
   loadJourneyArticlePage,
   loadJourneyBlogPage,
@@ -278,7 +279,9 @@ export function JourneysExplorer({
           setLazyPodcastStories(result.items);
           setPodcastTotal(result.total);
         } else {
-          const result = await loadJourneyReelPage(page, limit, listFilters);
+          const result = await loadJourneyReelPage(page, limit, listFilters, {
+            token: readAuthToken() || undefined,
+          });
           if (cancelled) return;
           setLazyReelMoments(result.items);
           setReelTotal(result.total);

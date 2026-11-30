@@ -9,6 +9,7 @@ import {
   type CommunityMoment,
 } from '@/data/moments';
 import { useSectionInView } from '@/hooks/useSectionInView';
+import { readAuthToken } from '@/lib/auth-token';
 import {
   loadMomentsStrip,
   MOMENTS_STRIP_LIMIT,
@@ -42,7 +43,9 @@ export function MomentsSection({
     if (isControlled || !hasBeenVisible) return;
     let cancelled = false;
     setLazyLoading(true);
-    void loadMomentsStrip(MOMENTS_STRIP_LIMIT).then((nextMoments) => {
+    void loadMomentsStrip(MOMENTS_STRIP_LIMIT, {
+      token: readAuthToken() || undefined,
+    }).then((nextMoments) => {
       if (cancelled) return;
       setLoadedMoments(nextMoments);
       setLazyLoading(false);

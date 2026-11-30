@@ -434,7 +434,9 @@ export function ModerationQueueView({
                 ? 'article'
                 : row.contentType === 'podcast'
                   ? 'podcast'
-                  : null;
+                  : row.contentType === 'reel'
+                    ? 'reel'
+                    : null;
           if (!expectedType) continue;
 
           if (!Number.isFinite(contentId) || contentId <= 0) {

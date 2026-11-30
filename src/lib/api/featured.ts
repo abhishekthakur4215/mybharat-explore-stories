@@ -66,6 +66,27 @@ export const FEATURED_DEFAULT_CATEGORY = 'youth';
 /** Active featured cap per content_type (article | blog | podcast). */
 export const FEATURED_ACTIVE_LIMIT_PER_TYPE = 3;
 
+/**
+ * Reels have their own bucket so they never take a story's homepage slot.
+ * Slots 1–5 match the backend reel cap (FEATURED_MAX_REELS).
+ */
+export const FEATURED_REEL_CATEGORY = 'reels';
+export const FEATURED_REEL_LIMIT = 5;
+
+/** Placement category for a content type (`reels` for reels, else `youth`). */
+export function featuredCategoryFor(contentType: FeaturedContentType): string {
+  return contentType === 'reel'
+    ? FEATURED_REEL_CATEGORY
+    : FEATURED_DEFAULT_CATEGORY;
+}
+
+/** Number of homepage slots for a content type (5 for reels, else 3). */
+export function featuredSlotLimitFor(contentType: FeaturedContentType): number {
+  return contentType === 'reel'
+    ? FEATURED_REEL_LIMIT
+    : FEATURED_ACTIVE_LIMIT_PER_TYPE;
+}
+
 export const FEATURED_REVALIDATE_SECONDS = Number(
   process.env.FEATURED_REVALIDATE_SECONDS ?? 60,
 );
@@ -110,13 +131,15 @@ const ERROR_MESSAGES: Record<string, string> = {
     'This content is already featured in this category.',
   DUPLICATE_POSITION: 'That featured position is already taken in this category.',
   FEATURED_LIMIT_EXCEEDED:
-    'You can feature at most 3 active items per content type.',
+    'You can feature at most 3 active items per content type (5 for reels).',
   FEATURED_CONTENT_EXPIRED:
     'Expired featured items cannot be re-enabled. Update the end date first.',
   FEATURED_CONTENT_NOT_FOUND: 'Featured placement was not found.',
   NOT_FOUND: 'Featured placement was not found.',
   VALIDATION_ERROR: 'Please check the featured fields and try again.',
   RATE_LIMIT_EXCEEDED: 'Too many requests. Please wait a moment and try again.',
+  REEL_NOT_APPROVED: 'Only approved reels can be featured.',
+  REEL_NOT_FOUND: 'Reel was not found.',
 };
 
 const FEATURED_LIST_PAGE_SIZE = 100;
@@ -520,6 +543,7 @@ export function moderationContentTypeToFeatured(
   if (contentType === 'written') return 'blog';
   if (contentType === 'article') return 'article';
   if (contentType === 'podcast') return 'podcast';
+  if (contentType === 'reel') return 'reel';
   return null;
 }
 
@@ -529,6 +553,7 @@ export function featuredContentTypeToModeration(
   if (contentType === 'blog') return 'written';
   if (contentType === 'article') return 'article';
   if (contentType === 'podcast') return 'podcast';
+  if (contentType === 'reel') return 'reel';
   return null;
 }
 
@@ -1049,7 +1074,7 @@ async function findExistingPlacement(
 ): Promise<FeaturedContent | null> {
   const items = await listAllFeatured({
     content_type: contentType,
-    category: FEATURED_DEFAULT_CATEGORY,
+    category: featuredCategoryFor(contentType),
     include_expired: true,
   });
   return (
@@ -1077,22 +1102,24 @@ function isActivelyFeatured(item: FeaturedContent): boolean {
   return item.featured === true && !isFeaturedPlacementExpired(item);
 }
 
-function isHomepageFeaturedSlot(position: number): boolean {
-  return (
-    Number.isFinite(position) &&
-    position >= 1 &&
-    position <= FEATURED_ACTIVE_LIMIT_PER_TYPE
-  );
+function isHomepageFeaturedSlot(
+  position: number,
+  limit = FEATURED_ACTIVE_LIMIT_PER_TYPE,
+): boolean {
+  return Number.isFinite(position) && position >= 1 && position <= limit;
 }
 
+/** Active homepage slots of one bucket (`youth` stories, or `reels`). */
 async function listActiveHomepageFeatured(
-  options?: { token?: string },
+  options?: { token?: string; contentType?: FeaturedContentType },
 ): Promise<FeaturedContent[]> {
   const today = toFeaturedDateString();
+  const contentType = options?.contentType ?? 'blog';
+  const limit = featuredSlotLimitFor(contentType);
   try {
     const items = await listAllFeatured(
       {
-        category: FEATURED_DEFAULT_CATEGORY,
+        category: featuredCategoryFor(contentType),
         featured: true,
         include_expired: false,
         to_date: today,
@@ -1102,7 +1129,7 @@ async function listActiveHomepageFeatured(
       { token: options?.token, revalidate: false },
     );
     return items
-      .filter((item) => isHomepageFeaturedSlot(item.position))
+      .filter((item) => isHomepageFeaturedSlot(item.position, limit))
       .sort((a, b) => a.position - b.position);
   } catch {
     return [];
@@ -1110,25 +1137,31 @@ async function listActiveHomepageFeatured(
 }
 
 /**
- * Free homepage slot 1–3 by unfeaturing whoever currently holds it
- * (unless it is the same content being assigned).
+ * Free a homepage slot (1–3 for stories, 1–5 for reels) by unfeaturing whoever
+ * currently holds it (unless it is the same content being assigned).
+ * The bucket comes from `contentType`, else `except.content_type`, else stories.
  */
 export async function clearFeaturedSlot(
   desiredPosition: number,
   featuredBy: string,
   options?: {
     token?: string;
+    contentType?: FeaturedContentType;
     except?: { content_type: FeaturedContentType; content_id: number };
   },
 ): Promise<void> {
+  const contentType =
+    options?.contentType ?? options?.except?.content_type ?? 'blog';
+  const limit = featuredSlotLimitFor(contentType);
   const position = Math.trunc(desiredPosition);
-  if (!isHomepageFeaturedSlot(position)) {
-    throw new Error(
-      `Featured position must be between 1 and ${FEATURED_ACTIVE_LIMIT_PER_TYPE}.`,
-    );
+  if (!isHomepageFeaturedSlot(position, limit)) {
+    throw new Error(`Featured position must be between 1 and ${limit}.`);
   }
 
-  const active = await listActiveHomepageFeatured({ token: options?.token });
+  const active = await listActiveHomepageFeatured({
+    token: options?.token,
+    contentType,
+  });
   const occupant = active.find((item) => {
     if (item.position !== position) return false;
     if (
@@ -1244,15 +1277,17 @@ export async function syncFeaturedPlacementFromSettings(
     const { from_date, to_date } = featuredDateRangeFromVisibleDays(
       settings.visibleDays,
     );
+    const slotLimit = featuredSlotLimitFor(contentType);
     const positionRaw = Number(settings.featuredPosition);
     const position =
-      Number.isFinite(positionRaw) && isHomepageFeaturedSlot(positionRaw)
+      Number.isFinite(positionRaw) &&
+      isHomepageFeaturedSlot(positionRaw, slotLimit)
         ? Math.trunc(positionRaw)
         : undefined;
 
     if (position === undefined) {
       throw new Error(
-        `Select a featured position between 1 and ${FEATURED_ACTIVE_LIMIT_PER_TYPE}.`,
+        `Select a featured position between 1 and ${slotLimit}.`,
       );
     }
 
@@ -1279,7 +1314,7 @@ export async function syncFeaturedPlacementFromSettings(
     const createPayload = {
       content_type: contentType,
       content_id: contentId,
-      category: FEATURED_DEFAULT_CATEGORY,
+      category: featuredCategoryFor(contentType),
       featured: true as const,
       from_date,
       to_date,

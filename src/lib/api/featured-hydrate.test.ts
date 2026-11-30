@@ -68,7 +68,7 @@ describe('featured-hydrate', () => {
     expect(moderationContentTypeToFeatured('written')).toBe('blog');
     expect(moderationContentTypeToFeatured('article')).toBe('article');
     expect(moderationContentTypeToFeatured('podcast')).toBe('podcast');
-    expect(moderationContentTypeToFeatured('reel')).toBeNull();
+    expect(moderationContentTypeToFeatured('reel')).toBe('reel');
     expect(parseFeaturedContentId('101')).toBe(101);
     expect(parseFeaturedContentId('bridging-cultures')).toBeNull();
   });
