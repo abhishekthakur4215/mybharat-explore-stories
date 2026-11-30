@@ -1,6 +1,7 @@
 import { rest } from 'msw';
 import { server } from '@/mocks/server';
 import {
+  createReel,
   fetchReel,
   fetchReelCategories,
   fetchReelEngagement,
@@ -172,6 +173,23 @@ describe('reels API client', () => {
     expect(headers.tenant).toBe('MYB0001');
   });
 
+  it('createReel returns the new reel id from data.id', async () => {
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/post-reel`, (_req, res, ctx) =>
+        res(
+          ctx.json({
+            status_code: 200,
+            data: { id: 123, status: 'DRAFT' },
+            message: 'Reel saved as draft successfully',
+          }),
+        ),
+      ),
+    );
+    await expect(createReel({ title: 'x', status: 'DRAFT' })).resolves.toEqual({
+      message: 'Reel saved as draft successfully',
+      id: '123',
+    });
+  });
   it('surfaces the backend message on errors', async () => {
     server.use(
       rest.post(`${REELS_API}/stories/v1/post-reel`, (_req, res, ctx) =>

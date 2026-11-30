@@ -110,10 +110,31 @@ async function reelsPost<T>(
   return json ?? {};
 }
 
+export type CreateReelResult = {
+  message: string;
+  /** New reel id from `data.id`; empty when the backend does not return it. */
+  id: string;
+};
+
+/**
+ * POST /post-reel and return the new reel id, so later saves of the same form can go
+ * through /update-reel instead of inserting another row.
+ */
+export async function createReel(
+  payload: PostReelPayload,
+): Promise<CreateReelResult> {
+  const json = await reelsPost<unknown>('/post-reel', payload);
+  const data = asRecord(json.data);
+  const rawId = data?.id ?? data?.reel_id;
+  return {
+    message: json.message?.trim() || 'Reel saved.',
+    id: rawId == null ? '' : String(rawId).trim(),
+  };
+}
+
 /** POST /post-reel: Save as Draft (DRAFT) or submit for review (PENDING). */
 export async function postReel(payload: PostReelPayload): Promise<string> {
-  const json = await reelsPost<unknown>('/post-reel', payload);
-  return json.message?.trim() || 'Reel saved.';
+  return (await createReel(payload)).message;
 }
 
 /** One row from POST /fetch-reels (snake_case, mirrors vms_reels). */

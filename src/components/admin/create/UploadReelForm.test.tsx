@@ -1,12 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UploadReelForm } from '@/components/admin/create/UploadReelForm';
-import { postReel, uploadReelMedia } from '@/lib/api/reels';
+import { createReel, updateReel, uploadReelMedia } from '@/lib/api/reels';
 
 jest.mock('@/lib/api/reels', () => ({
   ...jest.requireActual('@/lib/api/reels'),
   isReelsApiConfigured: jest.fn(() => true),
-  postReel: jest.fn(),
+  createReel: jest.fn(),
+  updateReel: jest.fn(),
   uploadReelMedia: jest.fn(),
 }));
 
@@ -40,13 +41,15 @@ jest.mock('@/contexts/context', () => ({
   }),
 }));
 
-const mockPostReel = postReel as jest.Mock;
+const mockPostReel = createReel as jest.Mock;
+const mockUpdateReel = updateReel as jest.Mock;
 const mockUploadReelMedia = uploadReelMedia as jest.Mock;
 
 describe('UploadReelForm blog category and tags', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockPostReel.mockResolvedValue('Reel saved.');
+    mockPostReel.mockResolvedValue({ message: 'Reel saved.', id: '' });
+    mockUpdateReel.mockResolvedValue('Reel updated.');
     mockUploadReelMedia.mockResolvedValue('https://cdn.test/reels/thumb.jpg');
     if (!URL.createObjectURL) {
       Object.defineProperty(URL, 'createObjectURL', {
@@ -110,6 +113,29 @@ describe('UploadReelForm blog category and tags', () => {
       tags: ['Seva', 'Camp'],
     });
     expect(payload).not.toHaveProperty('category_ids');
+  });
+
+  it('updates the saved draft instead of creating a second reel on the next save', async () => {
+    mockPostReel.mockResolvedValue({ message: 'Reel saved as draft successfully', id: '42' });
+    const user = userEvent.setup();
+    render(<UploadReelForm />);
+    await user.type(screen.getByLabelText(/Reel Title/i), 'My reel');
+    await user.click(await screen.findByRole('button', { name: 'Volunteering' }));
+    await user.click(screen.getByRole('button', { name: /^Next$/i }));
+    await user.click(screen.getByRole('button', { name: /^Next$/i }));
+    await user.click(screen.getByRole('button', { name: /Save as Draft/i }));
+    await waitFor(() => expect(mockPostReel).toHaveBeenCalledTimes(1));
+    await screen.findByText(/Draft saved successfully/i);
+
+    await user.click(screen.getByRole('button', { name: /Save as Draft/i }));
+    await waitFor(() => expect(mockUpdateReel).toHaveBeenCalledTimes(1));
+    expect(mockPostReel).toHaveBeenCalledTimes(1);
+    expect(mockUpdateReel.mock.calls[0][0]).toMatchObject({
+      id: '42',
+      title: 'My reel',
+      status: 'DRAFT',
+      category_name: 'Volunteering',
+    });
   });
 
   it('requires a category and tags to publish', async () => {

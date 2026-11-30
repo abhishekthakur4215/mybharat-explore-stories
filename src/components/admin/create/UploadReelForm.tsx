@@ -21,9 +21,9 @@ import {
 import { invalidateMyStoriesListCache } from '@/lib/admin/my-stories-list-cache';
 import { type MediaUploadFile } from '@/data/reel-media-form';
 import {
+  createReel,
   fetchReel,
   isReelsApiConfigured,
-  postReel,
   REEL_IMAGES_FOLDER,
   REEL_VIDEOS_FOLDER,
   toCreatorTypeCode,
@@ -197,6 +197,11 @@ export function UploadReelForm() {
   const [step, setStep] = useState<Step>(1);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  /**
+   * Id of the reel created by "Save as Draft" on this form. Later saves / Publish update
+   * that reel instead of calling /post-reel again (which would create a duplicate row).
+   */
+  const [savedDraftId, setSavedDraftId] = useState('');
   const [loadingEdit, setLoadingEdit] = useState(isEditMode);
   const [loadError, setLoadError] = useState('');
 
@@ -835,10 +840,12 @@ export function UploadReelForm() {
       if (district) payload.district_code = district;
       const publishAt = toPublishAt(publishDate);
       if (publishAt) payload.publish_at = publishAt;
-      if (isEditMode) {
-        await updateReel({ ...payload, id: editId });
+      const existingId = editId || savedDraftId;
+      if (existingId) {
+        await updateReel({ ...payload, id: existingId });
       } else {
-        await postReel(payload);
+        const created = await createReel(payload);
+        if (created.id) setSavedDraftId(created.id);
       }
       writeCachedMyStoriesTypeParam('reel');
       invalidateMyStoriesListCache('reel');
