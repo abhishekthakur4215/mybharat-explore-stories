@@ -14,6 +14,7 @@ import {
   loadMomentsStrip,
   MOMENTS_STRIP_LIMIT,
 } from '@/lib/api/landing-sections';
+import { scrollToJourneysSection } from '@/lib/scroll-to-journeys';
 
 import { MomentsCarousel } from './MomentsCarousel';
 import styles from './moments.module.css';
@@ -58,13 +59,7 @@ export function MomentsSection({
 
   const openJourneysReels = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    window.history.pushState(null, '', JOURNEYS_REELS_HREF);
-    window.dispatchEvent(
-      new CustomEvent('journeys:set-tab', { detail: 'reels' }),
-    );
-    document
-      .getElementById('journeys-section')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToJourneysSection('reels');
   };
 
   const viewAllLink = (

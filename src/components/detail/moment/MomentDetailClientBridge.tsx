@@ -5,6 +5,8 @@ import { notFound, useSearchParams } from 'next/navigation';
 
 import { DetailPageView } from '@/components/detail/DetailPageView';
 import { fetchReel, isReelsApiConfigured } from '@/lib/api/reels';
+import { readAuthToken } from '@/lib/auth-token';
+import { redirectToPlatformRegister } from '@/lib/auth/route-guard';
 import { SITE_NAME } from '@/lib/constants';
 import { getDetailByTypeAndId } from '@/lib/detail-content';
 import { mapReelItemToMomentDetailContent } from '@/lib/mappers/reel-to-moderation';
@@ -44,6 +46,12 @@ function MomentDetailClientBridgeInner({
           return;
         }
 
+        // Reel API needs a login: send guests to portal login, then back here.
+        if (!readAuthToken()) {
+          redirectToPlatformRegister();
+          return;
+        }
+
         const reel = await fetchReel(id);
         if (cancelled) return;
         const mapped = reel ? mapReelItemToMomentDetailContent(reel) : null;
@@ -62,6 +70,11 @@ function MomentDetailClientBridgeInner({
           error instanceof Error ? error.message : error,
         );
         if (cancelled) return;
+        // Expired or rejected token: log in again and come back.
+        if ((error as { status?: number } | null)?.status === 401) {
+          redirectToPlatformRegister();
+          return;
+        }
         const staticContent = getDetailByTypeAndId('moment', id);
         if (staticContent) setContent(staticContent);
         else setFailed(true);
