@@ -1,6 +1,6 @@
 /**
  * Reel moderation helpers on top of `/fetch-reels` + `/update-reel`.
- * Backend list currently accepts only page/offset, so status is filtered client-side.
+ * Status filtering and pagination happen server-side via `statuses`.
  */
 import {
   fetchReels,
@@ -18,9 +18,16 @@ import type { ModerationSubmissionRow } from '@/types/moderation';
 
 export type ReelModerationQueue = 'pending' | 'approved';
 
-const LIST_PAGE_SIZE = 50;
-const MAX_LIST_PAGES = 20;
+/**
+ * Statuses per moderation queue. Approved mirrors podcasts: published + unpublished
+ * (so it can be re-published). Pending includes scheduled reels awaiting publish.
+ */
+export const REEL_QUEUE_STATUSES: Record<ReelModerationQueue, readonly ReelStatus[]> = {
+  pending: ['PENDING', 'SCHEDULED'],
+  approved: ['PUBLISHED', 'UNPUBLISHED'],
+};
 
+/** Safety net in case the backend ignores `statuses` and returns other rows. */
 function matchesQueueStatus(
   item: ReelListItem,
   queue: ReelModerationQueue,
@@ -28,30 +35,7 @@ function matchesQueueStatus(
   const status = String(item.status ?? '')
     .trim()
     .toUpperCase();
-  // Approved tab mirrors podcasts: published + unpublished (so it can be re-published).
-  if (queue === 'approved') {
-    return status === 'PUBLISHED' || status === 'UNPUBLISHED';
-  }
-  return status === 'PENDING' || status === 'SCHEDULED';
-}
-
-async function fetchMatchingReelItems(
-  queue: ReelModerationQueue,
-): Promise<ReelListItem[]> {
-  const matched: ReelListItem[] = [];
-  let page = 1;
-
-  while (page <= MAX_LIST_PAGES) {
-    const result = await fetchReels({ page, offset: LIST_PAGE_SIZE });
-    for (const item of result.items) {
-      if (matchesQueueStatus(item, queue)) matched.push(item);
-    }
-    if (result.items.length < LIST_PAGE_SIZE) break;
-    if (page * LIST_PAGE_SIZE >= result.total) break;
-    page += 1;
-  }
-
-  return matched;
+  return (REEL_QUEUE_STATUSES[queue] as readonly string[]).includes(status);
 }
 
 export type FetchReelModerationPageOptions = {
@@ -66,7 +50,7 @@ export type FetchReelModerationPageResult = {
 
 /**
  * Load pending/approved reel rows for the moderation queue table.
- * Paginates client-side after filtering by status.
+ * One `/fetch-reels` call per page, filtered by the queue's statuses.
  */
 export async function fetchReelModerationPage(
   queue: ReelModerationQueue,
@@ -80,7 +64,12 @@ export async function fetchReelModerationPage(
 
   const page = Math.max(1, options?.page ?? 1);
   const pageSize = Math.max(1, options?.pageSize ?? 10);
-  const items = await fetchMatchingReelItems(queue);
+  const result = await fetchReels({
+    page,
+    offset: pageSize,
+    statuses: REEL_QUEUE_STATUSES[queue],
+  });
+  const items = result.items.filter((item) => matchesQueueStatus(item, queue));
   const locationContext = await loadLocationContext(
     items.map((item) => ({
       stateId: item.state_code,
@@ -89,12 +78,8 @@ export async function fetchReelModerationPage(
     { preferMasterIds: true },
   );
   const rows = mapReelsToModerationRows(items, queue, locationContext);
-  const start = (page - 1) * pageSize;
 
-  return {
-    rows: rows.slice(start, start + pageSize),
-    total: rows.length,
-  };
+  return { rows, total: result.total };
 }
 
 export async function changeReelModerationStatus(options: {

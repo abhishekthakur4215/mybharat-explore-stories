@@ -1,5 +1,6 @@
 import { rest } from 'msw';
 import { server } from '@/mocks/server';
+<<<<<<< Updated upstream
 import {
   createReel,
   fetchReel,
@@ -12,6 +13,9 @@ import {
   unlikeReel,
   updateReel,
 } from './reels';
+=======
+import { postReel } from './reels';
+>>>>>>> Stashed changes
 
 jest.mock('js-cookie', () => ({
   get: jest.fn((key: string) =>
@@ -24,7 +28,11 @@ jest.mock('@/lib/env', () => ({
   TENANT_ID: 'MYB0001',
 }));
 
+<<<<<<< Updated upstream
 const REELS_API = 'https://stories.test/api';
+=======
+const REELS_API = 'https://stories.test/api/stories/v1';
+>>>>>>> Stashed changes
 
 describe('reels API client', () => {
   const previousBase = process.env.NEXT_PUBLIC_STORIES_API_BASE_URL;
@@ -41,6 +49,7 @@ describe('reels API client', () => {
     }
   });
 
+<<<<<<< Updated upstream
   describe('engagement', () => {
     const calls: Array<{
       path: string;
@@ -139,11 +148,17 @@ describe('reels API client', () => {
     });
   });
 
+=======
+>>>>>>> Stashed changes
   it('posts the blog category name and tags with bearer token and tenant header', async () => {
     let headers: Record<string, string> = {};
     let body: Record<string, unknown> = {};
     server.use(
+<<<<<<< Updated upstream
       rest.post(`${REELS_API}/stories/v1/post-reel`, async (req, res, ctx) => {
+=======
+      rest.post(`${REELS_API}/post-reel`, async (req, res, ctx) => {
+>>>>>>> Stashed changes
         headers = {
           authorization: req.headers.get('authorization') ?? '',
           token: req.headers.get('token') ?? '',
@@ -207,7 +222,11 @@ describe('reels API client', () => {
 
   it('shows the backend publish-validation message (422)', async () => {
     server.use(
+<<<<<<< Updated upstream
       rest.post(`${REELS_API}/stories/v1/post-reel`, (_req, res, ctx) =>
+=======
+      rest.post(`${REELS_API}/post-reel`, (_req, res, ctx) =>
+>>>>>>> Stashed changes
         res(
           ctx.status(422),
           ctx.json({
@@ -222,6 +241,16 @@ describe('reels API client', () => {
     ).rejects.toMatchObject({
       status: 422,
       apiMessage: 'Cannot publish: missing tags',
+<<<<<<< Updated upstream
+=======
+    });
+  });
+
+  it('fails clearly when the reels base URL is not configured', async () => {
+    delete process.env.NEXT_PUBLIC_REELS_API_BASE_URL;
+    await expect(postReel({ title: 'x' })).rejects.toMatchObject({
+      message: expect.stringMatching(/NEXT_PUBLIC_REELS_API_BASE_URL/),
+>>>>>>> Stashed changes
     });
   });
 
@@ -309,6 +338,42 @@ describe('reels API client', () => {
     const result = await fetchReels({ page: 1, offset: 10 });
     expect(body).toEqual({ page: 1, offset: 10 });
     expect(result.items[0]?.id).toBe('42');
+  });
+
+  it('fetchReels sends de-duplicated statuses when given', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/fetch-reels`, async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(ctx.json({ status_code: 200, data: { reels: [], total: 0 } }));
+      }),
+    );
+
+    await fetchReels({
+      page: 1,
+      offset: 10,
+      statuses: ['PENDING', 'SCHEDULED', 'PENDING'],
+    });
+
+    expect(body).toEqual({
+      page: 1,
+      offset: 10,
+      statuses: ['PENDING', 'SCHEDULED'],
+    });
+  });
+
+  it('fetchReels omits statuses when the list is empty', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      rest.post(`${REELS_API}/stories/v1/fetch-reels`, async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(ctx.json({ status_code: 200, data: { reels: [], total: 0 } }));
+      }),
+    );
+
+    await fetchReels({ page: 1, offset: 10, statuses: [] });
+
+    expect(body).toEqual({ page: 1, offset: 10 });
   });
 
   it('fetchReel POSTs id and returns one reel', async () => {

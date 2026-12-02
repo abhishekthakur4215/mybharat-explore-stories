@@ -22,6 +22,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 export type ReelStatus =
   | 'DRAFT'
   | 'PENDING'
+  | 'SCHEDULED'
   | 'PUBLISHED'
   | 'UNPUBLISHED'
   | 'REJECTED';
@@ -32,8 +33,11 @@ export type PostReelPayload = {
   title: string;
   /** Short description (card + detail intro). May also be short\\n\\nlong packed. */
   description?: string;
+<<<<<<< Updated upstream
   /** Optional long "About This Reel" body when the API supports it. */
   long_description?: string;
+=======
+>>>>>>> Stashed changes
   /** Blog category name (CDN categories-tags.json), same as the blog form. */
   category_name?: string;
   /** Blog tag names for that category. */
@@ -132,6 +136,7 @@ export async function createReel(
   };
 }
 
+<<<<<<< Updated upstream
 /** POST /post-reel: Save as Draft (DRAFT) or submit for review (PENDING). */
 export async function postReel(payload: PostReelPayload): Promise<string> {
   return (await createReel(payload)).message;
@@ -182,6 +187,8 @@ export type FetchReelsOptions = {
   page?: number;
   /** Page size (API field name is `offset`). */
   offset?: number;
+  /** Server-side status filter (`statuses`); omitted when empty. */
+  statuses?: readonly ReelStatus[];
 };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -240,15 +247,19 @@ function extractTotal(data: unknown, itemsLength: number): number {
 
 /**
  * POST /fetch-reels — paginated admin list (My Stories table).
- * Body uses `offset` as page size (backend naming). Extra filter fields → 400.
+ * Body uses `offset` as page size (backend naming); `statuses` filters server-side.
  */
 export async function fetchReels(
   options?: FetchReelsOptions,
 ): Promise<FetchReelsPage> {
   const page = Math.max(1, options?.page ?? 1);
   const offset = Math.max(1, options?.offset ?? 10);
-  // Backend currently accepts only page/offset (extra fields → 400).
-  const json = await reelsPost<unknown>('/fetch-reels', { page, offset });
+  const statuses = [...new Set(options?.statuses ?? [])];
+  const json = await reelsPost<unknown>('/fetch-reels', {
+    page,
+    offset,
+    ...(statuses.length ? { statuses } : {}),
+  });
   const items = extractReelItems(json.data ?? json);
   const total = extractTotal(json.data ?? json, items.length);
   return { items, total, page, offset };
@@ -427,6 +438,8 @@ export async function fetchReelEngagement(reelId: string): Promise<ReelEngagemen
   return normalizeReelEngagement(json, id);
 }
 
+=======
+>>>>>>> Stashed changes
 /** "MY Bharat Volunteer" -> "MY_BHARAT_VOLUNTEER" (backend dropdown code). */
 export function toCreatorTypeCode(label: string): string | undefined {
   const code = label

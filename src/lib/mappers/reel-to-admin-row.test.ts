@@ -1,4 +1,5 @@
 import {
+  adminStatusesToReelStatuses,
   mapReelItemToAdminStoryRow,
   mapReelStatusToAdmin,
 } from './reel-to-admin-row';
@@ -14,6 +15,19 @@ describe('reel-to-admin-row', () => {
     expect(mapReelStatusToAdmin('REJECTED')).toBe('Rejected');
   });
 
+  it('maps My Stories status filter labels to fetch-reels statuses', () => {
+    expect(adminStatusesToReelStatuses([])).toEqual([]);
+    expect(adminStatusesToReelStatuses(['All'])).toEqual([]);
+    expect(adminStatusesToReelStatuses(['Pending'])).toEqual(['PENDING', 'SCHEDULED']);
+    expect(adminStatusesToReelStatuses(['Draft', 'Published', 'Draft'])).toEqual([
+      'DRAFT',
+      'PUBLISHED',
+    ]);
+    expect(adminStatusesToReelStatuses(['Unpublished', 'Rejected'])).toEqual([
+      'UNPUBLISHED',
+      'REJECTED',
+    ]);
+  });
   it('maps a fetch-reels item to an AdminStoryRow', () => {
     const row = mapReelItemToAdminStoryRow({
       id: 'reel-1',

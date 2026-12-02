@@ -71,7 +71,10 @@ import {
   buildMyStoriesPodcastListFilters,
 } from '@/lib/mappers/my-stories-list-filters';
 import { mapPodcastItemsToAdminStoryRows } from '@/lib/mappers/podcast-to-admin-row';
-import { mapReelItemsToAdminStoryRows } from '@/lib/mappers/reel-to-admin-row';
+import {
+  adminStatusesToReelStatuses,
+  mapReelItemsToAdminStoryRows,
+} from '@/lib/mappers/reel-to-admin-row';
 
 import { DateRangeFilter, MultiSelectFilter } from './ManagementFilters';
 import { ManagementStoriesTable } from './ManagementStoriesTable';
@@ -583,11 +586,12 @@ export function SuccessStoriesManagement() {
       setPodcastRows([]);
 
       try {
-        // API accepts only page/offset — status/category/date are filtered client-side.
+        // Status filters server-side; category/date are still filtered client-side.
         const [result, categoryTagsMap] = await Promise.all([
           fetchReels({
             page: queryPage,
             offset: queryPageSize,
+            statuses: adminStatusesToReelStatuses(queryFilters.status),
           }),
           getWrittenStoryCategoryTagsMap(),
         ]);
@@ -601,7 +605,6 @@ export function SuccessStoriesManagement() {
           matchesFilters(row, queryFilters),
         );
         const listTotal =
-          queryFilters.status.length > 0 ||
           queryFilters.category.length > 0 ||
           queryFilters.dateFrom ||
           queryFilters.dateTo

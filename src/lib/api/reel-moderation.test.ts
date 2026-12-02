@@ -35,31 +35,37 @@ describe('reel-moderation', () => {
     }
   });
 
-  it('fetchReelModerationPage filters PENDING rows and paginates client-side', async () => {
+  it('fetchReelModerationPage sends pending statuses and uses the server page + total', async () => {
+    let body: Record<string, unknown> = {};
     server.use(
-      rest.post(`${REELS_API}/stories/v1/fetch-reels`, (_req, res, ctx) =>
-        res(
+      rest.post(`${REELS_API}/stories/v1/fetch-reels`, async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(
           ctx.json({
             status_code: 200,
             data: {
-              total: 3,
+              total: 12,
               reels: [
                 { id: '1', title: 'Pending one', status: 'PENDING' },
-                { id: '2', title: 'Published', status: 'PUBLISHED' },
-                { id: '3', title: 'Pending two', status: 'PENDING' },
+                { id: '3', title: 'Scheduled', status: 'SCHEDULED' },
               ],
             },
           }),
-        ),
-      ),
+        );
+      }),
     );
 
     const page = await fetchReelModerationPage('pending', {
-      page: 1,
+      page: 2,
       pageSize: 10,
     });
 
-    expect(page.total).toBe(2);
+    expect(body).toEqual({
+      page: 2,
+      offset: 10,
+      statuses: ['PENDING', 'SCHEDULED'],
+    });
+    expect(page.total).toBe(12);
     expect(page.rows.map((row) => row.sourceId)).toEqual(['1', '3']);
     expect(page.rows[0]).toMatchObject({
       contentType: 'reel',
@@ -68,14 +74,16 @@ describe('reel-moderation', () => {
     });
   });
 
-  it('approved queue includes UNPUBLISHED reels so they can be re-published', async () => {
+  it('approved queue requests PUBLISHED + UNPUBLISHED and drops rows the server should not return', async () => {
+    let body: Record<string, unknown> = {};
     server.use(
-      rest.post(`${REELS_API}/stories/v1/fetch-reels`, (_req, res, ctx) =>
-        res(
+      rest.post(`${REELS_API}/stories/v1/fetch-reels`, async (req, res, ctx) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return res(
           ctx.json({
             status_code: 200,
             data: {
-              total: 3,
+              total: 2,
               reels: [
                 { id: '1', title: 'Live', status: 'PUBLISHED' },
                 { id: '2', title: 'Taken down', status: 'UNPUBLISHED' },
@@ -83,12 +91,13 @@ describe('reel-moderation', () => {
               ],
             },
           }),
-        ),
-      ),
+        );
+      }),
     );
 
     const page = await fetchReelModerationPage('approved');
 
+    expect(body.statuses).toEqual(['PUBLISHED', 'UNPUBLISHED']);
     expect(page.rows.map((row) => row.sourceId)).toEqual(['1', '2']);
     expect(page.rows[1]).toMatchObject({
       statusDisplay: 'Unpublished',

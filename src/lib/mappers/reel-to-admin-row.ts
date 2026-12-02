@@ -1,7 +1,7 @@
 import type { AdminStoryRow, AdminStoryStatus } from '@/data/admin-stories';
 import { parseAdminCreatedAtMs } from '@/data/admin-stories';
 import type { WrittenStoryCategoryTagsMap } from '@/data/written-story-form';
-import type { ReelListItem } from '@/lib/api/reels';
+import type { ReelListItem, ReelStatus } from '@/lib/api/reels';
 import { resolveReelCategory } from '@/lib/mappers/reel-category';
 import { firstString } from '@/lib/strings';
 
@@ -23,8 +23,28 @@ function formatCount(value: number | string | null | undefined): string {
   return text.replace(/\s*(Views?|Likes?)\s*$/i, '').trim() || '—';
 }
 
-export function mapReelStatusToAdmin(
-  status: string | null | undefined,
+/** My Stories status filter label → `/fetch-reels` statuses (inverse of mapReelStatusToAdmin). */
+const ADMIN_TO_REEL_STATUSES: Record<AdminStoryStatus, readonly ReelStatus[]> = {
+  Published: ['PUBLISHED'],
+  Unpublished: ['UNPUBLISHED'],
+  Pending: ['PENDING', 'SCHEDULED'],
+  Rejected: ['REJECTED'],
+  Draft: ['DRAFT'],
+};
+
+/** Empty result means "no status filter" (All / nothing selected). */
+export function adminStatusesToReelStatuses(
+  statuses: readonly string[],
+): ReelStatus[] {
+  const out = new Set<ReelStatus>();
+  for (const label of statuses) {
+    const mapped = ADMIN_TO_REEL_STATUSES[label as AdminStoryStatus];
+    if (mapped) mapped.forEach((status) => out.add(status));
+  }
+  return [...out];
+}
+
+export function mapReelStatusToAdmin(  status: string | null | undefined,
 ): AdminStoryStatus {
   const normalized = (status ?? '').trim().toUpperCase();
   if (normalized === 'PUBLISHED') return 'Published';
