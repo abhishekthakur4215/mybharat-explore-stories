@@ -45,7 +45,6 @@ import {
   type WrittenStoryCategoryTagsMap,
 } from '@/data/written-story-form';
 import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
-import { unpackReelDescription } from '@/lib/mappers/reel-description';
 import { todayIstIsoDate } from '@/lib/datetime/ist';
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import {
@@ -64,10 +63,8 @@ import {
 } from '@/lib/form/sanitizedTextHandlers';
 
 import { PlainShortDescriptionInput } from './written-story-form/PlainShortDescriptionInput';
-import { StoryRichTextEditor } from './StoryRichTextEditor';
 import { ValidatedDateInput } from './ValidatedDateInput';
 import { MediaFileUploadZone } from './MediaFileUploadZone';
-import { stripHtmlText } from '@/lib/validation/written-story';
 import styles from './written-story.module.css';
 
 type Step = 1 | 2 | 3;
@@ -178,7 +175,6 @@ export function UploadReelForm() {
   const ids = {
     title: useId(),
     description: useId(),
-    longDescription: useId(),
     thumb: useId(),
     video: useId(),
     videoSource: useId(),
@@ -208,7 +204,6 @@ export function UploadReelForm() {
   // Step 1
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [longDescription, setLongDescription] = useState('');
   // Category -> Tags, same as the blog form (CDN categories-tags.json master).
   const [categoryTagsMap, setCategoryTagsMap] =
     useState<WrittenStoryCategoryTagsMap>(EMPTY_WRITTEN_STORY_CATEGORY_TAGS);
@@ -330,14 +325,7 @@ export function UploadReelForm() {
           return;
         }
         setTitle(String(reel.title ?? '').trim());
-        const unpacked = unpackReelDescription(
-          typeof reel.description === 'string' ? reel.description : undefined,
-          typeof reel.long_description === 'string'
-            ? reel.long_description
-            : undefined,
-        );
-        setDescription(unpacked.shortDescription);
-        setLongDescription(unpacked.longDescription);
+        setDescription(String(reel.description ?? '').trim());
         setCategory(String(reel.category_name ?? '').trim());
         setTags(
           parseTagNamesFromApi({
@@ -724,8 +712,7 @@ export function UploadReelForm() {
     const missing: string[] = [];
     if (!title.trim()) missing.push('Reel Title');
     if (status === 'DRAFT') return missing;
-    if (!description.trim()) missing.push('Short Description');
-    if (!stripHtmlText(longDescription)) missing.push('Long Description');
+    if (!description.trim()) missing.push('Description');
     if (!category) missing.push('Category');
     if (!tags.length) missing.push('Tags');
     if (!thumbnailUrl.trim()) missing.push('Reel Thumbnail');
@@ -789,11 +776,8 @@ export function UploadReelForm() {
     setSubmitting(true);
     try {
       const payload: PostReelPayload = { title: title.trim(), status };
-      const shortText = description.trim();
-      const longHtml = longDescription.trim();
-      const longPlain = stripHtmlText(longHtml);
-      if (shortText) payload.description = shortText;
-      if (longPlain) payload.long_description = longHtml;
+      const descriptionText = description.trim();
+      if (descriptionText) payload.description = descriptionText;
       if (category) payload.category_name = category;
       if (tags.length) payload.tags = tags;
 
@@ -966,7 +950,7 @@ export function UploadReelForm() {
 
               <div className={styles.field}>
                 <label className={styles.label} htmlFor={ids.description}>
-                  Short Description
+                  Description
                   <span className={styles.required}>*</span>
                 </label>
                 <PlainShortDescriptionInput
@@ -974,10 +958,10 @@ export function UploadReelForm() {
                   showCounter={false}
                   value={description}
                   onChange={setDescription}
-                  placeholder="Write a short description about this reel"
+                  placeholder="Write a description about this reel"
                   maxLength={500}
                   required
-                  ariaLabel="Short Description"
+                  ariaLabel="Description"
                 />
               </div>
 
@@ -1198,29 +1182,6 @@ export function UploadReelForm() {
             </div>
 
             <div className={styles.fields}>
-              <div className={styles.field}>
-                <label
-                  className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
-                  htmlFor={ids.longDescription}
-                >
-                  Long Description
-                  <span className={styles.required}>*</span>
-                </label>
-                <p
-                  className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
-                >
-                  Share the complete journey. Limit: 1000 characters.
-                </p>
-                <StoryRichTextEditor
-                  id={ids.longDescription}
-                  value={longDescription}
-                  onChange={setLongDescription}
-                  required
-                  maxLength={1000}
-                  allowImages={false}
-                  ariaLabel="Long Description"
-                />
-              </div>
 
               <div className={styles.field}>
                 <span className={styles.label} id={ids.videoSource}>
