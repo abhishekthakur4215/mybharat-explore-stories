@@ -1,21 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UploadReelForm } from '@/components/admin/create/UploadReelForm';
-<<<<<<< Updated upstream
 import { createReel, updateReel, uploadReelMedia } from '@/lib/api/reels';
-=======
-import { postReel } from '@/lib/api/reels';
->>>>>>> Stashed changes
 
 jest.mock('@/lib/api/reels', () => ({
   ...jest.requireActual('@/lib/api/reels'),
   isReelsApiConfigured: jest.fn(() => true),
-<<<<<<< Updated upstream
   createReel: jest.fn(),
   updateReel: jest.fn(),
-=======
-  postReel: jest.fn(),
->>>>>>> Stashed changes
   uploadReelMedia: jest.fn(),
 }));
 
@@ -33,7 +25,6 @@ jest.mock('@/lib/api/states-districts', () => ({
   fetchMasterDistricts: jest.fn(async () => []),
 }));
 
-<<<<<<< Updated upstream
 jest.mock('@/contexts/context', () => ({
   useApp: () => ({
     user: {
@@ -74,14 +65,6 @@ describe('UploadReelForm blog category and tags', () => {
         value: jest.fn(),
       });
     }
-=======
-const mockPostReel = postReel as jest.Mock;
-
-describe('UploadReelForm blog category and tags', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockPostReel.mockResolvedValue('Reel saved.');
->>>>>>> Stashed changes
   });
 
   it('shows the blog categories and a tags field that unlocks after choosing one', async () => {
@@ -132,7 +115,6 @@ describe('UploadReelForm blog category and tags', () => {
     expect(payload).not.toHaveProperty('category_ids');
   });
 
-<<<<<<< Updated upstream
   it('updates the saved draft instead of creating a second reel on the next save', async () => {
     mockPostReel.mockResolvedValue({ message: 'Reel saved as draft successfully', id: '42' });
     const user = userEvent.setup();
@@ -159,11 +141,6 @@ describe('UploadReelForm blog category and tags', () => {
   it('requires a category and tags to publish', async () => {
     const user = userEvent.setup();
     render(<UploadReelForm />);
-=======
-  it('requires a category and tags to publish', async () => {
-    const user = userEvent.setup();
-    render(<UploadReelForm />);
->>>>>>> Stashed changes
     await user.type(screen.getByLabelText(/Reel Title/i), 'Only title');
     await user.click(screen.getByRole('button', { name: /^Next$/i }));
     await user.click(screen.getByRole('button', { name: /^Next$/i }));
@@ -172,7 +149,6 @@ describe('UploadReelForm blog category and tags', () => {
     expect(message.textContent).toMatch(/Category/);
     expect(message.textContent).toMatch(/Tags/);
     expect(mockPostReel).not.toHaveBeenCalled();
-<<<<<<< Updated upstream
   });
 
   it('uploads thumbnail via presign as soon as a file is selected', async () => {
@@ -197,7 +173,5 @@ describe('UploadReelForm blog category and tags', () => {
     await waitFor(() => expect(mockUploadReelMedia).toHaveBeenCalledTimes(1));
     expect(mockUploadReelMedia).toHaveBeenCalledWith(file, 'reels/reel_images');
     expect(mockPostReel).not.toHaveBeenCalled();
-=======
->>>>>>> Stashed changes
   });
 });

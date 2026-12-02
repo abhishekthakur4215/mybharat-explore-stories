@@ -33,11 +33,8 @@ export type PostReelPayload = {
   title: string;
   /** Short description (card + detail intro). May also be short\\n\\nlong packed. */
   description?: string;
-<<<<<<< Updated upstream
   /** Optional long "About This Reel" body when the API supports it. */
   long_description?: string;
-=======
->>>>>>> Stashed changes
   /** Blog category name (CDN categories-tags.json), same as the blog form. */
   category_name?: string;
   /** Blog tag names for that category. */
@@ -136,7 +133,6 @@ export async function createReel(
   };
 }
 
-<<<<<<< Updated upstream
 /** POST /post-reel: Save as Draft (DRAFT) or submit for review (PENDING). */
 export async function postReel(payload: PostReelPayload): Promise<string> {
   return (await createReel(payload)).message;
@@ -438,8 +434,6 @@ export async function fetchReelEngagement(reelId: string): Promise<ReelEngagemen
   return normalizeReelEngagement(json, id);
 }
 
-=======
->>>>>>> Stashed changes
 /** "MY Bharat Volunteer" -> "MY_BHARAT_VOLUNTEER" (backend dropdown code). */
 export function toCreatorTypeCode(label: string): string | undefined {
   const code = label

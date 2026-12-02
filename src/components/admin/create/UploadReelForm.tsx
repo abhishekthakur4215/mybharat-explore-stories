@@ -21,11 +21,8 @@ import {
 import { invalidateMyStoriesListCache } from '@/lib/admin/my-stories-list-cache';
 import { type MediaUploadFile } from '@/data/reel-media-form';
 import {
-<<<<<<< Updated upstream
   createReel,
   fetchReel,
-=======
->>>>>>> Stashed changes
   isReelsApiConfigured,
   REEL_IMAGES_FOLDER,
   REEL_VIDEOS_FOLDER,
@@ -40,7 +37,6 @@ import {
 import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import {
   EMPTY_WRITTEN_STORY_CATEGORY_TAGS,
-<<<<<<< Updated upstream
   WRITTEN_AUTHOR_TYPE_OPTIONS,
   getWrittenStoryTagsForCategory,
   listWrittenStoryCategories,
@@ -51,12 +47,6 @@ import {
 import { parseTagNamesFromApi } from '@/lib/mappers/tag-fields';
 import { unpackReelDescription } from '@/lib/mappers/reel-description';
 import { todayIstIsoDate } from '@/lib/datetime/ist';
-=======
-  getWrittenStoryTagsForCategory,
-  listWrittenStoryCategories,
-  type WrittenStoryCategoryTagsMap,
-} from '@/data/written-story-form';
->>>>>>> Stashed changes
 import { ChevronDownIcon } from '@/components/admin/management/AdminIcons';
 import {
   fetchMasterDistricts,
@@ -154,31 +144,6 @@ function CameraIcon() {
   );
 }
 
-<<<<<<< Updated upstream
-=======
-function CalendarIcon() {
-  return (
-    <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
-      <rect
-        x="2.5"
-        y="4"
-        width="15"
-        height="13"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M2.5 8.5h15M6.5 2.5v3M13.5 2.5v3"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
->>>>>>> Stashed changes
 function toggleCategory(list: string[], value: string): string[] {
   return list.includes(value)
     ? list.filter((item) => item !== value)
@@ -243,10 +208,7 @@ export function UploadReelForm() {
   // Step 1
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-<<<<<<< Updated upstream
   const [longDescription, setLongDescription] = useState('');
-=======
->>>>>>> Stashed changes
   // Category -> Tags, same as the blog form (CDN categories-tags.json master).
   const [categoryTagsMap, setCategoryTagsMap] =
     useState<WrittenStoryCategoryTagsMap>(EMPTY_WRITTEN_STORY_CATEGORY_TAGS);
@@ -350,26 +312,6 @@ export function UploadReelForm() {
       cancelled = true;
     };
   }, []);
-  useEffect(() => {
-    if (!tagsMenuOpen) return;
-    function onPointerDown(event: MouseEvent) {
-      if (
-        tagsControlRef.current &&
-        !tagsControlRef.current.contains(event.target as Node)
-      ) {
-        setTagsMenuOpen(false);
-      }
-    }
-    function onKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.key === 'Escape') setTagsMenuOpen(false);
-    }
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [tagsMenuOpen]);
 
   useEffect(() => {
     if (!editId) {
@@ -782,7 +724,6 @@ export function UploadReelForm() {
     const missing: string[] = [];
     if (!title.trim()) missing.push('Reel Title');
     if (status === 'DRAFT') return missing;
-<<<<<<< Updated upstream
     if (!description.trim()) missing.push('Short Description');
     if (!stripHtmlText(longDescription)) missing.push('Long Description');
     if (!category) missing.push('Category');
@@ -793,14 +734,6 @@ export function UploadReelForm() {
     } else {
       const urlError = getVideoUrlValidationError(videoUrl);
       if (urlError) missing.push('Video URL');
-=======
-    if (!description.trim()) missing.push('Reel Description');
-    if (!category) missing.push('Category');
-    if (!tags.length) missing.push('Tags');
-    if (!thumbFiles[0]?.file) missing.push('Reel Thumbnail');
-    if (videoSource === 'file' ? !videoFiles[0]?.file : !videoUrl.trim()) {
-      missing.push(videoSource === 'file' ? 'Video file' : 'Video URL');
->>>>>>> Stashed changes
     }
     if (!creatorName.trim()) missing.push('Creator Name');
     return missing;
@@ -856,7 +789,6 @@ export function UploadReelForm() {
     setSubmitting(true);
     try {
       const payload: PostReelPayload = { title: title.trim(), status };
-<<<<<<< Updated upstream
       const shortText = description.trim();
       const longHtml = longDescription.trim();
       const longPlain = stripHtmlText(longHtml);
@@ -886,16 +818,6 @@ export function UploadReelForm() {
           payload.video_url = resolvedVideo;
         }
       } else if (videoUrl.trim()) {
-=======
-      if (description.trim()) payload.description = description.trim();
-      if (category) payload.category_name = category;
-      if (tags.length) payload.tags = tags;
-      if (thumbnailFile) payload.thumbnail_url = await uploadOnce(thumbnailFile);
-      if (videoSource === 'file' && videoFile) {
-        payload.video_source = 'UPLOAD';
-        payload.video_url = await uploadOnce(videoFile);
-      } else if (videoSource === 'url' && videoUrl.trim()) {
->>>>>>> Stashed changes
         payload.video_source = 'URL';
         payload.video_url = videoUrl.trim();
       }
