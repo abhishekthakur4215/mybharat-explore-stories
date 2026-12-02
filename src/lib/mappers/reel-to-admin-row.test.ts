@@ -11,14 +11,13 @@ describe('reel-to-admin-row', () => {
     expect(mapReelStatusToAdmin('UNPUBLISHED')).toBe('Unpublished');
     expect(mapReelStatusToAdmin('unpublished')).toBe('Unpublished');
     expect(mapReelStatusToAdmin('PENDING')).toBe('Pending');
-    expect(mapReelStatusToAdmin('SCHEDULED')).toBe('Pending');
     expect(mapReelStatusToAdmin('REJECTED')).toBe('Rejected');
   });
 
   it('maps My Stories status filter labels to fetch-reels statuses', () => {
     expect(adminStatusesToReelStatuses([])).toEqual([]);
     expect(adminStatusesToReelStatuses(['All'])).toEqual([]);
-    expect(adminStatusesToReelStatuses(['Pending'])).toEqual(['PENDING', 'SCHEDULED']);
+    expect(adminStatusesToReelStatuses(['Pending'])).toEqual(['PENDING']);
     expect(adminStatusesToReelStatuses(['Draft', 'Published', 'Draft'])).toEqual([
       'DRAFT',
       'PUBLISHED',

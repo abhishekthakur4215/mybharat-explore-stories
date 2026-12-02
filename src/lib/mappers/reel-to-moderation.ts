@@ -65,7 +65,7 @@ function queueFromReelStatus(
 export function reelStatusDisplayLabel(status?: string | null): string {
   const normalized = normalizeReelStatus(status);
   if (normalized === 'PUBLISHED') return 'Approved';
-  if (normalized === 'PENDING' || normalized === 'SCHEDULED') return 'Pending';
+  if (normalized === 'PENDING') return 'Pending';
   if (normalized === 'REJECTED') return 'Rejected';
   if (normalized === 'UNPUBLISHED') return 'Unpublished';
   if (normalized === 'DRAFT') return 'Draft';

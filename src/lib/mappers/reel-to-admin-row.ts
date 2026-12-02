@@ -49,7 +49,7 @@ export function mapReelStatusToAdmin(  status: string | null | undefined,
   const normalized = (status ?? '').trim().toUpperCase();
   if (normalized === 'PUBLISHED') return 'Published';
   if (normalized === 'UNPUBLISHED') return 'Unpublished';
-  if (normalized === 'PENDING' || normalized === 'SCHEDULED') return 'Pending';
+  if (normalized === 'PENDING') return 'Pending';
   if (normalized === 'REJECTED') return 'Rejected';
   if (normalized === 'DRAFT') return 'Draft';
   return 'Draft';

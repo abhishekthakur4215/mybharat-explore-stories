@@ -323,13 +323,13 @@ describe('reels API client', () => {
     await fetchReels({
       page: 1,
       offset: 10,
-      statuses: ['PENDING', 'SCHEDULED', 'PENDING'],
+      statuses: ['PENDING', 'PUBLISHED', 'PENDING'],
     });
 
     expect(body).toEqual({
       page: 1,
       offset: 10,
-      statuses: ['PENDING', 'SCHEDULED'],
+      statuses: ['PENDING', 'PUBLISHED'],
     });
   });
 

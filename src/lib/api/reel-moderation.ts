@@ -20,10 +20,10 @@ export type ReelModerationQueue = 'pending' | 'approved';
 
 /**
  * Statuses per moderation queue. Approved mirrors podcasts: published + unpublished
- * (so it can be re-published). Pending includes scheduled reels awaiting publish.
+ * (so it can be re-published).
  */
 export const REEL_QUEUE_STATUSES: Record<ReelModerationQueue, readonly ReelStatus[]> = {
-  pending: ['PENDING', 'SCHEDULED'],
+  pending: ['PENDING'],
   approved: ['PUBLISHED', 'UNPUBLISHED'],
 };
 

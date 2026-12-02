@@ -47,7 +47,7 @@ describe('reel-moderation', () => {
               total: 12,
               reels: [
                 { id: '1', title: 'Pending one', status: 'PENDING' },
-                { id: '3', title: 'Scheduled', status: 'SCHEDULED' },
+                { id: '3', title: 'Pending two', status: 'PENDING' },
               ],
             },
           }),
@@ -63,7 +63,7 @@ describe('reel-moderation', () => {
     expect(body).toEqual({
       page: 2,
       offset: 10,
-      statuses: ['PENDING', 'SCHEDULED'],
+      statuses: ['PENDING'],
     });
     expect(page.total).toBe(12);
     expect(page.rows.map((row) => row.sourceId)).toEqual(['1', '3']);

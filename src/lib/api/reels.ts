@@ -22,7 +22,6 @@ const REQUEST_TIMEOUT_MS = 30_000;
 export type ReelStatus =
   | 'DRAFT'
   | 'PENDING'
-  | 'SCHEDULED'
   | 'PUBLISHED'
   | 'UNPUBLISHED'
   | 'REJECTED';
