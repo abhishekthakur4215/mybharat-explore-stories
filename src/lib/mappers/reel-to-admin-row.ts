@@ -27,7 +27,7 @@ function formatCount(value: number | string | null | undefined): string {
 const ADMIN_TO_REEL_STATUSES: Record<AdminStoryStatus, readonly ReelStatus[]> = {
   Published: ['PUBLISHED'],
   Unpublished: ['UNPUBLISHED'],
-  Pending: ['PENDING', 'SCHEDULED'],
+  Pending: ['PENDING'],
   Rejected: ['REJECTED'],
   Draft: ['DRAFT'],
 };
