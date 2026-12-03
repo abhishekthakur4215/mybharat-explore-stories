@@ -87,7 +87,7 @@ export function getGalleryDetailById(id: string): GalleryDetailContent | null {
     author: selected.author,
     location: selected.location,
     date: selected.date,
-    views: selected.views?.trim() || undefined,
+    views: selected.views?.trim() || '',
     likes: formatLikesLabel(selected.likes),
     photos: orderedItems.map(toGalleryDetailPhoto),
     morePosts: items,
