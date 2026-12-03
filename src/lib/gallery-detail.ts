@@ -15,7 +15,7 @@ export type GalleryDetailContent = {
   author: string;
   location: string;
   date: string;
-  views: string;
+  views?: string;
   likes: string;
   photos: GalleryDetailPhoto[];
   morePosts: JourneyItem[];
@@ -87,7 +87,7 @@ export function getGalleryDetailById(id: string): GalleryDetailContent | null {
     author: selected.author,
     location: selected.location,
     date: selected.date,
-    views: selected.views?.trim() || '12.4K Views',
+    views: selected.views?.trim() || undefined,
     likes: formatLikesLabel(selected.likes),
     photos: orderedItems.map(toGalleryDetailPhoto),
     morePosts: items,

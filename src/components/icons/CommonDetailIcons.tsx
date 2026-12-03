@@ -56,6 +56,16 @@ export function UnlikeIcon({ className, size = 20 }: IconProps) {
   );
 }
 
+export function ViewIcon({ className, size = 16 }: IconProps) {
+  return (
+    <MaskedAssetIcon
+      className={className}
+      size={size}
+      src={getCdnAssetUrl('common/view-icon.svg')}
+    />
+  );
+}
+
 export function StoriesTypeIcon({ className, size = 20 }: IconProps) {
   return (
     <MaskedAssetIcon

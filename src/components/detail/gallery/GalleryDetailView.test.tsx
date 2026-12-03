@@ -29,6 +29,11 @@ describe('GalleryDetailView', () => {
     expect(screen.getByText('Share this Post')).toBeInTheDocument();
     expect(screen.getByText('Like this Post')).toBeInTheDocument();
 
+    const viewsItem = screen.getByText(content!.views!);
+    expect(viewsItem.querySelector('span[aria-hidden="true"]')?.getAttribute('style')).toContain(
+      'common/view-icon.svg',
+    );
+
     const figures = screen.getAllByRole('figure');
     expect(figures).toHaveLength(content!.photos.length);
     expect(figures[0]).toHaveTextContent(content!.photos[0]!.caption);
@@ -39,5 +44,14 @@ describe('GalleryDetailView', () => {
     });
     expect(viewAllLink).toHaveAttribute('href', JOURNEYS_GALLERY_HREF);
     expect(within(morePostsSection).getAllByRole('article')).toHaveLength(12);
+  });
+
+  it('omits views metadata when views is undefined', () => {
+    const content = getGalleryDetailById('gallery-2');
+    expect(content).not.toBeNull();
+
+    render(<GalleryDetailView content={{ ...content!, views: undefined }} />);
+
+    expect(screen.queryByText(/Views/i)).not.toBeInTheDocument();
   });
 });

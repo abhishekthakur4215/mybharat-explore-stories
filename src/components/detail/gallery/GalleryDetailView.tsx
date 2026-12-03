@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { UnlikeIcon } from '@/components/icons/CommonDetailIcons';
+import { UnlikeIcon, ViewIcon } from '@/components/icons/CommonDetailIcons';
 import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
 import { CalendarIcon } from '@/components/icons/StoryMetaIcons';
 import { DetailBreadcrumb } from '@/components/detail/shared/DetailBreadcrumb';
@@ -16,19 +16,6 @@ import styles from './detail-gallery.module.css';
 type GalleryDetailViewProps = {
   content: GalleryDetailContent;
 };
-
-function EyeIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" width="16" height="16" aria-hidden="true">
-      <path
-        d="M1 8s3-5.5 7-5.5 7 5.5 7 5.5-3 5.5-7 5.5-7-5.5-7-5.5z"
-        stroke="currentColor"
-        strokeWidth="1.3"
-      />
-      <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-    </svg>
-  );
-}
 
 export function GalleryDetailView({ content }: GalleryDetailViewProps) {
   return (
@@ -70,11 +57,15 @@ export function GalleryDetailView({ content }: GalleryDetailViewProps) {
                   <CalendarIcon />
                   {content.date}
                 </span>
-                <span className={styles.metaDivider} aria-hidden="true" />
-                <span className={styles.metaItem}>
-                  <EyeIcon />
-                  {content.views}
-                </span>
+                {content.views ? (
+                  <>
+                    <span className={styles.metaDivider} aria-hidden="true" />
+                    <span className={styles.metaItem}>
+                      <ViewIcon size={16} />
+                      {content.views}
+                    </span>
+                  </>
+                ) : null}
                 <span className={styles.metaDivider} aria-hidden="true" />
                 <span className={styles.metaItem}>
                   <UnlikeIcon size={16} />
