@@ -11,7 +11,7 @@ import type { DetailPageContent } from '@/types/detail';
 import styles from './detail.module.css';
 
 type DetailBreadcrumbProps = {
-  content: DetailPageContent;
+  content: Pick<DetailPageContent, 'title'>;
 };
 
 type Crumb = {

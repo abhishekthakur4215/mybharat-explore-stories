@@ -77,4 +77,39 @@ describe('JourneysExplorer', () => {
       screen.queryByText('No articles match the selected filters.'),
     ).not.toBeInTheDocument();
   });
+
+  it('opens Photo Gallery with 8 photos on page 1 and remaining 4 on page 2', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <JourneysExplorer
+        writtenStories={[]}
+        articleStories={[]}
+        podcastStories={[]}
+      />,
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'Photo Gallery' }));
+
+    expect(screen.getByLabelText('Items per page')).toHaveValue('8');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      '4',
+      '8',
+      '12',
+      '16',
+    ]);
+    expect(screen.getAllByRole('article')).toHaveLength(8);
+
+    const galleryLinks = screen.getAllByRole('link', {
+      name: /Youth Campaign Rally/i,
+    });
+    expect(galleryLinks[0]).toHaveAttribute('href', '/gallery/gallery-1');
+
+    // Page 2 shows the remaining 4 photos (gallery-9 through gallery-12).
+    await user.click(screen.getByRole('button', { name: 'Page 2' }));
+    expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(
+      screen.getByRole('link', { name: /Youth Campaign Rally/i }),
+    ).toHaveAttribute('href', '/gallery/gallery-9');
+  });
 });

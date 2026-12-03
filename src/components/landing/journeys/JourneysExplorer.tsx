@@ -47,6 +47,9 @@ const MOBILE_WRITTEN_PAGE_SIZE = 2;
 /** Reels tab has its own "Showing" options (3-column grid) and always opens at 6. */
 const REEL_PAGE_SIZE_OPTIONS: readonly number[] = [3, 6, 12, 18];
 const REEL_DEFAULT_PAGE_SIZE = 6;
+/** Photo Gallery tab has its own "Showing" options (4-column grid) and opens at 8 (2 rows). */
+const GALLERY_PAGE_SIZE_OPTIONS: readonly number[] = [4, 8, 12, 16];
+const GALLERY_DEFAULT_PAGE_SIZE = 8;
 
 type FetchableJourneyTab = 'written' | 'articles' | 'podcasts' | 'reels';
 type TabLoadStatus = 'idle' | 'loading' | 'loaded';
@@ -171,10 +174,16 @@ export function JourneysExplorer({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(DESKTOP_PAGE_SIZE);
   const [reelPageSize, setReelPageSize] = useState(REEL_DEFAULT_PAGE_SIZE);
+  const [galleryPageSize, setGalleryPageSize] = useState(GALLERY_DEFAULT_PAGE_SIZE);
   /** Reel playing inline in the Reels grid (one at a time). */
   const [playingReelId, setPlayingReelId] = useState<string | null>(null);
-  /** Page size for the visible tab: Reels uses its own (3 / 6 / 12 / 18). */
-  const activePageSize = activeTab === 'reels' ? reelPageSize : pageSize;
+  /** Page size for the visible tab: Reels (3-col) and Gallery (4-col) use their own defaults. */
+  const activePageSize =
+    activeTab === 'reels'
+      ? reelPageSize
+      : activeTab === 'gallery'
+        ? galleryPageSize
+        : pageSize;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [appliedFilters, setAppliedFilters] =
     useState<JourneyFiltersState>(EMPTY_JOURNEY_FILTERS);
@@ -219,6 +228,7 @@ export function JourneysExplorer({
       setActiveTab(tab);
       setCurrentPage(1);
       if (tab === 'reels') setReelPageSize(REEL_DEFAULT_PAGE_SIZE);
+      if (tab === 'gallery') setGalleryPageSize(GALLERY_DEFAULT_PAGE_SIZE);
     };
 
     applyTabFromUrl();
@@ -229,6 +239,7 @@ export function JourneysExplorer({
       setActiveTab(tab);
       setCurrentPage(1);
       if (tab === 'reels') setReelPageSize(REEL_DEFAULT_PAGE_SIZE);
+      if (tab === 'gallery') setGalleryPageSize(GALLERY_DEFAULT_PAGE_SIZE);
     };
 
     window.addEventListener('popstate', applyTabFromUrl);
@@ -402,9 +413,9 @@ export function JourneysExplorer({
 
   const paginatedStaticStories = useMemo(() => {
     if (lazy && activeTab === 'podcasts') return filteredStaticStories;
-    const start = (currentPage - 1) * pageSize;
-    return filteredStaticStories.slice(start, start + pageSize);
-  }, [lazy, activeTab, filteredStaticStories, currentPage, pageSize]);
+    const start = (currentPage - 1) * activePageSize;
+    return filteredStaticStories.slice(start, start + activePageSize);
+  }, [lazy, activeTab, filteredStaticStories, currentPage, activePageSize]);
 
   const currentTabHasItems =
     activeTab === 'written'
@@ -419,8 +430,9 @@ export function JourneysExplorer({
     setActiveTab(tab);
     setCurrentPage(1);
     setPlayingReelId(null);
-    // Reels always open at 6 per page.
+    // Reels always open at 6 per page; Photo Gallery always opens at 8 (2 rows of 4).
     if (tab === 'reels') setReelPageSize(REEL_DEFAULT_PAGE_SIZE);
+    if (tab === 'gallery') setGalleryPageSize(GALLERY_DEFAULT_PAGE_SIZE);
   };
 
   const handleApplyFilters = (filters: JourneyFiltersState) => {
@@ -591,7 +603,11 @@ export function JourneysExplorer({
             totalItems={totalItems}
             pageSize={activePageSize}
             pageSizeOptions={
-              activeTab === 'reels' ? REEL_PAGE_SIZE_OPTIONS : undefined
+              activeTab === 'reels'
+                ? REEL_PAGE_SIZE_OPTIONS
+                : activeTab === 'gallery'
+                  ? GALLERY_PAGE_SIZE_OPTIONS
+                  : undefined
             }
             onPageChange={(page) => {
               setCurrentPage(page);
@@ -599,6 +615,7 @@ export function JourneysExplorer({
             }}
             onPageSizeChange={(size) => {
               if (activeTab === 'reels') setReelPageSize(size);
+              else if (activeTab === 'gallery') setGalleryPageSize(size);
               else setPageSize(size);
               setCurrentPage(1);
               setPlayingReelId(null);

@@ -26,7 +26,11 @@ export function VideoTabIcon({ className }: IconProps) {
 export function GalleryTabIcon({ className }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor" width="24" height="24" aria-hidden="true">
-      <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" />
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm2.5 4.25a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5Zm10 10.75-4.3-5.73a.75.75 0 0 0-1.2 0l-2.65 3.53-1.45-1.82a.75.75 0 0 0-1.18.02L5.5 18h13Z"
+      />
     </svg>
   );
 }

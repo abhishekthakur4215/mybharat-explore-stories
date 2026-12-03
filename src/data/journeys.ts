@@ -37,7 +37,7 @@ export const JOURNEYS_CONTENT = {
 
 /** Flip to `true` when a Journeys tab should appear again. */
 export const SHOW_JOURNEY_VIDEOS_TAB = false;
-export const SHOW_JOURNEY_GALLERY_TAB = false;
+export const SHOW_JOURNEY_GALLERY_TAB = true;
 export const SHOW_JOURNEY_REELS_TAB = true;
 
 const ALL_JOURNEY_TABS: { key: JourneyTabKey; label: string }[] = [
@@ -75,6 +75,9 @@ export const JOURNEYS_REELS_HREF = '/?tab=reels#journeys-section';
 
 /** Deep-link target: Journeys section with Article tab selected. */
 export const JOURNEYS_ARTICLES_HREF = '/?tab=articles#journeys-section';
+
+/** Deep-link target: Journeys section with Photo Gallery tab selected. */
+export const JOURNEYS_GALLERY_HREF = '/?tab=gallery#journeys-section';
 
 export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
   written: [
@@ -184,120 +187,168 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
   gallery: [
     {
       id: 'gallery-1',
+      tags: ['Volunteering', 'Community Outreach', 'Fundraising Events'],
       title: 'Youth Campaign Rally',
+      description:
+        'How young volunteers came together to support local initiatives and create meaningful impact in their communities',
       author: 'MY Bharat',
       location: 'Delhi',
       date: '10 May, 2026',
+      views: '12.4K Views',
       likes: '4.5K',
       imageSrc: getCdnAssetUrl('journeys/gallery-1.jpg'),
       imageAlt: 'Rally photo 1',
     },
     {
       id: 'gallery-2',
+      tags: ['Volunteering', 'Community Outreach', 'Awareness Drives'],
       title: 'Drug-Free India Campaign',
+      description:
+        'Exploring the journey of grassroots movements and their role in fostering community empowerment',
       author: 'MY Bharat',
       location: 'Pan India',
       date: '17 May, 2026',
+      views: '9.8K Views',
       likes: '3.2K',
       imageSrc: getCdnAssetUrl('journeys/gallery-2.jpg'),
       imageAlt: 'Rally photo 2',
     },
     {
       id: 'gallery-3',
+      tags: ['Volunteering', 'Community Outreach', 'Youth Leadership'],
       title: 'Community Awareness Drives',
+      description:
+        'A deep dive into the stories of change-makers transforming neighborhoods through collective action',
       author: 'MY Bharat',
       location: 'Bihar',
       date: '24 May, 2026',
+      views: '8.6K Views',
       likes: '2.8K',
       imageSrc: getCdnAssetUrl('journeys/gallery-3.jpg'),
       imageAlt: 'Rally photo 3',
     },
     {
       id: 'gallery-4',
+      tags: ['Volunteering', 'Sustainability', 'Campus Drives'],
       title: 'Student Anti-Drug Campaign',
+      description:
+        'Innovative strategies employed by youth groups to tackle social challenges and promote sustainability',
       author: 'MY Bharat',
       location: 'Bengaluru',
       date: '31 May, 2026',
+      views: '14.2K Views',
       likes: '6.1K',
       imageSrc: getCdnAssetUrl('journeys/gallery-4.jpg'),
       imageAlt: 'Rally photo 4',
     },
     {
       id: 'gallery-5',
+      tags: ['Volunteering', 'Community Outreach', 'Fundraising Events'],
       title: 'Youth Campaign Rally',
+      description:
+        'The power of collaboration: How diverse teams unite to drive positive social change',
       author: 'MY Bharat',
       location: 'Delhi',
       date: '10 May, 2026',
+      views: '11.1K Views',
       likes: '4.5K',
       imageSrc: getCdnAssetUrl('journeys/gallery-1.jpg'),
       imageAlt: 'Rally photo 5',
     },
     {
       id: 'gallery-6',
+      tags: ['Volunteering', 'Community Outreach', 'Awareness Drives'],
       title: 'Drug-Free India Campaign',
+      description:
+        'Youth volunteers rallying together across campuses for a healthier, drug-free tomorrow',
       author: 'MY Bharat',
       location: 'Pan India',
       date: '17 May, 2026',
+      views: '9.4K Views',
       likes: '3.2K',
       imageSrc: getCdnAssetUrl('journeys/gallery-2.jpg'),
       imageAlt: 'Rally photo 6',
     },
     {
       id: 'gallery-7',
+      tags: ['Volunteering', 'Community Outreach', 'Youth Leadership'],
       title: 'Community Awareness Drives',
+      description:
+        'Mobilizing local communities through workshops, outreach walks, and youth-led pledges',
       author: 'MY Bharat',
       location: 'Bihar',
       date: '24 May, 2026',
+      views: '7.9K Views',
       likes: '2.8K',
       imageSrc: getCdnAssetUrl('journeys/gallery-3.jpg'),
       imageAlt: 'Rally photo 7',
     },
     {
       id: 'gallery-8',
+      tags: ['Volunteering', 'Sustainability', 'Campus Drives'],
       title: 'Student Anti-Drug Campaign',
+      description:
+        'Students sharing impactful messages and leading awareness sessions in their neighborhoods',
       author: 'MY Bharat',
       location: 'Bengaluru',
       date: '31 May, 2026',
+      views: '13.5K Views',
       likes: '6.1K',
       imageSrc: getCdnAssetUrl('journeys/gallery-4.jpg'),
       imageAlt: 'Rally photo 8',
     },
     {
       id: 'gallery-9',
+      tags: ['Volunteering', 'Community Outreach', 'Fundraising Events'],
       title: 'Youth Campaign Rally',
+      description:
+        'Collective action in motion as youth changemakers inspire positive community transformation',
       author: 'MY Bharat',
       location: 'Delhi',
       date: '10 May, 2026',
+      views: '10.3K Views',
       likes: '4.5K',
       imageSrc: getCdnAssetUrl('journeys/gallery-1.jpg'),
       imageAlt: 'Rally photo 9',
     },
     {
       id: 'gallery-10',
+      tags: ['Volunteering', 'Community Outreach', 'Awareness Drives'],
       title: 'Drug-Free India Campaign',
+      description:
+        'Empowering young voices to champion wellness, resilience, and civic responsibility',
       author: 'MY Bharat',
       location: 'Pan India',
       date: '17 May, 2026',
+      views: '8.8K Views',
       likes: '3.2K',
       imageSrc: getCdnAssetUrl('journeys/gallery-2.jpg'),
       imageAlt: 'Rally photo 10',
     },
     {
       id: 'gallery-11',
+      tags: ['Volunteering', 'Community Outreach', 'Youth Leadership'],
       title: 'Community Awareness Drives',
+      description:
+        'Grassroots volunteers connecting with citizens to strengthen community support networks',
       author: 'MY Bharat',
       location: 'Bihar',
       date: '24 May, 2026',
+      views: '7.4K Views',
       likes: '2.8K',
       imageSrc: getCdnAssetUrl('journeys/gallery-3.jpg'),
       imageAlt: 'Rally photo 11',
     },
     {
       id: 'gallery-12',
+      tags: ['Volunteering', 'Sustainability', 'Campus Drives'],
       title: 'Student Anti-Drug Campaign',
+      description:
+        'Building bridges across regions through shared purpose, service, and youth solidarity',
       author: 'MY Bharat',
       location: 'Bengaluru',
       date: '31 May, 2026',
+      views: '12.9K Views',
       likes: '6.1K',
       imageSrc: getCdnAssetUrl('journeys/gallery-4.jpg'),
       imageAlt: 'Rally photo 12',
