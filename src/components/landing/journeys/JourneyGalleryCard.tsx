@@ -10,6 +10,15 @@ type JourneyGalleryCardProps = {
   story: JourneyItem;
 };
 
+export function getGalleryCardAriaLabel(story: JourneyItem): string {
+  const title = story.title.trim();
+  const detail = story.imageAlt?.trim() || story.location?.trim();
+  if (title && detail && detail.toLowerCase() !== title.toLowerCase()) {
+    return `${title} — ${detail}`;
+  }
+  return title || detail || 'Gallery photo';
+}
+
 export function JourneyGalleryCard({ story }: JourneyGalleryCardProps) {
   const href = story.href ?? getGalleryDetailRoute(story.id);
 
@@ -18,7 +27,7 @@ export function JourneyGalleryCard({ story }: JourneyGalleryCardProps) {
       href={href}
       prefetch={false}
       className={styles.galleryCardLink}
-      aria-label={story.title}
+      aria-label={getGalleryCardAriaLabel(story)}
     >
       <article className={styles.galleryCard}>
         <div className={styles.galleryImageWrapper}>
