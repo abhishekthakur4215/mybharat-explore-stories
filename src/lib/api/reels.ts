@@ -247,10 +247,27 @@ function extractTotal(data: unknown, itemsLength: number): number {
 export async function fetchReels(
   options?: FetchReelsOptions,
 ): Promise<FetchReelsPage> {
+  return fetchReelsFrom('/fetch-reels', options);
+}
+
+/**
+ * POST /fetch-reels-moderation — every user's reels (moderator/admin only).
+ * Same body and response as `/fetch-reels`, which returns only the caller's own reels.
+ */
+export async function fetchReelsForModeration(
+  options?: FetchReelsOptions,
+): Promise<FetchReelsPage> {
+  return fetchReelsFrom('/fetch-reels-moderation', options);
+}
+
+async function fetchReelsFrom(
+  path: '/fetch-reels' | '/fetch-reels-moderation',
+  options?: FetchReelsOptions,
+): Promise<FetchReelsPage> {
   const page = Math.max(1, options?.page ?? 1);
   const offset = Math.max(1, options?.offset ?? 10);
   const statuses = [...new Set(options?.statuses ?? [])];
-  const json = await reelsPost<unknown>('/fetch-reels', {
+  const json = await reelsPost<unknown>(path, {
     page,
     offset,
     ...(statuses.length ? { statuses } : {}),

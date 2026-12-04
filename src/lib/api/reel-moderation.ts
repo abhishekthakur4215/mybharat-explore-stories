@@ -1,9 +1,9 @@
 /**
- * Reel moderation helpers on top of `/fetch-reels` + `/update-reel`.
+ * Reel moderation helpers on top of `/fetch-reels-moderation` + `/update-reel`.
  * Status filtering and pagination happen server-side via `statuses`.
  */
 import {
-  fetchReels,
+  fetchReelsForModeration,
   isReelsApiConfigured,
   updateReel,
   type ReelListItem,
@@ -50,7 +50,7 @@ export type FetchReelModerationPageResult = {
 
 /**
  * Load pending/approved reel rows for the moderation queue table.
- * One `/fetch-reels` call per page, filtered by the queue's statuses.
+ * One `/fetch-reels-moderation` call per page, filtered by the queue's statuses.
  */
 export async function fetchReelModerationPage(
   queue: ReelModerationQueue,
@@ -64,7 +64,7 @@ export async function fetchReelModerationPage(
 
   const page = Math.max(1, options?.page ?? 1);
   const pageSize = Math.max(1, options?.pageSize ?? 10);
-  const result = await fetchReels({
+  const result = await fetchReelsForModeration({
     page,
     offset: pageSize,
     statuses: REEL_QUEUE_STATUSES[queue],
