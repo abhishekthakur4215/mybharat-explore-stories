@@ -15,6 +15,7 @@ import {
   type AdminCreateType,
 } from '@/data/admin-create';
 import {
+  buildMediaUploadHref,
   buildPodcastUploadHref,
   buildWrittenStoryCreateHref,
 } from '@/lib/admin/edit-hrefs';
@@ -172,7 +173,9 @@ export function CreateNewStoryModal({
                         ? buildWrittenStoryCreateHref(managementTypeParam)
                         : option.id === 'podcast'
                           ? buildPodcastUploadHref(managementTypeParam)
-                          : option.href
+                          : option.id === 'media'
+                            ? buildMediaUploadHref(managementTypeParam)
+                            : option.href
                     }
                     prefetch={false}
                     className={`${styles.card} close-modal-btn`}

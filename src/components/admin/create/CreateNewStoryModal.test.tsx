@@ -50,4 +50,20 @@ describe('CreateNewStoryModal', () => {
     expect(mockPush).toHaveBeenCalledWith('/create-written-story?type=article');
     expect(mockReplace).not.toHaveBeenCalled();
   });
+
+  it('renders Media (Photos/Videos) card linking to Upload Media page', () => {
+    render(
+      <CreateNewStoryModal
+        open
+        onClose={jest.fn()}
+        managementTypeParam="article"
+      />,
+    );
+
+    const mediaLink = screen.getByRole('link', {
+      name: /Media \(Photos\/Videos\)/i,
+    });
+    expect(mediaLink).toHaveAttribute('href', '/upload-media?type=article');
+    expect(mediaLink).toHaveTextContent('Upload Media');
+  });
 });

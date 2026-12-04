@@ -343,7 +343,8 @@ export function ManagementStoriesTable({
                         {row.type === 'Article' ||
                         row.type === 'Blog' ||
                         row.type === 'Podcast' ||
-                        row.type === 'Reel' ? (
+                        row.type === 'Reel' ||
+                        row.type === 'Media' ? (
                           <span
                             className={styles.tooltipWrapper}
                             data-tooltip={duplicatingId === row.id ? 'Duplicating...' : 'Duplicate'}
@@ -397,7 +398,8 @@ export function ManagementStoriesTable({
                             aria-label={
                               row.type === 'Article' ||
                               row.type === 'Blog' ||
-                              row.type === 'Reel'
+                              row.type === 'Reel' ||
+                              row.type === 'Media'
                                 ? `Edit ${row.title} (available for Draft)`
                                 : `Edit ${row.title} (not available)`
                             }

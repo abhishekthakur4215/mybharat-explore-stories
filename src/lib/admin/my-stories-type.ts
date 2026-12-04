@@ -2,7 +2,12 @@ import { MY_STORIES_TYPE_STORAGE_KEY } from '@/constants/constants';
 import { MODERATION_PATHS } from '@/lib/api/moderation';
 
 /** Query param values for `/my-stories?type=`. */
-export type MyStoriesTypeParam = 'article' | 'written' | 'podcast' | 'reel';
+export type MyStoriesTypeParam =
+  | 'article'
+  | 'written'
+  | 'podcast'
+  | 'reel'
+  | 'media';
 
 const LABEL_TO_PARAM: Record<string, MyStoriesTypeParam> = {
   Article: 'article',
@@ -10,6 +15,7 @@ const LABEL_TO_PARAM: Record<string, MyStoriesTypeParam> = {
   'Written Story': 'written',
   Podcast: 'podcast',
   Reel: 'reel',
+  Media: 'media',
 };
 
 const PARAM_TO_LABEL: Record<MyStoriesTypeParam, string> = {
@@ -17,6 +23,7 @@ const PARAM_TO_LABEL: Record<MyStoriesTypeParam, string> = {
   written: 'Blog',
   podcast: 'Podcast',
   reel: 'Reel',
+  media: 'Media',
 };
 
 const DEFAULT_TYPE_PARAM: MyStoriesTypeParam = 'written';
@@ -53,7 +60,8 @@ export function isMyStoriesTypeParam(
     value === 'article' ||
     value === 'written' ||
     value === 'podcast' ||
-    value === 'reel'
+    value === 'reel' ||
+    value === 'media'
   );
 }
 

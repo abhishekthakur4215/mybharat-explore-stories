@@ -56,6 +56,12 @@ import {
   readMyStoriesListCache,
   writeMyStoriesListCache,
 } from '@/lib/admin/my-stories-list-cache';
+import {
+  getStoredMediaItem,
+  listStoredMediaItems,
+  mapStoredMediaToAdminStoryRow,
+  saveStoredMediaItem,
+} from '@/lib/admin/media-local-store';
 import { enrichAdminStoryRowsWithEngagement } from '@/lib/admin/admin-row-engagement';
 import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import {
@@ -82,6 +88,7 @@ import {
   createEmptyFilters,
   matchesFilters,
   shouldIncludeArticles,
+  shouldIncludeMedia,
   shouldIncludePodcasts,
   shouldIncludeReels,
   shouldIncludeWrittenStories,
@@ -145,6 +152,7 @@ export function SuccessStoriesManagement() {
   const [blogRows, setBlogRows] = useState<AdminStoryRow[]>([]);
   const [podcastRows, setPodcastRows] = useState<AdminStoryRow[]>([]);
   const [reelRows, setReelRows] = useState<AdminStoryRow[]>([]);
+  const [mediaRows, setMediaRows] = useState<AdminStoryRow[]>([]);
   /** Server-reported total for Article / Blog / Podcast / Reel. */
   const [listTotal, setListTotal] = useState(0);
   const [listLoading, setListLoading] = useState(false);
@@ -210,6 +218,7 @@ export function SuccessStoriesManagement() {
   const includeWritten = shouldIncludeWrittenStories(filters);
   const includePodcast = shouldIncludePodcasts(filters);
   const includeReels = shouldIncludeReels(filters);
+  const includeMedia = shouldIncludeMedia(filters);
 
   type LoadListOptions = { bypassCache?: boolean };
 
@@ -274,6 +283,7 @@ export function SuccessStoriesManagement() {
       setBlogRows([]);
       setPodcastRows([]);
       setReelRows([]);
+      setMediaRows([]);
 
       try {
         const result = await fetchMyArticles(
@@ -351,6 +361,7 @@ export function SuccessStoriesManagement() {
     setArticleRows([]);
     setPodcastRows([]);
     setReelRows([]);
+    setMediaRows([]);
 
     const cacheKey = buildMyStoriesListCacheKey({
       type: 'written',
@@ -475,6 +486,7 @@ export function SuccessStoriesManagement() {
       setArticleRows([]);
       setBlogRows([]);
       setReelRows([]);
+      setMediaRows([]);
 
       try {
         const result = await fetchPodcastManagementList({
@@ -584,6 +596,7 @@ export function SuccessStoriesManagement() {
       setArticleRows([]);
       setBlogRows([]);
       setPodcastRows([]);
+      setMediaRows([]);
 
       try {
         // Status filters server-side; category/date are still filtered client-side.
@@ -650,6 +663,29 @@ export function SuccessStoriesManagement() {
     user?.name,
   ]);
 
+  const loadMedia = useCallback(() => {
+    if (!includeMedia) {
+      setMediaRows([]);
+      return;
+    }
+
+    setListError(null);
+    setArticleRows([]);
+    setBlogRows([]);
+    setPodcastRows([]);
+    setReelRows([]);
+
+    const mapped = listStoredMediaItems(authorUserId || undefined).map(
+      mapStoredMediaToAdminStoryRow,
+    );
+    const filtered = mapped.filter((row) => matchesFilters(row, filters));
+    const start = (currentPage - 1) * pageSize;
+    setMediaRows(filtered.slice(start, start + pageSize));
+    setListTotal(filtered.length);
+    setListLoading(false);
+    clearMyStoriesListCacheStale('media');
+  }, [includeMedia, authorUserId, filters, currentPage, pageSize]);
+
   const handleEditRow = useCallback((row: AdminStoryRow) => {
     const cacheType = adminContentTypeToQueryParam(row.type);
     if (!cacheType) return;
@@ -672,6 +708,10 @@ export function SuccessStoriesManagement() {
       }
       if (includeReels && isMyStoriesListCacheStale('reel')) {
         void loadReels({ bypassCache: true });
+        return;
+      }
+      if (includeMedia && isMyStoriesListCacheStale('media')) {
+        loadMedia();
       }
     }
 
@@ -682,10 +722,12 @@ export function SuccessStoriesManagement() {
     includeWritten,
     includePodcast,
     includeReels,
+    includeMedia,
     loadArticles,
     loadBlogs,
     loadPodcasts,
     loadReels,
+    loadMedia,
   ]);
 
   useEffect(() => {
@@ -703,6 +745,10 @@ export function SuccessStoriesManagement() {
   useEffect(() => {
     void loadReels();
   }, [loadReels]);
+
+  useEffect(() => {
+    loadMedia();
+  }, [loadMedia]);
 
   /** After create/edit save, force a fresh list (queued WP posts can lag). */
   useEffect(() => {
@@ -737,6 +783,10 @@ export function SuccessStoriesManagement() {
         void loadReels({ bypassCache: true });
         return;
       }
+      if (managementTypeParam === 'media') {
+        loadMedia();
+        return;
+      }
       void loadBlogs({ bypassCache: true });
     };
 
@@ -758,6 +808,7 @@ export function SuccessStoriesManagement() {
     loadBlogs,
     loadPodcasts,
     loadReels,
+    loadMedia,
   ]);
 
   useEffect(() => {
@@ -773,6 +824,7 @@ export function SuccessStoriesManagement() {
     else if (includeWritten) rows.push(...blogRows);
     else if (includePodcast) rows.push(...podcastRows);
     else if (includeReels) rows.push(...reelRows);
+    else if (includeMedia) rows.push(...mediaRows);
 
     return rows.sort(
       (a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0),
@@ -782,10 +834,12 @@ export function SuccessStoriesManagement() {
     includeWritten,
     includePodcast,
     includeReels,
+    includeMedia,
     articleRows,
     blogRows,
     podcastRows,
     reelRows,
+    mediaRows,
   ]);
 
   const totalItems = listTotal;
@@ -799,7 +853,8 @@ export function SuccessStoriesManagement() {
       row.type !== 'Article' &&
       row.type !== 'Blog' &&
       row.type !== 'Podcast' &&
-      row.type !== 'Reel'
+      row.type !== 'Reel' &&
+      row.type !== 'Media'
     ) {
       return;
     }
@@ -813,6 +868,30 @@ export function SuccessStoriesManagement() {
     }
 
     try {
+      if (row.type === 'Media') {
+        const sourceId = row.id?.trim() || '';
+        const item = sourceId ? getStoredMediaItem(sourceId) : null;
+        if (!item) {
+          setActionToast({
+            type: 'error',
+            message: 'Failed to duplicate story. Please try again.',
+          });
+          return;
+        }
+        const copyTitle = `Copy of ${item.title.trim() || 'Media'}`.slice(0, 200);
+        saveStoredMediaItem({
+          ...item,
+          id: undefined,
+          title: copyTitle,
+          status: 'Draft',
+        });
+        setActionToast({
+          type: 'success',
+          message: `Draft copy created for “${copyTitle}”.`,
+        });
+        loadMedia();
+        return;
+      }
       if (row.type === 'Reel') {
         const sourceId = row.id?.trim() || '';
         if (!sourceId) {

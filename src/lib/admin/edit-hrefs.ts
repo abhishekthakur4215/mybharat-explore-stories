@@ -81,6 +81,22 @@ export function buildReelUploadHref(typeParam?: string | null): string {
   return appendMyStoriesTypeQuery(ADMIN_CREATE_ROUTES.reel, typeParam ?? 'reel');
 }
 
+/** Upload media route with optional My Stories return type. */
+export function buildMediaUploadHref(typeParam?: string | null): string {
+  return appendMyStoriesTypeQuery(ADMIN_CREATE_ROUTES.media, typeParam ?? 'media');
+}
+
+/** Admin edit URL for a media item (same form + `?id=`). */
+export function buildMediaEditHref(
+  mediaId: string,
+  typeParam?: string | null,
+): string {
+  const id = mediaId.trim();
+  if (!id) return buildMediaUploadHref(typeParam ?? 'media');
+  const base = `${ADMIN_CREATE_ROUTES.media}?id=${encodeURIComponent(id)}`;
+  return appendMyStoriesTypeQuery(base, typeParam ?? 'media');
+}
+
 /** Admin edit URL for a reel (same form + `?id=`). */
 export function buildReelEditHref(
   reelId: string,

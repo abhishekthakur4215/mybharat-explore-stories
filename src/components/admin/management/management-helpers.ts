@@ -1,6 +1,7 @@
 import type { AdminStoryRow } from '@/data/admin-stories';
 import {
   buildArticleEditHref,
+  buildMediaEditHref,
   buildPodcastEditHref,
   buildReelEditHref,
   buildWrittenStoryEditHref,
@@ -18,16 +19,19 @@ const APP_AUTHORED_MY_STORIES_MESSAGES = new Set([
   'Blog saved as draft successfully.',
   'Podcast saved as draft successfully.',
   'Reel saved as draft successfully.',
+  'Media saved as draft successfully.',
   'Article submitted for review successfully.',
   'Blog submitted for review successfully.',
   'Podcast submitted for review successfully.',
   'Reel submitted for review successfully.',
+  'Media submitted for review successfully.',
 ]);
 
 function defaultSavedMessage(type: MyStoriesTypeParam): string {
   if (type === 'article') return 'Article saved successfully.';
   if (type === 'podcast') return 'Podcast saved successfully.';
   if (type === 'reel') return 'Reel saved successfully.';
+  if (type === 'media') return 'Media saved successfully.';
   return 'Blog saved successfully.';
 }
 
@@ -35,6 +39,7 @@ function defaultDraftMessage(type: MyStoriesTypeParam): string {
   if (type === 'article') return 'Article saved as draft successfully.';
   if (type === 'podcast') return 'Podcast saved as draft successfully.';
   if (type === 'reel') return 'Reel saved as draft successfully.';
+  if (type === 'media') return 'Media saved as draft successfully.';
   return 'Blog saved as draft successfully.';
 }
 
@@ -42,6 +47,7 @@ function defaultSubmittedMessage(type: MyStoriesTypeParam): string {
   if (type === 'article') return 'Article submitted for review successfully.';
   if (type === 'podcast') return 'Podcast submitted for review successfully.';
   if (type === 'reel') return 'Reel submitted for review successfully.';
+  if (type === 'media') return 'Media submitted for review successfully.';
   return 'Blog submitted for review successfully.';
 }
 
@@ -170,11 +176,20 @@ export function shouldIncludeReels(filters: FiltersState): boolean {
   return filters.contentType.includes('Reel');
 }
 
+export function shouldIncludeMedia(filters: FiltersState): boolean {
+  return filters.contentType.includes('Media');
+}
+
 export function canEditStoryRow(row: AdminStoryRow): boolean {
   if (row.status !== 'Draft') {
     return false;
   }
-  return row.type === 'Article' || row.type === 'Blog' || row.type === 'Reel';
+  return (
+    row.type === 'Article' ||
+    row.type === 'Blog' ||
+    row.type === 'Reel' ||
+    row.type === 'Media'
+  );
 }
 
 function articleEditHref(row: AdminStoryRow): string {
@@ -198,10 +213,16 @@ function reelEditHref(row: AdminStoryRow): string {
   return buildReelEditHref(id, 'reel');
 }
 
+function mediaEditHref(row: AdminStoryRow): string {
+  const id = row.id?.trim() || '';
+  return buildMediaEditHref(id, 'media');
+}
+
 export function storyEditHref(row: AdminStoryRow): string | null {
   if (row.type === 'Article') return articleEditHref(row);
   if (row.type === 'Blog') return writtenStoryEditHref(row);
   if (row.type === 'Podcast') return podcastEditHref(row);
   if (row.type === 'Reel') return reelEditHref(row);
+  if (row.type === 'Media') return mediaEditHref(row);
   return null;
 }
