@@ -38,7 +38,7 @@ describe('reel-moderation', () => {
   it('fetchReelModerationPage sends pending statuses and uses the server page + total', async () => {
     let body: Record<string, unknown> = {};
     server.use(
-      rest.post(`${REELS_API}/stories/v1/fetch-reels`, async (req, res, ctx) => {
+      rest.post(`${REELS_API}/stories/v1/fetch-reels-moderation`, async (req, res, ctx) => {
         body = (await req.json()) as Record<string, unknown>;
         return res(
           ctx.json({
@@ -77,7 +77,7 @@ describe('reel-moderation', () => {
   it('approved queue requests PUBLISHED + UNPUBLISHED and drops rows the server should not return', async () => {
     let body: Record<string, unknown> = {};
     server.use(
-      rest.post(`${REELS_API}/stories/v1/fetch-reels`, async (req, res, ctx) => {
+      rest.post(`${REELS_API}/stories/v1/fetch-reels-moderation`, async (req, res, ctx) => {
         body = (await req.json()) as Record<string, unknown>;
         return res(
           ctx.json({
