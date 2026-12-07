@@ -7,10 +7,13 @@ import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Toast } from '@/components/ui/Toast/Toast';
 import { useApp } from '@/contexts/context';
 import {
-  CREATOR_TYPES,
   REEL_MEDIA_CATEGORIES,
   type MediaUploadFile,
 } from '@/data/reel-media-form';
+import {
+  WRITTEN_AUTHOR_TYPE_OPTIONS,
+  resolveWrittenAuthorTypeValue,
+} from '@/data/written-story-form';
 import {
   appendQueryParam,
   buildMyStoriesManagementHref,
@@ -47,6 +50,8 @@ type MediaFormErrors = {
   description?: string;
   categories?: string;
   files?: string;
+  state?: string;
+  district?: string;
 };
 
 type ToastState = { message: string; type: 'success' | 'error' };
@@ -91,15 +96,20 @@ export function UploadMediaForm() {
   const [categories, setCategories] = useState<string[]>([]);
   const [files, setFiles] = useState<MediaUploadFile[]>([]);
   const [creatorName, setCreatorName] = useState('');
-  const [creatorType, setCreatorType] = useState('');
+  const [creatorType, setCreatorType] = useState('youth');
   const [state, setState] = useState('');
   const [district, setDistrict] = useState('');
+  const [stateLocked, setStateLocked] = useState(false);
+  const [districtLocked, setDistrictLocked] = useState(false);
   const [publishDate, setPublishDate] = useState(() => todayIstIsoDate());
 
   const [masterStates, setMasterStates] = useState<MasterState[]>([]);
   const [statesLoading, setStatesLoading] = useState(true);
   const [masterDistricts, setMasterDistricts] = useState<MasterDistrict[]>([]);
   const [districtsLoading, setDistrictsLoading] = useState(false);
+
+  const creatorTypeValue = resolveWrittenAuthorTypeValue(creatorType);
+  const locationEditable = !stateLocked || !districtLocked;
 
   useEffect(() => {
     if (!editId) return;
@@ -117,21 +127,28 @@ export function UploadMediaForm() {
         sizeLabel: file.sizeLabel,
       })),
     );
-    setCreatorName(existing.creatorName);
-    setCreatorType(existing.creatorType);
-    setState(existing.state);
-    setDistrict(existing.district);
+    if (existing.creatorName) setCreatorName(existing.creatorName);
+    if (existing.creatorType) {
+      setCreatorType(resolveWrittenAuthorTypeValue(existing.creatorType));
+    }
+    if (existing.state) setState(existing.state);
+    if (existing.district) setDistrict(existing.district);
     if (existing.publishDate) {
       setPublishDate(existing.publishDate);
     }
   }, [editId]);
 
+  // Auto-fill and lock author fields from profile, matching Written Story / Reel Step 3.
   useEffect(() => {
-    if (isEditMode) return;
-    const profileName = user?.name?.trim();
-    if (!profileName) return;
-    setCreatorName((prev) => (prev.trim() ? prev : profileName));
-  }, [isEditMode, user?.name]);
+    if (!user) return;
+    if (user.name) setCreatorName(user.name);
+    setCreatorType(resolveWrittenAuthorTypeValue(user.type));
+    setPublishDate(todayIstIsoDate());
+  }, [user]);
+
+  useEffect(() => {
+    setPublishDate(todayIstIsoDate());
+  }, [step]);
 
   const stateOptions = useMemo(
     () =>
@@ -206,6 +223,54 @@ export function UploadMediaForm() {
     };
   }, [selectedStateId]);
 
+  useEffect(() => {
+    if (stateOptions.length === 0) return;
+    if (!user?.state_id) {
+      setStateLocked(false);
+      return;
+    }
+    const nextState = String(user.state_id);
+    if (stateOptions.some((item) => String(item.id) === nextState)) {
+      setState(nextState);
+      setStateLocked(true);
+      return;
+    }
+    setStateLocked(false);
+    setState((prev) => (prev === nextState ? '' : prev));
+  }, [user?.state_id, stateOptions]);
+
+  useEffect(() => {
+    if (districtOptions.length === 0) return;
+    const userDistrictId = user?.district_id ?? user?.city_id;
+    if (!userDistrictId) {
+      setDistrictLocked(false);
+      return;
+    }
+    const nextDistrict = String(userDistrictId);
+    if (districtOptions.some((item) => String(item.id) === nextDistrict)) {
+      setDistrict(nextDistrict);
+      setDistrictLocked(true);
+      return;
+    }
+    setDistrictLocked(false);
+    setDistrict((prev) => (prev === nextDistrict ? '' : prev));
+  }, [user?.district_id, user?.city_id, districtOptions]);
+
+  function onStateChange(next: string) {
+    if (stateLocked) return;
+    clearError('state');
+    clearError('district');
+    setState(next);
+    setDistrict('');
+    if (districtLocked) setDistrictLocked(false);
+  }
+
+  function onDistrictChange(next: string) {
+    if (districtLocked) return;
+    clearError('district');
+    setDistrict(next);
+  }
+
   function clearError(field: keyof MediaFormErrors) {
     setErrors((prev) => {
       if (!prev[field]) return prev;
@@ -229,6 +294,17 @@ export function UploadMediaForm() {
     const next: MediaFormErrors = {};
     if (files.length === 0) {
       next.files = 'Upload at least one image.';
+    }
+    return next;
+  }
+
+  function validateStep3(): MediaFormErrors {
+    const next: MediaFormErrors = {};
+    if (!stateLocked && stateOptions.length > 0 && !state) {
+      next.state = 'Select a state.';
+    }
+    if (!districtLocked && districtOptions.length > 0 && !district) {
+      next.district = 'Select a district.';
     }
     return next;
   }
@@ -273,7 +349,7 @@ export function UploadMediaForm() {
         sizeLabel: file.sizeLabel,
       })),
       creatorName: creatorName.trim() || user?.name?.trim() || '',
-      creatorType,
+      creatorType: creatorTypeValue,
       state,
       district,
       publishDate: publishDate || todayIstIsoDate(),
@@ -305,6 +381,16 @@ export function UploadMediaForm() {
       setToast({
         type: 'error',
         message: 'Please upload at least one image before publishing.',
+      });
+      return;
+    }
+
+    const step3Errors = validateStep3();
+    if (Object.keys(step3Errors).length > 0) {
+      setErrors(step3Errors);
+      setToast({
+        type: 'error',
+        message: 'Please select state and district before publishing.',
       });
       return;
     }
@@ -615,12 +701,14 @@ export function UploadMediaForm() {
                   id="media-step-3"
                   className={`ux4g-text ux4g-fs-20 ux4g-fw-semibold ux4g-lh-24 ${styles.sectionTitle}`}
                 >
-                  Creator &amp; Publishing Details
+                  Author &amp; Publishing Details
                 </h2>
                 <p
                   className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}
                 >
-                  Manage contributor details and story visibility.
+                  {locationEditable
+                    ? 'Author name is from your profile. State and district can be selected when not available on your profile.'
+                    : 'These details are auto-filled from your profile and cannot be edited.'}
                 </p>
               </div>
             </div>
@@ -631,18 +719,24 @@ export function UploadMediaForm() {
                   className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
                   htmlFor={ids.creatorName}
                 >
-                  Creator Name
+                  Author Name
+                  <span className={styles.required}>*</span>
                 </label>
-                <PlainShortDescriptionInput
-                  id={ids.creatorName}
-                  singleLine
-                  showCounter={false}
-                  value={creatorName}
-                  onChange={setCreatorName}
-                  placeholder="Enter creator name"
-                  maxLength={120}
-                  ariaLabel="Creator Name"
-                />
+                <div className={`ux4g-input ${styles.readOnlyControl}`}>
+                  <input
+                    id={ids.creatorName}
+                    className={`ux4g-input-input ${styles.readOnlyField}`}
+                    value={creatorName}
+                    readOnly
+                    tabIndex={-1}
+                    placeholder="Author name autofill"
+                    maxLength={120}
+                    autoComplete="off"
+                    required
+                    aria-readonly="true"
+                    onFocus={(event) => event.currentTarget.blur()}
+                  />
+                </div>
               </div>
 
               <div className={styles.field}>
@@ -650,21 +744,24 @@ export function UploadMediaForm() {
                   className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
                   htmlFor={ids.creatorType}
                 >
-                  Creator Type
+                  Author Type
+                  <span className={styles.required}>*</span>
                 </label>
-                <select
-                  id={ids.creatorType}
-                  className={styles.select}
-                  value={creatorType}
-                  onChange={(event) => setCreatorType(event.target.value)}
-                >
-                  <option value="">Select creator type</option>
-                  {CREATOR_TYPES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
+                <div className={`ux4g-input ${styles.readOnlyControl}`}>
+                  <select
+                    id={ids.creatorType}
+                    className={`ux4g-input-input ${styles.selectNative}`}
+                    value={creatorTypeValue}
+                    disabled
+                    required
+                  >
+                    {WRITTEN_AUTHOR_TYPE_OPTIONS.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className={styles.fieldRow}>
@@ -674,26 +771,40 @@ export function UploadMediaForm() {
                     htmlFor={ids.state}
                   >
                     State
+                    <span className={styles.required}>*</span>
                   </label>
-                  <select
-                    id={ids.state}
-                    className={styles.select}
-                    value={state}
-                    onChange={(event) => {
-                      setState(event.target.value);
-                      setDistrict('');
-                    }}
-                    disabled={statesLoading}
+                  <div
+                    className={`ux4g-input ${
+                      stateLocked ? styles.readOnlyControl : ''
+                    } ${errors.state ? styles.selectInvalid : ''}`}
                   >
-                    <option value="">
-                      {statesLoading ? 'Loading states...' : 'Select State'}
-                    </option>
-                    {stateOptions.map((item) => (
-                      <option key={item.id} value={String(item.id)}>
-                        {item.label}
+                    <select
+                      id={ids.state}
+                      className={`ux4g-input-input ${styles.selectNative}`}
+                      value={state}
+                      disabled={stateLocked || statesLoading}
+                      required
+                      aria-invalid={Boolean(errors.state) || undefined}
+                      onChange={(event) => onStateChange(event.target.value)}
+                    >
+                      <option value="">
+                        {statesLoading ? 'Loading states...' : 'Select State'}
                       </option>
-                    ))}
-                  </select>
+                      {stateOptions.map((item) => (
+                        <option key={item.id} value={String(item.id)}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {errors.state ? (
+                    <p
+                      className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
+                      role="alert"
+                    >
+                      {errors.state}
+                    </p>
+                  ) : null}
                 </div>
                 <div className={styles.field}>
                   <label
@@ -701,27 +812,44 @@ export function UploadMediaForm() {
                     htmlFor={ids.district}
                   >
                     District
+                    <span className={styles.required}>*</span>
                   </label>
-                  <select
-                    id={ids.district}
-                    className={styles.select}
-                    value={district}
-                    onChange={(event) => setDistrict(event.target.value)}
-                    disabled={!state || districtsLoading}
+                  <div
+                    className={`ux4g-input ${
+                      districtLocked ? styles.readOnlyControl : ''
+                    } ${errors.district ? styles.selectInvalid : ''}`}
                   >
-                    <option value="">
-                      {!state
-                        ? 'Select District'
-                        : districtsLoading
-                          ? 'Loading districts...'
-                          : 'Select District'}
-                    </option>
-                    {districtOptions.map((item) => (
-                      <option key={item.id} value={String(item.id)}>
-                        {item.label}
+                    <select
+                      id={ids.district}
+                      className={`ux4g-input-input ${styles.selectNative}`}
+                      value={district}
+                      disabled={districtLocked || !state || districtsLoading}
+                      required
+                      aria-invalid={Boolean(errors.district) || undefined}
+                      onChange={(event) => onDistrictChange(event.target.value)}
+                    >
+                      <option value="">
+                        {!state
+                          ? 'Select District'
+                          : districtsLoading
+                            ? 'Loading districts...'
+                            : 'Select District'}
                       </option>
-                    ))}
-                  </select>
+                      {districtOptions.map((item) => (
+                        <option key={item.id} value={String(item.id)}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {errors.district ? (
+                    <p
+                      className={`ux4g-text ux4g-fs-12 ux4g-lh-16 ${styles.fieldError}`}
+                      role="alert"
+                    >
+                      {errors.district}
+                    </p>
+                  ) : null}
                 </div>
               </div>
 
@@ -730,14 +858,17 @@ export function UploadMediaForm() {
                   className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
                   htmlFor={ids.publishDate}
                 >
-                  Publish Date
+                  Post Date
+                  <span className={styles.required}>*</span>
                 </label>
                 <ValidatedDateInput
                   id={ids.publishDate}
                   value={publishDate}
-                  onChange={setPublishDate}
-                  futureOnly={false}
-                  calendarLabel="Choose publish date"
+                  onChange={() => {
+                    // Post date is fixed to today (article/blog/reel parity).
+                  }}
+                  required
+                  disabled
                 />
               </div>
             </div>

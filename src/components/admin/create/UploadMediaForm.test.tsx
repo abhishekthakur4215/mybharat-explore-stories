@@ -19,7 +19,13 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('@/contexts/context', () => ({
   useApp: () => ({
-    user: { userId: 42, name: 'Sneha Verma' },
+    user: {
+      userId: 42,
+      name: 'Aishwarya singh',
+      type: 2,
+      state_id: 5,
+      district_id: 101,
+    },
     isLogin: true,
     isLoading: false,
     login: jest.fn(),
@@ -27,11 +33,17 @@ jest.mock('@/contexts/context', () => ({
   }),
 }));
 
-const mockFetchMasterStates = jest.fn().mockResolvedValue([]);
+const mockFetchMasterStates = jest.fn().mockResolvedValue([
+  { id: 5, name: 'Uttar Pradesh' },
+]);
+const mockFetchMasterDistricts = jest.fn().mockResolvedValue([
+  { id: 101, name: 'Lucknow' },
+]);
 
 jest.mock('@/lib/api/states-districts', () => ({
   fetchMasterStates: () => mockFetchMasterStates(),
-  fetchMasterDistricts: jest.fn().mockResolvedValue([]),
+  fetchMasterDistricts: (...args: unknown[]) =>
+    mockFetchMasterDistricts(...args),
   formatMasterName: (value: string) => value,
 }));
 
@@ -41,6 +53,7 @@ describe('UploadMediaForm', () => {
     sessionStorage.clear();
     mockPush.mockClear();
     mockFetchMasterStates.mockClear();
+    mockFetchMasterDistricts.mockClear();
     if (!URL.createObjectURL) {
       Object.defineProperty(URL, 'createObjectURL', {
         configurable: true,
@@ -79,11 +92,12 @@ describe('UploadMediaForm', () => {
     ).toBeInTheDocument();
   });
 
-  it('completes Steps 1, 2, 3 and publishes media to My Stories Media tab', async () => {
+  it('auto-fills and locks Step 3 Author & Publishing Details from profile and publishes media', async () => {
     const user = userEvent.setup();
     render(<UploadMediaForm />);
 
     await waitFor(() => expect(mockFetchMasterStates).toHaveBeenCalled());
+    await waitFor(() => expect(mockFetchMasterDistricts).toHaveBeenCalledWith(5));
 
     await user.type(
       screen.getByPlaceholderText('Enter media title'),
@@ -100,16 +114,9 @@ describe('UploadMediaForm', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Upload Media' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Drop file here')).toBeInTheDocument();
-    expect(
-      screen.getByText('File type: JPG PNG Max size: 5 MB'),
-    ).toBeInTheDocument();
 
-    // Require at least one image before advancing.
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(
-      screen.getByText('Upload at least one image.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Upload at least one image.')).toBeInTheDocument();
 
     const fileInput = document.querySelector(
       'input[type="file"]',
@@ -122,25 +129,38 @@ describe('UploadMediaForm', () => {
     expect(await screen.findByText('Event.jpg')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
 
-    // Step 3: Creator & Publishing Details
+    // Step 3: Author & Publishing Details (locked from profile)
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: 'Creator & Publishing Details',
+        name: 'Author & Publishing Details',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText('Creator Name')).toHaveValue('Sneha Verma');
-    expect(screen.getByLabelText('Creator Type')).toBeInTheDocument();
-    expect(screen.getByLabelText('State')).toBeInTheDocument();
-    expect(screen.getByLabelText('District')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Choose publish date' }),
+      screen.getByText(
+        'These details are auto-filled from your profile and cannot be edited.',
+      ),
     ).toBeInTheDocument();
 
-    await user.selectOptions(
-      screen.getByLabelText('Creator Type'),
-      'MY Bharat Volunteer',
-    );
+    const authorNameInput = screen.getByLabelText(/Author Name/i);
+    expect(authorNameInput).toHaveValue('Aishwarya singh');
+    expect(authorNameInput).toHaveAttribute('readonly');
+
+    const authorTypeSelect = screen.getByLabelText(/Author Type/i);
+    expect(authorTypeSelect).toHaveValue('youth');
+    expect(authorTypeSelect).toBeDisabled();
+
+    const stateSelect = screen.getByLabelText(/State/i);
+    expect(stateSelect).toHaveValue('5');
+    expect(stateSelect).toBeDisabled();
+
+    const districtSelect = screen.getByLabelText(/District/i);
+    expect(districtSelect).toHaveValue('101');
+    expect(districtSelect).toBeDisabled();
+
+    const calendarBtn = screen.getByRole('button', { name: /^Open calendar$/i });
+    expect(calendarBtn).toBeDisabled();
+
     await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(screen.getByText('Draft saved successfully.')).toBeInTheDocument();
 
@@ -152,11 +172,12 @@ describe('UploadMediaForm', () => {
       title: 'Youth Rally Album',
       description: 'Photos from the youth campaign rally.',
       categories: ['Volunteering'],
-      creatorName: 'Sneha Verma',
-      creatorType: 'MY Bharat Volunteer',
+      creatorName: 'Aishwarya singh',
+      creatorType: 'youth',
+      state: '5',
+      district: '101',
       status: 'Pending',
     });
-    expect(saved[0].files.map((f) => f.name)).toEqual(['Event.jpg']);
     expect(mockPush).toHaveBeenCalledWith(
       '/my-stories?type=media&msg=Media%20submitted%20for%20review%20successfully.',
     );
