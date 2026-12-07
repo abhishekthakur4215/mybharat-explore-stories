@@ -51,10 +51,10 @@ describe('podcast-to-moderation', () => {
       queue: 'pending',
       statusDisplay: 'Pending',
       sourceId: '3431',
-      district: 'Noida',
-      state: 'India',
       dateLabel: expect.stringMatching(/21/),
     });
+    expect(row).not.toHaveProperty('state');
+    expect(row).not.toHaveProperty('district');
   });
 
   it('honors queue override from pending review link', () => {
@@ -176,8 +176,6 @@ describe('podcast-to-moderation', () => {
     });
     expect(admin).toMatchObject({
       userType: 'Admin',
-      district: 'Goa',
-      state: 'India',
       dateLabel: '—',
       dateIso: undefined,
       queue: 'approved',

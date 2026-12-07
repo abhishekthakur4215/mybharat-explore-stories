@@ -159,6 +159,15 @@ export function ModerationQueueView({
     EMPTY_MODERATION_FILTERS,
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Podcasts have no state/district: no columns, and location filters don't apply.
+  const showLocationColumns = tab !== 'podcast';
+  const activeFilters = useMemo(
+    () =>
+      showLocationColumns
+        ? filters
+        : { ...filters, states: [], districts: [] },
+    [filters, showLocationColumns],
+  );
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [publishedMap, setPublishedMap] = useState<Record<string, boolean>>({});
   const [settingsMap, setSettingsMap] = useState<
@@ -503,9 +512,9 @@ export function ModerationQueueView({
       rows.filter(
         (row) =>
           matchesModerationTab(row, tab) &&
-          matchesModerationFilters(row, filters),
+          matchesModerationFilters(row, activeFilters),
       ),
-    [rows, tab, filters],
+    [rows, tab, activeFilters],
   );
 
   const statsLoading =
@@ -564,7 +573,9 @@ export function ModerationQueueView({
   const safePage = Math.min(currentPage, totalPages);
   const pageRows = filteredRows;
   const visiblePages = getVisiblePages(safePage, totalPages);
-  const filterCount = countModerationFilterSelections(filters);
+  const filterCount = countModerationFilterSelections(activeFilters);
+  const tableColumnCount =
+    (mode === 'approved' ? 11 : 8) - (showLocationColumns ? 0 : 2);
 
   const allVisibleSelected =
     pageRows.length > 0 && pageRows.every((row) => selectedIds.has(row.id));
@@ -879,7 +890,7 @@ export function ModerationQueueView({
               <table
                 className={`ux4g-table ${styles.table} ${
                   mode === 'approved' ? styles.tableApproved : ''
-                }`}
+                } ${showLocationColumns ? '' : styles.tableNoLocation}`}
               >
                 <caption className={styles.visuallyHidden}>{title}</caption>
                 <colgroup>
@@ -887,20 +898,21 @@ export function ModerationQueueView({
                   <col className={styles.colType} />
                   <col className={styles.colSubmittedBy} />
                   <col className={styles.colUserType} />
-                  <col className={styles.colState} />
+                  {showLocationColumns ? (
+                    <>
+                      <col className={styles.colState} />
+                      <col className={styles.colDistrict} />
+                    </>
+                  ) : null}
                   {mode === 'approved' ? (
                     <>
-                      <col className={styles.colDistrict} />
                       <col className={styles.colDate} />
                       <col className={styles.colViews} />
                       <col className={styles.colLikes} />
                       <col className={styles.colPublished} />
                     </>
                   ) : (
-                    <>
-                      <col className={styles.colDistrict} />
-                      <col className={styles.colDate} />
-                    </>
+                    <col className={styles.colDate} />
                   )}
                   <col className={styles.colActions} />
                 </colgroup>
@@ -936,15 +948,15 @@ export function ModerationQueueView({
                         User Type
                       </span>
                     </th>
-                    <th scope="col">
-                      <span
-                        className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                      >
-                        State
-                      </span>
-                    </th>
-                    {mode === 'approved' ? (
+                    {showLocationColumns ? (
                       <>
+                        <th scope="col">
+                          <span
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                          >
+                            State
+                          </span>
+                        </th>
                         <th scope="col">
                           <span
                             className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
@@ -952,6 +964,10 @@ export function ModerationQueueView({
                             District
                           </span>
                         </th>
+                      </>
+                    ) : null}
+                    {mode === 'approved' ? (
+                      <>
                         <th scope="col">
                           <span
                             className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
@@ -982,22 +998,13 @@ export function ModerationQueueView({
                         </th>
                       </>
                     ) : (
-                      <>
-                        <th scope="col">
-                          <span
-                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                          >
-                            District
-                          </span>
-                        </th>
-                        <th scope="col">
-                          <span
-                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
-                          >
-                            Submitted
-                          </span>
-                        </th>
-                      </>
+                      <th scope="col">
+                        <span
+                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.thLabel}`}
+                        >
+                          Submitted
+                        </span>
+                      </th>
                     )}
                     <th scope="col" className={styles.colActions}>
                       <span
@@ -1012,7 +1019,7 @@ export function ModerationQueueView({
                   {pageRows.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={mode === 'approved' ? 11 : 8}
+                        colSpan={tableColumnCount}
                         className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.emptyState}`}
                       >
                         {loading
@@ -1078,19 +1085,23 @@ export function ModerationQueueView({
                         >
                           {row.userType}
                         </td>
-                        <td
-                          className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
-                        >
-                          {row.state}
-                        </td>
-                        {mode === 'approved' ? (
+                        {showLocationColumns ? (
                           <>
+                            <td
+                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
+                            >
+                              {row.state}
+                            </td>
                             <td
                               className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
                               title={row.district}
                             >
                               {row.district}
                             </td>
+                          </>
+                        ) : null}
+                        {mode === 'approved' ? (
+                          <>
                             <td
                               className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.dateCell}`}
                             >
@@ -1134,18 +1145,11 @@ export function ModerationQueueView({
                             </td>
                           </>
                         ) : (
-                          <>
-                            <td
-                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.cellTruncate}`}
-                            >
-                              {row.district}
-                            </td>
-                            <td
-                              className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.dateCell}`}
-                            >
-                              {row.dateLabel}
-                            </td>
-                          </>
+                          <td
+                            className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.dateCell}`}
+                          >
+                            {row.dateLabel}
+                          </td>
                         )}
                         <td className={styles.colActions}>
                           <div className={styles.actions}>
@@ -1315,6 +1319,7 @@ export function ModerationQueueView({
       <ModerationFiltersPopup
         open={filtersOpen}
         appliedFilters={filters}
+        hideLocationFilters={!showLocationColumns}
         onClose={() => setFiltersOpen(false)}
         onApply={(next) => {
           setFilters(next);

@@ -62,8 +62,8 @@ function normalizeFilterLabel(value: string): string {
   return value.trim().toLowerCase();
 }
 
-function matchesAnyLabel(value: string, selected: string[]): boolean {
-  const needle = normalizeFilterLabel(value);
+function matchesAnyLabel(value: string | undefined, selected: string[]): boolean {
+  const needle = normalizeFilterLabel(value ?? '');
   return selected.some((item) => normalizeFilterLabel(item) === needle);
 }
 

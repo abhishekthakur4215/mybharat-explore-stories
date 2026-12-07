@@ -389,8 +389,6 @@ describe('podcast-moderation API', () => {
       filters: {
         author_name: 'Anita',
         author_user_mbp_id: 'MBP-9',
-        author_state: 'Maharashtra',
-        author_district: ['Pune', 'Nashik'],
         from_date: '2026-01-01',
         to_date: '2026-01-31',
       },
@@ -403,16 +401,9 @@ describe('podcast-moderation API', () => {
     expect(bodies.every((body) => body.author_user_mbp_id === 'MBP-9')).toBe(
       true,
     );
-    expect(bodies.every((body) => body.author_state === 'Maharashtra')).toBe(
-      true,
-    );
-    expect(
-      bodies.every(
-        (body) =>
-          Array.isArray(body.author_district) &&
-          body.author_district.join(',') === 'Pune,Nashik',
-      ),
-    ).toBe(true);
+    // Podcasts have no state/district, so those filters are never sent.
+    expect(bodies.some((body) => 'author_state' in body)).toBe(false);
+    expect(bodies.some((body) => 'author_district' in body)).toBe(false);
     expect(bodies.every((body) => body.from_date === '2026-01-01')).toBe(true);
     expect(bodies.every((body) => body.to_date === '2026-01-31')).toBe(true);
   });

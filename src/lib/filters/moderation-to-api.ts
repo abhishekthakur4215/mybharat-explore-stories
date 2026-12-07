@@ -5,8 +5,6 @@ import type { ModerationFiltersState } from '@/types/moderation';
 export type PodcastModerationListFilters = {
   author_name?: string;
   author_user_mbp_id?: string;
-  author_state?: string | string[];
-  author_district?: string | string[];
   from_date?: string;
   to_date?: string;
   category_name?: string;
@@ -18,15 +16,6 @@ function trimmedOrUndefined(value: string): string | undefined {
   return trimmed || undefined;
 }
 
-function locationFilter(
-  values: string[],
-): string | string[] | undefined {
-  const items = values.map((value) => value.trim()).filter(Boolean);
-  if (items.length === 0) return undefined;
-  if (items.length === 1) return items[0];
-  return items;
-}
-
 /** Map moderation filter popup → podcast list POST body. */
 export function toPodcastModerationListFilters(
   filters: ModerationFiltersState,
@@ -34,8 +23,6 @@ export function toPodcastModerationListFilters(
   return {
     author_name: trimmedOrUndefined(filters.userName),
     author_user_mbp_id: trimmedOrUndefined(filters.mbpId),
-    author_state: locationFilter(filters.states),
-    author_district: locationFilter(filters.districts),
     from_date: trimmedOrUndefined(filters.dateFrom),
     to_date: trimmedOrUndefined(filters.dateTo),
     category_name: trimmedOrUndefined(filters.category),

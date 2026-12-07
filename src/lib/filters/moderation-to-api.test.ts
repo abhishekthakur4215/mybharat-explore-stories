@@ -38,8 +38,6 @@ describe('toWrittenModerationFilters', () => {
     ).toEqual({
       author_name: 'Anita',
       author_user_mbp_id: 'MBP-9',
-      author_state: 'Maharashtra',
-      author_district: ['Pune', 'Nashik'],
       from_date: '2026-01-01',
       to_date: '2026-01-31',
       category_name: 'Health',
@@ -51,8 +49,6 @@ describe('toWrittenModerationFilters', () => {
     expect(toPodcastModerationListFilters(EMPTY_MODERATION_FILTERS)).toEqual({
       author_name: undefined,
       author_user_mbp_id: undefined,
-      author_state: undefined,
-      author_district: undefined,
       from_date: undefined,
       to_date: undefined,
       category_name: undefined,
