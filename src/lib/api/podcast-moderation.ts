@@ -257,8 +257,6 @@ function buildPodcastListBody(options: {
     'author_user_mbp_id',
     options.filters?.author_user_mbp_id,
   );
-  assignPodcastFilter(body, 'author_state', options.filters?.author_state);
-  assignPodcastFilter(body, 'author_district', options.filters?.author_district);
   assignPodcastFilter(body, 'title', options.filters?.title);
   return body;
 }

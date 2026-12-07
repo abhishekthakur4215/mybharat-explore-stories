@@ -170,12 +170,6 @@ export function mapPodcastToModerationRow(
     item.post_date,
     item.date,
   );
-  // interviewer_designation is category stash — do not use as state.
-  const district =
-    firstString(
-      item.guests?.[0]?.intro,
-      item.guests?.[0]?.location,
-    ) || '—';
   const queue = queueOverride ?? resolveQueue(item.status);
   const statusCode = normalizePodcastStatusCode(item.status);
   const isPublished = statusCode === PODCAST_MODERATION_STATUS.published;
@@ -188,8 +182,6 @@ export function mapPodcastToModerationRow(
     typeLabel: 'Podcast',
     submittedBy,
     userType: guessUserType(submittedBy),
-    state: 'India',
-    district,
     dateLabel: dateRaw ? formatPodcastDate(dateRaw) : '—',
     dateIso: dateRaw || undefined,
     queue,

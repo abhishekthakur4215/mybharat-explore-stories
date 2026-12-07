@@ -219,8 +219,6 @@ function ReviewSubmissionViewInner({
             typeLabel: 'Podcast',
             submittedBy: podcast.author || '—',
             userType: 'Youth',
-            state: '—',
-            district: podcast.location || '—',
             dateLabel: podcast.date || '—',
             queue: fromQueue === 'approved' ? 'approved' : 'pending',
             published: fromQueue === 'approved',
@@ -463,8 +461,12 @@ function ReviewSubmissionViewInner({
             <dl className={styles.metaGrid}>
               <div className={styles.metaRow}>
                 <MetaField label="Submitted By" value={submittedBy} />
-                <MetaField label="State" value={state} />
-                <MetaField label="District" value={district} />
+                {contentType !== 'podcast' ? (
+                  <>
+                    <MetaField label="State" value={state} />
+                    <MetaField label="District" value={district} />
+                  </>
+                ) : null}
               </div>
               <div className={styles.metaRow}>
                 <MetaField label="Submission ID" value={submissionId} />

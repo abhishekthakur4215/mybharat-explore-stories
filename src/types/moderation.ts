@@ -23,8 +23,9 @@ export type ModerationSubmissionRow = {
   typeLabel: string;
   submittedBy: string;
   userType: ModerationUserType;
-  state: string;
-  district: string;
+  /** Not set for podcasts — the podcast API has no state/district. */
+  state?: string;
+  district?: string;
   /** ISO or display date string for submitted / approved */
   dateLabel: string;
   /** ISO date for client-side date-range filtering when present */

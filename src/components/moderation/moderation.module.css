@@ -748,6 +748,39 @@
   width: 100px;
 }
 
+/* Podcasts hide State/District: share their width with the remaining columns. */
+.tableNoLocation col.colTitle {
+  width: 40%;
+}
+
+.tableNoLocation col.colType {
+  width: 11%;
+}
+
+.tableNoLocation col.colSubmittedBy {
+  width: 16%;
+}
+
+.tableNoLocation col.colUserType {
+  width: 12%;
+}
+
+.tableApproved.tableNoLocation col.colTitle {
+  width: 32%;
+}
+
+.tableApproved.tableNoLocation col.colType {
+  width: 10%;
+}
+
+.tableApproved.tableNoLocation col.colSubmittedBy {
+  width: 14%;
+}
+
+.tableApproved.tableNoLocation col.colUserType {
+  width: 10%;
+}
+
 .table th {
   padding: 2px 0 18px;
   text-align: left;

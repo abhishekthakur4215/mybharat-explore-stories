@@ -31,6 +31,8 @@ type ModerationFiltersPopupProps = {
   appliedFilters: ModerationFiltersState;
   onClose: () => void;
   onApply: (filters: ModerationFiltersState) => void;
+  /** Podcasts have no state/district, so drop those filter sections. */
+  hideLocationFilters?: boolean;
 };
 
 type VisibleModerationFilterSection = Exclude<
@@ -112,14 +114,21 @@ export function ModerationFiltersPopup({
   appliedFilters,
   onClose,
   onApply,
+  hideLocationFilters = false,
 }: ModerationFiltersPopupProps) {
+  const visibleSections = hideLocationFilters
+    ? FILTER_SECTIONS.filter(
+        (section) => section.key !== "state" && section.key !== "district",
+      )
+    : FILTER_SECTIONS;
+  const firstSection = visibleSections[0].key;
   const titleId = useId();
   const fromId = useId();
   const toId = useId();
   const userNameId = useId();
   const mbpIdInputId = useId();
   const [activeSection, setActiveSection] =
-    useState<VisibleModerationFilterSection>("state");
+    useState<VisibleModerationFilterSection>(firstSection);
   const [draft, setDraft] = useState(appliedFilters);
   const [searchQuery, setSearchQuery] = useState("");
   const today = todayIso();
@@ -135,9 +144,9 @@ export function ModerationFiltersPopup({
   useEffect(() => {
     if (!open) return;
     setDraft(appliedFilters);
-    setActiveSection("state");
+    setActiveSection(firstSection);
     setSearchQuery("");
-  }, [open, appliedFilters]);
+  }, [open, appliedFilters, firstSection]);
 
   useEffect(() => {
     if (!open) return;
@@ -405,7 +414,7 @@ export function ModerationFiltersPopup({
             aria-label="Filter sections"
             data-filter-scroll
           >
-            {FILTER_SECTIONS.map((section) => {
+            {visibleSections.map((section) => {
               const Icon = SECTION_ICONS[section.key];
               const isActive = activeSection === section.key;
               const count = sectionCounts[section.key];
