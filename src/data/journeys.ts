@@ -8,6 +8,13 @@ export type JourneyTabKey =
   | 'podcasts'
   | 'reels';
 
+export type JourneyGalleryPhoto = {
+  id: string;
+  imageSrc: string;
+  imageAlt: string;
+  caption: string;
+};
+
 export type JourneyItem = {
   id: string;
   tag?: string;
@@ -22,6 +29,8 @@ export type JourneyItem = {
   views?: string;
   imageSrc: string;
   imageAlt: string;
+  /** Optional per-album photo set (populated by future Media API). */
+  photos?: JourneyGalleryPhoto[];
   /** Prefetched detail href — prefer over building paths in JSX. */
   href?: string;
 };
@@ -184,6 +193,12 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       imageAlt: 'Changemaker speech video',
     },
   ],
+  /**
+   * Photo Gallery album model: each entry represents a distinct gallery story
+   * with its own unique `id`, `title`, and `imageAlt` (never shared across cards).
+   * Until the production Media API provides per-album `photos`, seed entries
+   * reuse the four static CDN thumbnails across stories.
+   */
   gallery: [
     {
       id: 'gallery-1',
@@ -197,7 +212,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       views: '12.4K Views',
       likes: '4.5K',
       imageSrc: getCdnAssetUrl('journeys/gallery-1.jpg'),
-      imageAlt: 'Rally photo 1',
+      imageAlt: 'Volunteers marching in Youth Campaign Rally in Delhi',
     },
     {
       id: 'gallery-2',
@@ -211,7 +226,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       views: '9.8K Views',
       likes: '3.2K',
       imageSrc: getCdnAssetUrl('journeys/gallery-2.jpg'),
-      imageAlt: 'Rally photo 2',
+      imageAlt: 'Youth holding placards during Drug-Free India Campaign',
     },
     {
       id: 'gallery-3',
@@ -225,7 +240,7 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       views: '8.6K Views',
       likes: '2.8K',
       imageSrc: getCdnAssetUrl('journeys/gallery-3.jpg'),
-      imageAlt: 'Rally photo 3',
+      imageAlt: 'Volunteers leading Community Awareness Drives in Bihar',
     },
     {
       id: 'gallery-4',
@@ -239,119 +254,119 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
       views: '14.2K Views',
       likes: '6.1K',
       imageSrc: getCdnAssetUrl('journeys/gallery-4.jpg'),
-      imageAlt: 'Rally photo 4',
+      imageAlt: 'College students participating in Anti-Drug Campaign in Bengaluru',
     },
     {
       id: 'gallery-5',
       tags: ['Volunteering', 'Community Outreach', 'Fundraising Events'],
-      title: 'Youth Campaign Rally',
+      title: 'Youth Solidarity Walk',
       description:
         'The power of collaboration: How diverse teams unite to drive positive social change',
       author: 'MY Bharat',
-      location: 'Delhi',
-      date: '10 May, 2026',
+      location: 'Lucknow',
+      date: '4 June, 2026',
       views: '11.1K Views',
       likes: '4.5K',
       imageSrc: getCdnAssetUrl('journeys/gallery-1.jpg'),
-      imageAlt: 'Rally photo 5',
+      imageAlt: 'Participants gathered for Youth Solidarity Walk in Lucknow',
     },
     {
       id: 'gallery-6',
       tags: ['Volunteering', 'Community Outreach', 'Awareness Drives'],
-      title: 'Drug-Free India Campaign',
+      title: 'Campus Wellness Pledge',
       description:
         'Youth volunteers rallying together across campuses for a healthier, drug-free tomorrow',
       author: 'MY Bharat',
-      location: 'Pan India',
-      date: '17 May, 2026',
+      location: 'Jaipur',
+      date: '9 June, 2026',
       views: '9.4K Views',
       likes: '3.2K',
       imageSrc: getCdnAssetUrl('journeys/gallery-2.jpg'),
-      imageAlt: 'Rally photo 6',
+      imageAlt: 'Students taking Campus Wellness Pledge in Jaipur',
     },
     {
       id: 'gallery-7',
       tags: ['Volunteering', 'Community Outreach', 'Youth Leadership'],
-      title: 'Community Awareness Drives',
+      title: 'Neighborhood Outreach Workshop',
       description:
         'Mobilizing local communities through workshops, outreach walks, and youth-led pledges',
       author: 'MY Bharat',
-      location: 'Bihar',
-      date: '24 May, 2026',
+      location: 'Patna',
+      date: '14 June, 2026',
       views: '7.9K Views',
       likes: '2.8K',
       imageSrc: getCdnAssetUrl('journeys/gallery-3.jpg'),
-      imageAlt: 'Rally photo 7',
+      imageAlt: 'Youth facilitators hosting Neighborhood Outreach Workshop in Patna',
     },
     {
       id: 'gallery-8',
       tags: ['Volunteering', 'Sustainability', 'Campus Drives'],
-      title: 'Student Anti-Drug Campaign',
+      title: 'Clean & Resilient Youth Drive',
       description:
         'Students sharing impactful messages and leading awareness sessions in their neighborhoods',
       author: 'MY Bharat',
-      location: 'Bengaluru',
-      date: '31 May, 2026',
+      location: 'Pune',
+      date: '19 June, 2026',
       views: '13.5K Views',
       likes: '6.1K',
       imageSrc: getCdnAssetUrl('journeys/gallery-4.jpg'),
-      imageAlt: 'Rally photo 8',
+      imageAlt: 'Student volunteers leading Clean & Resilient Youth Drive in Pune',
     },
     {
       id: 'gallery-9',
       tags: ['Volunteering', 'Community Outreach', 'Fundraising Events'],
-      title: 'Youth Campaign Rally',
+      title: 'National Youth Unity March',
       description:
         'Collective action in motion as youth changemakers inspire positive community transformation',
       author: 'MY Bharat',
-      location: 'Delhi',
-      date: '10 May, 2026',
+      location: 'Chandigarh',
+      date: '24 June, 2026',
       views: '10.3K Views',
       likes: '4.5K',
       imageSrc: getCdnAssetUrl('journeys/gallery-1.jpg'),
-      imageAlt: 'Rally photo 9',
+      imageAlt: 'Youth changemakers at National Youth Unity March in Chandigarh',
     },
     {
       id: 'gallery-10',
       tags: ['Volunteering', 'Community Outreach', 'Awareness Drives'],
-      title: 'Drug-Free India Campaign',
+      title: 'Healthy Tomorrow Awareness Meet',
       description:
         'Empowering young voices to champion wellness, resilience, and civic responsibility',
       author: 'MY Bharat',
-      location: 'Pan India',
-      date: '17 May, 2026',
+      location: 'Bhopal',
+      date: '29 June, 2026',
       views: '8.8K Views',
       likes: '3.2K',
       imageSrc: getCdnAssetUrl('journeys/gallery-2.jpg'),
-      imageAlt: 'Rally photo 10',
+      imageAlt: 'Volunteers speaking at Healthy Tomorrow Awareness Meet in Bhopal',
     },
     {
       id: 'gallery-11',
       tags: ['Volunteering', 'Community Outreach', 'Youth Leadership'],
-      title: 'Community Awareness Drives',
+      title: 'Civic Connect Volunteer Circle',
       description:
         'Grassroots volunteers connecting with citizens to strengthen community support networks',
       author: 'MY Bharat',
-      location: 'Bihar',
-      date: '24 May, 2026',
+      location: 'Kochi',
+      date: '4 July, 2026',
       views: '7.4K Views',
       likes: '2.8K',
       imageSrc: getCdnAssetUrl('journeys/gallery-3.jpg'),
-      imageAlt: 'Rally photo 11',
+      imageAlt: 'Civic Connect Volunteer Circle interacting with citizens in Kochi',
     },
     {
       id: 'gallery-12',
       tags: ['Volunteering', 'Sustainability', 'Campus Drives'],
-      title: 'Student Anti-Drug Campaign',
+      title: 'Youth Changemakers Summit',
       description:
         'Building bridges across regions through shared purpose, service, and youth solidarity',
       author: 'MY Bharat',
-      location: 'Bengaluru',
-      date: '31 May, 2026',
+      location: 'Hyderabad',
+      date: '9 July, 2026',
       views: '12.9K Views',
       likes: '6.1K',
       imageSrc: getCdnAssetUrl('journeys/gallery-4.jpg'),
-      imageAlt: 'Rally photo 12',
+      imageAlt: 'Youth leaders gathered at Youth Changemakers Summit in Hyderabad',
     },
   ],
   podcasts: [

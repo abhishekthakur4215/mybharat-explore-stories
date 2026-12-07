@@ -44,9 +44,8 @@ export function parseAdminCreatedAtMs(raw?: string | null): number {
 
 /**
  * When true, Media appears in the Content Type filter.
- * Keep false until the Media API is wired into management.
  */
-export const SHOW_MEDIA_CONTENT_TYPE_FILTER = false;
+export const SHOW_MEDIA_CONTENT_TYPE_FILTER = true;
 
 /** Filter option labels — Reel is live via fetch-reels. */
 export const ADMIN_CONTENT_TYPES = [

@@ -23,8 +23,10 @@ describe('my-stories-type', () => {
     expect(adminContentTypeToQueryParam('Blog')).toBe('written');
     expect(adminContentTypeToQueryParam('Written Story')).toBe('written');
     expect(adminContentTypeToQueryParam('Podcast')).toBe('podcast');
+    expect(adminContentTypeToQueryParam('Media')).toBe('media');
     expect(queryParamToAdminContentType('article')).toBe('Article');
     expect(queryParamToAdminContentType('written')).toBe('Blog');
+    expect(queryParamToAdminContentType('media')).toBe('Media');
     expect(queryParamToAdminContentType(null)).toBe('Blog');
   });
 

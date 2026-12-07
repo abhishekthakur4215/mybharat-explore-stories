@@ -71,6 +71,20 @@ describe('management-helpers reel edit', () => {
   });
 });
 
+describe('management-helpers media edit', () => {
+  it('allows editing draft media only and builds media edit href', () => {
+    expect(
+      canEditStoryRow(baseRow({ type: 'Media', status: 'Draft' })),
+    ).toBe(true);
+    expect(
+      canEditStoryRow(baseRow({ type: 'Media', status: 'Pending' })),
+    ).toBe(false);
+    expect(
+      storyEditHref(baseRow({ type: 'Media', status: 'Draft', id: 'media-1' })),
+    ).toBe(`${ADMIN_CREATE_ROUTES.media}?id=media-1&type=media`);
+  });
+});
+
 describe('normalizeMyStoriesActionMessage', () => {
   it('keeps app-authored return messages unchanged', () => {
     expect(

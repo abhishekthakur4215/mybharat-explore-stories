@@ -42,15 +42,14 @@ export const ADMIN_CREATE_OPTIONS: AdminCreateOption[] = [
     actionLabel: 'Upload Reel',
     href: ADMIN_CREATE_ROUTES.reel,
   },
-  // Temporarily hidden — re-enable Media when ready.
-  // {
-  //   id: 'media',
-  //   title: 'Media',
-  //   description:
-  //     'Upload media & videos highlighting youth moments, activities, and achievements.',
-  //   actionLabel: 'Upload Media',
-  //   href: ADMIN_CREATE_ROUTES.media,
-  // },
+  {
+    id: 'media',
+    title: 'Media (Photos/Videos)',
+    description:
+      'Upload media & videos highlighting youth moments, activities, and achievements.',
+    actionLabel: 'Upload Media',
+    href: ADMIN_CREATE_ROUTES.media,
+  },
 ];
 
 export const ADMIN_STORY_TYPES = ['Article', 'Blog'] as const;

@@ -100,16 +100,33 @@ describe('JourneysExplorer', () => {
     ]);
     expect(screen.getAllByRole('article')).toHaveLength(8);
 
-    const galleryLinks = screen.getAllByRole('link', {
-      name: /Youth Campaign Rally/i,
-    });
-    expect(galleryLinks[0]).toHaveAttribute('href', '/gallery/gallery-1');
+    const page1Links = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('/gallery/'));
+    expect(page1Links).toHaveLength(8);
+    expect(
+      new Set(page1Links.map((link) => link.getAttribute('aria-label'))).size,
+    ).toBe(8);
+    expect(
+      screen.getByRole('link', {
+        name: /Youth Campaign Rally — Volunteers marching in Youth Campaign Rally in Delhi/i,
+      }),
+    ).toHaveAttribute('href', '/gallery/gallery-1');
 
     // Page 2 shows the remaining 4 photos (gallery-9 through gallery-12).
     await user.click(screen.getByRole('button', { name: 'Page 2' }));
     expect(screen.getAllByRole('article')).toHaveLength(4);
+    const page2Links = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('/gallery/'));
+    expect(page2Links).toHaveLength(4);
     expect(
-      screen.getByRole('link', { name: /Youth Campaign Rally/i }),
+      new Set(page2Links.map((link) => link.getAttribute('aria-label'))).size,
+    ).toBe(4);
+    expect(
+      screen.getByRole('link', {
+        name: /National Youth Unity March — Youth changemakers at National Youth Unity March in Chandigarh/i,
+      }),
     ).toHaveAttribute('href', '/gallery/gallery-9');
   });
 });

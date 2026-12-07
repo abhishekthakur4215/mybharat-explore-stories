@@ -26,6 +26,7 @@ import {
   savePodcastFromForm,
 } from '@/lib/api/podcast-write';
 import { encodeBlogIdParam } from '@/lib/id-crypto';
+import { saveStoredMediaItem } from '@/lib/admin/media-local-store';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 import { mapBlogsToAdminStoryRows } from '@/lib/mappers/blog-to-admin-row';
 import { mapArticleToAdminStoryRow } from '@/lib/mappers/article-to-admin-row';
@@ -224,6 +225,7 @@ async function selectContentType(label: string) {
 
 describe('SuccessStoriesManagement', () => {
   beforeEach(() => {
+    localStorage.clear();
     sessionStorage.clear();
     resetMyStoriesListCacheForTests();
     mockAppContext.user = { userId: 42, name: 'Test User' };
@@ -869,5 +871,43 @@ describe('SuccessStoriesManagement', () => {
         screen.queryByText('Blog queued for approval'),
       ).not.toBeInTheDocument();
     });
+  });
+
+  it('includes Media in Content Type filter alongside Article, Blog, Podcast, Reels and lists published media', async () => {
+    saveStoredMediaItem({
+      title: 'Youth Rally Album',
+      description: 'Photos from rally',
+      categories: ['Volunteering'],
+      files: [{ id: 'f1', name: 'Event.jpg', sizeLabel: '1.0 MB' }],
+      creatorName: 'Sneha Verma',
+      creatorType: 'MY Bharat Volunteer',
+      state: '',
+      district: '',
+      publishDate: '2026-07-15',
+      status: 'Pending',
+      authorUserId: '42',
+    });
+
+    const user = userEvent.setup();
+    render(<SuccessStoriesManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleBlog.blog_title)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Blog/i }));
+    const listbox = screen.getByRole('listbox', { name: 'Content Type' });
+    expect(within(listbox).getByText('Article')).toBeInTheDocument();
+    expect(within(listbox).getByText('Blog')).toBeInTheDocument();
+    expect(within(listbox).getByText('Podcast')).toBeInTheDocument();
+    expect(within(listbox).getByText('Reels')).toBeInTheDocument();
+    expect(within(listbox).getByText('Media')).toBeInTheDocument();
+
+    await user.click(within(listbox).getByText('Media'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Youth Rally Album')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Pending')).toBeInTheDocument();
   });
 });

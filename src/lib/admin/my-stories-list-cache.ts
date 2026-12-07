@@ -86,6 +86,8 @@ export function invalidateMyStoriesListCache(
   staleTypes.add('article');
   staleTypes.add('written');
   staleTypes.add('podcast');
+  staleTypes.add('reel');
+  staleTypes.add('media');
   listCache.clear();
 }
 

@@ -1,11 +1,10 @@
-import { JOURNEY_STORIES, type JourneyItem } from '@/data/journeys';
+import {
+  JOURNEY_STORIES,
+  type JourneyGalleryPhoto,
+  type JourneyItem,
+} from '@/data/journeys';
 
-export type GalleryDetailPhoto = {
-  id: string;
-  imageSrc: string;
-  imageAlt: string;
-  caption: string;
-};
+export type GalleryDetailPhoto = JourneyGalleryPhoto;
 
 export type GalleryDetailContent = {
   id: string;
@@ -30,6 +29,12 @@ const DEFAULT_GALLERY_TAGS = [
   'Fundraising Events',
 ];
 
+/** Maximum photos rendered inside a gallery album body. */
+export const MAX_GALLERY_ALBUM_PHOTOS = 4;
+
+/** Maximum related cards rendered in the "More Posts" grid. */
+export const MAX_GALLERY_MORE_POSTS = 4;
+
 export function getGalleryDetailRoute(id: string): string {
   return `/gallery/${encodeURIComponent(id)}`;
 }
@@ -53,9 +58,65 @@ function toGalleryDetailPhoto(item: JourneyItem): GalleryDetailPhoto {
   };
 }
 
+function dedupePhotosBySrc(
+  photos: readonly GalleryDetailPhoto[],
+  limit: number,
+): GalleryDetailPhoto[] {
+  const seenSrc = new Set<string>();
+  const result: GalleryDetailPhoto[] = [];
+  for (const photo of photos) {
+    if (!photo.imageSrc || seenSrc.has(photo.imageSrc)) continue;
+    seenSrc.add(photo.imageSrc);
+    result.push(photo);
+    if (result.length >= limit) break;
+  }
+  return result;
+}
+
+function buildAlbumPhotos(
+  selected: JourneyItem,
+  rotated: readonly JourneyItem[],
+): GalleryDetailPhoto[] {
+  if (selected.photos?.length) {
+    return dedupePhotosBySrc(selected.photos, MAX_GALLERY_ALBUM_PHOTOS);
+  }
+
+  // Seed fallback before production Media API: keep the selected cover photo
+  // first and fill up to MAX_GALLERY_ALBUM_PHOTOS with distinct CDN images.
+  const candidates = [selected, ...rotated.filter((item) => item.id !== selected.id)];
+  return dedupePhotosBySrc(
+    candidates.map(toGalleryDetailPhoto),
+    MAX_GALLERY_ALBUM_PHOTOS,
+  );
+}
+
+function buildMorePosts(
+  selected: JourneyItem,
+  rotated: readonly JourneyItem[],
+): JourneyItem[] {
+  const seenThumbSrc = new Set<string>();
+  const morePosts: JourneyItem[] = [];
+
+  for (const item of rotated) {
+    if (item.id === selected.id) continue;
+    if (!item.imageSrc || seenThumbSrc.has(item.imageSrc)) continue;
+    seenThumbSrc.add(item.imageSrc);
+    morePosts.push(item);
+    if (morePosts.length >= MAX_GALLERY_MORE_POSTS) break;
+  }
+
+  return morePosts;
+}
+
 /**
- * Builds the Photo Gallery detail payload for `id`, placing the clicked photo
- * first in `photos` followed by other distinct gallery photos.
+ * Gallery album contract (shared by seed data and future Media API mappers):
+ * - Each `JourneyItem` in `JOURNEY_STORIES.gallery` is its own standalone
+ *   story/album with a unique `id`, `title`, and `imageAlt`.
+ * - `photos` contains only the album's own photos (from `selected.photos` when
+ *   supplied by the Media API; otherwise a deduped seed fallback capped at
+ *   `MAX_GALLERY_ALBUM_PHOTOS`), with the cover photo first.
+ * - `morePosts` excludes the current story `id`, dedupes cards by thumbnail
+ *   `imageSrc`, and caps at `MAX_GALLERY_MORE_POSTS`.
  */
 export function getGalleryDetailById(id: string): GalleryDetailContent | null {
   const items = JOURNEY_STORIES.gallery;
@@ -68,17 +129,6 @@ export function getGalleryDetailById(id: string): GalleryDetailContent | null {
     ...items.slice(0, selectedIndex),
   ];
 
-  // Keep the clicked photo first, then include distinct photos from the album.
-  const seenSrc = new Set<string>([selected.imageSrc]);
-  const orderedItems: JourneyItem[] = [selected];
-
-  for (const item of rotated) {
-    if (item.id === selected.id) continue;
-    if (seenSrc.has(item.imageSrc)) continue;
-    seenSrc.add(item.imageSrc);
-    orderedItems.push(item);
-  }
-
   return {
     id: selected.id,
     tags: selected.tags?.length ? selected.tags : DEFAULT_GALLERY_TAGS,
@@ -87,9 +137,9 @@ export function getGalleryDetailById(id: string): GalleryDetailContent | null {
     author: selected.author,
     location: selected.location,
     date: selected.date,
-    views: selected.views?.trim() || '',
+    views: selected.views?.trim() || undefined,
     likes: formatLikesLabel(selected.likes),
-    photos: orderedItems.map(toGalleryDetailPhoto),
-    morePosts: items,
+    photos: buildAlbumPhotos(selected, rotated),
+    morePosts: buildMorePosts(selected, rotated),
   };
 }
