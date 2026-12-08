@@ -1,0 +1,43 @@
+# ===============================
+# Stage 1: Build Next.js App
+# ===============================
+FROM node:24.22.2-alpine AS builder
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm install
+
+COPY . .
+COPY beta/.env .
+# In builder stage, ensure public exists
+RUN mkdir -p /app/public
+
+RUN npm run build
+
+# ===============================
+# Stage 2: Production Image
+# ===============================
+FROM node:24.22.2-alpine
+
+# Install nginx
+RUN apk add --no-cache nginx bash curl
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+# Copy Next build
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/next.config.* ./
+# Copy nginx config
+COPY beta/nginx.conf /etc/nginx/nginx.conf
+
+# Expose nginx port
+EXPOSE 80
+
+# Start both nginx and next
+CMD sh -c "npm start & nginx -g 'daemon off;'"
