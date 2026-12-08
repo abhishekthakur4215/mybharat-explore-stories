@@ -196,7 +196,12 @@ describe('JourneysSection lazy per-tab fetch', () => {
     it('opens at 6 per page with 3 / 6 / 12 / 18 options', async () => {
       await openReels();
 
-      expect(loadJourneyReelPage).toHaveBeenLastCalledWith(1, 6, expect.anything());
+      expect(loadJourneyReelPage).toHaveBeenLastCalledWith(
+        1,
+        6,
+        expect.anything(),
+        { token: undefined },
+      );
       expect(screen.getByLabelText('Items per page')).toHaveValue('6');
       expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
         '3',
@@ -211,7 +216,12 @@ describe('JourneysSection lazy per-tab fetch', () => {
 
       await user.selectOptions(screen.getByLabelText('Items per page'), '12');
       await waitFor(() => {
-        expect(loadJourneyReelPage).toHaveBeenLastCalledWith(1, 12, expect.anything());
+        expect(loadJourneyReelPage).toHaveBeenLastCalledWith(
+          1,
+          12,
+          expect.anything(),
+          { token: undefined },
+        );
       });
 
       // Other tabs keep their own options.
@@ -220,7 +230,12 @@ describe('JourneysSection lazy per-tab fetch', () => {
       await waitFor(() => {
         expect(screen.getByLabelText('Items per page')).toHaveValue('6');
       });
-      expect(loadJourneyReelPage).toHaveBeenLastCalledWith(1, 6, expect.anything());
+      expect(loadJourneyReelPage).toHaveBeenLastCalledWith(
+        1,
+        6,
+        expect.anything(),
+        { token: undefined },
+      );
     });
   });
 

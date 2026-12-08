@@ -45,7 +45,7 @@ export const JOURNEYS_CONTENT = {
 } as const;
 
 /** Flip to `true` when a Journeys tab should appear again. */
-export const SHOW_JOURNEY_VIDEOS_TAB = false;
+export const SHOW_JOURNEY_VIDEOS_TAB = true;
 export const SHOW_JOURNEY_GALLERY_TAB = true;
 export const SHOW_JOURNEY_REELS_TAB = true;
 

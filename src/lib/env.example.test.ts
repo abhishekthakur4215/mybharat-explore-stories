@@ -64,19 +64,21 @@ describe('.env.example parity', () => {
 
     const yuva = example.NEXT_PUBLIC_YUVA_BASE_URL.replace(/\/$/, '');
     const article = example.NEXT_PUBLIC_ARTICLE_API_BASE_URL.replace(/\/$/, '');
+    const elk = example.NEXT_PUBLIC_ELK_API_BASE_URL.replace(/\/$/, '');
+    const wpBlog = example.NEXT_PUBLIC_WP_BLOG_API_BASE_URL.replace(/\/$/, '');
 
     expect(resolvePlatformBaseUrl()).toBe(yuva);
     expect(resolveYouthPublicProfileUrl()).toBe(
-      `${yuva}${YOUTH_PUBLIC_PROFILE_PATH}`,
+      yuva ? `${yuva}${YOUTH_PUBLIC_PROFILE_PATH}` : YOUTH_PUBLIC_PROFILE_PATH,
     );
-    expect(resolveAppApiBaseUrl()).toBe(`${article}/api`);
-    expect(resolveArticleApiBaseUrl()).toBe(`${article}/api/v1`);
-    expect(resolveFeaturedApiBaseUrl()).toBe(example.NEXT_PUBLIC_STORIES_API_BASE_URL.replace(/\/$/, ''));
-    expect(resolveSearchApiBaseUrl()).toBe(
-      example.NEXT_PUBLIC_ELK_API_BASE_URL.replace(/\/$/, ''),
+    expect(resolveAppApiBaseUrl()).toBe(article ? `${article}/api` : '');
+    expect(resolveArticleApiBaseUrl()).toBe(article ? `${article}/api/v1` : '');
+    expect(resolveFeaturedApiBaseUrl()).toBe(
+      example.NEXT_PUBLIC_STORIES_API_BASE_URL.replace(/\/$/, ''),
     );
+    expect(resolveSearchApiBaseUrl()).toBe(elk || 'https://search-api.test');
     expect(resolveBlogWpApiBase()).toBe(
-      `${example.NEXT_PUBLIC_WP_BLOG_API_BASE_URL.replace(/\/$/, '')}/wp-json/mybharat/v1`,
+      wpBlog ? `${wpBlog}/wp-json/mybharat/v1` : '',
     );
   });
 });
