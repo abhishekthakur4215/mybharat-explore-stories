@@ -173,7 +173,7 @@ describe('blog-moderation API', () => {
     for (const body of cases) {
       server.use(
         rest.post('https://wp.test/update-blog', (_req, res, ctx) =>
-          res(ctx.json(body)),
+          res(ctx.json(body as Record<string, unknown>)),
         ),
       );
       await expect(

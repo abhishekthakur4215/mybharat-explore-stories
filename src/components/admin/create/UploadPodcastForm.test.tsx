@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { UploadPodcastForm } from '@/components/admin/create/UploadPodcastForm';
@@ -11,6 +11,10 @@ jest.mock('@/lib/api/written-story-categories', () => ({
 }));
 
 describe('UploadPodcastForm', () => {
+  beforeEach(() => {
+    jest.useRealTimers();
+  });
+
   it('renders step 1 Podcast Details center section', () => {
     render(
       <AppProvider>
@@ -62,21 +66,21 @@ describe('UploadPodcastForm', () => {
   });
 
   it('removes the middle guest on step 2 instead of the last guest', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(
       <AppProvider>
         <UploadPodcastForm />
       </AppProvider>,
     );
 
-    await user.type(
-      screen.getByLabelText(/Podcast Title/i),
-      'Youth Voices Weekly',
-    );
-    await user.type(
-      screen.getByLabelText(/Short Description/i),
-      'A short introduction about this podcast episode.',
-    );
+    fireEvent.change(screen.getByLabelText(/Podcast Title/i), {
+      target: { value: 'Youth Voices Weekly' },
+    });
+    fireEvent.change(screen.getByLabelText(/Short Description/i), {
+      target: {
+        value: 'A short introduction about this podcast episode.',
+      },
+    });
 
     await user.click(await screen.findByRole('button', { name: 'Education' }));
     await user.click(screen.getByRole('button', { name: /^Next$/i }));
@@ -90,9 +94,9 @@ describe('UploadPodcastForm', () => {
 
     const nameInputs = screen.getAllByLabelText('Guest Name');
     expect(nameInputs).toHaveLength(3);
-    await user.type(nameInputs[0], 'First');
-    await user.type(nameInputs[1], 'Second');
-    await user.type(nameInputs[2], 'Third');
+    fireEvent.change(nameInputs[0], { target: { value: 'First' } });
+    fireEvent.change(nameInputs[1], { target: { value: 'Second' } });
+    fireEvent.change(nameInputs[2], { target: { value: 'Third' } });
 
     await user.click(screen.getByRole('button', { name: 'Remove guest Second' }));
 

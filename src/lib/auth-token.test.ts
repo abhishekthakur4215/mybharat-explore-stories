@@ -3,28 +3,34 @@ import Cookies from 'js-cookie';
 import { authHeadersFromToken, podcastAuthHeadersFromToken, readAuthToken, readDevOnlyEnvToken } from '@/lib/auth-token';
 
 jest.mock('js-cookie', () => ({
-  get: jest.fn(),
+  get: jest.fn<string | undefined, [name?: string]>(),
 }));
 
 describe('auth-token', () => {
-  const cookies = Cookies as jest.Mocked<typeof Cookies>;
+  const cookies = Cookies as unknown as {
+    get: jest.Mock<string | undefined, [name?: string]>;
+  };
 
   beforeEach(() => {
     cookies.get.mockReset();
   });
 
   it('prefers explicit token over cookie and env fallback', () => {
-    cookies.get.mockReturnValue('cookie-token');
+    cookies.get.mockImplementation((name?: string) =>
+      name === 'token' ? 'cookie-token' : undefined,
+    );
     expect(readAuthToken('  explicit  ', 'env-token')).toBe('explicit');
   });
 
   it('reads browser cookie when no explicit token', () => {
-    cookies.get.mockReturnValue('  cookie-token  ');
+    cookies.get.mockImplementation((name?: string) =>
+      name === 'token' ? '  cookie-token  ' : undefined,
+    );
     expect(readAuthToken(undefined, 'env-token')).toBe('cookie-token');
   });
 
   it('falls back to env when cookie is missing', () => {
-    cookies.get.mockReturnValue(undefined);
+    cookies.get.mockImplementation(() => undefined);
     expect(readAuthToken(undefined, ' env-token ')).toBe('env-token');
   });
 
@@ -40,9 +46,8 @@ describe('auth-token', () => {
   });
 
   it('returns empty dev token fallback in production', () => {
-    const previous = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'production';
+    const nodeEnv = jest.replaceProperty(process.env, 'NODE_ENV', 'production');
     expect(readDevOnlyEnvToken('FEATURED_API_TOKEN')).toBe('');
-    process.env.NODE_ENV = previous;
+    nodeEnv.restore();
   });
 });
