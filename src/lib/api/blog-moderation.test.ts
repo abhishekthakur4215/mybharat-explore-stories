@@ -162,7 +162,7 @@ describe('blog-moderation API', () => {
   });
 
   it('accepts HTTP 200 update-blog envelopes that are not status_code 200', async () => {
-    const cases: unknown[] = [
+    const cases: Record<string, unknown>[] = [
       { status_code: 1, message: 'Published' },
       { status_code: 2, message: 'Rejected' },
       { status_code: 202, message: 'Queued' },

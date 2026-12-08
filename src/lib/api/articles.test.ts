@@ -676,13 +676,16 @@ describe("articles API client", () => {
       to_date: "2026-08-31",
     });
 
-    expect(capturedBody).toMatchObject({ page: 1, limit: 4 });
-    expect(capturedBody?.filters).toMatchObject({
+    const body = capturedBody as {
+      filters?: { category_id?: number[] };
+      page?: number;
+      limit?: number;
+    } | null;
+    expect(body).toMatchObject({ page: 1, limit: 4 });
+    expect(body?.filters).toMatchObject({
       from_date: "2026-07-01",
       to_date: "2026-08-31",
     });
-    expect(
-      Array.isArray((capturedBody?.filters as { category_id?: number[] })?.category_id),
-    ).toBe(true);
+    expect(Array.isArray(body?.filters?.category_id)).toBe(true);
   });
 });

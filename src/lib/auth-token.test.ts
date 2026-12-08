@@ -7,24 +7,27 @@ jest.mock('js-cookie', () => ({
 }));
 
 describe('auth-token', () => {
-  const cookies = Cookies as jest.Mocked<typeof Cookies>;
+  const getCookie = Cookies.get as unknown as jest.Mock<
+    string | undefined,
+    [string?]
+  >;
 
   beforeEach(() => {
-    cookies.get.mockReset();
+    getCookie.mockReset();
   });
 
   it('prefers explicit token over cookie and env fallback', () => {
-    cookies.get.mockReturnValue('cookie-token');
+    getCookie.mockReturnValue('cookie-token');
     expect(readAuthToken('  explicit  ', 'env-token')).toBe('explicit');
   });
 
   it('reads browser cookie when no explicit token', () => {
-    cookies.get.mockReturnValue('  cookie-token  ');
+    getCookie.mockReturnValue('  cookie-token  ');
     expect(readAuthToken(undefined, 'env-token')).toBe('cookie-token');
   });
 
   it('falls back to env when cookie is missing', () => {
-    cookies.get.mockReturnValue(undefined);
+    getCookie.mockReturnValue(undefined);
     expect(readAuthToken(undefined, ' env-token ')).toBe('env-token');
   });
 
@@ -41,8 +44,17 @@ describe('auth-token', () => {
 
   it('returns empty dev token fallback in production', () => {
     const previous = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'production';
-    expect(readDevOnlyEnvToken('FEATURED_API_TOKEN')).toBe('');
-    process.env.NODE_ENV = previous;
+    Object.defineProperty(process.env, 'NODE_ENV', {
+      value: 'production',
+      configurable: true,
+    });
+    try {
+      expect(readDevOnlyEnvToken('FEATURED_API_TOKEN')).toBe('');
+    } finally {
+      Object.defineProperty(process.env, 'NODE_ENV', {
+        value: previous,
+        configurable: true,
+      });
+    }
   });
 });

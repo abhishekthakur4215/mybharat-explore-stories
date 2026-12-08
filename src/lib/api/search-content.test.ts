@@ -58,12 +58,17 @@ describe('search-content API', () => {
       fetchBlogByIdFromSearchApi(sampleBlogItem.blog_id),
     ).resolves.toMatchObject({ blog_id: sampleBlogItem.blog_id });
 
-    expect(requestBody).toMatchObject({
+    const body = requestBody as {
+      page?: number;
+      limit?: number;
+      filters?: Record<string, unknown>;
+    } | null;
+    expect(body).toMatchObject({
       page: 1,
       limit: 1,
       filters: { id: sampleBlogItem.blog_id },
     });
-    expect(requestBody?.filters).not.toHaveProperty('blog_status');
+    expect(body?.filters).not.toHaveProperty('blog_status');
   });
 
   it('returns null for missing blog', async () => {

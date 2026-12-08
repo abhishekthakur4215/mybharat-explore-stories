@@ -52,7 +52,11 @@ describe('loginRedirect', () => {
       expect.any(Object),
     );
 
-    jest.mocked(Cookies.get).mockImplementation((name) => {
+    const getCookie = Cookies.get as unknown as jest.Mock<
+      string | undefined,
+      [string?]
+    >;
+    getCookie.mockImplementation((name?: string) => {
       if (name === redirectFlagCookie) return redirectFlagAcceptValue;
       if (name === redirectUrlCookie) {
         return 'http://localhost/success-stories/';
@@ -68,7 +72,11 @@ describe('loginRedirect', () => {
   });
 
   it('drops a stored URL that is no longer allowed', () => {
-    jest.mocked(Cookies.get).mockImplementation((name) =>
+    const getCookie = Cookies.get as unknown as jest.Mock<
+      string | undefined,
+      [string?]
+    >;
+    getCookie.mockImplementation((name?: string) =>
       name === redirectUrlCookie ? 'https://evil.example' : undefined,
     );
     expect(getPostLoginRedirectCookies().url).toBeUndefined();

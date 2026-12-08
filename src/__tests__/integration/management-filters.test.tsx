@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { SuccessStoriesManagement } from '@/components/admin/management/SuccessStoriesManagement';
 import { fetchMyBlogs } from '@/lib/api/blog-moderation';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
+import type { BlogApiItem } from '@/types/blog';
 
 const mockReplace = jest.fn();
 
@@ -80,32 +81,49 @@ const mockGetBlogEngagementBatchBrowser =
     typeof getBlogEngagementBatchBrowser
   >;
 
-const publishedBlog = {
+function makeBlogItem(
+  overrides: Pick<
+    BlogApiItem,
+    'blog_id' | 'blog_title' | 'blog_status' | 'category_name' | 'author_name' | 'posted_date'
+  >,
+): BlogApiItem {
+  return {
+    blog_description: '',
+    category_id: 1,
+    blog_cover_image: '',
+    author_user_id: 42,
+    author_user_mbp_id: 'MBP42',
+    blog_post_code: overrides.blog_id,
+    ...overrides,
+  };
+}
+
+const publishedBlog = makeBlogItem({
   blog_id: 1,
   blog_title: 'Learning Today, Leading Tomorrow',
   blog_status: 1,
   category_name: 'Health Tech',
   author_name: 'Author One',
   posted_date: '2026-07-15',
-};
+});
 
-const draftBlogOne = {
+const draftBlogOne = makeBlogItem({
   blog_id: 2,
   blog_title: 'Tech Innovations Transforming Healthcare',
   blog_status: 4,
   category_name: 'Health Tech',
   author_name: 'Author Two',
   posted_date: '2026-07-10',
-};
+});
 
-const draftBlogTwo = {
+const draftBlogTwo = makeBlogItem({
   blog_id: 3,
   blog_title: 'The Future of Renewable Energy',
   blog_status: 4,
   category_name: 'Environment',
   author_name: 'Author Three',
   posted_date: '2026-07-08',
-};
+});
 
 const allBlogs = [publishedBlog, draftBlogOne, draftBlogTwo];
 
