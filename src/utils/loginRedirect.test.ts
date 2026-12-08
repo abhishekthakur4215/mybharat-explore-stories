@@ -16,15 +16,20 @@ import {
 jest.mock('js-cookie', () => ({
   __esModule: true,
   default: {
-    get: jest.fn(),
+    get: jest.fn<string | undefined, [name?: string]>(),
     set: jest.fn(),
     remove: jest.fn(),
   },
 }));
 
 describe('loginRedirect', () => {
+  const cookieGet = Cookies.get as unknown as jest.Mock<
+    string | undefined,
+    [name?: string]
+  >;
+
   afterEach(() => {
-    jest.mocked(Cookies.get).mockReset();
+    cookieGet.mockReset();
     jest.mocked(Cookies.set).mockReset();
     jest.mocked(Cookies.remove).mockReset();
   });
@@ -52,11 +57,15 @@ describe('loginRedirect', () => {
       expect.any(Object),
     );
 
+<<<<<<< HEAD
     const getCookie = Cookies.get as unknown as jest.Mock<
       string | undefined,
       [string?]
     >;
     getCookie.mockImplementation((name?: string) => {
+=======
+    cookieGet.mockImplementation((name?: string) => {
+>>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
       if (name === redirectFlagCookie) return redirectFlagAcceptValue;
       if (name === redirectUrlCookie) {
         return 'http://localhost/success-stories/';
@@ -72,11 +81,15 @@ describe('loginRedirect', () => {
   });
 
   it('drops a stored URL that is no longer allowed', () => {
+<<<<<<< HEAD
     const getCookie = Cookies.get as unknown as jest.Mock<
       string | undefined,
       [string?]
     >;
     getCookie.mockImplementation((name?: string) =>
+=======
+    cookieGet.mockImplementation((name?: string) =>
+>>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
       name === redirectUrlCookie ? 'https://evil.example' : undefined,
     );
     expect(getPostLoginRedirectCookies().url).toBeUndefined();

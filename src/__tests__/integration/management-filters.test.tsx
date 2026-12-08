@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useSearchParams } from 'next/navigation';
 
 import { SuccessStoriesManagement } from '@/components/admin/management/SuccessStoriesManagement';
+import { sampleBlogItem } from '@/fixtures/blog';
 import { fetchMyBlogs } from '@/lib/api/blog-moderation';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
 import type { BlogApiItem } from '@/types/blog';
@@ -81,6 +82,7 @@ const mockGetBlogEngagementBatchBrowser =
     typeof getBlogEngagementBatchBrowser
   >;
 
+<<<<<<< HEAD
 function makeBlogItem(
   overrides: Pick<
     BlogApiItem,
@@ -99,6 +101,18 @@ function makeBlogItem(
 }
 
 const publishedBlog = makeBlogItem({
+=======
+function managementBlog(
+  patch: Pick<
+    BlogApiItem,
+  'blog_id' | 'blog_title' | 'blog_status' | 'category_name' | 'author_name' | 'posted_date'
+  >,
+): BlogApiItem {
+  return { ...sampleBlogItem, ...patch };
+}
+
+const publishedBlog = managementBlog({
+>>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
   blog_id: 1,
   blog_title: 'Learning Today, Leading Tomorrow',
   blog_status: 1,
@@ -107,7 +121,11 @@ const publishedBlog = makeBlogItem({
   posted_date: '2026-07-15',
 });
 
+<<<<<<< HEAD
 const draftBlogOne = makeBlogItem({
+=======
+const draftBlogOne = managementBlog({
+>>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
   blog_id: 2,
   blog_title: 'Tech Innovations Transforming Healthcare',
   blog_status: 4,
@@ -116,7 +134,11 @@ const draftBlogOne = makeBlogItem({
   posted_date: '2026-07-10',
 });
 
+<<<<<<< HEAD
 const draftBlogTwo = makeBlogItem({
+=======
+const draftBlogTwo = managementBlog({
+>>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
   blog_id: 3,
   blog_title: 'The Future of Renewable Energy',
   blog_status: 4,

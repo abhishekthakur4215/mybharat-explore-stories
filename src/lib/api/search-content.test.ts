@@ -35,15 +35,16 @@ describe('search-content API', () => {
   });
 
   it('posts blog detail lookup with id filter only', async () => {
-    let requestBody: {
+    type BlogSearchRequestBody = {
       page?: number;
       limit?: number;
       filters?: Record<string, unknown>;
-    } | null = null;
+    };
+    let requestBody: BlogSearchRequestBody | null = null;
 
     server.use(
       rest.post('https://search-api.test/blogs', async (req, res, ctx) => {
-        requestBody = (await req.json()) as typeof requestBody;
+        requestBody = (await req.json()) as BlogSearchRequestBody;
         return res(
           ctx.json({
             statusCode: 201,
@@ -58,17 +59,27 @@ describe('search-content API', () => {
       fetchBlogByIdFromSearchApi(sampleBlogItem.blog_id),
     ).resolves.toMatchObject({ blog_id: sampleBlogItem.blog_id });
 
+<<<<<<< HEAD
     const body = requestBody as {
       page?: number;
       limit?: number;
       filters?: Record<string, unknown>;
     } | null;
     expect(body).toMatchObject({
+=======
+    expect(requestBody).not.toBeNull();
+    const blogSearchRequest = requestBody as unknown as BlogSearchRequestBody;
+    expect(blogSearchRequest).toMatchObject({
+>>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
       page: 1,
       limit: 1,
       filters: { id: sampleBlogItem.blog_id },
     });
+<<<<<<< HEAD
     expect(body?.filters).not.toHaveProperty('blog_status');
+=======
+    expect(blogSearchRequest.filters).not.toHaveProperty('blog_status');
+>>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
   });
 
   it('returns null for missing blog', async () => {

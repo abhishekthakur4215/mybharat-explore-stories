@@ -45,7 +45,7 @@ describe('states-districts CDN helpers', () => {
             { id: 2, name: 'DELHI', lgdcode: 7 },
             { id: 1, name: 'ANDHRA PRADESH', lgdcode: 28 },
           ],
-        };
+        } as Response;
       }
       if (url.includes('/states/1/districts.json')) {
         return {
@@ -53,7 +53,7 @@ describe('states-districts CDN helpers', () => {
           json: async () => [
             { id: 20, name: 'ANANTAPUR', state_id: 1, lgdcode: 88 },
           ],
-        };
+        } as Response;
       }
       if (url.includes('/states/2/districts.json')) {
         return {
@@ -61,10 +61,15 @@ describe('states-districts CDN helpers', () => {
           json: async () => [
             { id: 10, name: 'NEW DELHI', state_id: 2, lgdcode: 77 },
           ],
-        };
+        } as Response;
       }
+<<<<<<< HEAD
       return { ok: false, status: 404, json: async () => ({}) };
     }) as unknown as typeof global.fetch;
+=======
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    }) as typeof fetch;
+>>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
 
     const states = await fetchMasterStates();
     expect(states.map((state) => state.name)).toEqual([
@@ -97,7 +102,7 @@ describe('states-districts CDN helpers', () => {
       ok: false,
       status: 403,
       json: async () => ({}),
-    });
+    } as Response);
 
     await expect(fetchMasterDistricts(999)).resolves.toEqual([]);
     await expect(fetchMasterDistricts(999)).resolves.toEqual([]);

@@ -657,12 +657,15 @@ describe("articles API client", () => {
   });
 
   it("builds the ELK filters object with category id and dates", async () => {
-    let capturedBody:
-      | { filters?: Record<string, unknown>; page?: number; limit?: number }
-      | null = null;
+    type CapturedSearchBody = {
+      filters?: Record<string, unknown>;
+      page?: number;
+      limit?: number;
+    };
+    let capturedBody: CapturedSearchBody | null = null;
     server.use(
       rest.post(`${SEARCH_API}/articles`, async (req, res, ctx) => {
-        capturedBody = (await req.json()) as typeof capturedBody;
+        capturedBody = (await req.json()) as CapturedSearchBody;
         return res(ctx.json({ total: 0, records: [] }));
       }),
     );
@@ -676,6 +679,7 @@ describe("articles API client", () => {
       to_date: "2026-08-31",
     });
 
+<<<<<<< HEAD
     const body = capturedBody as {
       filters?: { category_id?: number[] };
       page?: number;
@@ -687,5 +691,17 @@ describe("articles API client", () => {
       to_date: "2026-08-31",
     });
     expect(Array.isArray(body?.filters?.category_id)).toBe(true);
+=======
+    expect(capturedBody).not.toBeNull();
+    const searchRequest = capturedBody as unknown as CapturedSearchBody;
+    expect(searchRequest).toMatchObject({ page: 1, limit: 4 });
+    expect(searchRequest.filters).toMatchObject({
+      from_date: "2026-07-01",
+      to_date: "2026-08-31",
+    });
+    expect(
+      Array.isArray((searchRequest.filters as { category_id?: number[] })?.category_id),
+    ).toBe(true);
+>>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
   });
 });
