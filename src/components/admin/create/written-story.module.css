@@ -1701,12 +1701,24 @@
 }
 
 .uploadBtnDisabled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  height: 40px;
+  padding: 8px 20px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #f5f5f5;
+  color: #868686;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
   opacity: 0.5;
-  cursor: not-allowed !important;
+  cursor: not-allowed;
   pointer-events: none;
-  border-color: #d9d9d9 !important;
-  color: #868686 !important;
-  background: #f5f5f5 !important;
+  box-shadow: none;
 }
 
 .fileInput {

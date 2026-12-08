@@ -218,13 +218,12 @@ describe('UploadMediaForm', () => {
     await waitFor(() => expect(mockFetchMasterDistricts).toHaveBeenCalledWith(5));
 
     await user.click(screen.getByRole('radio', { name: 'Video' }));
-    await user.type(
-      screen.getByPlaceholderText('Enter media title'),
-      'Youth Video Highlight',
-    );
-    await user.type(
+    fireEvent.change(screen.getByPlaceholderText('Enter media title'), {
+      target: { value: 'Youth Video Highlight' },
+    });
+    fireEvent.change(
       screen.getByPlaceholderText('Write a short description about this moment'),
-      'Highlights video from campus drive.',
+      { target: { value: 'Highlights video from campus drive.' } },
     );
     await user.click(await screen.findByRole('button', { name: 'Volunteering' }));
     await user.click(screen.getByRole('button', { name: /Tags/i }));
@@ -248,12 +247,16 @@ describe('UploadMediaForm', () => {
 
     // Switch to Add Video URL
     await user.click(screen.getByRole('tab', { name: 'Add Video URL' }));
-    await user.type(
+    fireEvent.change(
       screen.getByPlaceholderText('Paste YouTube or direct video URL'),
-      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      { target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } },
     );
-    await user.type(screen.getByLabelText('Creator Name'), 'Sneha Verma');
-    await user.type(screen.getByLabelText('Location'), 'New Delhi');
+    fireEvent.change(screen.getByLabelText('Creator Name'), {
+      target: { value: 'Sneha Verma' },
+    });
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'New Delhi' },
+    });
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(

@@ -426,14 +426,13 @@ export function MediaFileUploadZone({
           <p className={styles.uploadHint}>{hint}</p>
           <div className={styles.uploadDivider}>Or</div>
           <label
-            className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.uploadBtn} ${
-              uploadDisabled ? styles.uploadBtnDisabled : ''
-            }`}
+            className={
+              uploadDisabled
+                ? styles.uploadBtnDisabled
+                : `ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.uploadBtn}`
+            }
             htmlFor={uploadDisabled ? undefined : id}
             aria-disabled={uploadDisabled || undefined}
-            style={
-              uploadDisabled ? { pointerEvents: 'none', opacity: 0.6 } : undefined
-            }
           >
             <CloudUploadIcon />
             {uploading ? 'Uploading…' : 'Upload'}

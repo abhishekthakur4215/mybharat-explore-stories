@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { ReturnNavLink } from '@/components/navigation/ReturnNavLink';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -1397,8 +1398,13 @@ export function UploadMediaForm() {
                         htmlFor={ids.creatorImage}
                       >
                         {creatorImagePreview ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- local creator preview
-                          <img src={creatorImagePreview} alt="" />
+                          <Image
+                            src={creatorImagePreview}
+                            alt=""
+                            width={48}
+                            height={48}
+                            unoptimized
+                          />
                         ) : (
                           <CameraIcon />
                         )}
