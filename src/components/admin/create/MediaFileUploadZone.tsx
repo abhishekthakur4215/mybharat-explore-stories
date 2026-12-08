@@ -81,6 +81,10 @@ type MediaFileUploadZoneProps = {
   maxSizeBytes?: number;
   /** Shown when a selected file exceeds `maxSizeBytes`. */
   maxSizeError?: string;
+  /** Maximum number of files allowed when `multiple` is enabled. */
+  maxFiles?: number;
+  /** Shown when selecting files would exceed `maxFiles`. */
+  maxFilesError?: string;
   /** Shown when file type is not allowed by `accept`. */
   acceptError?: string;
   /** Parent form validation failed for this control. */
@@ -212,6 +216,8 @@ export function MediaFileUploadZone({
   inputId,
   maxSizeBytes,
   maxSizeError,
+  maxFiles,
+  maxFilesError,
   acceptError,
   invalid,
   externalError,
@@ -225,6 +231,9 @@ export function MediaFileUploadZone({
   const [isDragging, setIsDragging] = useState(false);
   const dragDepthRef = useRef(0);
   const displayError = error ?? externalError ?? null;
+  const maxFilesReached =
+    multiple && maxFiles != null && files.length >= maxFiles;
+  const uploadDisabled = disabled || uploading || maxFilesReached;
 
   function addFiles(fileList: FileList | null) {
     if (!fileList?.length || disabled || uploading) return;
@@ -255,6 +264,14 @@ export function MediaFileUploadZone({
       return;
     }
 
+    if (multiple && maxFiles != null && files.length + selected.length > maxFiles) {
+      const msg =
+        maxFilesError ?? `You can upload a maximum of ${maxFiles} files.`;
+      setError(msg);
+      setToastError(msg);
+      return;
+    }
+
     setError(null);
     setToastError(null);
     const next = filesFromFileList(fileList);
@@ -275,6 +292,7 @@ export function MediaFileUploadZone({
   function onDragEnter(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     event.stopPropagation();
+    if (uploadDisabled) return;
     dragDepthRef.current += 1;
     if (event.dataTransfer.types.includes('Files')) {
       setIsDragging(true);
@@ -408,10 +426,13 @@ export function MediaFileUploadZone({
           <p className={styles.uploadHint}>{hint}</p>
           <div className={styles.uploadDivider}>Or</div>
           <label
-            className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.uploadBtn}`}
-            htmlFor={disabled || uploading ? undefined : id}
-            aria-disabled={disabled || uploading || undefined}
-            style={disabled || uploading ? { pointerEvents: 'none', opacity: 0.6 } : undefined}
+            className={
+              uploadDisabled
+                ? styles.uploadBtnDisabled
+                : `ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.uploadBtn}`
+            }
+            htmlFor={uploadDisabled ? undefined : id}
+            aria-disabled={uploadDisabled || undefined}
           >
             <CloudUploadIcon />
             {uploading ? 'Uploading…' : 'Upload'}
@@ -425,7 +446,7 @@ export function MediaFileUploadZone({
         type="file"
         accept={accept}
         multiple={multiple}
-        disabled={disabled || uploading}
+        disabled={uploadDisabled}
         onChange={(event) => {
           addFiles(event.target.files);
           event.target.value = '';

@@ -887,6 +887,19 @@ describe('SuccessStoriesManagement', () => {
       status: 'Pending',
       authorUserId: '42',
     });
+    saveStoredMediaItem({
+      title: 'Draft Media Album',
+      description: 'Draft media description.',
+      categories: ['Volunteering'],
+      files: [{ id: 'f2', name: 'Draft.jpg', sizeLabel: '1.0 MB' }],
+      creatorName: 'Sneha Verma',
+      creatorType: 'MY Bharat Volunteer',
+      state: '',
+      district: '',
+      publishDate: '2026-07-15',
+      status: 'Draft',
+      authorUserId: '42',
+    });
 
     const user = userEvent.setup();
     render(<SuccessStoriesManagement />);
@@ -909,5 +922,13 @@ describe('SuccessStoriesManagement', () => {
       expect(screen.getByText('Youth Rally Album')).toBeInTheDocument();
     });
     expect(screen.getByText('Pending')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Edit Youth Rally Album (available for Draft)',
+      }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('link', { name: 'Edit Draft Media Album' }),
+    ).toBeInTheDocument();
   });
 });

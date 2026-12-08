@@ -930,6 +930,46 @@
   outline-offset: 2px;
 }
 
+.videoSourceToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #f3f3f3;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.videoSourceBtn {
+  min-height: 36px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #555;
+  font-family: var(--font-noto-sans), 'Noto Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.videoSourceBtnActive {
+  background: #fff;
+  color: #f15b43;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.videoSourceBtn:focus-visible {
+  outline: 2px solid #f15b43;
+  outline-offset: 2px;
+}
+
 .creatorBlock {
   display: flex;
   flex-direction: column;
@@ -1658,6 +1698,27 @@
 .uploadBtn:focus-visible {
   outline: 2px solid #091b5d;
   outline-offset: 2px;
+}
+
+.uploadBtnDisabled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  height: 40px;
+  padding: 8px 20px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #f5f5f5;
+  color: #868686;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none;
 }
 
 .fileInput {

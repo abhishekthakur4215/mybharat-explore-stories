@@ -11,12 +11,24 @@ export type StoredMediaFile = {
 
 export type StoredMediaStatus = 'Draft' | 'Pending';
 
+export type StoredMediaType = 'image_gallery' | 'video_gallery';
+export type StoredVideoSource = 'file' | 'url';
+
 export type StoredMediaItem = {
   id: string;
+  mediaType?: StoredMediaType;
   title: string;
   description: string;
   categories: string[];
+  tags?: string[];
   files: StoredMediaFile[];
+  videoSource?: StoredVideoSource;
+  videoFiles?: StoredMediaFile[];
+  videoUrl?: string;
+  videoCreatorName?: string;
+  videoCreatorType?: string;
+  creatorLocation?: string;
+  creatorImageName?: string;
   creatorName: string;
   creatorType: string;
   state: string;
