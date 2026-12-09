@@ -9,7 +9,7 @@ jest.mock('js-cookie', () => ({
 describe('auth-token', () => {
   const getCookie = Cookies.get as unknown as jest.Mock<
     string | undefined,
-    [string?]
+    [name?: string]
   >;
 
   beforeEach(() => {
@@ -17,21 +17,33 @@ describe('auth-token', () => {
   });
 
   it('prefers explicit token over cookie and env fallback', () => {
+<<<<<<< HEAD
     getCookie.mockImplementation((name?: string) =>
       name === 'token' ? 'cookie-token' : undefined,
     );
+=======
+    getCookie.mockReturnValue('cookie-token');
+>>>>>>> 6c415d5ba961fab84460c1a1134a12897ff43327
     expect(readAuthToken('  explicit  ', 'env-token')).toBe('explicit');
   });
 
   it('reads browser cookie when no explicit token', () => {
+<<<<<<< HEAD
     getCookie.mockImplementation((name?: string) =>
       name === 'token' ? '  cookie-token  ' : undefined,
     );
+=======
+    getCookie.mockReturnValue('  cookie-token  ');
+>>>>>>> 6c415d5ba961fab84460c1a1134a12897ff43327
     expect(readAuthToken(undefined, 'env-token')).toBe('cookie-token');
   });
 
   it('falls back to env when cookie is missing', () => {
+<<<<<<< HEAD
     getCookie.mockImplementation(() => undefined);
+=======
+    getCookie.mockReturnValue(undefined);
+>>>>>>> 6c415d5ba961fab84460c1a1134a12897ff43327
     expect(readAuthToken(undefined, ' env-token ')).toBe('env-token');
   });
 

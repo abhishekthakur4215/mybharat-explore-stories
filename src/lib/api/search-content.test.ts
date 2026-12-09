@@ -60,12 +60,21 @@ describe('search-content API', () => {
     ).resolves.toMatchObject({ blog_id: sampleBlogItem.blog_id });
 
     expect(requestBody).not.toBeNull();
+<<<<<<< HEAD
     expect(requestBody).toMatchObject({
+=======
+    const blogSearchRequest = requestBody as unknown as BlogSearchRequestBody;
+    expect(blogSearchRequest).toMatchObject({
+>>>>>>> 6c415d5ba961fab84460c1a1134a12897ff43327
       page: 1,
       limit: 1,
       filters: { id: sampleBlogItem.blog_id },
     });
+<<<<<<< HEAD
     expect(requestBody?.filters).not.toHaveProperty('blog_status');
+=======
+    expect(blogSearchRequest.filters).not.toHaveProperty('blog_status');
+>>>>>>> 6c415d5ba961fab84460c1a1134a12897ff43327
   });
 
   it('returns null for missing blog', async () => {
