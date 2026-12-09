@@ -63,13 +63,8 @@ describe('states-districts CDN helpers', () => {
           ],
         } as Response;
       }
-<<<<<<< HEAD
-      return { ok: false, status: 404, json: async () => ({}) };
-    }) as unknown as typeof global.fetch;
-=======
       return { ok: false, status: 404, json: async () => ({}) } as Response;
     }) as typeof fetch;
->>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
 
     const states = await fetchMasterStates();
     expect(states.map((state) => state.name)).toEqual([

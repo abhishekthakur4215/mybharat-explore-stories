@@ -82,26 +82,6 @@ const mockGetBlogEngagementBatchBrowser =
     typeof getBlogEngagementBatchBrowser
   >;
 
-<<<<<<< HEAD
-function makeBlogItem(
-  overrides: Pick<
-    BlogApiItem,
-    'blog_id' | 'blog_title' | 'blog_status' | 'category_name' | 'author_name' | 'posted_date'
-  >,
-): BlogApiItem {
-  return {
-    blog_description: '',
-    category_id: 1,
-    blog_cover_image: '',
-    author_user_id: 42,
-    author_user_mbp_id: 'MBP42',
-    blog_post_code: overrides.blog_id,
-    ...overrides,
-  };
-}
-
-const publishedBlog = makeBlogItem({
-=======
 function managementBlog(
   patch: Pick<
     BlogApiItem,
@@ -112,7 +92,6 @@ function managementBlog(
 }
 
 const publishedBlog = managementBlog({
->>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
   blog_id: 1,
   blog_title: 'Learning Today, Leading Tomorrow',
   blog_status: 1,
@@ -121,11 +100,7 @@ const publishedBlog = managementBlog({
   posted_date: '2026-07-15',
 });
 
-<<<<<<< HEAD
-const draftBlogOne = makeBlogItem({
-=======
 const draftBlogOne = managementBlog({
->>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
   blog_id: 2,
   blog_title: 'Tech Innovations Transforming Healthcare',
   blog_status: 4,
@@ -134,11 +109,7 @@ const draftBlogOne = managementBlog({
   posted_date: '2026-07-10',
 });
 
-<<<<<<< HEAD
-const draftBlogTwo = makeBlogItem({
-=======
 const draftBlogTwo = managementBlog({
->>>>>>> 9de1d47ae17c0f11e65029295478239598539bea
   blog_id: 3,
   blog_title: 'The Future of Renewable Energy',
   blog_status: 4,
