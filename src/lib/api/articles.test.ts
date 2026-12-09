@@ -680,7 +680,6 @@ describe("articles API client", () => {
     });
 
     expect(capturedBody).not.toBeNull();
-<<<<<<< HEAD
     const body = capturedBody as CapturedSearchBody | null;
     expect(body).toMatchObject({ page: 1, limit: 4 });
     expect(body?.filters).toMatchObject({
@@ -688,16 +687,5 @@ describe("articles API client", () => {
       to_date: "2026-08-31",
     });
     expect(Array.isArray(body?.filters?.category_id)).toBe(true);
-=======
-    const searchRequest = capturedBody as unknown as CapturedSearchBody;
-    expect(searchRequest).toMatchObject({ page: 1, limit: 4 });
-    expect(searchRequest.filters).toMatchObject({
-      from_date: "2026-07-01",
-      to_date: "2026-08-31",
-    });
-    expect(
-      Array.isArray((searchRequest.filters as { category_id?: number[] })?.category_id),
-    ).toBe(true);
->>>>>>> 6c415d5ba961fab84460c1a1134a12897ff43327
   });
 });
