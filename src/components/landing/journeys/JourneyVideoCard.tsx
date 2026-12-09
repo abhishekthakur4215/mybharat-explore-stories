@@ -1,13 +1,25 @@
+import Link from 'next/link';
+
 import Image from '@/components/ui/AppImage';
 
 import { HeartIcon } from '@/components/icons/StoryMetaIcons';
 import type { JourneyItem } from '@/data/journeys';
+import { getVideoDetailRoute } from '@/lib/video-detail';
 
 import styles from './journeys.module.css';
 
 type JourneyVideoCardProps = {
   story: JourneyItem;
 };
+
+export function getVideoCardAriaLabel(story: JourneyItem): string {
+  const title = story.title.trim();
+  const detail = story.imageAlt?.trim() || story.location?.trim();
+  if (title && detail && detail.toLowerCase() !== title.toLowerCase()) {
+    return `${title} — ${detail}`;
+  }
+  return title || detail || 'Video story';
+}
 
 function PlayIcon() {
   return (
@@ -26,43 +38,52 @@ function DurationIcon() {
 }
 
 export function JourneyVideoCard({ story }: JourneyVideoCardProps) {
+  const href = story.href ?? getVideoDetailRoute(story.id);
+
   return (
-    <article className={`ux4g-card ${styles.videoCard}`} aria-labelledby={`journey-${story.id}-title`}>
-      <div className={styles.videoImageWrapper}>
-        <Image
-          src={story.imageSrc}
-          alt={story.imageAlt}
-          fill
-          sizes="(max-width: 768px) 100vw, 50vw"
-          className={styles.videoImage}
-        />
+    <Link
+      href={href}
+      prefetch={false}
+      className={styles.videoCardLink}
+      aria-label={getVideoCardAriaLabel(story)}
+    >
+      <article className={`ux4g-card ${styles.videoCard}`} aria-labelledby={`journey-${story.id}-title`}>
+        <div className={styles.videoImageWrapper}>
+          <Image
+            src={story.imageSrc}
+            alt={story.imageAlt}
+            fill
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className={styles.videoImage}
+          />
 
-        <div className={styles.videoPlayCenter} aria-hidden="true">
-          <div className={styles.videoPlayCircle}>
-            <PlayIcon />
+          <div className={styles.videoPlayCenter} aria-hidden="true">
+            <div className={styles.videoPlayCircle}>
+              <PlayIcon />
+            </div>
           </div>
-        </div>
 
-        <div className={styles.videoTextOverlay}>
-          <div className={styles.videoOverlayBottom}>
-            <h3 id={`journey-${story.id}-title`} className={styles.videoTitle}>
-              {story.title}
-            </h3>
-            <div className={styles.videoStats}>
-              <span className={styles.videoStatItem}>
-                <HeartIcon />
-                {story.likes}
-              </span>
-              {story.duration ? (
+          <div className={styles.videoTextOverlay}>
+            <div className={styles.videoOverlayBottom}>
+              <h3 id={`journey-${story.id}-title`} className={styles.videoTitle}>
+                {story.title}
+              </h3>
+              <div className={styles.videoStats}>
                 <span className={styles.videoStatItem}>
-                  <DurationIcon />
-                  {story.duration}
+                  <HeartIcon />
+                  {story.likes}
                 </span>
-              ) : null}
+                {story.duration ? (
+                  <span className={styles.videoStatItem}>
+                    <DurationIcon />
+                    {story.duration}
+                  </span>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </article>
+      </article>
+    </Link>
   );
 }

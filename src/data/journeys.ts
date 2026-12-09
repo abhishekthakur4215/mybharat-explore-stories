@@ -29,6 +29,10 @@ export type JourneyItem = {
   views?: string;
   imageSrc: string;
   imageAlt: string;
+  /** Optional video URL (YouTube or direct video) for Video detail playback. */
+  videoSrc?: string;
+  /** Optional detail paragraphs shown in the "About The Video" card. */
+  aboutParagraphs?: string[];
   /** Optional per-album photo set (populated by future Media API). */
   photos?: JourneyGalleryPhoto[];
   /** Prefetched detail href — prefer over building paths in JSX. */
@@ -87,6 +91,9 @@ export const JOURNEYS_ARTICLES_HREF = '/?tab=articles#journeys-section';
 
 /** Deep-link target: Journeys section with Photo Gallery tab selected. */
 export const JOURNEYS_GALLERY_HREF = '/?tab=gallery#journeys-section';
+
+/** Deep-link target: Journeys section with Videos tab selected. */
+export const JOURNEYS_VIDEOS_HREF = '/?tab=videos#journeys-section';
 
 export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
   written: [
@@ -147,50 +154,86 @@ export const JOURNEY_STORIES: Record<JourneyTabKey, JourneyItem[]> = {
     {
       id: 'video-1',
       tag: 'Video',
-      title: 'Designing the Future with Passion',
+      tags: ['Volunteering', 'Community Awareness', 'Youth Leadership'],
+      title: 'Youth Stand Together Against Substance Abuse',
+      description:
+        'Volunteers and community leaders across Delhi unite in a grassroots rally promoting healthy living and drug-free neighbourhoods.',
       author: 'MY Bharat',
       location: 'Delhi',
       date: '5 Feb, 2026',
       likes: '3.2K',
       duration: '36m',
+      views: ' ',
       imageSrc: getCdnAssetUrl('journeys/video-1.jpg'),
       imageAlt: 'Anti-drug rally video',
+      videoSrc: 'https://youtu.be/QZSlDNgi-eQ',
+      aboutParagraphs: [
+        'In this video, volunteers and local officials in Delhi come together to spread awareness on preventing substance abuse among young people. Participants share firsthand reflections on mobilizing peers and families.',
+        'The highlight captures how coordinated youth rallies and open community conversations foster accountability, solidarity, and long-term behavioural change across neighbourhoods.',
+      ],
     },
     {
       id: 'video-2',
       tag: 'Video',
-      title: 'Designing the Future with Passion',
+      tags: ['Campus Drives', 'Creative Advocacy', 'Youth Empowerment'],
+      title: 'Creative Voices for a Drug-Free Campus',
+      description:
+        'Student volunteers in Mumbai use hand-painted posters and street outreach to spark honest conversations on campus wellbeing.',
       author: 'MY Bharat',
       location: 'Mumbai',
       date: '12 Feb, 2026',
       likes: '4.5K',
       duration: '42m',
+      views: ' ',
       imageSrc: getCdnAssetUrl('journeys/video-2.jpg'),
       imageAlt: 'Rally posters video',
+      videoSrc: 'https://youtu.be/oLwvq6dZuvE',
+      aboutParagraphs: [
+        'Mumbai college volunteers turn creative expression into civic advocacy by designing illustrated placards and hosting peer-led campus booths.',
+        'Students discuss how visual storytelling breaks stigma and encourages fellow youth to choose mentorship, sports, and community volunteering.',
+      ],
     },
     {
       id: 'video-3',
       tag: 'Video',
-      title: 'Designing the Future with Passion',
+      tags: ['Peer Mentorship', 'Community Outreach', 'Social Impact'],
+      title: 'Empowering Neighbourhoods Through Youth Dialogue',
+      description:
+        'A closer look at volunteer-led dialogue sessions in Varanasi empowering students to build resilient, supportive communities.',
       author: 'Ankit Verma',
       location: 'Varanasi',
       date: '20 Feb, 2026',
       likes: '2.8K',
       duration: '30m',
+      views: ' ',
       imageSrc: getCdnAssetUrl('journeys/video-3.jpg'),
       imageAlt: 'Volunteers session video',
+      videoSrc: 'https://youtu.be/aSOeiaAaCGE',
+      aboutParagraphs: [
+        'Led by youth coordinator Ankit Verma, this Varanasi session brings neighbourhood students together for candid discussions on resilience and healthy peer networks.',
+        'Participants share practical ways local youth clubs support first-time volunteers and organize weekly community awareness activities.',
+      ],
     },
     {
       id: 'video-4',
       tag: 'Video',
-      title: 'Designing the Future with Passion',
+      tags: ['Civic Action', 'Nasha Mukt Bharat', 'Youth Leadership'],
+      title: 'Walking Together for a Healthier Tomorrow',
+      description:
+        'Young changemakers in Jaipur lead a citywide awareness march inspiring peers to champion positive civic participation.',
       author: 'Priya Mehta',
       location: 'Jaipur',
       date: '1 Mar, 2026',
       likes: '5.1K',
       duration: '28m',
+      views: ' ',
       imageSrc: getCdnAssetUrl('journeys/video-4.jpg'),
       imageAlt: 'Changemaker speech video',
+      videoSrc: 'https://youtu.be/qcHD6ilGEZ0',
+      aboutParagraphs: [
+        'In Jaipur, Priya Mehta and hundreds of youth volunteers march through local neighbourhoods with banners calling for collective commitment to youth wellness.',
+        'Through interviews along the route, speakers highlight how MY Bharat initiatives help young citizens turn awareness into sustained local leadership.',
+      ],
     },
   ],
   /**

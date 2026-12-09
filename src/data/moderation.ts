@@ -37,6 +37,7 @@ export const MODERATION_QUEUE_TABS: { id: ModerationTabId; label: string }[] = [
   { id: 'written', label: 'Blog' },
   { id: 'podcast', label: 'Podcasts' },
   { id: 'reels', label: 'Reels' },
+  { id: 'media', label: 'Media' },
 ];
 
 export const MODERATION_HIDDEN_CONTENT_TYPES = ['media'] as const;

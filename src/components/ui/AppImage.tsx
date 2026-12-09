@@ -20,7 +20,12 @@ const DEFAULT_FALLBACK_IMAGE = getCdnAssetUrl('featured/story-1.jpg');
 function isRemoteSrc(src: ImageProps['src']): boolean {
   if (typeof src !== 'string') return false;
   const trimmed = src.trim();
-  return trimmed.startsWith('http://') || trimmed.startsWith('https://');
+  return (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('blob:') ||
+    trimmed.startsWith('data:')
+  );
 }
 
 function resolveSrc(src: ImageProps['src']): ImageProps['src'] {

@@ -3,6 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ModerationQueueView } from '@/components/moderation/ModerationQueueView';
 import { AppProvider } from '@/contexts/context';
 import { ModerationDecisionsProvider } from '@/contexts/ModerationDecisionsContext';
+import {
+  getStoredMediaItem,
+  saveStoredMediaItem,
+} from '@/lib/admin/media-local-store';
 import { setAuthToken } from '@/test-utils/cookies';
 
 jest.mock('@/services/user.service', () => ({
@@ -149,11 +153,65 @@ describe('ModerationQueueView', () => {
     expect(screen.getByRole('tab', { name: 'Article' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Blog' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Reels' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Media' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(
         screen.getByText('Learning Today, Leading Tomorrow'),
       ).toBeInTheDocument();
+    });
+  });
+
+  it('loads browser-local Media submissions and approves them locally', async () => {
+    const media = saveStoredMediaItem({
+      mediaType: 'image_gallery',
+      title: 'Local community gallery',
+      description: 'Photos from a community event',
+      categories: ['Community'],
+      files: [{ id: 'media-file-1', name: 'event.jpg', sizeLabel: '1 MB' }],
+      creatorName: 'Rohan Patel',
+      creatorType: 'Volunteer',
+      state: 'Gujarat',
+      district: 'Ahmedabad',
+      publishDate: '2026-12-08',
+      status: 'Pending',
+      authorUserId: '42',
+    });
+
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <ModerationQueueView
+            mode="pending"
+            title="Pending submissions"
+            subtitle="Review queue"
+            stats={[]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    await screen.findByText('Learning Today, Leading Tomorrow');
+    fireEvent.click(screen.getByRole('tab', { name: 'Media' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Local community gallery')).toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole('link', { name: /Review Local community gallery/i }),
+    ).toHaveAttribute(
+      'href',
+      `/review-submission/media/${encodeURIComponent(media.id)}?from=pending`,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Approve Local community gallery',
+      }),
+    );
+
+    await waitFor(() => {
+      expect(getStoredMediaItem(media.id)?.status).toBe('Published');
     });
   });
 

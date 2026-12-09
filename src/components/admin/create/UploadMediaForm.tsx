@@ -591,6 +591,7 @@ export function UploadMediaForm() {
               id: file.id,
               name: file.name,
               sizeLabel: file.sizeLabel,
+              previewUrl: file.previewUrl,
             }))
           : [],
       videoSource: mediaType === 'video_gallery' ? videoSource : undefined,
@@ -600,6 +601,7 @@ export function UploadMediaForm() {
               id: file.id,
               name: file.name,
               sizeLabel: file.sizeLabel,
+              previewUrl: file.previewUrl,
             }))
           : undefined,
       videoUrl:

@@ -28,6 +28,12 @@ import {
 import { fetchPodcastDetail } from '@/lib/api/podcasts';
 import { changeReelModerationStatus } from '@/lib/api/reel-moderation';
 import { fetchReel, isReelsApiConfigured } from '@/lib/api/reels';
+import {
+  getStoredMediaItem,
+  mapStoredMediaToModerationRow,
+  mapStoredMediaToReviewDetail,
+  updateStoredMediaStatus,
+} from '@/lib/admin/media-local-store';
 import { mapArticleItemToDetailContent } from '@/lib/mappers/article-to-detail';
 import {
   mapArticleToModerationRow,
@@ -260,6 +266,21 @@ function ReviewSubmissionViewInner({
           return;
         }
 
+        if (contentType === 'media') {
+          const item = getStoredMediaItem(id);
+          if (!item) {
+            throw new Error('Media submission not found in this browser.');
+          }
+          if (cancelled) return;
+          const queue =
+            item.status === 'Published' || item.status === 'Unpublished'
+              ? 'approved'
+              : 'pending';
+          setContent(mapStoredMediaToReviewDetail(item));
+          setMeta(mapStoredMediaToModerationRow(item, queue));
+          return;
+        }
+
         throw new Error(
           'Detail preview is not available for this content type yet.',
         );
@@ -366,6 +387,10 @@ function ReviewSubmissionViewInner({
           id: row.sourceId,
           status: 'PUBLISHED',
         });
+      } else if (row.contentType === 'media') {
+        if (!updateStoredMediaStatus(row.sourceId, 'Published')) {
+          throw new Error('Media submission not found in this browser.');
+        }
       } else {
         await applyWrittenModerationAction({
           row,
@@ -398,6 +423,10 @@ function ReviewSubmissionViewInner({
           id: row.sourceId,
           status: 'REJECTED',
         });
+      } else if (row.contentType === 'media') {
+        if (!updateStoredMediaStatus(row.sourceId, 'Rejected')) {
+          throw new Error('Media submission not found in this browser.');
+        }
       } else {
         await applyWrittenModerationAction({
           row,
@@ -461,7 +490,7 @@ function ReviewSubmissionViewInner({
             <dl className={styles.metaGrid}>
               <div className={styles.metaRow}>
                 <MetaField label="Submitted By" value={submittedBy} />
-                {contentType !== 'podcast' ? (
+                {contentType !== 'podcast' && contentType !== 'media' ? (
                   <>
                     <MetaField label="State" value={state} />
                     <MetaField label="District" value={district} />
@@ -549,6 +578,8 @@ function ReviewSubmissionViewInner({
                     ? 'Loading podcast details…'
                     : contentType === 'reel'
                       ? 'Loading reel details…'
+                      : contentType === 'media'
+                        ? 'Loading Media details from this browser…'
                       : 'Loading submission details from WordPress…'}
               </p>
             </div>
@@ -572,6 +603,11 @@ function ReviewSubmissionViewInner({
                 <p>
                   Reels load from <code>POST /fetch-reel</code>. Ensure you are
                   logged in (cookie <code>token</code>) with moderator access.
+                </p>
+              ) : contentType === 'media' ? (
+                <p>
+                  Media submissions are stored in this browser and are not
+                  shared across moderators.
                 </p>
               ) : (
                 <p>

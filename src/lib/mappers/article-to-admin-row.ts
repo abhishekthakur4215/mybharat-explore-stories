@@ -6,6 +6,8 @@ import {
   resolveArticleDateRaw,
 } from '@/lib/datetime/ist';
 import { getDetailRoute } from '@/lib/detail-content';
+import { getGalleryDetailRoute } from '@/lib/gallery-detail';
+import { getVideoDetailRoute } from '@/lib/video-detail';
 import {
   resolveArticleDetailId,
   resolveArticleFeaturedId,
@@ -141,8 +143,13 @@ export function buildAdminStoryViewHref(row: AdminStoryRow): string | null {
       // Public reel detail page (`/moments/[id]`), same pattern as podcasts.
       href = getDetailRoute('moment', id);
       break;
+    case 'Media':
+      href =
+        row.mediaType === 'video_gallery'
+          ? getVideoDetailRoute(id)
+          : getGalleryDetailRoute(id);
+      break;
     default:
-      // Media detail routes are not wired for admin listing yet.
       return null;
   }
 

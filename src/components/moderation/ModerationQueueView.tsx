@@ -31,6 +31,11 @@ import {
 } from '@/lib/api/reel-moderation';
 import { isReelsApiConfigured } from '@/lib/api/reels';
 import {
+  listStoredMediaItems,
+  mapStoredMediaToModerationRow,
+  updateStoredMediaStatus,
+} from '@/lib/admin/media-local-store';
+import {
   countModerationFilterSelections,
   matchesModerationFilters,
   matchesModerationTab,
@@ -159,8 +164,8 @@ export function ModerationQueueView({
     EMPTY_MODERATION_FILTERS,
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
-  // Podcasts have no state/district: no columns, and location filters don't apply.
-  const showLocationColumns = tab !== 'podcast';
+  // Podcasts and browser-local Media have no filterable state/district labels.
+  const showLocationColumns = tab !== 'podcast' && tab !== 'media';
   const activeFilters = useMemo(
     () =>
       showLocationColumns
@@ -242,6 +247,25 @@ export function ModerationQueueView({
   }, [mode]);
 
   const loadTable = useCallback(async () => {
+    if (tab === 'media') {
+      setLoading(true);
+      setStatusMessage('');
+      const queue = mode === 'pending' ? 'pending' : 'approved';
+      const mediaRows = listStoredMediaItems()
+        .filter((item) =>
+          queue === 'pending'
+            ? item.status === 'Pending'
+            : item.status === 'Published' || item.status === 'Unpublished',
+        )
+        .map((item) => mapStoredMediaToModerationRow(item, queue))
+        .filter((row) => matchesModerationFilters(row, activeFilters));
+      const start = (currentPage - 1) * pageSize;
+      setRows(mediaRows.slice(start, start + pageSize));
+      setTotalItems(mediaRows.length);
+      setLoading(false);
+      return;
+    }
+
     if (tab === 'podcast') {
       setLoading(true);
       setStatusMessage('');
@@ -376,9 +400,11 @@ export function ModerationQueueView({
     writtenQueue,
     apiFilters,
     filters,
+    activeFilters,
     currentPage,
     pageSize,
     tab,
+    mode,
   ]);
 
   const reloadQueues = useCallback(async () => {
@@ -604,7 +630,11 @@ export function ModerationQueueView({
   async function handleApprove(row: ModerationSubmissionRow) {
     setActionBusyId(row.id);
     try {
-      if (row.contentType === 'podcast') {
+      if (row.contentType === 'media') {
+        if (!updateStoredMediaStatus(row.sourceId, 'Published')) {
+          throw new Error('Media submission not found in local storage.');
+        }
+      } else if (row.contentType === 'podcast') {
         await changePodcastModerationStatus({
           postId: row.sourceId,
           status: PODCAST_MODERATION_STATUS.published,
@@ -649,7 +679,11 @@ export function ModerationQueueView({
     if (!rejectRow || actionBusyId) return;
     setActionBusyId(rejectRow.id);
     try {
-      if (rejectRow.contentType === 'podcast') {
+      if (rejectRow.contentType === 'media') {
+        if (!updateStoredMediaStatus(rejectRow.sourceId, 'Rejected')) {
+          throw new Error('Media submission not found in local storage.');
+        }
+      } else if (rejectRow.contentType === 'podcast') {
         await changePodcastModerationStatus({
           postId: rejectRow.sourceId,
           status: PODCAST_MODERATION_STATUS.rejected,
@@ -701,7 +735,32 @@ export function ModerationQueueView({
     setActionBusyId(row.id);
 
     try {
-      if (row.contentType === 'podcast') {
+      if (row.contentType === 'media') {
+        if (
+          !updateStoredMediaStatus(
+            row.sourceId,
+            nextPublished ? 'Published' : 'Unpublished',
+          )
+        ) {
+          throw new Error('Media submission not found in local storage.');
+        }
+        setRows((prev) =>
+          prev.map((item) =>
+            item.id === row.id
+              ? {
+                  ...item,
+                  published: nextPublished,
+                  statusDisplay: nextPublished ? 'Approved' : 'Unpublished',
+                }
+              : item,
+          ),
+        );
+        const msg = nextPublished
+          ? `“${row.title}” published.`
+          : `“${row.title}” unpublished.`;
+        setStatusMessage(msg);
+        setToast({ message: msg, type: 'success' });
+      } else if (row.contentType === 'podcast') {
         // Prefer encoded/slug id from row.id; sourceId is numeric for featured APIs.
         const podcastPostId = row.id.startsWith('podcast-')
           ? row.id.slice('podcast-'.length)
@@ -1025,6 +1084,8 @@ export function ModerationQueueView({
                         {loading
                           ? tab === 'podcast'
                             ? 'Loading Podcasts of Young India…'
+                            : tab === 'media'
+                              ? 'Loading Media submissions…'
                             : tab === 'article'
                               ? 'Loading article submissions…'
                               : tab === 'reels'
@@ -1044,6 +1105,14 @@ export function ModerationQueueView({
                                   : filterCount > 0
                                     ? 'No approved articles match the selected filters.'
                                     : 'No approved articles are available.'
+                                : tab === 'media'
+                                  ? mode === 'pending'
+                                    ? filterCount > 0
+                                      ? 'No pending Media submissions match the selected filters.'
+                                      : 'No pending Media submissions in this browser.'
+                                    : filterCount > 0
+                                      ? 'No approved Media submissions match the selected filters.'
+                                      : 'No approved Media submissions in this browser.'
                                 : tab === 'reels'
                                   ? mode === 'pending'
                                     ? filterCount > 0
@@ -1182,7 +1251,7 @@ export function ModerationQueueView({
                                   <ModerationDisapproveIcon />
                                 </button>
                               </>
-                            ) : tab !== 'podcast' ? (
+                            )                             : tab !== 'podcast' && tab !== 'media' ? (
                               <button
                                 type="button"
                                 className={`ux4g-icon-btn ux4g-icon-btn-sm ${styles.iconBtn} ${

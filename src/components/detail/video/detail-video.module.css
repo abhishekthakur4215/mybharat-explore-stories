@@ -1,0 +1,375 @@
+.page {
+  position: relative;
+  min-height: 100vh;
+  background-color: #fff6ed;
+  background-image: var(--bg-page);
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: min(978px, 70vw) auto;
+}
+
+.main {
+  position: relative;
+  z-index: 1;
+  padding: 32px 0 80px;
+}
+
+.container {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 80px;
+}
+
+.header {
+  max-width: 790px;
+  margin-bottom: 32px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.tag {
+  padding: 6px 10px;
+  border: 1px solid #fad6b7;
+  border-radius: 6px;
+  background: #fff;
+  color: #313033;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.33;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0 0 12px;
+  color: #091b5d;
+}
+
+.description {
+  margin: 0 0 20px;
+  letter-spacing: 0.25px;
+  color: #091b5d;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 0;
+  margin-bottom: 20px;
+}
+
+.metaAuthor,
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #091b5d;
+}
+
+.metaDivider {
+  width: 1px;
+  height: 20px;
+  margin: 0 12px;
+  background: #d1d9e6;
+}
+
+.shareWrap {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.divider {
+  height: 1px;
+  margin: 0 0 36px;
+  border: none;
+  background: #e8e0d4;
+}
+
+.playerSection {
+  margin-bottom: 36px;
+}
+
+.playerWrap {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #091b5d;
+  box-shadow: 0 10px 32px rgba(9, 27, 93, 0.14);
+}
+
+.playerInteractive {
+  cursor: pointer;
+}
+
+.videoFrame,
+.videoElement {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+
+.videoElement {
+  object-fit: contain;
+}
+
+.videoPoster {
+  object-fit: cover;
+}
+
+.playerTopBar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  padding: 16px 20px 28px;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.68) 0%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.playerOverlayTitle {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.playerCenterBtn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 48px;
+  border: none;
+  border-radius: 12px;
+  background: rgba(235, 34, 34, 0.92);
+  color: #fff;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.playerCenterBtn:hover {
+  background: #ff0000;
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.playerCenterBtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.playerControls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 16px 12px;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.85) 0%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.playerTrack {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.playerProgress {
+  height: 100%;
+  width: 0%;
+  background: #ff2b2b;
+  transition: width 0.25s ease;
+}
+
+.playerProgressActive {
+  width: 34%;
+}
+
+.playerControlsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.playerControlsLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.playerControlBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.playerControlBtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.playerStatusNote {
+  margin: 10px 0 0;
+  color: #6b7280;
+  font-size: 0.8125rem;
+}
+
+.aboutCard {
+  width: 100%;
+  max-width: 820px;
+  border-radius: 20px !important;
+  background: #fff !important;
+  box-shadow: 4px 4px 16px rgba(0, 0, 0, 0.05) !important;
+}
+
+.aboutInner {
+  flex-direction: column;
+  width: 100%;
+  padding: 36px 40px !important;
+}
+
+.aboutTitle {
+  margin: 0 0 20px !important;
+  color: #091b5d;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.aboutBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.aboutBody p {
+  margin: 0;
+  color: #091b5d;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  letter-spacing: 0.2px;
+}
+
+.bottomDivider {
+  height: 1px;
+  margin: 56px 0 40px;
+  border: none;
+  background: #e8e0d4;
+}
+
+.moreHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.moreHeadingWrap {
+  min-width: 0;
+}
+
+.moreTitle {
+  margin: 0 0 8px;
+  color: #091b5d;
+  font-size: clamp(1.75rem, 2.5vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.moreSubtitle {
+  margin: 0;
+  max-width: 620px;
+  color: #091b5d;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.viewAllBtn {
+  display: inline-flex !important;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  border-radius: 140px !important;
+  text-decoration: none;
+}
+
+@media (max-width: 1200px) {
+  .container {
+    padding: 0 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  .main {
+    padding: 24px 0 56px;
+  }
+
+  .container {
+    padding: 0 16px;
+  }
+
+  .aboutInner {
+    padding: 24px !important;
+  }
+
+  .metaRow {
+    gap: 8px 12px;
+  }
+
+  .metaDivider {
+    display: none;
+  }
+
+  .moreHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}

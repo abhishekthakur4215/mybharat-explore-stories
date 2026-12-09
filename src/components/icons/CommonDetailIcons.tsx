@@ -41,7 +41,7 @@ export function LikedIcon({ className, size = 20 }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={size}
-      src="/images/common/liked.svg"
+      src={getCdnAssetUrl('common/liked.svg')}
     />
   );
 }
@@ -51,7 +51,7 @@ export function UnlikeIcon({ className, size = 20 }: IconProps) {
     <MaskedAssetIcon
       className={className}
       size={size}
-      src="/images/common/unlike.svg"
+      src={getCdnAssetUrl('common/unlike.svg')}
     />
   );
 }

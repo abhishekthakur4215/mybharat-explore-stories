@@ -25,6 +25,8 @@ export type AdminStoryRow = {
   blogId?: number;
   /** Encoded podcast id preferred for edit (`get-detail-admin` / `update-podcast`). */
   podcastId?: string;
+  /** Stored media variant when `type === 'Media'`. */
+  mediaType?: 'image_gallery' | 'video_gallery';
   title: string;
   type: AdminStoryType;
   category: string;

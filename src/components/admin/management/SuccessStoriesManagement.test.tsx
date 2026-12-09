@@ -874,7 +874,7 @@ describe('SuccessStoriesManagement', () => {
   });
 
   it('includes Media in Content Type filter alongside Article, Blog, Podcast, Reels and lists published media', async () => {
-    saveStoredMediaItem({
+    const pendingMedia = saveStoredMediaItem({
       title: 'Youth Rally Album',
       description: 'Photos from rally',
       categories: ['Volunteering'],
@@ -887,7 +887,7 @@ describe('SuccessStoriesManagement', () => {
       status: 'Pending',
       authorUserId: '42',
     });
-    saveStoredMediaItem({
+    const draftMedia = saveStoredMediaItem({
       title: 'Draft Media Album',
       description: 'Draft media description.',
       categories: ['Volunteering'],
@@ -898,6 +898,22 @@ describe('SuccessStoriesManagement', () => {
       district: '',
       publishDate: '2026-07-15',
       status: 'Draft',
+      authorUserId: '42',
+    });
+    const videoMedia = saveStoredMediaItem({
+      mediaType: 'video_gallery',
+      title: 'Youth Rally Video',
+      description: 'Video highlights.',
+      categories: ['Volunteering'],
+      files: [],
+      videoSource: 'url',
+      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      creatorName: 'Sneha Verma',
+      creatorType: 'MY Bharat Volunteer',
+      state: '',
+      district: '',
+      publishDate: '2026-07-15',
+      status: 'Pending',
       authorUserId: '42',
     });
 
@@ -921,7 +937,25 @@ describe('SuccessStoriesManagement', () => {
     await waitFor(() => {
       expect(screen.getByText('Youth Rally Album')).toBeInTheDocument();
     });
-    expect(screen.getByText('Pending')).toBeInTheDocument();
+    expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getByRole('link', { name: 'View Youth Rally Album' }),
+    ).toHaveAttribute(
+      'href',
+      `/gallery/${encodeURIComponent(pendingMedia.id)}?from=management&type=media`,
+    );
+    expect(
+      screen.getByRole('link', { name: 'View Draft Media Album' }),
+    ).toHaveAttribute(
+      'href',
+      `/gallery/${encodeURIComponent(draftMedia.id)}?from=management&type=media`,
+    );
+    expect(
+      screen.getByRole('link', { name: 'View Youth Rally Video' }),
+    ).toHaveAttribute(
+      'href',
+      `/videos/${encodeURIComponent(videoMedia.id)}?from=management&type=media`,
+    );
     expect(
       screen.getByRole('button', {
         name: 'Edit Youth Rally Album (available for Draft)',

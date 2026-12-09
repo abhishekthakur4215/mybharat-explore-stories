@@ -129,4 +129,31 @@ describe('JourneysExplorer', () => {
       }),
     ).toHaveAttribute('href', '/gallery/gallery-9');
   });
+
+  it('links each Videos tab card to its video detail page', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <JourneysExplorer
+        writtenStories={[]}
+        articleStories={[]}
+        podcastStories={[]}
+      />,
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'Videos' }));
+
+    const videoLinks = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('/videos/'));
+    expect(videoLinks).toHaveLength(4);
+    expect(
+      new Set(videoLinks.map((link) => link.getAttribute('aria-label'))).size,
+    ).toBe(4);
+    expect(
+      screen.getByRole('link', {
+        name: /Youth Stand Together Against Substance Abuse — Anti-drug rally video/i,
+      }),
+    ).toHaveAttribute('href', '/videos/video-1');
+  });
 });
