@@ -403,23 +403,15 @@
   pointer-events: none;
 }
 
-.videoPlayCircle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.videoPlayIcon {
+  display: block;
   width: 52px;
   height: 52px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(4px);
-  transition:
-    transform 0.22s ease,
-    background-color 0.22s ease;
+  object-fit: contain;
+  transition: transform 0.22s ease;
 }
 
-.videoCard:hover .videoPlayCircle {
-  background: rgba(0, 0, 0, 0.3);
+.videoCard:hover .videoPlayIcon {
   transform: scale(1.1);
 }
 
@@ -1146,7 +1138,7 @@
   .reelCard,
   .galleryCard,
   .podcastCard,
-  .videoPlayCircle {
+  .videoPlayIcon {
     transition: none;
   }
 }

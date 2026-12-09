@@ -133,7 +133,7 @@ describe('JourneysExplorer', () => {
   it('links each Videos tab card to its video detail page', async () => {
     const user = userEvent.setup();
 
-    render(
+    const { container } = render(
       <JourneysExplorer
         writtenStories={[]}
         articleStories={[]}
@@ -142,6 +142,11 @@ describe('JourneysExplorer', () => {
     );
 
     await user.click(screen.getByRole('tab', { name: 'Videos' }));
+    expect(
+      container.querySelectorAll(
+        'img[src="https://cdn-beta.mybharats.in/mybharat/assets/img/yuva_landing/play-circle.png"]',
+      ),
+    ).toHaveLength(4);
 
     const videoLinks = screen
       .getAllByRole('link')

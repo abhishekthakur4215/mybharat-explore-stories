@@ -24,9 +24,13 @@ describe('my-stories-type', () => {
     expect(adminContentTypeToQueryParam('Written Story')).toBe('written');
     expect(adminContentTypeToQueryParam('Podcast')).toBe('podcast');
     expect(adminContentTypeToQueryParam('Media')).toBe('media');
+    expect(adminContentTypeToQueryParam('Image Gallery')).toBe('image-gallery');
+    expect(adminContentTypeToQueryParam('Video')).toBe('video');
     expect(queryParamToAdminContentType('article')).toBe('Article');
     expect(queryParamToAdminContentType('written')).toBe('Blog');
     expect(queryParamToAdminContentType('media')).toBe('Media');
+    expect(queryParamToAdminContentType('image-gallery')).toBe('Image Gallery');
+    expect(queryParamToAdminContentType('video')).toBe('Video');
     expect(queryParamToAdminContentType(null)).toBe('Blog');
   });
 

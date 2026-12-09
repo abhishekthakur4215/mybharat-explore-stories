@@ -12,6 +12,9 @@ type JourneyVideoCardProps = {
   story: JourneyItem;
 };
 
+const VIDEO_PLAY_ICON_SRC =
+  'https://cdn-beta.mybharats.in/mybharat/assets/img/yuva_landing/play-circle.png';
+
 export function getVideoCardAriaLabel(story: JourneyItem): string {
   const title = story.title.trim();
   const detail = story.imageAlt?.trim() || story.location?.trim();
@@ -19,14 +22,6 @@ export function getVideoCardAriaLabel(story: JourneyItem): string {
     return `${title} — ${detail}`;
   }
   return title || detail || 'Video story';
-}
-
-function PlayIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="white" width="22" height="22" aria-hidden="true">
-      <path d="M8 5v14l11-7z" />
-    </svg>
-  );
 }
 
 function DurationIcon() {
@@ -58,9 +53,13 @@ export function JourneyVideoCard({ story }: JourneyVideoCardProps) {
           />
 
           <div className={styles.videoPlayCenter} aria-hidden="true">
-            <div className={styles.videoPlayCircle}>
-              <PlayIcon />
-            </div>
+            <Image
+              src={VIDEO_PLAY_ICON_SRC}
+              alt=""
+              width={52}
+              height={52}
+              className={styles.videoPlayIcon}
+            />
           </div>
 
           <div className={styles.videoTextOverlay}>

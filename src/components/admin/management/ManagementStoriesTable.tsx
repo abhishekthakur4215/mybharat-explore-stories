@@ -272,7 +272,12 @@ export function ManagementStoriesTable({
             ) : (
               rows.map((row, index) => {
                 const viewHref = buildAdminStoryViewHref(row);
-                const typeParam = adminContentTypeToQueryParam(row.type);
+                const typeParam =
+                  row.type === 'Media'
+                    ? row.mediaType === 'video_gallery'
+                      ? 'video'
+                      : 'image-gallery'
+                    : adminContentTypeToQueryParam(row.type);
                 const parentHref = buildMyStoriesManagementHref(typeParam);
                 const markParentReturn = () => markReturnParent(parentHref);
                 const srNo = (safePage - 1) * pageSize + index + 1;
@@ -290,7 +295,17 @@ export function ManagementStoriesTable({
                       />
                     </td>
                     <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
-                      <TruncatedCell value={row.type === 'Reel' ? 'Reels' : row.type} />
+                      <TruncatedCell
+                        value={
+                          row.type === 'Reel'
+                            ? 'Reels'
+                            : row.type === 'Media'
+                              ? row.mediaType === 'video_gallery'
+                                ? 'Video'
+                                : 'Image Gallery'
+                              : row.type
+                        }
+                      />
                     </td>
                     <td className="ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20">
                       <TruncatedCell value={row.category} />

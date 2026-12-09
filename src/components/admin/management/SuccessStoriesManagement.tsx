@@ -684,6 +684,8 @@ export function SuccessStoriesManagement() {
     setListTotal(filtered.length);
     setListLoading(false);
     clearMyStoriesListCacheStale('media');
+    clearMyStoriesListCacheStale('image-gallery');
+    clearMyStoriesListCacheStale('video');
   }, [includeMedia, authorUserId, filters, currentPage, pageSize]);
 
   const handleEditRow = useCallback((row: AdminStoryRow) => {
@@ -783,7 +785,11 @@ export function SuccessStoriesManagement() {
         void loadReels({ bypassCache: true });
         return;
       }
-      if (managementTypeParam === 'media') {
+      if (
+        managementTypeParam === 'media' ||
+        managementTypeParam === 'image-gallery' ||
+        managementTypeParam === 'video'
+      ) {
         loadMedia();
         return;
       }

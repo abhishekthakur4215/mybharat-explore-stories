@@ -7,7 +7,9 @@ export type MyStoriesTypeParam =
   | 'written'
   | 'podcast'
   | 'reel'
-  | 'media';
+  | 'media'
+  | 'image-gallery'
+  | 'video';
 
 const LABEL_TO_PARAM: Record<string, MyStoriesTypeParam> = {
   Article: 'article',
@@ -16,6 +18,8 @@ const LABEL_TO_PARAM: Record<string, MyStoriesTypeParam> = {
   Podcast: 'podcast',
   Reel: 'reel',
   Media: 'media',
+  'Image Gallery': 'image-gallery',
+  Video: 'video',
 };
 
 const PARAM_TO_LABEL: Record<MyStoriesTypeParam, string> = {
@@ -24,6 +28,8 @@ const PARAM_TO_LABEL: Record<MyStoriesTypeParam, string> = {
   podcast: 'Podcast',
   reel: 'Reel',
   media: 'Media',
+  'image-gallery': 'Image Gallery',
+  video: 'Video',
 };
 
 const DEFAULT_TYPE_PARAM: MyStoriesTypeParam = 'written';
@@ -61,7 +67,9 @@ export function isMyStoriesTypeParam(
     value === 'written' ||
     value === 'podcast' ||
     value === 'reel' ||
-    value === 'media'
+    value === 'media' ||
+    value === 'image-gallery' ||
+    value === 'video'
   );
 }
 

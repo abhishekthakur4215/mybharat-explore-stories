@@ -31,7 +31,13 @@ function defaultSavedMessage(type: MyStoriesTypeParam): string {
   if (type === 'article') return 'Article saved successfully.';
   if (type === 'podcast') return 'Podcast saved successfully.';
   if (type === 'reel') return 'Reel saved successfully.';
-  if (type === 'media') return 'Media saved successfully.';
+  if (
+    type === 'media' ||
+    type === 'image-gallery' ||
+    type === 'video'
+  ) {
+    return 'Media saved successfully.';
+  }
   return 'Blog saved successfully.';
 }
 
@@ -39,7 +45,13 @@ function defaultDraftMessage(type: MyStoriesTypeParam): string {
   if (type === 'article') return 'Article saved as draft successfully.';
   if (type === 'podcast') return 'Podcast saved as draft successfully.';
   if (type === 'reel') return 'Reel saved as draft successfully.';
-  if (type === 'media') return 'Media saved as draft successfully.';
+  if (
+    type === 'media' ||
+    type === 'image-gallery' ||
+    type === 'video'
+  ) {
+    return 'Media saved as draft successfully.';
+  }
   return 'Blog saved as draft successfully.';
 }
 
@@ -47,7 +59,13 @@ function defaultSubmittedMessage(type: MyStoriesTypeParam): string {
   if (type === 'article') return 'Article submitted for review successfully.';
   if (type === 'podcast') return 'Podcast submitted for review successfully.';
   if (type === 'reel') return 'Reel submitted for review successfully.';
-  if (type === 'media') return 'Media submitted for review successfully.';
+  if (
+    type === 'media' ||
+    type === 'image-gallery' ||
+    type === 'video'
+  ) {
+    return 'Media submitted for review successfully.';
+  }
   return 'Blog submitted for review successfully.';
 }
 
@@ -132,7 +150,18 @@ export function matchesFilters(
 ): boolean {
   if (
     filters.contentType.length > 0 &&
-    !filters.contentType.includes(row.type)
+    !filters.contentType.some((contentType) => {
+      if (contentType === 'Image Gallery') {
+        return (
+          row.type === 'Media' &&
+          (row.mediaType === undefined || row.mediaType === 'image_gallery')
+        );
+      }
+      if (contentType === 'Video') {
+        return row.type === 'Media' && row.mediaType === 'video_gallery';
+      }
+      return contentType === row.type;
+    })
   ) {
     return false;
   }
@@ -177,7 +206,9 @@ export function shouldIncludeReels(filters: FiltersState): boolean {
 }
 
 export function shouldIncludeMedia(filters: FiltersState): boolean {
-  return filters.contentType.includes('Media');
+  return filters.contentType.some((contentType) =>
+    ['Media', 'Image Gallery', 'Video'].includes(contentType),
+  );
 }
 
 export function canEditStoryRow(row: AdminStoryRow): boolean {

@@ -873,7 +873,7 @@ describe('SuccessStoriesManagement', () => {
     });
   });
 
-  it('includes Media in Content Type filter alongside Article, Blog, Podcast, Reels and lists published media', async () => {
+  it('filters image galleries and videos separately', async () => {
     const pendingMedia = saveStoredMediaItem({
       title: 'Youth Rally Album',
       description: 'Photos from rally',
@@ -930,14 +930,21 @@ describe('SuccessStoriesManagement', () => {
     expect(within(listbox).getByText('Blog')).toBeInTheDocument();
     expect(within(listbox).getByText('Podcast')).toBeInTheDocument();
     expect(within(listbox).getByText('Reels')).toBeInTheDocument();
-    expect(within(listbox).getByText('Media')).toBeInTheDocument();
+    expect(within(listbox).getByText('Image Gallery')).toBeInTheDocument();
+    expect(within(listbox).getByText('Video')).toBeInTheDocument();
+    expect(within(listbox).queryByText('Media')).not.toBeInTheDocument();
 
-    await user.click(within(listbox).getByText('Media'));
+    await user.click(within(listbox).getByText('Image Gallery'));
 
     await waitFor(() => {
       expect(screen.getByText('Youth Rally Album')).toBeInTheDocument();
     });
-    expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getByRole('link', { name: 'View Youth Rally Album' }).closest('tr'),
+    ).toHaveTextContent('Image Gallery');
+    expect(screen.getByText('Draft Media Album')).toBeInTheDocument();
+    expect(screen.queryByText('Youth Rally Video')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Pending')).toHaveLength(1);
     expect(
       screen.getByRole('link', { name: 'View Youth Rally Album' }),
     ).toHaveAttribute(
@@ -951,12 +958,6 @@ describe('SuccessStoriesManagement', () => {
       `/gallery/${encodeURIComponent(draftMedia.id)}?from=management&type=media`,
     );
     expect(
-      screen.getByRole('link', { name: 'View Youth Rally Video' }),
-    ).toHaveAttribute(
-      'href',
-      `/videos/${encodeURIComponent(videoMedia.id)}?from=management&type=media`,
-    );
-    expect(
       screen.getByRole('button', {
         name: 'Edit Youth Rally Album (available for Draft)',
       }),
@@ -964,5 +965,24 @@ describe('SuccessStoriesManagement', () => {
     expect(
       screen.getByRole('link', { name: 'Edit Draft Media Album' }),
     ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Image Gallery/i }));
+    const videoListbox = screen.getByRole('listbox', { name: 'Content Type' });
+    await user.click(within(videoListbox).getByText('Video'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Youth Rally Video')).toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole('link', { name: 'View Youth Rally Video' }).closest('tr'),
+    ).toHaveTextContent('Video');
+    expect(screen.queryByText('Youth Rally Album')).not.toBeInTheDocument();
+    expect(screen.queryByText('Draft Media Album')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'View Youth Rally Video' }),
+    ).toHaveAttribute(
+      'href',
+      `/videos/${encodeURIComponent(videoMedia.id)}?from=management&type=media`,
+    );
   });
 });
