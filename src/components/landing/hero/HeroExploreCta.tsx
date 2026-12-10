@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
+
 import { CtaArrowIcon } from '@/components/icons/CtaArrowIcon';
-import { ScrollToJourneysCta } from '@/components/landing/shared/ScrollToJourneysCta';
 import { HERO_CONTENT } from '@/data/hero';
 
 import styles from './hero.module.css';
@@ -12,9 +13,9 @@ type HeroExploreCtaProps = {
 
 export function HeroExploreCta({ className }: HeroExploreCtaProps) {
   return (
-    <ScrollToJourneysCta className={className}>
+    <Link href={HERO_CONTENT.primaryCtaHref} className={className}>
       {HERO_CONTENT.primaryCta}
       <CtaArrowIcon size={24} onPrimary className={styles.primaryIcon} />
-    </ScrollToJourneysCta>
+    </Link>
   );
 }

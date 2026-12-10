@@ -183,7 +183,7 @@
 .writtenGridDivider {
   grid-column: 1 / -1;
   height: 0;
-  margin: 8px 0 24px;
+  margin: 0;
   border: none;
   border-top: 1px solid #e8e8e8;
 }
@@ -255,7 +255,6 @@
   flex-direction: column;
   gap: 12px;
   padding: 0;
-  margin-bottom: 8px;
   min-width: 0;
 }
 
@@ -1023,10 +1022,6 @@
   .cardsGrid {
     grid-template-columns: 1fr;
     gap: 24px;
-  }
-
-  .writtenGridDivider {
-    margin: 4px 0 20px;
   }
 
   /* Tabs: full-width horizontal scroll + larger labels (Figma) */

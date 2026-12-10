@@ -1,5 +1,6 @@
 import { MaskedAssetIcon } from '@/components/icons/MaskedAssetIcon';
 import { getCdnAssetUrl } from '@/utils/cdn';
+import { MdPlayCircleFilled } from 'react-icons/md';
 
 type IconProps = {
   className?: string;
@@ -16,11 +17,7 @@ export function WrittenTabIcon({ className }: IconProps) {
 }
 
 export function VideoTabIcon({ className }: IconProps) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" width="24" height="24" aria-hidden="true">
-      <path d="M8 5v14l11-7z" />
-    </svg>
-  );
+  return <MdPlayCircleFilled className={className} size={24} aria-hidden="true" />;
 }
 
 export function GalleryTabIcon({ className }: IconProps) {
@@ -47,8 +44,22 @@ export function PodcastTabIcon({ className }: IconProps) {
 
 export function ReelTabIcon({ className }: IconProps) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" width="24" height="24" aria-hidden="true">
-      <path d="M18 3v2h-2V3H8v2H6V3H4v18h2v-2h2v2h8v-2h2v2h2V3h-2zM8 17H6v-2h2v2zm0-4H6v-2h2v2zm0-4H6V7h2v2zm10 8h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V7h2v2z" />
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden="true"
+    >
+      <path
+        fill="currentColor"
+        d="M4.5 2.5h3.7L7.1 6H3.5l1-3.5Zm5.4 0h4.2L13 6H8.9l1-3.5Zm5.9 0h3.7l1 3.5h-3.7l-1-3.5Z"
+      />
+      <path
+        fill="currentColor"
+        d="M3 7.5h18v10.8a3.7 3.7 0 0 1-3.7 3.7H6.7A3.7 3.7 0 0 1 3 18.3V7.5Z"
+      />
+      <path d="M10 10v7l5.5-3.5L10 10Z" fill="white" />
     </svg>
   );
 }

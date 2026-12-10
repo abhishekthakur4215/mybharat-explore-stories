@@ -24,9 +24,24 @@ describe('search-content API', () => {
       author_user_mbp_id: 'mbp',
       author_name: 'Author',
       blog_post_code: 9001,
+      author_state_id: 35,
     });
     expect(item?.blog_id).toBe(101);
     expect(item?.blog_title).toBe('Title');
+    expect(item?.author_state_id).toBe(35);
+  });
+
+  it('resolves state-name aliases when ELK provides a numeric state', () => {
+    const item = mapElkBlogSourceToApiItem({
+      blog_id: 102,
+      blog_title: 'Title',
+      author_state: '35',
+      state_name: 'UTTAR PRADESH',
+    });
+
+    expect(item?.author_state).toBe('UTTAR PRADESH');
+    expect(item?.author_state_id).toBe(35);
+    expect(item?.state).toBe('UTTAR PRADESH');
   });
 
   it('fetches published blog by id from search API', async () => {

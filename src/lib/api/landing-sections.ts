@@ -173,6 +173,7 @@ export async function loadJourneyBlogPage(
   page: number,
   limit: number,
   filters?: JourneyListFilters,
+  descriptionMaxWords?: number,
 ): Promise<JourneyListPage<BlogStoryCard>> {
   try {
     return await getJourneyBlogPage({
@@ -183,6 +184,7 @@ export async function loadJourneyBlogPage(
       author_state: toNameFilter(filters?.states),
       author_district: toNameFilter(filters?.districts),
       category_name: toNameFilter(filters?.categories),
+      descriptionMaxWords,
     });
   } catch (error) {
     console.error('[home] Journey blogs failed:', error);
@@ -194,6 +196,7 @@ export async function loadJourneyArticlePage(
   page: number,
   limit: number,
   filters?: JourneyListFilters,
+  descriptionMaxWords?: number,
 ): Promise<JourneyListPage<BlogStoryCard>> {
   try {
     return await getJourneyArticlePage({
@@ -204,6 +207,7 @@ export async function loadJourneyArticlePage(
       author_state: toNameFilter(filters?.states),
       author_district: toNameFilter(filters?.districts),
       category_name: toNameFilter(filters?.categories),
+      descriptionMaxWords,
     });
   } catch (error) {
     console.error('[home] Journey articles failed:', error);
