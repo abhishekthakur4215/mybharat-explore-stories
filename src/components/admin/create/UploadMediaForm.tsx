@@ -10,7 +10,6 @@ import {
   resolveMyStoriesTypeParam,
 } from '@/lib/admin/my-stories-type';
 import {
-  CREATOR_TYPES,
   REEL_MEDIA_CATEGORIES,
   type MediaUploadFile,
 } from '@/data/reel-media-form';
@@ -71,8 +70,6 @@ export function UploadMediaForm() {
     title: useId(),
     description: useId(),
     images: useId(),
-    creatorName: useId(),
-    creatorType: useId(),
     state: useId(),
     district: useId(),
     publishDate: useId(),
@@ -84,8 +81,6 @@ export function UploadMediaForm() {
   const [description, setDescription] = useState('');
   const [categories, setCategories] = useState<string[]>([]);
   const [files, setFiles] = useState<MediaUploadFile[]>([]);
-  const [creatorName, setCreatorName] = useState('');
-  const [creatorType, setCreatorType] = useState('');
   const [state, setState] = useState('');
   const [district, setDistrict] = useState('');
   const [publishDate, setPublishDate] = useState('');
@@ -368,41 +363,6 @@ export function UploadMediaForm() {
             </div>
 
             <div className={styles.fields}>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.creatorName}>
-                  Creator Name
-                </label>
-                <PlainShortDescriptionInput
-                  id={ids.creatorName}
-                  singleLine
-                  showCounter={false}
-                  value={creatorName}
-                  onChange={setCreatorName}
-                  placeholder="Enter creator name"
-                  maxLength={120}
-                  ariaLabel="Creator Name"
-                />
-              </div>
-
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={ids.creatorType}>
-                  Creator Type
-                </label>
-                <select
-                  id={ids.creatorType}
-                  className={styles.select}
-                  value={creatorType}
-                  onChange={(event) => setCreatorType(event.target.value)}
-                >
-                  <option value="">Select creator type</option>
-                  {CREATOR_TYPES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
               <div className={styles.fieldRow}>
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor={ids.state}>
