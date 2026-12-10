@@ -210,7 +210,7 @@ describe('UploadMediaForm', () => {
     );
   });
 
-  it('renders Video Content Step 2 with Upload Video File / Add Video URL and Creator Details without Creator Type when Video is selected', async () => {
+  it('renders Video Content Step 2 with Upload Video File / Add Video URL with Creator Image only when Video is selected', async () => {
     const user = userEvent.setup();
     render(<UploadMediaForm />);
 
@@ -239,10 +239,9 @@ describe('UploadMediaForm', () => {
     );
     expect(screen.getByText('Drop video file here')).toBeInTheDocument();
     expect(screen.getByText('File type: MP4, MOV. Max 200MB')).toBeInTheDocument();
-    expect(screen.getByText('CREATOR DETAILS')).toBeInTheDocument();
-    expect(screen.getByLabelText('Creator Name')).toHaveValue('');
-    expect(screen.getByLabelText('Location')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Creator Type')).not.toBeInTheDocument();
+    expect(screen.queryByText('CREATOR DETAILS')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Creator Name')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Location')).not.toBeInTheDocument();
     expect(screen.getByText('Upload Profile Image')).toBeInTheDocument();
 
     // Switch to Add Video URL
@@ -251,12 +250,6 @@ describe('UploadMediaForm', () => {
       screen.getByPlaceholderText('Paste YouTube or direct video URL'),
       { target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } },
     );
-    fireEvent.change(screen.getByLabelText('Creator Name'), {
-      target: { value: 'Sneha Verma' },
-    });
-    fireEvent.change(screen.getByLabelText('Location'), {
-      target: { value: 'New Delhi' },
-    });
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(
@@ -275,8 +268,6 @@ describe('UploadMediaForm', () => {
       title: 'Youth Video Highlight',
       videoSource: 'url',
       videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      videoCreatorName: 'Sneha Verma',
-      creatorLocation: 'New Delhi',
       status: 'Pending',
     });
   });

@@ -187,8 +187,6 @@ export function UploadMediaForm() {
     images: useId(),
     video: useId(),
     videoUrl: useId(),
-    videoCreatorName: useId(),
-    videoCreatorLocation: useId(),
     creatorImage: useId(),
     authorName: useId(),
     authorType: useId(),
@@ -271,12 +269,6 @@ export function UploadMediaForm() {
   const urlVideoPreview = useMemo(
     () => resolveUrlVideoPreview(videoUrl),
     [videoUrl],
-  );
-  const [videoCreatorName, setVideoCreatorName] = useState(
-    () => initialDraft?.videoCreatorName ?? '',
-  );
-  const [creatorLocation, setCreatorLocation] = useState(
-    () => initialDraft?.creatorLocation ?? '',
   );
   const [creatorImageName, setCreatorImageName] = useState<string | undefined>(
     () => initialDraft?.creatorImageName,
@@ -608,10 +600,6 @@ export function UploadMediaForm() {
         mediaType === 'video_gallery' && videoSource === 'url'
           ? videoUrl.trim()
           : undefined,
-      videoCreatorName:
-        mediaType === 'video_gallery' ? videoCreatorName.trim() : undefined,
-      creatorLocation:
-        mediaType === 'video_gallery' ? creatorLocation.trim() : undefined,
       creatorImageName:
         mediaType === 'video_gallery' ? creatorImageName : undefined,
       creatorName: authorName.trim() || user?.name?.trim() || '',
@@ -1328,65 +1316,6 @@ export function UploadMediaForm() {
               </div>
 
               <div className={styles.creatorBlock}>
-                <h3 className={styles.creatorHeading}>CREATOR DETAILS</h3>
-
-                <div className={styles.fieldRow}>
-                  <div className={styles.field}>
-                    <label
-                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
-                      htmlFor={ids.videoCreatorName}
-                    >
-                      Creator Name
-                    </label>
-                    <input
-                      id={ids.videoCreatorName}
-                      className={styles.input}
-                      value={videoCreatorName}
-                      onChange={createSanitizedChangeHandler(
-                        setVideoCreatorName,
-                        {
-                          getValue: () => videoCreatorName,
-                          mode: 'singleLine',
-                          collapseSpaces: false,
-                        },
-                      )}
-                      onPaste={createSanitizedPasteHandler(
-                        videoCreatorName,
-                        setVideoCreatorName,
-                        { mode: 'singleLine', collapseSpaces: false },
-                      )}
-                      placeholder="Enter creator name"
-                      maxLength={120}
-                    />
-                  </div>
-
-                  <div className={styles.field}>
-                    <label
-                      className={`ux4g-text ux4g-fs-14 ux4g-fw-medium ux4g-lh-20 ${styles.label}`}
-                      htmlFor={ids.videoCreatorLocation}
-                    >
-                      Location
-                    </label>
-                    <input
-                      id={ids.videoCreatorLocation}
-                      className={styles.input}
-                      value={creatorLocation}
-                      onChange={createSanitizedChangeHandler(setCreatorLocation, {
-                        getValue: () => creatorLocation,
-                        mode: 'singleLine',
-                        collapseSpaces: false,
-                      })}
-                      onPaste={createSanitizedPasteHandler(
-                        creatorLocation,
-                        setCreatorLocation,
-                        { mode: 'singleLine', collapseSpaces: false },
-                      )}
-                      placeholder="Enter location"
-                      maxLength={120}
-                    />
-                  </div>
-                </div>
-
                 <div className={styles.fieldRow}>
                   <div className={styles.field}>
                     <span
