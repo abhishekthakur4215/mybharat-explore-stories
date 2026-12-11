@@ -31,6 +31,8 @@ import {
   updateReel,
   uploadReelMedia,
   type PostReelPayload,
+  type ReelImageCompression,
+  type ReelImageCompressionInfo,
   type ReelStatus,
   type ReelUploadFolder,
 } from '@/lib/api/reels';
@@ -235,6 +237,18 @@ export function UploadReelForm() {
   const [videoUrlError, setVideoUrlError] = useState('');
   const [uploadedVideoUrl, setUploadedVideoUrl] = useState('');
   const [videoUploading, setVideoUploading] = useState(false);
+  // Comparison switch: off = blog compression logic, on = mega events logic.
+  const [megaEventsCompression, setMegaEventsCompression] = useState(false);
+  const [lastCompression, setLastCompression] = useState('');
+  const imageUploadOptions = {
+    imageCompression: (megaEventsCompression ? 'megaevents' : 'blog') as ReelImageCompression,
+    onImageCompressed: (info: ReelImageCompressionInfo) => {
+      const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`;
+      setLastCompression(
+        `${info.logic === 'megaevents' ? 'Mega Events' : 'Blog'} logic: ${kb(info.originalBytes)} -> ${kb(info.compressedBytes)} (${info.fileName})`,
+      );
+    },
+  };
   const [videoUrl, setVideoUrl] = useState('');
   const [videoUrlPreviewFailed, setVideoUrlPreviewFailed] = useState(false);
   const urlVideoPreview = useMemo(
@@ -579,7 +593,7 @@ export function UploadReelForm() {
     setThumbUploading(true);
     setThumbnailUrl('');
 
-    void uploadReelMedia(picked.file, REEL_IMAGES_FOLDER)
+    void uploadReelMedia(picked.file, REEL_IMAGES_FOLDER, imageUploadOptions)
       .then((fileUrl) => {
         setThumbnailUrl(fileUrl);
         setThumbFiles([
@@ -674,7 +688,7 @@ export function UploadReelForm() {
     setCreatorImagePreview(URL.createObjectURL(file));
     setCreatorUploading(true);
 
-    void uploadReelMedia(file, REEL_IMAGES_FOLDER)
+    void uploadReelMedia(file, REEL_IMAGES_FOLDER, imageUploadOptions)
       .then((fileUrl) => {
         setCreatorImageUrl(fileUrl);
         setCreatorImageFile(undefined);
@@ -698,7 +712,26 @@ export function UploadReelForm() {
       });
   }
 
-  function goBack() {
+    // TEMP (comparison): switch between the blog and mega events image compression logic.
+  const compressionToggle = (
+    <div className={styles.field}>
+      <button
+        type="button"
+        className={`ux4g-btn ux4g-btn-secondary ux4g-btn-md ${styles.uploadBtn}`}
+        style={{ alignSelf: 'flex-start' }}
+        aria-pressed={megaEventsCompression}
+        disabled={thumbUploading || creatorUploading || submitting}
+        onClick={() => setMegaEventsCompression((prev) => !prev)}
+      >
+        Compressed Logic: {megaEventsCompression ? 'ON (Mega Events)' : 'OFF (Blog)'}
+      </button>
+      <p className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}>
+        {lastCompression ||
+          'Choose before picking an image. Last result will show here.'}
+      </p>
+    </div>
+  );
+function goBack() {
     if (step === 1) return;
     setStep((prev) => (prev - 1) as Step);
   }
@@ -734,7 +767,7 @@ export function UploadReelForm() {
   ): Promise<string | undefined> {
     if (existingUrl.trim()) return existingUrl.trim();
     if (!file) return undefined;
-    return uploadReelMedia(file, folder);
+    return uploadReelMedia(file, folder, imageUploadOptions);
   }
 
   async function submitReel(status: ReelStatus) {
@@ -1125,6 +1158,7 @@ export function UploadReelForm() {
                   Reel Thumbnail
                   <span className={styles.required}>*</span>
                 </span>
+                {compressionToggle}
                 <MediaFileUploadZone
                   inputId={ids.thumb}
                   files={thumbFiles}
@@ -1390,6 +1424,7 @@ export function UploadReelForm() {
 
               <div className={styles.creatorBlock}>
                 <h3 className={styles.creatorHeading}>Creator Image</h3>
+                {compressionToggle}
                 <p className={`ux4g-text ux4g-fs-14 ux4g-lh-20 ${styles.sectionHint}`}>
                   Loaded from your profile. You can change it if you want.
                 </p>

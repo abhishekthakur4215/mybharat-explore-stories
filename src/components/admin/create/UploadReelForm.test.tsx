@@ -171,7 +171,11 @@ describe('UploadReelForm blog category and tags', () => {
     });
     fireEvent.change(input);
     await waitFor(() => expect(mockUploadReelMedia).toHaveBeenCalledTimes(1));
-    expect(mockUploadReelMedia).toHaveBeenCalledWith(file, 'reels/reel_images');
+    expect(mockUploadReelMedia).toHaveBeenCalledWith(
+      file,
+      'reels/reel_images',
+      expect.objectContaining({ imageCompression: 'blog' }),
+    );
     expect(mockPostReel).not.toHaveBeenCalled();
   });
 });
