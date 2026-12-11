@@ -10,6 +10,7 @@ import { resolveReelsApiBaseUrl, TENANT_ID } from '@/lib/env';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { getPresignedUploadUrl } from '@/lib/api/blogs';
+import { compressImageForUpload } from '@/utils/compressImageForUpload';
 import {
   EMPTY_MODERATION_KPI,
   EMPTY_MODERATION_KPI_WEEK,
@@ -509,9 +510,14 @@ async function uploadReelMediaViaDevProxy(
  * (no query string; the backend rejects presigned URLs).
  */
 export async function uploadReelMedia(
-  file: File,
+  originalFile: File,
   folder: ReelUploadFolder,
 ): Promise<string> {
+  // Images (thumbnail, creator image) are compressed like blog images; videos are sent as is.
+  const file =
+    folder === REEL_IMAGES_FOLDER
+      ? await compressImageForUpload(originalFile)
+      : originalFile;
   // Local dev: the browser cannot reach the beta presign / S3 endpoints (CORS), so the
   // Next server does the upload (src/app/api/reels-upload). Deployed builds go direct.
   if (process.env.NODE_ENV === 'development') {
