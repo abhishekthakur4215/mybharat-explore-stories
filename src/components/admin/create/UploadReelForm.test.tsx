@@ -174,7 +174,6 @@ describe('UploadReelForm blog category and tags', () => {
     expect(mockUploadReelMedia).toHaveBeenCalledWith(
       file,
       'reels/reel_images',
-      expect.objectContaining({ imageCompression: 'blog' }),
     );
     expect(mockPostReel).not.toHaveBeenCalled();
   });

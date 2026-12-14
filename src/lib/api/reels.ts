@@ -10,7 +10,6 @@ import { resolveReelsApiBaseUrl, TENANT_ID } from '@/lib/env';
 import { authHeadersFromToken, readAuthToken } from '@/lib/auth-token';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { getPresignedUploadUrl } from '@/lib/api/blogs';
-import { compressImageForUpload } from '@/utils/compressImageForUpload';
 import { compressReelImage } from '@/utils/compressReelImage';
 import {
   EMPTY_MODERATION_KPI,
@@ -510,52 +509,15 @@ async function uploadReelMediaViaDevProxy(
  * Uploads a thumbnail / creator image / video to S3 and returns its plain https object URL
  * (no query string; the backend rejects presigned URLs).
  */
-/**
- * Image compression logic used for reel images.
- * "blog" = compressImageForUpload (WebP/JPEG/PNG, 0.92, max edge 1920).
- * "megaevents" = compressReelImage (fit 1920x1080, JPEG 0.7).
- * Both are kept so the two can be compared.
- */
-export type ReelImageCompression = 'blog' | 'megaevents';
-
-export type ReelImageCompressionInfo = {
-  logic: ReelImageCompression;
-  originalBytes: number;
-  compressedBytes: number;
-  originalName: string;
-  fileName: string;
-  originalType: string;
-  compressedType: string;
-};
-
-export type UploadReelMediaOptions = {
-  imageCompression?: ReelImageCompression;
-  onImageCompressed?: (info: ReelImageCompressionInfo) => void;
-};
-
 export async function uploadReelMedia(
   originalFile: File,
   folder: ReelUploadFolder,
-  options: UploadReelMediaOptions = {},
 ): Promise<string> {
-  // Images (thumbnail, creator image) are compressed; videos are sent as is.
-  const logic = options.imageCompression ?? 'blog';
-  let file = originalFile;
-  if (folder === REEL_IMAGES_FOLDER) {
-    file =
-      logic === 'megaevents'
-        ? await compressReelImage(originalFile)
-        : await compressImageForUpload(originalFile);
-    options.onImageCompressed?.({
-      logic,
-      originalBytes: originalFile.size,
-      compressedBytes: file.size,
-      originalName: originalFile.name,
-      fileName: file.name,
-      originalType: originalFile.type || 'unknown',
-      compressedType: file.type || 'unknown',
-    });
-  }
+  // Images (thumbnail, creator image) are compressed with the mega events logic; videos are sent as is.
+  const file =
+    folder === REEL_IMAGES_FOLDER
+      ? await compressReelImage(originalFile)
+      : originalFile;
   // Local dev: the browser cannot reach the beta presign / S3 endpoints (CORS), so the
   // Next server does the upload (src/app/api/reels-upload). Deployed builds go direct.
   if (process.env.NODE_ENV === 'development') {
