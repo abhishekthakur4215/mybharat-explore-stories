@@ -1,7 +1,6 @@
 /**
  * Client-side image compression for reel thumbnails / creator images.
- * Ported from mybharat_megaevents_frontend (AddMediaModal.jsx `compressImage`):
- * fit inside 1920x1080, always re-encode as JPEG at quality 0.7.
+ * Fit inside 1920x1080, always re-encode as JPEG at quality 0.7.
  */
 
 const MAX_WIDTH = 1920;

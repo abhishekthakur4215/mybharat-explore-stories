@@ -513,7 +513,7 @@ export async function uploadReelMedia(
   originalFile: File,
   folder: ReelUploadFolder,
 ): Promise<string> {
-  // Images (thumbnail, creator image) are compressed with the mega events logic; videos are sent as is.
+  // Images (thumbnail, creator image) are compressed; videos are sent as is.
   const file =
     folder === REEL_IMAGES_FOLDER
       ? await compressReelImage(originalFile)
