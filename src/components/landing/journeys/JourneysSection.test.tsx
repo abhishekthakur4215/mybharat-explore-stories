@@ -85,8 +85,37 @@ describe('JourneysSection lazy per-tab fetch', () => {
     await waitFor(() => {
       expect(loadJourneyArticlePage).toHaveBeenCalledTimes(1);
     });
+    expect(loadJourneyArticlePage).toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.any(Number),
+      expect.objectContaining({}),
+      70,
+    );
     expect(loadJourneyBlogPage).not.toHaveBeenCalled();
     expect(loadJourneyPodcastPage).not.toHaveBeenCalled();
+  });
+
+  it('uses the 70-word description cap for homepage Blog cards', async () => {
+    const user = userEvent.setup();
+    const instances = installTriggerableObserver();
+    render(<JourneysSection />);
+
+    act(() => {
+      instances[0]?.trigger(true);
+    });
+    await waitFor(() => {
+      expect(loadJourneyArticlePage).toHaveBeenCalledTimes(1);
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Blog' }));
+    await waitFor(() => {
+      expect(loadJourneyBlogPage).toHaveBeenCalledWith(
+        expect.any(Number),
+        expect.any(Number),
+        expect.objectContaining({}),
+        70,
+      );
+    });
   });
 
   it('fetches podcasts once when the Podcasts tab is opened', async () => {

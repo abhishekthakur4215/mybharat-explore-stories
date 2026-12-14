@@ -48,6 +48,9 @@ export const JOURNEYS_CONTENT = {
   totalItems: 15000,
 } as const;
 
+export const JOURNEY_VIDEO_PLAY_ICON_SRC =
+  'https://cdn-beta.mybharats.in/mybharat/assets/img/yuva_landing/play-circle.png';
+
 /** Flip to `true` when a Journeys tab should appear again. */
 export const SHOW_JOURNEY_VIDEOS_TAB = true;
 export const SHOW_JOURNEY_GALLERY_TAB = true;

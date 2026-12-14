@@ -91,6 +91,8 @@ export type JourneysHeading = {
   titlePrefix: string;
   titleHighlight: string;
   subtitle: string;
+  titleClassName?: string;
+  titleHighlightClassName?: string;
 };
 
 type JourneyEmptyKind = 'blogs' | 'articles' | 'podcasts' | 'reels' | 'stories';
@@ -153,6 +155,10 @@ export type JourneysExplorerProps = {
   isLoading?: boolean;
   /** Fetch the active tab when the section nears the viewport; other tabs load on click. */
   lazy?: boolean;
+  /** Optional word cap for article/blog teasers on the homepage. */
+  descriptionMaxWords?: number;
+  /** Initial page size override for standalone Explore pages. */
+  defaultPageSize?: number;
 };
 
 export function JourneysExplorer({
@@ -165,6 +171,8 @@ export function JourneysExplorer({
   podcastStories,
   isLoading = false,
   lazy = false,
+  descriptionMaxWords,
+  defaultPageSize,
 }: JourneysExplorerProps) {
   const { ref, hasBeenVisible } = useSectionInView({
     sectionId,
@@ -172,7 +180,9 @@ export function JourneysExplorer({
   });
   const [activeTab, setActiveTab] = useState<JourneyTabKey>(defaultTab);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DESKTOP_PAGE_SIZE);
+  const [pageSize, setPageSize] = useState(
+    defaultPageSize ?? DESKTOP_PAGE_SIZE,
+  );
   const [reelPageSize, setReelPageSize] = useState(REEL_DEFAULT_PAGE_SIZE);
   const [galleryPageSize, setGalleryPageSize] = useState(GALLERY_DEFAULT_PAGE_SIZE);
   /** Reel playing inline in the Reels grid (one at a time). */
@@ -275,12 +285,22 @@ export function JourneysExplorer({
     void (async () => {
       try {
         if (tab === 'written') {
-          const result = await loadJourneyBlogPage(page, limit, listFilters);
+          const result = await loadJourneyBlogPage(
+            page,
+            limit,
+            listFilters,
+            descriptionMaxWords,
+          );
           if (cancelled) return;
           setLazyWrittenStories(result.items);
           setBlogTotal(result.total);
         } else if (tab === 'articles') {
-          const result = await loadJourneyArticlePage(page, limit, listFilters);
+          const result = await loadJourneyArticlePage(
+            page,
+            limit,
+            listFilters,
+            descriptionMaxWords,
+          );
           if (cancelled) return;
           setLazyArticleStories(result.items);
           setArticleTotal(result.total);
@@ -312,6 +332,7 @@ export function JourneysExplorer({
     currentPage,
     hasBeenVisible,
     lazy,
+    descriptionMaxWords,
     activePageSize,
     appliedFilters.dateFrom,
     appliedFilters.dateTo,
@@ -446,10 +467,16 @@ export function JourneysExplorer({
       <header className={styles.sectionHeader}>
         <h2
           id={`${sectionId}-heading`}
-          className={`ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.sectionTitle}`}
+          className={
+            heading?.titleClassName
+              ? `ux4g-text ${heading.titleClassName}`
+              : `ux4g-text ux4g-fs-40 ux4g-fw-semibold ux4g-lh-52 ${styles.sectionTitle}`
+          }
         >
           {titlePrefix}{' '}
-          <span className="ux4g-text-primary">{titleHighlight}</span>
+          <span className={heading?.titleHighlightClassName ?? 'ux4g-text-primary'}>
+            {titleHighlight}
+          </span>
         </h2>
         <p
           className={`ux4g-text ux4g-fs-16 ux4g-fw-regular ux4g-lh-24 ${styles.sectionSubtitle}`}
@@ -635,7 +662,12 @@ export function JourneysExplorer({
 
   if (embedded) {
     return (
-      <section className={styles.embedded} aria-labelledby={`${sectionId}-heading`}>
+      <section
+        ref={ref}
+        id={sectionId}
+        className={styles.embedded}
+        aria-labelledby={`${sectionId}-heading`}
+      >
         {content}
       </section>
     );

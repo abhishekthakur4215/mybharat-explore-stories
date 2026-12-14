@@ -1,4 +1,3 @@
-import { HERO_CONTENT } from '@/data/hero';
 import { isJourneyTabKey, type JourneyTabKey } from '@/data/journeys';
 
 const SCROLL_DURATION_MS = 900;
@@ -28,8 +27,8 @@ function animateScrollTo(targetY: number, duration: number) {
   requestAnimationFrame(frame);
 }
 
-/** Same destination as hero "Explore Stories". */
-export const JOURNEYS_SECTION_HREF = HERO_CONTENT.primaryCtaHref;
+/** Home-page Journeys section target for internal tab links. */
+export const JOURNEYS_SECTION_HREF = '#journeys-section';
 
 function stickyHeaderOffsetPx(): number {
   const header = document.querySelector('.site-header-font');

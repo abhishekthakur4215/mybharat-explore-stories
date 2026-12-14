@@ -24,6 +24,7 @@ describe('article-to-story mapper', () => {
       tag: 'Youth Stories',
       title: 'Defence Minister Rajnath Singh',
       author: 'Aishwarya singh',
+      authorState: 'Uttar Pradesh',
       location: 'Lucknow, Uttar Pradesh',
       href: '/articles/article-uuid',
     });
@@ -51,6 +52,21 @@ describe('article-to-story mapper', () => {
     });
 
     expect(card?.imageSrc).toMatch(/\/blogs\/blog_images\/cover\.webp$/);
+  });
+
+  it('limits journey article descriptions to 100 words when requested', () => {
+    const summary = Array.from({ length: 102 }, (_, index) => `word${index}`).join(' ');
+    const card = mapArticleItemToCard(
+      {
+        article_id: 28,
+        title: 'Long article',
+        summary,
+      },
+      { descriptionMaxWords: 100 },
+    );
+
+    expect(card?.description.split(/\s+/)).toHaveLength(100);
+    expect(card?.description).toMatch(/…$/);
   });
 
   it('falls back to article_id when id is missing (real DB list shape)', () => {

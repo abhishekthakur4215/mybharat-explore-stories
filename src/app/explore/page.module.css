@@ -1,0 +1,61 @@
+.page {
+  min-height: calc(100vh - 72px);
+  padding: 32px 0 80px;
+  background: #fff6ed;
+}
+
+.container {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 80px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #777;
+  font-size: 0.875rem;
+}
+
+.breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.breadcrumb [aria-current='page'] {
+  color: #212529;
+}
+
+.exploreHeading {
+  margin: 0 0 8px;
+  color: #091b5d;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.exploreHeadingHighlight {
+  color: inherit;
+}
+
+@media (max-width: 768px) {
+  .page {
+    padding: 24px 0 48px;
+  }
+
+  .container {
+    padding: 0 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 0 16px;
+  }
+}

@@ -12,6 +12,7 @@ import {
   formatBlogDate,
   stripHtml,
   truncateText,
+  truncateWords,
 } from "@/lib/mappers/blog-to-story";
 import { formatMasterName } from "@/lib/api/states-districts";
 import { firstNonEmpty } from "@/lib/strings";
@@ -76,6 +77,7 @@ export function resolveArticleCover(item: ArticleApiItem): string {
 /** Map a published article → Featured Youth Stories card shape. */
 export function mapArticleItemToCard(
   item: ArticleApiItem,
+  options: { descriptionMaxWords?: number } = {},
 ): BlogStoryCard | null {
   const title = firstNonEmpty(item.title, item.article_title);
   if (!title) return null;
@@ -91,10 +93,11 @@ export function mapArticleItemToCard(
     item.article_description,
     item.content,
   );
-  const description = truncateText(
-    stripHtml(summaryHtml),
-    BLOG_DESCRIPTION_MAX_LENGTH,
-  );
+  const plainDescription = stripHtml(summaryHtml);
+  const description =
+    options.descriptionMaxWords === undefined
+      ? truncateText(plainDescription, BLOG_DESCRIPTION_MAX_LENGTH)
+      : truncateWords(plainDescription, options.descriptionMaxWords);
   const dateRaw = resolveArticleDateRaw(item);
   const district = firstNonEmpty(item.author_district, item.district_name);
   const state = firstNonEmpty(item.author_state, item.state_name);
@@ -118,6 +121,7 @@ export function mapArticleItemToCard(
     title,
     description,
     author: firstNonEmpty(item.authorName, item.author_name, "MY Bharat"),
+    authorState: formattedState || undefined,
     date: dateRaw ? formatBlogDate(dateRaw) : "—",
     imageSrc: resolveArticleCover(item),
     imageAlt: title,
