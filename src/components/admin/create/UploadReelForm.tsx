@@ -150,7 +150,8 @@ function toggleCategory(list: string[], value: string): string[] {
 }
 
 const IMAGE_ACCEPT = '.jpg,.jpeg,.png,image/jpeg,image/png';
-const THUMBNAIL_MAX_BYTES = 5 * 1024 * 1024;
+// Thumbnail size limit disabled for now (images are compressed before upload).
+// const THUMBNAIL_MAX_BYTES = 5 * 1024 * 1024;
 const CREATOR_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 
 type ToastState = { message: string; type: 'success' | 'error' };
@@ -1164,11 +1165,11 @@ function goBack() {
                   files={thumbFiles}
                   onChange={handleThumbFilesChange}
                   accept={IMAGE_ACCEPT}
-                  hint="File type: JPG PNG Max size: 5 MB"
+                  hint="File type: JPG PNG"
                   dropTitle="Drop file here"
                   listLabel="Uploaded thumbnail"
-                  maxSizeBytes={THUMBNAIL_MAX_BYTES}
-                  maxSizeError="Thumbnail must be 5 MB or less."
+                  // maxSizeBytes={THUMBNAIL_MAX_BYTES}
+                  // maxSizeError="Thumbnail must be 5 MB or less."
                   acceptError="Only JPG or PNG images are allowed."
                   uploading={thumbUploading}
                   disabled={thumbUploading || submitting}
