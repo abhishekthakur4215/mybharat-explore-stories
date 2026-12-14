@@ -522,7 +522,10 @@ export type ReelImageCompressionInfo = {
   logic: ReelImageCompression;
   originalBytes: number;
   compressedBytes: number;
+  originalName: string;
   fileName: string;
+  originalType: string;
+  compressedType: string;
 };
 
 export type UploadReelMediaOptions = {
@@ -547,7 +550,10 @@ export async function uploadReelMedia(
       logic,
       originalBytes: originalFile.size,
       compressedBytes: file.size,
+      originalName: originalFile.name,
       fileName: file.name,
+      originalType: originalFile.type || 'unknown',
+      compressedType: file.type || 'unknown',
     });
   }
   // Local dev: the browser cannot reach the beta presign / S3 endpoints (CORS), so the

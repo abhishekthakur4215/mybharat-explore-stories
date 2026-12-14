@@ -243,7 +243,21 @@ export function UploadReelForm() {
   const imageUploadOptions = {
     imageCompression: (megaEventsCompression ? 'megaevents' : 'blog') as ReelImageCompression,
     onImageCompressed: (info: ReelImageCompressionInfo) => {
-      const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`;
+      const kb = (n: number, digits = 0) => `${(n / 1024).toFixed(digits)} KB`;
+      const savedPercent =
+        info.originalBytes > 0
+          ? ((info.originalBytes - info.compressedBytes) / info.originalBytes) * 100
+          : 0;
+      console.log('[reel image compression]', {
+        method: info.logic,
+        originalName: info.originalName,
+        compressedName: info.fileName,
+        originalType: info.originalType,
+        compressedType: info.compressedType,
+        originalSize: `${kb(info.originalBytes, 1)} (${info.originalBytes} bytes)`,
+        compressedSize: `${kb(info.compressedBytes, 1)} (${info.compressedBytes} bytes)`,
+        saved: `${savedPercent.toFixed(1)}%`,
+      });
       setLastCompression(
         `${info.logic === 'megaevents' ? 'Mega Events' : 'Blog'} logic: ${kb(info.originalBytes)} -> ${kb(info.compressedBytes)} (${info.fileName})`,
       );
