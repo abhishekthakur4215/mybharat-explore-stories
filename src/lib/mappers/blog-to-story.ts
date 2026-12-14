@@ -8,6 +8,7 @@ import {
   buildCdnUrl,
 } from '@/lib/api/blogs';
 import { formatMasterName } from '@/lib/api/states-districts';
+import type { MasterState } from '@/lib/api/states-districts';
 import type { BlogApiItem, BlogStoryCard } from '@/types/blog';
 
 function cleanLocationPart(value?: string): string {
@@ -40,6 +41,28 @@ export function formatBlogLocation(item: BlogApiItem): string {
     .join(', ');
 }
 
+export function formatBlogAuthorState(
+  item: BlogApiItem,
+  masterStates: readonly MasterState[] = [],
+): string {
+  const stateValues = [item.author_state, item.state];
+  const stateName = cleanLocationPart(
+    stateValues.find(
+      (value) => value?.trim() && Number.isNaN(Number(value)),
+    ),
+  );
+  if (stateName) return stateName;
+
+  const stateId = [item.author_state_id, ...stateValues]
+    .map(Number)
+    .find((id) => Number.isInteger(id) && id > 0);
+  if (stateId === undefined) return '';
+
+  return cleanLocationPart(
+    masterStates.find((state) => state.id === stateId)?.name,
+  );
+}
+
 export function stripHtml(html: string): string {
   return html
     .replace(/<[^>]*>/g, ' ')
@@ -61,26 +84,48 @@ export function truncateText(
   return `${text.slice(0, max).trimEnd()}…`;
 }
 
+export function truncateWords(text: string, maxWords: number): string {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const limit = Math.max(0, Math.floor(maxWords));
+  if (words.length <= limit) return text;
+  return `${words.slice(0, limit).join(' ')}…`;
+}
+
 export function formatBlogDate(isoDate: string): string {
   return formatIstDate(isoDate);
 }
 
-export function mapBlogItemToCard(item: BlogApiItem): BlogStoryCard | null {
+type BlogCardMapOptions = {
+  masterStates?: readonly MasterState[];
+  descriptionMaxWords?: number;
+};
+
+export function mapBlogItemToCard(
+  item: BlogApiItem,
+  options: BlogCardMapOptions = {},
+): BlogStoryCard | null {
   const title = item.blog_title?.trim();
   if (!title) return null;
 
   const id = String(item.blog_id);
-  const plainDescription = truncateText(stripHtml(item.blog_description ?? ''));
+  const plainDescription = stripHtml(item.blog_description ?? '');
+  const description =
+    options.descriptionMaxWords === undefined
+      ? truncateText(plainDescription)
+      : truncateWords(plainDescription, options.descriptionMaxWords);
   const blogPostCode = item.blog_post_code;
 
   const location = formatBlogLocation(item) || undefined;
+  const authorState =
+    formatBlogAuthorState(item, options.masterStates) || undefined;
 
   return {
     id,
     tag: item.category_name?.trim() || DEFAULT_BLOG_TAG,
     title,
-    description: plainDescription,
+    description,
     author: item.author_name?.trim() || 'MY Bharat',
+    authorState,
     date: formatBlogDate(item.posted_date),
     imageSrc: buildCdnUrl(item.blog_cover_image, BLOG_FALLBACK_IMAGE),
     imageAlt: title,
@@ -90,7 +135,10 @@ export function mapBlogItemToCard(item: BlogApiItem): BlogStoryCard | null {
   };
 }
 
-export function mapBlogItemsToCards(items: BlogApiItem[]): BlogStoryCard[] {
+export function mapBlogItemsToCards(
+  items: BlogApiItem[],
+  options: BlogCardMapOptions = {},
+): BlogStoryCard[] {
   return items
     .filter((item) => item.blog_status === BLOG_PUBLISHED_STATUS)
     .sort(
@@ -98,6 +146,6 @@ export function mapBlogItemsToCards(items: BlogApiItem[]): BlogStoryCard[] {
         new Date(right.posted_date).getTime() -
         new Date(left.posted_date).getTime(),
     )
-    .map(mapBlogItemToCard)
+    .map((item) => mapBlogItemToCard(item, options))
     .filter((item): item is BlogStoryCard => item !== null);
 }

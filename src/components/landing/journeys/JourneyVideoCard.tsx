@@ -3,7 +3,10 @@ import Link from 'next/link';
 import Image from '@/components/ui/AppImage';
 
 import { HeartIcon } from '@/components/icons/StoryMetaIcons';
-import type { JourneyItem } from '@/data/journeys';
+import {
+  JOURNEY_VIDEO_PLAY_ICON_SRC,
+  type JourneyItem,
+} from '@/data/journeys';
 import { getVideoDetailRoute } from '@/lib/video-detail';
 
 import styles from './journeys.module.css';
@@ -11,9 +14,6 @@ import styles from './journeys.module.css';
 type JourneyVideoCardProps = {
   story: JourneyItem;
 };
-
-const VIDEO_PLAY_ICON_SRC =
-  'https://cdn-beta.mybharats.in/mybharat/assets/img/yuva_landing/play-circle.png';
 
 export function getVideoCardAriaLabel(story: JourneyItem): string {
   const title = story.title.trim();
@@ -54,7 +54,7 @@ export function JourneyVideoCard({ story }: JourneyVideoCardProps) {
 
           <div className={styles.videoPlayCenter} aria-hidden="true">
             <Image
-              src={VIDEO_PLAY_ICON_SRC}
+              src={JOURNEY_VIDEO_PLAY_ICON_SRC}
               alt=""
               width={52}
               height={52}

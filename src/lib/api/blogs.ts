@@ -34,7 +34,10 @@ import {
   fetchMasterStates,
 } from '@/lib/api/states-districts';
 import type { ElkArticleFilters } from '@/lib/api/search-content';
-import { mapBlogItemsToCards } from '@/lib/mappers/blog-to-story';
+import {
+  formatBlogAuthorState,
+  mapBlogItemsToCards,
+} from '@/lib/mappers/blog-to-story';
 import { getDetailByTypeAndId, getAllDetailIds } from '@/lib/detail-content';
 import { compressImageForUpload } from '@/utils/compressImageForUpload';
 import { getCdnAssetUrl } from '@/utils/cdn';
@@ -335,6 +338,7 @@ export async function getJourneyArticlePage(options: {
   author_state?: string | string[];
   author_district?: string | string[];
   category_name?: string | string[];
+  descriptionMaxWords?: number;
 }): Promise<{ items: BlogStoryCard[]; total: number }> {
   const filters = await buildElkArticleFilters(options);
 
@@ -346,7 +350,11 @@ export async function getJourneyArticlePage(options: {
   });
   return {
     items: items
-      .map(mapArticleItemToCard)
+      .map((item) =>
+        mapArticleItemToCard(item, {
+          descriptionMaxWords: options.descriptionMaxWords,
+        }),
+      )
       .filter((card): card is BlogStoryCard => card !== null),
     total,
   };
@@ -361,6 +369,7 @@ export async function getJourneyBlogPage(options: {
   author_state?: string | string[];
   author_district?: string | string[];
   category_name?: string | string[];
+  descriptionMaxWords?: number;
 }): Promise<{ items: BlogStoryCard[]; total: number }> {
   const { items, total } = await fetchBlogsPageFromSearchApi({
     page: options.page,
@@ -371,8 +380,31 @@ export async function getJourneyBlogPage(options: {
     author_district: options.author_district,
     category_name: options.category_name,
   });
+
+  let masterStates:
+    | Awaited<ReturnType<typeof fetchMasterStates>>
+    | undefined;
+  if (
+    items.some(
+      (item) =>
+        !formatBlogAuthorState(item) && Number(item.author_state_id) > 0,
+    )
+  ) {
+    try {
+      masterStates = await fetchMasterStates();
+    } catch (error) {
+      console.error(
+        '[blogs] Failed to resolve author states for Journey cards:',
+        error,
+      );
+    }
+  }
+
   return {
-    items: mapBlogItemsToCards(items),
+    items: mapBlogItemsToCards(items, {
+      masterStates,
+      descriptionMaxWords: options.descriptionMaxWords,
+    }),
     total,
   };
 }
@@ -389,7 +421,7 @@ export async function getJourneyArticleStoryCards(options?: {
     });
     if (published) {
       return published.data
-        .map(mapArticleItemToCard)
+        .map((item) => mapArticleItemToCard(item))
         .filter((card): card is BlogStoryCard => card !== null);
     }
   }
@@ -405,7 +437,7 @@ export async function getJourneyArticleStoryCards(options?: {
           sort: [{ published_at: 'desc' }],
         });
   return elkArticles
-    .map(mapArticleItemToCard)
+    .map((item) => mapArticleItemToCard(item))
     .filter((card): card is BlogStoryCard => card !== null);
 }
 

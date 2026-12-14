@@ -6,8 +6,7 @@ export const HERO_CONTENT = {
   description:
     'Discover the journeys of young changemakers, volunteers, and innovators who are transforming communities through opportunities, initiatives, and experiences powered by MY Bharat.',
   primaryCta: 'Explore Stories',
-  /** Scroll target: Journeys That Inspire a Billion Dreams */
-  primaryCtaHref: '#journeys-section',
+  primaryCtaHref: '/explore/',
   secondaryCta: 'Share Your Story',
   secondaryCtaHref: '/my-stories',
 } as const;

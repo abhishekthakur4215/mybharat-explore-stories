@@ -53,6 +53,23 @@ function optNum(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function optStateName(...values: unknown[]): string | undefined {
+  for (const value of values) {
+    if (value == null) continue;
+    const name = String(value).trim();
+    if (name && optNum(name) === null) return name;
+  }
+  return undefined;
+}
+
+function optStateId(...values: unknown[]): number | undefined {
+  for (const value of values) {
+    const id = optNum(value);
+    if (id !== null && id > 0) return id;
+  }
+  return undefined;
+}
+
 /** Map ELK `_source` row → Success Stories `BlogApiItem`. */
 export function mapElkBlogSourceToApiItem(
   raw: Record<string, unknown>,
@@ -68,6 +85,18 @@ export function mapElkBlogSourceToApiItem(
     categoryIdRaw === undefined || categoryIdRaw === null || categoryIdRaw === ""
       ? ""
       : categoryIdRaw;
+  const authorState = optStateName(
+    raw.author_state_name,
+    raw.author_state,
+    raw.state_name,
+    raw.state,
+  );
+  const authorStateId = optStateId(
+    raw.author_state_id,
+    raw.state_id,
+    raw.author_state,
+    raw.state,
+  );
 
   return {
     blog_id: blogId,
@@ -88,11 +117,12 @@ export function mapElkBlogSourceToApiItem(
     author_bio: raw.author_bio != null ? String(raw.author_bio) : undefined,
     author_address:
       raw.author_address != null ? String(raw.author_address) : undefined,
-    author_state: raw.author_state != null ? String(raw.author_state) : undefined,
+    author_state: authorState,
+    author_state_id: authorStateId,
     author_district:
       raw.author_district != null ? String(raw.author_district) : undefined,
     is_admin: optNum(raw.is_admin) ?? undefined,
-    state: raw.state != null ? String(raw.state) : undefined,
+    state: authorState,
     district: raw.district != null ? String(raw.district) : undefined,
   };
 }

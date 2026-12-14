@@ -137,6 +137,8 @@ export type BlogStoryCard = {
   title: string;
   description: string;
   author: string;
+  /** Author's state, shown in Journey Article and Blog card metadata. */
+  authorState?: string;
   date: string;
   imageSrc: string;
   imageAlt: string;

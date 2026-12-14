@@ -3,7 +3,69 @@ import userEvent from '@testing-library/user-event';
 
 import { JourneysExplorer } from '@/components/landing/journeys/JourneysExplorer';
 
+const story = {
+  id: 'sample-story',
+  tag: 'Community',
+  title: 'A youth-led community story',
+  description: 'Young people created meaningful change.',
+  author: 'Rahul Verma',
+  authorState: 'Maharashtra',
+  location: 'Mumbai, Maharashtra',
+  date: '15 July, 2026',
+  imageSrc: '/story.jpg',
+  imageAlt: 'Youth volunteers',
+  href: '/blogs/sample-story',
+};
+
 describe('JourneysExplorer', () => {
+  it('shows author and location together in Article and Blog cards', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <JourneysExplorer
+        writtenStories={[story]}
+        articleStories={[{ ...story, id: 'sample-article', href: '/articles/sample-article' }]}
+        podcastStories={[]}
+      />,
+    );
+
+    expect(screen.getByText('Rahul Verma, Maharashtra')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Blog' }));
+    expect(screen.getByText('Rahul Verma, Maharashtra')).toBeInTheDocument();
+  });
+
+  it('uses the requested initial page size when supplied', () => {
+    render(
+      <JourneysExplorer
+        defaultTab="written"
+        defaultPageSize={10}
+        writtenStories={[story]}
+        articleStories={[]}
+        podcastStories={[]}
+      />,
+    );
+
+    expect(screen.getByLabelText('Items per page')).toHaveValue('10');
+  });
+
+  it('renders filled play and movie icons for Videos and Reels', () => {
+    render(
+      <JourneysExplorer
+        writtenStories={[]}
+        articleStories={[]}
+        podcastStories={[]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('tab', { name: 'Videos' }).querySelector('svg path[d*="M12 2C6.48"]'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('tab', { name: 'Reels' }).querySelector('svg path[fill="white"]'),
+    ).toBeInTheDocument();
+  });
+
   it('shows a public loading message instead of empty-state copy while fetching', () => {
     render(
       <JourneysExplorer
@@ -144,7 +206,7 @@ describe('JourneysExplorer', () => {
     await user.click(screen.getByRole('tab', { name: 'Videos' }));
     expect(
       container.querySelectorAll(
-        'img[src="https://cdn-beta.mybharats.in/mybharat/assets/img/yuva_landing/play-circle.png"]',
+        'img.videoPlayIcon[src="https://cdn-beta.mybharats.in/mybharat/assets/img/yuva_landing/play-circle.png"]',
       ),
     ).toHaveLength(4);
 

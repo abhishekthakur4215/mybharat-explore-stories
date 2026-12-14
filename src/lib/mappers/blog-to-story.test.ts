@@ -5,6 +5,7 @@ import {
   mapBlogItemsToCards,
   stripHtml,
   truncateText,
+  truncateWords,
 } from '@/lib/mappers/blog-to-story';
 import { sampleBlogItem, samplePendingBlogItem } from '@/fixtures/blog';
 
@@ -16,6 +17,7 @@ describe('blog-to-story mappers', () => {
   it('truncates long text', () => {
     expect(truncateText('a'.repeat(120), 10)).toMatch(/…$/);
     expect(truncateText('short', 10)).toBe('short');
+    expect(truncateWords('one two three four', 3)).toBe('one two three…');
   });
 
   it('formats valid dates and passes through invalid', () => {
@@ -28,6 +30,7 @@ describe('blog-to-story mappers', () => {
     expect(card?.title).toBe(sampleBlogItem.blog_title);
     expect(card?.href).toContain('/stories/');
     expect(card?.author).toBe('Sneha Verma');
+    expect(card?.authorState).toBe('Delhi');
     expect(card?.location).toBe('New Delhi, Delhi');
   });
 
@@ -52,6 +55,57 @@ describe('blog-to-story mappers', () => {
         district: '',
       }),
     ).toBe('Delhi');
+  });
+
+  it('does not use a district as the author state when state is missing', () => {
+    const card = mapBlogItemToCard({
+      ...sampleBlogItem,
+      author_state: '',
+      state: '',
+      district: 'LUCKNOW',
+      author_district: 'LUCKNOW',
+    });
+
+    expect(card?.authorState).toBeUndefined();
+  });
+
+  it('resolves the author state name from its master id', () => {
+    const card = mapBlogItemToCard(
+      {
+        ...sampleBlogItem,
+        author_state: '',
+        state: '',
+        author_state_id: 35,
+      },
+      { masterStates: [{ id: 35, name: 'UTTAR PRADESH', lgdcode: 9 }] },
+    );
+
+    expect(card?.authorState).toBe('Uttar Pradesh');
+  });
+
+  it('resolves a numeric state value from the master list', () => {
+    const card = mapBlogItemToCard(
+      {
+        ...sampleBlogItem,
+        author_state: '35',
+        state: '',
+        author_state_id: undefined,
+      },
+      { masterStates: [{ id: 35, name: 'UTTAR PRADESH', lgdcode: 9 }] },
+    );
+
+    expect(card?.authorState).toBe('Uttar Pradesh');
+  });
+
+  it('limits journey blog descriptions to 100 words when requested', () => {
+    const description = Array.from({ length: 102 }, (_, index) => `word${index}`).join(' ');
+    const card = mapBlogItemToCard(
+      { ...sampleBlogItem, blog_description: description },
+      { descriptionMaxWords: 100 },
+    );
+
+    expect(card?.description.split(/\s+/)).toHaveLength(100);
+    expect(card?.description).toMatch(/…$/);
   });
 
   it('returns null without title', () => {
