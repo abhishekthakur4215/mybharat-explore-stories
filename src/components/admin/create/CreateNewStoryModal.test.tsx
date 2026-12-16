@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { CreateNewStoryModal } from '@/components/admin/create/CreateNewStoryModal';
@@ -65,5 +65,27 @@ describe('CreateNewStoryModal', () => {
     });
     expect(mediaLink).toHaveAttribute('href', '/upload-media?type=article');
     expect(mediaLink).toHaveTextContent('Upload Media');
+  });
+
+  it('closes on Escape and when MutationObserver removes is-open class', async () => {
+    const onClose = jest.fn();
+    render(
+      <CreateNewStoryModal
+        open
+        onClose={onClose}
+        managementTypeParam="article"
+      />,
+    );
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    const dialog = screen.getByRole('dialog');
+    await act(async () => {
+      dialog.classList.remove('is-open');
+    });
+    await waitFor(() => {
+      expect(onClose.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
   });
 });

@@ -2,40 +2,58 @@ import {
   buildAppApiUrl,
   buildCdnAssetUrl,
   buildPlatformUrl,
-  PLATFORM_HOME_URL,
+  publicAssetCssUrl,
   successStoriesHomeUrl,
-  SUCCESS_STORIES_HOME_HREF,
   withAppBasePath,
-} from '@/constants/constants';
+} from './constants';
 
 describe('constants helpers', () => {
-  it('builds CDN asset urls', () => {
-    expect(buildCdnAssetUrl('https://x.test/a.png')).toBe('https://x.test/a.png');
-    expect(buildCdnAssetUrl('/logo.png')).toMatch(/\/logo\.png$/);
+  it('builds platform and app API URLs with normalized paths', () => {
+    expect(buildPlatformUrl()).toContain('/');
+    expect(buildPlatformUrl('login')).toContain('/login');
+    expect(buildPlatformUrl('/login')).toContain('/login');
+    expect(buildAppApiUrl('v1/test')).toContain('/v1/test');
+    expect(buildAppApiUrl('/v1/test')).toContain('/v1/test');
+  });
+
+  it('builds CDN asset URLs for absolute, /mybharat/, relative, and empty paths', () => {
     expect(buildCdnAssetUrl('')).toBe('');
-  });
-
-  it('builds platform urls from NEXT_PUBLIC_BASE_URL', () => {
-    expect(buildPlatformUrl('/mega_events')).toMatch(/mega_events/);
-    expect(buildPlatformUrl('/yuva_register')).toMatch(/yuva_register/);
-    expect(PLATFORM_HOME_URL).toBeTruthy();
-    expect(buildAppApiUrl('/public-profile/v1/getYouthProfile')).toMatch(
-      /getYouthProfile/,
+    expect(buildCdnAssetUrl('https://other.test/a.png')).toBe(
+      'https://other.test/a.png',
+    );
+    expect(buildCdnAssetUrl('http://other.test/a.png')).toBe(
+      'http://other.test/a.png',
+    );
+    expect(buildCdnAssetUrl('/mybharat/assets/logo.svg')).toContain(
+      '/mybharat/assets/logo.svg',
+    );
+    expect(buildCdnAssetUrl('images/banner.jpg')).toContain(
+      '/images/banner.jpg',
     );
   });
 
-  it('prefixes public paths with app basePath', () => {
-    expect(withAppBasePath('/images/hero/herobg.png')).toMatch(
-      /\/images\/hero\/herobg\.png$/,
-    );
-    expect(withAppBasePath('https://cdn.example/a.png')).toBe(
-      'https://cdn.example/a.png',
-    );
+  it('prefixes paths with appBasePath safely', () => {
+    expect(successStoriesHomeUrl()).toBe('/success-stories');
     expect(withAppBasePath('')).toBe('');
-  });
-
-  it('exposes Success Stories landing hrefs', () => {
-    expect(SUCCESS_STORIES_HOME_HREF).toBe('/');
-    expect(successStoriesHomeUrl()).toMatch(/success-stories|^\/$/);
+    expect(withAppBasePath('https://cdn.test/a.png')).toBe(
+      'https://cdn.test/a.png',
+    );
+    expect(withAppBasePath('http://cdn.test/a.png')).toBe(
+      'http://cdn.test/a.png',
+    );
+    expect(withAppBasePath('data:image/png;base64,abc')).toBe(
+      'data:image/png;base64,abc',
+    );
+    expect(withAppBasePath('blob:http://localhost/1')).toBe(
+      'blob:http://localhost/1',
+    );
+    expect(withAppBasePath('/success-stories')).toBe('/success-stories');
+    expect(withAppBasePath('/success-stories/img/a.png')).toBe(
+      '/success-stories/img/a.png',
+    );
+    expect(withAppBasePath('img/a.png')).toBe('/success-stories/img/a.png');
+    expect(publicAssetCssUrl('/img/a.png')).toBe(
+      "url('/success-stories/img/a.png')",
+    );
   });
 });

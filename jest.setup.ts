@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom';
+import * as React from 'react';
 
 import { server } from '@/mocks/server';
 
@@ -44,17 +45,23 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('next/link', () => {
-  const React = require('react');
   return {
     __esModule: true,
-    default: ({
-      children,
-      href,
-      ...rest
-    }: {
+    default: (props: {
       children: React.ReactNode;
       href: string;
-    }) => React.createElement('a', { href, ...rest }, children),
+      prefetch?: boolean;
+      replace?: boolean;
+      [key: string]: unknown;
+    }) => {
+      const { children, href, ...rest } = props;
+      const anchorProps = Object.fromEntries(
+        Object.entries(rest).filter(
+          ([key]) => key !== 'prefetch' && key !== 'replace',
+        ),
+      );
+      return React.createElement('a', { href, ...anchorProps }, children);
+    },
   };
 });
 
@@ -97,7 +104,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = jest.fn();
 }
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   localStorage.clear();

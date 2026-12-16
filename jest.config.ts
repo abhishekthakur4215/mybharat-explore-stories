@@ -34,21 +34,16 @@ const config: Config = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  // Applicable business logic gate (see docs/TEST_REPORT.md for UI / static data skipped).
+  // Collect application/runtime code; type-only contracts and test support are not
+  // executable production behavior.
   collectCoverageFrom: [
-    'src/lib/**/*.{ts,tsx}',
-    'src/utils/**/*.{ts,tsx}',
-    'src/data/journey-filters.ts',
-    'src/data/podcast-form.ts',
-    'src/data/written-story-form.ts',
-    'src/data/reel-media-form.ts',
-    'src/data/admin-create.ts',
-    'src/data/admin-stories.ts',
-    'src/data/rejection-reasons.ts',
-    'src/contexts/ModerationDecisionsContext.tsx',
-    'src/constants/constants.ts',
+    'src/**/*.{ts,tsx}',
     '!src/**/*.d.ts',
     '!src/**/*.test.{ts,tsx}',
+    '!src/types/**',
+    '!src/fixtures/**',
+    '!src/mocks/**',
+    '!src/test-utils/**',
   ],
   coverageThreshold: {
     global: {

@@ -1,13 +1,27 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import Cookies from 'js-cookie';
 
 import { FeaturedContentView } from '@/components/moderation/FeaturedContentView';
 import { AppProvider } from '@/contexts/context';
 import { ModerationDecisionsProvider } from '@/contexts/ModerationDecisionsContext';
+import {
+  listAllFeatured,
+  removeFeaturedPlacement,
+  reorderFeatured,
+} from '@/lib/api/featured';
 import { getModerationFeaturedItems } from '@/lib/api/moderation';
 import type { ModerationFeaturedItem } from '@/types/moderation';
 
+const mockGetYouthProfile = jest.fn().mockResolvedValue(null);
 jest.mock('@/services/user.service', () => ({
-  getYouthProfile: jest.fn().mockResolvedValue(null),
+  getYouthProfile: () => mockGetYouthProfile(),
+}));
+
+jest.mock('@/lib/api/featured', () => ({
+  ...jest.requireActual('@/lib/api/featured'),
+  listAllFeatured: jest.fn(),
+  reorderFeatured: jest.fn(),
+  removeFeaturedPlacement: jest.fn(),
 }));
 
 jest.mock('@/lib/api/moderation', () => ({
@@ -170,5 +184,211 @@ describe('FeaturedContentView', () => {
       'href',
       '/review-submission/article/13?from=featured',
     );
+  });
+
+  it('handles load failure and empty state', async () => {
+    const errSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    mockGetModerationFeaturedItems.mockRejectedValueOnce(new Error('load err'));
+
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <FeaturedContentView
+            title="Homepage featured content"
+            subtitle="Manage featured content"
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('No featured items yet.')).toBeInTheDocument();
+    });
+    errSpy.mockRestore();
+  });
+
+  it('reorders via arrow buttons and drag-and-drop, and rejects items', async () => {
+    Cookies.set('token', 'tok-1');
+    mockGetYouthProfile.mockResolvedValue({ id: 99, first_name: 'Mod' });
+    (listAllFeatured as jest.Mock).mockResolvedValue([
+      { id: 1 },
+      { id: 2 },
+      { id: 99 },
+    ]);
+    (reorderFeatured as jest.Mock).mockResolvedValue([
+      { id: 2, position: 1 },
+      { id: 1, position: 2 },
+    ]);
+    (removeFeaturedPlacement as jest.Mock).mockResolvedValue(undefined);
+
+    const itemTwo: ModerationFeaturedItem = {
+      ...sampleItem,
+      id: 'featured-2',
+      featuredRecordId: 2,
+      contentId: 102,
+      title: 'Featured Story Two',
+      position: 2,
+      reviewHref: '#',
+      userType: undefined,
+      state: undefined,
+      district: undefined,
+      dateLabel: undefined,
+    };
+
+    const { container } = render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <FeaturedContentView
+            title="Homepage featured content"
+            subtitle="Manage featured content"
+            items={[sampleItem, itemTwo]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    // Wait for signed-in user
+    await waitFor(() => {
+      expect(mockGetYouthProfile).toHaveBeenCalled();
+    });
+
+    // Move item 2 up
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Move Featured Story Two up' }),
+    );
+    await waitFor(() => {
+      expect(reorderFeatured).toHaveBeenCalled();
+    });
+    expect(screen.getByText('Featured order updated.')).toBeInTheDocument();
+
+    // Move item down when reorder rejects
+    (reorderFeatured as jest.Mock).mockRejectedValueOnce(
+      new Error('reorder failed'),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Move Featured Story Two down' }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText('reorder failed')).toBeInTheDocument();
+    });
+
+    // Drag and drop item 1 onto item 2
+    const dragBtn = screen.getByRole('button', {
+      name: /Drag to reorder Featured Story One/i,
+    });
+    const row2 = screen
+      .getByText('Featured Story Two')
+      .closest('div[class*="featuredRow"]');
+    const dataTransfer = {
+      effectAllowed: '',
+      dropEffect: '',
+      setData: jest.fn(),
+      getData: () => 'featured-1',
+    };
+    fireEvent.dragStart(dragBtn, { dataTransfer });
+    if (row2) {
+      fireEvent.dragOver(row2, { dataTransfer });
+      fireEvent.dragLeave(row2);
+      fireEvent.dragOver(row2, { dataTransfer });
+      fireEvent.drop(row2, { dataTransfer });
+    }
+    fireEvent.dragEnd(dragBtn);
+    await waitFor(() => {
+      expect(reorderFeatured).toHaveBeenCalledTimes(3);
+    });
+
+    // Reject flow: open, cancel, reopen, select reason, submit
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Reject Featured Story Two' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Reject Featured Story Two' }),
+    );
+    const select = screen.getByRole('combobox');
+    const firstVal =
+      (select.querySelectorAll('option')[1] as HTMLOptionElement | undefined)
+        ?.value ?? 'Other';
+    fireEvent.change(select, { target: { value: firstVal } });
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'Outdated item' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    await waitFor(() => {
+      expect(removeFeaturedPlacement).toHaveBeenCalled();
+    });
+
+    // Reject API error branch
+    (removeFeaturedPlacement as jest.Mock).mockRejectedValueOnce(
+      new Error('remove failed'),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Reject Featured Story One' }),
+    );
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: firstVal },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    await waitFor(() => {
+      expect(screen.getByText('remove failed')).toBeInTheDocument();
+    });
+    Cookies.remove('token');
+  });
+
+  it('shows sign-in and missing-id guard messages on reorder', async () => {
+    const noIdItem: ModerationFeaturedItem = {
+      ...sampleItem,
+      id: 'no-id',
+      title: 'No ID Story',
+      featuredRecordId: undefined,
+      position: 2,
+    };
+
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <FeaturedContentView
+            title="Homepage featured content"
+            subtitle="Manage featured content"
+            items={[sampleItem, noIdItem]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Move Featured Story One down' }),
+    );
+    expect(
+      screen.getByText(/Sign in is required to reorder featured content/i),
+    ).toBeInTheDocument();
+
+    Cookies.set('token', 'tok-2');
+    mockGetYouthProfile.mockResolvedValue({ id: 55, first_name: 'Mod2' });
+    render(
+      <AppProvider>
+        <ModerationDecisionsProvider>
+          <FeaturedContentView
+            title="Homepage featured content"
+            subtitle="Manage featured content"
+            items={[sampleItem, noIdItem]}
+          />
+        </ModerationDecisionsProvider>
+      </AppProvider>,
+    );
+    await waitFor(() => {
+      expect(mockGetYouthProfile).toHaveBeenCalled();
+    });
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Move No ID Story up' })[1],
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Cannot reorder: missing featured placement ids/i),
+      ).toBeInTheDocument();
+    });
+    Cookies.remove('token');
   });
 });

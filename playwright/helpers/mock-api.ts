@@ -120,6 +120,19 @@ function isLocalAppRequest(url: string): boolean {
   }
 }
 
+function isLocalRequest(url: string): boolean {
+  try {
+    const { hostname } = new URL(url);
+    return (
+      hostname === '127.0.0.1' ||
+      hostname === 'localhost' ||
+      hostname === '[::1]'
+    );
+  } catch {
+    return false;
+  }
+}
+
 function shouldMockCms(url: string): boolean {
   // App routes like `/review-submission/podcast/:id` must not match CMS mocks.
   if (isLocalAppRequest(url)) return false;
@@ -258,7 +271,12 @@ export async function mockExternalApis(page: Page) {
       return;
     }
 
-    await route.continue();
+    if (isLocalRequest(url)) {
+      await route.continue();
+      return;
+    }
+
+    await route.abort('blockedbyclient');
   });
 }
 

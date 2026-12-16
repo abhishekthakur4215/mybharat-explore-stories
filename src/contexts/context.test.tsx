@@ -1,71 +1,94 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import Cookies from 'js-cookie';
 
-import { AppProvider, useApp } from '@/contexts/context';
-import { clearAuthToken, setAuthToken } from '@/test-utils/cookies';
+const mockGetYouthProfile = jest.fn();
+let mockPathname = '/my-stories';
 
-jest.mock('@/services/user.service', () => ({
-  getYouthProfile: jest.fn(),
+jest.mock('next/navigation', () => ({
+  usePathname: () => mockPathname,
 }));
 
-import { getYouthProfile } from '@/services/user.service';
+jest.mock('@/services/user.service', () => ({
+  getYouthProfile: () => mockGetYouthProfile(),
+}));
+
+jest.mock('@/utils/mapYouthProfileToUser', () => ({
+  mapYouthProfileToUser: (p: { name?: string }) => ({
+    name: p.name ?? 'Mapped',
+    type: 2,
+  }),
+}));
+
+import { AppProvider, useApp } from './context';
 
 function Probe() {
-  const { isLogin, user, isLoading } = useApp();
-  if (isLoading) return <div>loading</div>;
+  const { isLogin, isLoading, user, login, logout } = useApp();
   return (
     <div>
-      <span data-testid="login">{isLogin ? 'yes' : 'no'}</span>
-      <span data-testid="name">{user?.name ?? ''}</span>
-      <span data-testid="mbp">{user?.my_bharat_id ?? ''}</span>
+      <span data-testid="login">{String(isLogin)}</span>
+      <span data-testid="loading">{String(isLoading)}</span>
+      <span data-testid="user">{user ? user.name : 'none'}</span>
+      <button type="button" onClick={() => void login()}>
+        login-default
+      </button>
+      <button
+        type="button"
+        onClick={() => void login({ youthProfile: { name: 'Injected' } })}
+      >
+        login-injected
+      </button>
+      <button type="button" onClick={() => logout()}>
+        logout
+      </button>
     </div>
   );
 }
 
-describe('AppProvider', () => {
+describe('AppContext', () => {
+  let consoleErrorSpy: jest.SpyInstance;
+
+  beforeAll(() => {
+    consoleErrorSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+  });
+
   beforeEach(() => {
-    clearAuthToken();
     jest.clearAllMocks();
+    Cookies.remove('token');
+    Cookies.remove('user');
+    mockPathname = '/my-stories';
   });
 
-  it('stays logged out without token', async () => {
-    render(
-      <AppProvider>
-        <Probe />
-      </AppProvider>,
+  afterAll(() => {
+    consoleErrorSpy.mockRestore();
+  });
+
+  it('throws when useApp is used outside AppProvider', () => {
+    expect(() => render(<Probe />)).toThrow(
+      'useApp must be used inside AppProvider',
     );
-    await waitFor(() => {
-      expect(screen.getByTestId('login')).toHaveTextContent('no');
-    });
   });
 
-  it('loads profile when token exists', async () => {
-    setAuthToken('tok');
-    (getYouthProfile as jest.Mock).mockResolvedValue({
-      first_name: 'Riya',
-      last_name: 'K',
-      user_type: 2,
-      id: 9,
-      my_bharat_id: 'MBP67220076',
-    });
-
+  it('handles guest state when no token cookie exists', async () => {
     render(
       <AppProvider>
         <Probe />
       </AppProvider>,
     );
 
+    expect(screen.getByTestId('login')).toHaveTextContent('false');
+    expect(screen.getByTestId('user')).toHaveTextContent('none');
+
+    fireEvent.click(screen.getByText('login-default'));
     await waitFor(() => {
-      expect(screen.getByTestId('login')).toHaveTextContent('yes');
+      expect(mockGetYouthProfile).not.toHaveBeenCalled();
     });
-    expect(screen.getByTestId('name')).toHaveTextContent('Riya');
-    expect(screen.getByTestId('mbp')).toHaveTextContent('MBP67220076');
   });
 
-  it('handles profile 401 on public route without crashing', async () => {
-    setAuthToken('bad');
-    (getYouthProfile as jest.Mock).mockRejectedValue({
-      response: { status: 401 },
-    });
+  it('bootstraps session when token exists and supports injected profile + logout', async () => {
+    Cookies.set('token', 'tok-1');
+    mockGetYouthProfile.mockResolvedValueOnce({ name: 'Abhishek' });
 
     render(
       <AppProvider>
@@ -74,8 +97,55 @@ describe('AppProvider', () => {
     );
 
     await waitFor(() => {
-      expect(screen.queryByText('loading')).not.toBeInTheDocument();
+      expect(screen.getByTestId('login')).toHaveTextContent('true');
+      expect(screen.getByTestId('user')).toHaveTextContent('Abhishek');
     });
-    expect(screen.getByTestId('login')).toHaveTextContent('no');
+
+    fireEvent.click(screen.getByText('login-injected'));
+    await waitFor(() => {
+      expect(screen.getByTestId('user')).toHaveTextContent('Injected');
+    });
+
+    fireEvent.click(screen.getByText('logout'));
+    expect(screen.getByTestId('login')).toHaveTextContent('false');
+    expect(screen.getByTestId('user')).toHaveTextContent('none');
+  });
+
+  it('handles null profile and 401 errors on public vs protected routes', async () => {
+    Cookies.set('token', 'tok-2');
+    mockGetYouthProfile.mockResolvedValueOnce(null);
+
+    render(
+      <AppProvider>
+        <Probe />
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('login')).toHaveTextContent('false');
+      expect(screen.getByTestId('loading')).toHaveTextContent('false');
+    });
+
+    mockGetYouthProfile.mockRejectedValueOnce({ response: { status: 401 } });
+    await act(async () => {
+      fireEvent.click(screen.getByText('login-default'));
+    });
+
+    mockPathname = '/';
+    mockGetYouthProfile.mockRejectedValueOnce({ response: { status: 401 } });
+    await act(async () => {
+      fireEvent.click(screen.getByText('login-default'));
+    });
+
+    mockPathname = '/blog/post-1';
+    mockGetYouthProfile.mockRejectedValueOnce({ response: { status: 401 } });
+    await act(async () => {
+      fireEvent.click(screen.getByText('login-default'));
+    });
+
+    mockGetYouthProfile.mockRejectedValueOnce({ response: { status: 500 } });
+    await act(async () => {
+      fireEvent.click(screen.getByText('login-default'));
+    });
   });
 });

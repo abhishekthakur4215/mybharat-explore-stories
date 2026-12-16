@@ -1,0 +1,207 @@
+{
+  "planHash": "b2da0b9256a911d07b6d272f734f351a0ee480a28bb6802b7e319ce9b6d9bc33",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-16T10:07:59.6061358Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "typecheck",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E mybharat-success-stories@0.1.0 typecheck\r\n\u003E tsc --noEmit\r\n\r\n",
+        "durationMs": 6864
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 1,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E mybharat-success-stories@0.1.0 test\r\n\u003E jest --coverage\r\n\r\n-------------------------------------------------------|---------|----------|---------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\r\nFile                                                   | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                                                                                                                                                                                                                                                                                                                                                  \r\n-------------------------------------------------------|---------|----------|---------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\r\nAll files                                              |   84.13 |    75.23 |   81.84 |   84.13 |                                                                                                                                                                                                                                                                                                                                                                    \r\n app                                                   |   20.56 |       25 |      25 |   20.56 |                                                                                                                                                                                                                                                                                                                                                                    \r\n  layout.tsx                                           |       0 |        0 |       0 |       0 | 1-65                                                                                                                                                                                                                                                                                                                                                               \r\n  not-found.tsx                                        |     100 |      100 |     100 |     100 |                                                                                                                                                                                                                                                                                                                                                                    \r\n  page.tsx                                             |       0 |        0 |       0 |       0 | 1-5                                                                                                                                                                                                                                                                                                                                                                \r\n  providers.tsx                                        |       0 |        0 |       0 |       0 | 1-15                                                                                                                              \n\u2026[truncated]",
+        "durationMs": 133747,
+        "testResults": {
+          "testFramework": "jest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 1211,
+          "testsPassed": 1211,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": false,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 1,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E mybharat-success-stories@0.1.0 lint\r\n\u003E eslint\r\n\r\n\r\nC:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend\\.github\\modernize\\.runtime\\agent-hooks\\guardModernizeDelegation.mjs\r\n    1:8   warning  \u0027crypto\u0027 is defined but never used               @typescript-eslint/no-unused-vars\r\n  214:10  warning  \u0027serializedToolInput\u0027 is defined but never used  @typescript-eslint/no-unused-vars\r\n  225:44  warning  \u0027toolInput\u0027 is defined but never used            @typescript-eslint/no-unused-vars\r\n  426:43  warning  \u0027payload\u0027 is defined but never used              @typescript-eslint/no-unused-vars\r\n\r\nC:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend\\coverage\\lcov-report\\block-navigation.js\r\n  1:1  warning  Unused eslint-disable directive (no problems were reported)\r\n\r\nC:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend\\src\\__tests__\\integration\\blog-edit.test.tsx\r\n  4:10  warning  \u0027useRouter\u0027 is defined but never used  @typescript-eslint/no-unused-vars\r\n\r\nC:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend\\src\\app\\(admin)\\layout.tsx\r\n  36:11  warning  Do not use \u0060window.location.assign()\u0060 to navigate to internal Next.js pages. Use \u0060redirect()\u0060 in the render phase, or \u0060useRouter().push()\u0060 in Client Components\u0027 event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination\r\n  42:11  warning  Do not use \u0060window.location.assign()\u0060 to navigate to internal Next.js pages. Use \u0060redirect()\u0060 in the render phase, or \u0060useRouter().push()\u0060 in Client Components\u0027 event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination\r\n\r\nC:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend\\src\\app\\(moderation)\\layout.tsx\r\n  50:11  warning  Do not use \u0060window.location.assign()\u0060 to navigate to internal Next.js pages. Use \u0060redirect()\u0060 in the render phase, or \u0060useRouter().push()\u0060 in Client Components\u0027 event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination\r\n  56:11  warning  Do not use \u0060window.location.assign()\u0060 to navigate to internal Next.js pages. Use \u0060redirect()\u0060 in the render phase, or \u0060useRouter().push()\u0060 in Client Components\u0027 event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination\r\n\r\nC:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend\\src\\components\\admin\\create\\CreateNewStoryModal.tsx\r\n  79:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders\r\n\r\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\r\n* Update external systems with the latest state from React.\r\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\r\n\r\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\r\n\r\nC:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend\\src\\components\\admin\\create\\CreateNewStoryModal.tsx:79:5\r\n  77 |\r\n  78 |   useEffect(() =\u003E {\r\n\u003E 79 |     setMounted(true);\r\n     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect\r\n  80 |   }, []);\r\n  81 |\r\n  82 |   useEffect(() =\u003E {  react-hooks/set-state-in-effect\r\n\r\nC:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend\\src\\components\\admin\\create\\MediaFileUploadZone.tsx\r\n  156:10  warnin\n\u2026[truncated]",
+        "durationMs": 23892
+      },
+      {
+        "name": "production-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E mybharat-success-stories@0.1.0 build\r\n\u003E next build\r\n\r\n\u25B2 Next.js 16.5.0 (Turbopack)\r\n- Environments: .env\r\n\u26A0 Warning: Next.js ignored package-lock.json in C:\\Users\\Abhishek Thakur\\OneDrive\\Desktop because it is outside the current Git repository (C:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend).\r\n To use this directory, set \u0060turbopack.root\u0060 in your Next.js config.\r\n\r\n\u2713 Running next.config.ts took 54ms\r\n\r\n  Creating an optimized production build ...\r\n\u2713 Compiled successfully in 1831ms\r\n  Running TypeScript ...\r\n  Finished TypeScript in 9.6s ...\r\n  Collecting page data using 7 workers ...\r\n  Generating static pages using 7 workers (0/523) ...\r\n  Generating static pages using 7 workers (130/523) \r\n  Generating static pages using 7 workers (261/523) \r\n  Generating static pages using 7 workers (392/523) \r\n\u2713 Generating static pages using 7 workers (523/523) in 11.7s\r\n  Finalizing page optimization ...\r\n\r\nRoute (app)\r\n\u250C \u25CB /\r\n\u251C \u25CB /_not-found\r\n\u251C \u0192 /api/podcast-ajax\r\n\u251C \u0192 /api/podcast-list\r\n\u251C \u0192 /api/podcast-pages/[slug]\r\n\u251C \u0192 /api/reels-upload\r\n\u251C \u25CB /approved-submissions\r\n\u251C \u0192 /articles/[id]\r\n\u251C   /change/[id]\r\n\u2502 \u251C \u25CF /change/collective-action\r\n\u2502 \u251C \u25CF /change/skills-beyond-classrooms\r\n\u2502 \u2514 \u25CF /change/learning-leading\r\n\u251C \u25CB /create-written-story\r\n\u251C \u25CB /explore\r\n\u251C \u25CB /featured-content\r\n\u251C   /gallery/[id]\r\n\u2502 \u251C \u25CF /gallery/gallery-1\r\n\u2502 \u251C \u25CF /gallery/gallery-2\r\n\u2502 \u251C \u25CF /gallery/gallery-3\r\n\u2502 \u2514 \u25CF [\u002B9 more paths]\r\n\u251C \u0192 /moments/[id]\r\n\u251C \u25CB /my-stories\r\n\u251C \u25CB /pending-submissions\r\n\u251C \u0192 /podcasts/[id]\r\n\u251C \u0192 /review-submission/[contentType]/[id]\r\n\u251C \u0192 /stories/[id]\r\n\u251C \u25CB /upload-media\r\n\u251C \u25CB /upload-podcast\r\n\u251C \u25CB /upload-reel\r\n\u2514   /videos/[id]\r\n  \u251C \u25CF /videos/video-1\r\n  \u251C \u25CF /videos/video-2\r\n  \u251C \u25CF /videos/video-3\r\n  \u2514 \u25CF /videos/video-4\r\n\r\n\r\n\u0192 Proxy (Middleware)\r\n\r\n\u25CB  (Static)   prerendered as static content\r\n\u25CF  (SSG)      prerendered as static HTML (uses generateStaticParams)\r\n\u0192  (Dynamic)  server-rendered on demand\r\n\r\n",
+        "durationMs": 27647
+      },
+      {
+        "name": "homepage-responds",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml lang=\u0022en\u0022 data-theme=\u0022light\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022image\u0022 href=\u0022https://cdn-beta.mybharats.in/mybharat/assets/img/success-stories_images/impact/star.svg\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022image\u0022 href=\u0022https://cdn-beta.mybharats.in/mybharat/assets/img/success-stories_images/impact/briefcase.svg\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022image\u0022 href=\u0022https://cdn-beta.mybharats.in/mybharat/assets/img/success-stories_images/impact/location.svg\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022image\u0022 href=\u0022https://cdn-beta.mybharats.in/mybharat/assets/img/success-stories_images/podcasts/micicon.svg\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022image\u0022 href=\u0022https://cdn-beta.mybharats.in/mybharat/assets/img/yuva_landing/DigitalIndiamybharat.svg\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/success-stories/_next/static/chunks/_16q55ppyovnz5._.css\u0022 data-precedence=\u0022next_static/chunks/_16q55ppyovnz5._.css\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/success-stories/_next/static/chunks/src_components_landing_17yo6q-qo4umj._.css\u0022 data-precedence=\u0022next_static/chunks/src_components_landing_17yo6q-qo4umj._.css\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022script\u0022 fetchPriority=\u0022low\u0022 href=\u0022/success-stories/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0e27i7-3y4qvy._.js\u0022/\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/1q96_modules_next_dist_compiled_react-dom_cjs_react-dom_development_1sqry0_53krp4.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1qbtdezxzgjrw._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-67asdr9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jmam7qwg.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_next_dist_compiled_0b8pxyeiy7d15._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_next_dist_client_0eb3my-z57ggn._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_next_dist_1pux2tz4e9ns4._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_%40swc_helpers_cjs_1r9vbqwj2323d._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/_1anvha4rlo79g._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/turbopack-_1rfcdt-uun58r._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/_219uq1sj0q91c._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/src_0fqd1xn7hf-zr._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_07fosexqp35r1._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/src_0d06vqss7g_jm._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/src_1-_9fs43a6mlk._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/src_0t7ys6e57uni7._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_react-icons_md_index_mjs_0utj8ftkuzftw._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_react-icons_lib_1dizzxct3_w50._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/success-stories/_next/static/chunks/node_modules_next_dist_compiled_buffer_index_18vu4gz5ymk4i.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Clink rel=\u0022preload\u0022 href=\u0022https://fonts.googleapis.com/css2?family=Noto\u002BSans:wght@400;500;600;700\u0026amp;family=Noto\u002BSans\u002BMeetei\u002BMayek:wght@400;500;600;700\u0026amp;display=swap\u0022 as=\u0022style\u0022/\u003E\u003Clink rel=\u0022preload\u0022 href=\u0022/success-stories/_next/static/chunks/src_components_detail_shared_detail_module_1tufq0uerc-jb.css\u0022 as=\u0022style\u0022/\u003E\u003Ctitle\u003EMY Bharat Success Stories\u003C/title\u003E\u003Cmeta name=\u0022description\u0022 content=\u0022Discover inspiring success stories of young changemakers, volunteers, and \n\u2026[truncated]",
+        "durationMs": 6007
+      }
+    ],
+    "executions": [
+      {
+        "source": "typecheck",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "typecheck"
+        ],
+        "cwd": "C:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v24.21.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.19.0",
+        "cleanup": {
+          "RootProcessId": 42064,
+          "Completed": true,
+          "ProcessesObserved": 7,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "test",
+          "--",
+          "--coverage"
+        ],
+        "cwd": "C:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v24.21.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.19.0",
+        "cleanup": {
+          "RootProcessId": 9636,
+          "Completed": true,
+          "ProcessesObserved": 30,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "lint",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "C:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v24.21.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.19.0",
+        "cleanup": {
+          "RootProcessId": 33860,
+          "Completed": true,
+          "ProcessesObserved": 7,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "production-build",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "C:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v24.21.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.19.0",
+        "cleanup": {
+          "RootProcessId": 19820,
+          "Completed": true,
+          "ProcessesObserved": 20,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "homepage-responds",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "dev"
+        ],
+        "cwd": "C:\\Users\\Abhishek Thakur\\OneDrive\\Desktop\\mybharat_success_stories_frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v24.21.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.19.0",
+        "cleanup": {
+          "RootProcessId": 38384,
+          "Completed": true,
+          "ProcessesObserved": 12,
+          "ProcessesTerminated": 6,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}

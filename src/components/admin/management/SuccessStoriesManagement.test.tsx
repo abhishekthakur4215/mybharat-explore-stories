@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useSearchParams } from 'next/navigation';
 
@@ -6,6 +12,7 @@ import { SuccessStoriesManagement } from '@/components/admin/management/SuccessS
 import { MY_STORIES_TYPE_STORAGE_KEY } from '@/constants/constants';
 import {
   buildMyStoriesListCacheKey,
+  invalidateMyStoriesListCache,
   isMyStoriesListCacheStale,
   resetMyStoriesListCacheForTests,
   writeMyStoriesListCache,
@@ -25,6 +32,8 @@ import {
   fetchPodcastAdminItem,
   savePodcastFromForm,
 } from '@/lib/api/podcast-write';
+import { fetchReel, fetchReels, postReel } from '@/lib/api/reels';
+import { getWrittenStoryCategoryTagsMap } from '@/lib/api/written-story-categories';
 import { encodeBlogIdParam } from '@/lib/id-crypto';
 import { saveStoredMediaItem } from '@/lib/admin/media-local-store';
 import { getBlogEngagementBatchBrowser } from '@/lib/api/blog-engagement-client';
@@ -101,6 +110,16 @@ jest.mock('@/lib/api/podcast-write', () => {
 jest.mock('@/lib/api/blog-engagement-client', () => ({
   getBlogEngagementBrowser: jest.fn(),
   getBlogEngagementBatchBrowser: jest.fn(),
+}));
+
+jest.mock('@/lib/api/written-story-categories', () => ({
+  getWrittenStoryCategoryTagsMap: jest.fn(),
+}));
+
+jest.mock('@/lib/api/reels', () => ({
+  fetchReels: jest.fn(),
+  fetchReel: jest.fn(),
+  postReel: jest.fn(),
 }));
 
 const mockUseSearchParams = useSearchParams as jest.Mock;
@@ -215,7 +234,7 @@ const samplePodcast = {
 async function selectContentType(label: string) {
   const user = userEvent.setup();
   const trigger = screen.getByRole('button', {
-    name: /Blog|Article|Podcast|Content Type/i,
+    name: /Blog|Article|Podcast|Reels|Image Gallery|Video|Content Type/i,
   });
   await user.click(trigger);
   const menu = screen.getByRole('listbox', { name: 'Content Type' });
@@ -251,6 +270,13 @@ describe('SuccessStoriesManagement', () => {
     mockFetchPodcastAdminItem.mockReset();
     mockSavePodcastFromForm.mockReset();
     mockSavePodcastFromForm.mockResolvedValue({});
+    (getWrittenStoryCategoryTagsMap as jest.Mock).mockResolvedValue({
+      Leadership: ['leadership'],
+      Education: ['education'],
+    });
+    (fetchReels as jest.Mock).mockResolvedValue({ items: [], total: 0 });
+    (fetchReel as jest.Mock).mockResolvedValue(null);
+    (postReel as jest.Mock).mockResolvedValue({});
     mockGetArticle.mockResolvedValue(sampleArticle);
     mockCreateArticle.mockResolvedValue({ id: 'new-draft' });
     mockFetchWrittenStoryDetails.mockResolvedValue({
@@ -984,5 +1010,312 @@ describe('SuccessStoriesManagement', () => {
       'href',
       `/videos/${encodeURIComponent(videoMedia.id)}?from=management&type=media`,
     );
+  });
+
+  it('updates date filters, closes filter menus with Escape, and reloads stale lists', async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<SuccessStoriesManagement />);
+    await screen.findByText(sampleBlog.blog_title);
+
+    await user.click(screen.getByRole('button', { name: /^Date Range$/i }));
+    await user.click(
+      screen.getByRole('button', { name: 'Open From calendar' }),
+    );
+    const calendar = screen.getByRole('dialog', { name: 'From calendar' });
+    await user.click(within(calendar).getByRole('button', { name: 'Today' }));
+    expect(
+      screen.getByRole('button', { name: /Date Range \(selected\)/i }),
+    ).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(
+      screen.getByRole('button', { name: /Date Range \(selected\)/i }),
+    ).toHaveAttribute('aria-expanded', 'false');
+
+    mockFetchMyBlogs.mockClear();
+    invalidateMyStoriesListCache('written');
+    window.dispatchEvent(new Event('pageshow'));
+    await waitFor(() => {
+      expect(mockFetchMyBlogs).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.change(screen.getByLabelText(/Items per page/i), {
+      target: { value: '20' },
+    });
+    await waitFor(() => {
+      expect(mockFetchMyBlogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1, offset: 20 }),
+      );
+    });
+  });
+
+  it('handles missing authorUserId, API failures, and empty states across tabs', async () => {
+    const user = userEvent.setup({ delay: null });
+    mockAppContext.user = null;
+    const rNoUser = render(<SuccessStoriesManagement />);
+    await waitFor(() => {
+      expect(mockFetchMyBlogs).not.toHaveBeenCalled();
+    });
+    rNoUser.unmount();
+
+    mockAppContext.user = { userId: 42, name: 'Test User' };
+    mockFetchMyBlogs.mockRejectedValueOnce(new Error('blog down'));
+    render(<SuccessStoriesManagement />);
+    expect(
+      await screen.findByText(/Something went wrong/i),
+    ).toBeInTheDocument();
+
+    mockFetchMyArticles.mockRejectedValueOnce(new Error('art down'));
+    await user.click(screen.getByRole('button', { name: /Blog/i }));
+    await user.click(
+      within(screen.getByRole('listbox', { name: 'Content Type' })).getByText(
+        'Article',
+      ),
+    );
+    expect(
+      await screen.findByText(/Something went wrong/i),
+    ).toBeInTheDocument();
+
+    mockFetchPodcastManagementList.mockRejectedValueOnce(new Error('pod down'));
+    await user.click(screen.getByRole('button', { name: /Article/i }));
+    await user.click(
+      within(screen.getByRole('listbox', { name: 'Content Type' })).getByText(
+        'Podcast',
+      ),
+    );
+    expect(
+      await screen.findByText(/Something went wrong/i),
+    ).toBeInTheDocument();
+
+    (fetchReels as jest.Mock).mockRejectedValueOnce(new Error('reel down'));
+    await user.click(screen.getByRole('button', { name: /Podcast/i }));
+    await user.click(
+      within(screen.getByRole('listbox', { name: 'Content Type' })).getByText(
+        'Reels',
+      ),
+    );
+    expect(
+      await screen.findByText(/Something went wrong/i),
+    ).toBeInTheDocument();
+  });
+
+  it('loads reels, handles cache hits, pageshow stale refetches, and return messages by type', async () => {
+    (fetchReels as jest.Mock).mockResolvedValue({
+      items: [
+        {
+          id: 'r-10',
+          title: 'Campus Reel Ten',
+          description: 'Short reel',
+          long_description: 'Long reel',
+          category_name: 'Leadership',
+          tag_name: 'leadership',
+          thumbnail_url: 'https://cdn.test/thumb.jpg',
+          video_url: 'https://youtube.com/watch?v=abcdefghijk',
+          video_source: 'URL',
+          creator_name: 'Neha',
+          creator_type: 'Youth',
+          creator_location: 'Delhi',
+          creator_profile_image_url: 'https://cdn.test/avatar.jpg',
+          state_code: '07',
+          district_code: '001',
+          status: 'DRAFT',
+          created_at: '2026-07-20T10:00:00.000Z',
+        },
+      ],
+      total: 1,
+    });
+
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('type=reel&msg=Reel+saved+as+draft+successfully.'),
+    );
+    const rReel = render(<SuccessStoriesManagement />);
+    expect(await screen.findByText('Campus Reel Ten')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Reel saved as draft successfully.'),
+    ).toBeInTheDocument();
+
+    // Re-click same content type (no-op) & toggle category filter
+    await selectContentType('Reels');
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: /Category/i }));
+    const catList = screen.getByRole('listbox', { name: 'Category' });
+    await userEvent
+      .setup({ delay: null })
+      .click(within(catList).getByText('Leadership'));
+
+    // Pageshow stale refetch for reel
+    (fetchReels as jest.Mock).mockClear();
+    invalidateMyStoriesListCache('reel');
+    window.dispatchEvent(new Event('pageshow'));
+    await waitFor(() => {
+      expect(fetchReels).toHaveBeenCalledTimes(1);
+    });
+
+    // Duplicate Reel when fetchReel returns null -> error toast
+    (fetchReel as jest.Mock).mockResolvedValueOnce(null);
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Duplicate Campus Reel Ten' }));
+    await waitFor(() => {
+      expect(
+        screen.getByText('Failed to duplicate story. Please try again.'),
+      ).toBeInTheDocument();
+    });
+
+    // Duplicate Reel with all optional fields & refresh error handled
+    (fetchReel as jest.Mock).mockResolvedValueOnce({
+      id: 'r-10',
+      title: 'Campus Reel Ten',
+      description: 'Short reel',
+      long_description: 'Long reel',
+      category_name: 'Leadership',
+      tag_name: 'leadership',
+      thumbnail_url: 'https://cdn.test/thumb.jpg',
+      video_url: 'https://youtube.com/watch?v=abcdefghijk',
+      video_source: 'URL',
+      creator_name: 'Neha',
+      creator_type: 'Youth',
+      creator_location: 'Delhi',
+      creator_profile_image_url: 'https://cdn.test/avatar.jpg',
+      state_code: '07',
+      district_code: '001',
+    });
+    (fetchReels as jest.Mock).mockRejectedValueOnce(new Error('refresh err'));
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Duplicate Campus Reel Ten' }));
+    await waitFor(() => {
+      expect(postReel).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Copy of Campus Reel Ten',
+          status: 'DRAFT',
+          video_source: 'URL',
+        }),
+      );
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByText('Draft copy created for “Copy of Campus Reel Ten”.'),
+      ).toBeInTheDocument();
+    });
+    rReel.unmount();
+
+    // msg + type=podcast and pageshow stale refetch for podcast
+    mockFetchPodcastManagementList.mockResolvedValue({
+      items: [samplePodcast],
+      total: 1,
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+    });
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('type=podcast&msg=Podcast+submitted+for+review+successfully.'),
+    );
+    const rPod = render(<SuccessStoriesManagement />);
+    expect(
+      await screen.findByText('My Journey with MY Bharat'),
+    ).toBeInTheDocument();
+    invalidateMyStoriesListCache('podcast');
+    window.dispatchEvent(new Event('pageshow'));
+    await waitFor(() => {
+      expect(mockFetchPodcastManagementList.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
+    // Duplicate Podcast null admin item -> error toast
+    mockFetchPodcastAdminItem.mockResolvedValueOnce(null);
+    await userEvent
+      .setup({ delay: null })
+      .click(
+        screen.getByRole('button', {
+          name: 'Duplicate My Journey with MY Bharat',
+        }),
+      );
+    await waitFor(() => {
+      expect(
+        screen.getByText('Failed to duplicate story. Please try again.'),
+      ).toBeInTheDocument();
+    });
+    rPod.unmount();
+
+    // msg + type=media + Duplicate Media + Edit link + pageshow stale refetch
+    const mediaItem = saveStoredMediaItem({
+      mediaType: 'image_gallery',
+      title: 'Duplicate Media Album',
+      description: 'Desc',
+      categories: ['Community'],
+      files: [],
+      creatorName: 'Mira',
+      creatorType: 'Youth',
+      state: 'Assam',
+      district: 'Kamrup',
+      publishDate: '2026-12-10',
+      status: 'Draft',
+      authorUserId: '42',
+    });
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('type=media&msg=Media+saved+as+draft+successfully.'),
+    );
+    const rMedia = render(<SuccessStoriesManagement />);
+    expect(await screen.findByText('Duplicate Media Album')).toBeInTheDocument();
+    await userEvent
+      .setup({ delay: null })
+      .click(
+        screen.getByRole('button', { name: 'Duplicate Duplicate Media Album' }),
+      );
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          'Draft copy created for “Copy of Duplicate Media Album”.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    // Duplicate missing media error branch
+    localStorage.clear();
+    await userEvent
+      .setup({ delay: null })
+      .click(
+        screen.getByRole('button', { name: `Duplicate ${mediaItem.title}` }),
+      );
+    await waitFor(() => {
+      expect(
+        screen.getByText('Failed to duplicate story. Please try again.'),
+      ).toBeInTheDocument();
+    });
+
+    invalidateMyStoriesListCache('media');
+    window.dispatchEvent(new Event('pageshow'));
+    rMedia.unmount();
+  });
+
+  it('covers stale pageshow for articles and duplicate error for written stories without details', async () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams('type=article'));
+    const rArt = render(<SuccessStoriesManagement />);
+    expect(await screen.findByText(sampleArticle.title)).toBeInTheDocument();
+    mockFetchMyArticles.mockClear();
+    invalidateMyStoriesListCache('article');
+    window.dispatchEvent(new Event('pageshow'));
+    await waitFor(() => {
+      expect(mockFetchMyArticles).toHaveBeenCalledTimes(1);
+    });
+    rArt.unmount();
+
+    mockUseSearchParams.mockReturnValue(new URLSearchParams('type=written'));
+    mockFetchWrittenStoryDetails.mockResolvedValueOnce(null);
+    const rBlog = render(<SuccessStoriesManagement />);
+    expect(await screen.findByText(sampleBlog.blog_title)).toBeInTheDocument();
+    await userEvent
+      .setup({ delay: null })
+      .click(
+        screen.getByRole('button', {
+          name: `Duplicate ${sampleBlog.blog_title}`,
+        }),
+      );
+    await waitFor(() => {
+      expect(
+        screen.getByText('Failed to duplicate story. Please try again.'),
+      ).toBeInTheDocument();
+    });
+    rBlog.unmount();
   });
 });
