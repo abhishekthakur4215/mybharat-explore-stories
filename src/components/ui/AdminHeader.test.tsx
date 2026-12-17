@@ -105,6 +105,10 @@ describe('AdminHeader', () => {
     render(<AdminHeader />);
 
     await user.click(screen.getByRole('button', { name: /Open user menu/i }));
+    await user.click(screen.getByRole('menuitem', { name: 'My Account' }));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Open user menu/i }));
     await user.click(screen.getByRole('menuitem', { name: 'Logout' }));
 
     expect(logout).toHaveBeenCalledTimes(1);

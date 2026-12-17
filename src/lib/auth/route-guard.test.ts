@@ -6,6 +6,8 @@ import {
   isProtectedAppPath,
   PROTECTED_ROUTE_PREFIXES,
   redirectToPlatformRegister,
+  redirectToProtectedRouteLogout,
+  redirectToYuvaUnauthorizedError,
   YUVA_REGISTER_PATH,
 } from '@/lib/auth/route-guard';
 
@@ -61,5 +63,14 @@ describe('route-guard', () => {
     expect(isProtectedAppPath('/')).toBe(false);
     expect(isProtectedAppPath('/stories/abc')).toBe(false);
     expect(PROTECTED_ROUTE_PREFIXES.length).toBeGreaterThan(0);
+    expect(isLocalOrUnsetBaseUrl('not-a-valid-url')).toBe(true);
+  });
+
+  it('invokes unauthorized and logout redirects without throwing', () => {
+    const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    redirectToYuvaUnauthorizedError('https://yuva-beta.mybharats.in');
+    redirectToProtectedRouteLogout('https://yuva-beta.mybharats.in', '/');
+    redirectToProtectedRouteLogout('http://localhost:3000', '/');
+    errSpy.mockRestore();
   });
 });

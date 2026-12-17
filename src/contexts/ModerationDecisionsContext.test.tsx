@@ -1,52 +1,93 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import type { ModerationSubmissionRow } from '@/types/moderation';
 
 import {
   ModerationDecisionsProvider,
   useModerationDecisions,
-} from '@/contexts/ModerationDecisionsContext';
-import { samplePendingRow } from '@/fixtures/moderation';
+} from './ModerationDecisionsContext';
 
-function Probe() {
-  const { ready, approve, disapprove, decisions, resolvePendingRows } =
-    useModerationDecisions();
-  const pending = resolvePendingRows([samplePendingRow]);
+const sampleRow: ModerationSubmissionRow = {
+  id: 'row-1',
+  title: 'Test Row',
+  contentType: 'article',
+  typeLabel: 'Article',
+  submittedBy: 'Abhishek',
+  userType: 'Youth',
+  dateLabel: '10 Oct 2026',
+  dateIso: '2026-10-10',
+  queue: 'pending',
+  published: false,
+  reviewHref: '/review-submission/article/1',
+  sourceId: '1',
+  views: '0',
+  likes: '0',
+};
+
+function Consumer() {
+  const {
+    ready,
+    decisions,
+    approve,
+    disapprove,
+    clearDecisions,
+    resolvePendingRows,
+    resolveApprovedRows,
+  } = useModerationDecisions();
+
   return (
     <div>
       <span data-testid="ready">{String(ready)}</span>
-      <span data-testid="pending-count">{pending.length}</span>
-      <span data-testid="decision-status">
-        {decisions[samplePendingRow.id]?.status ?? 'none'}
+      <span data-testid="count">{Object.keys(decisions).length}</span>
+      <span data-testid="pending-len">
+        {resolvePendingRows([sampleRow]).length}
       </span>
-      <button type="button" onClick={() => approve(samplePendingRow)}>
-        Approve
+      <span data-testid="approved-len">
+        {resolveApprovedRows([]).length}
+      </span>
+      <button type="button" onClick={() => approve(sampleRow)}>
+        approve
       </button>
-      <button type="button" onClick={() => disapprove(samplePendingRow)}>
-        Reject
+      <button type="button" onClick={() => disapprove(sampleRow)}>
+        disapprove
+      </button>
+      <button type="button" onClick={() => clearDecisions()}>
+        clear
       </button>
     </div>
   );
 }
 
-describe('ModerationDecisionsProvider', () => {
-  it('becomes ready and supports approve/reject', async () => {
-    const user = userEvent.setup();
+describe('ModerationDecisionsContext', () => {
+  it('throws outside ModerationDecisionsProvider', () => {
+    const errSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    expect(() => render(<Consumer />)).toThrow(
+      'useModerationDecisions must be used within ModerationDecisionsProvider',
+    );
+    errSpy.mockRestore();
+  });
+
+  it('supports approve, disapprove, resolvePendingRows, resolveApprovedRows, and clearDecisions', () => {
     render(
       <ModerationDecisionsProvider>
-        <Probe />
+        <Consumer />
       </ModerationDecisionsProvider>,
     );
 
-    await waitFor(() =>
-      expect(screen.getByTestId('ready')).toHaveTextContent('true'),
-    );
-    expect(screen.getByTestId('pending-count')).toHaveTextContent('1');
+    expect(screen.getByTestId('ready')).toHaveTextContent('true');
+    expect(screen.getByTestId('count')).toHaveTextContent('0');
 
-    await user.click(screen.getByRole('button', { name: 'Approve' }));
-    expect(screen.getByTestId('decision-status')).toHaveTextContent('approved');
-    expect(screen.getByTestId('pending-count')).toHaveTextContent('0');
+    fireEvent.click(screen.getByText('approve'));
+    expect(screen.getByTestId('count')).toHaveTextContent('1');
+    expect(screen.getByTestId('pending-len')).toHaveTextContent('0');
+    expect(screen.getByTestId('approved-len')).toHaveTextContent('1');
 
-    await user.click(screen.getByRole('button', { name: 'Reject' }));
-    expect(screen.getByTestId('decision-status')).toHaveTextContent('rejected');
+    fireEvent.click(screen.getByText('disapprove'));
+    expect(screen.getByTestId('approved-len')).toHaveTextContent('0');
+
+    fireEvent.click(screen.getByText('clear'));
+    expect(screen.getByTestId('count')).toHaveTextContent('0');
   });
 });

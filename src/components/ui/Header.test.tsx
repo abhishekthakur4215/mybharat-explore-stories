@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import Header from '@/components/ui/Header';
 import { AppProvider } from '@/contexts/context';
-import { clearAuthToken } from '@/test-utils/cookies';
+import { getYouthProfile } from '@/services/user.service';
+import { clearAuthToken, setAuthToken } from '@/test-utils/cookies';
 
 jest.mock('@/services/user.service', () => ({
   getYouthProfile: jest.fn(),
@@ -110,5 +111,97 @@ describe('Header', () => {
       expect(mockLoadIdeaSubmissionWidget).toHaveBeenCalled();
       expect(mockOpenIdeaSubmissionPopup).toHaveBeenCalled();
     });
+  });
+
+  it('closes drawer on guest Sign In click in mobile menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <AppProvider>
+        <Header />
+      </AppProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const drawer = document.querySelector(
+      '.mobile-menu-drawer.is-open',
+    ) as HTMLElement;
+    await user.click(within(drawer).getByRole('link', { name: 'Sign In' }));
+    expect(mockOpenPortalLoginWithReturn).toHaveBeenCalled();
+    expect(
+      document.querySelector('.mobile-menu-drawer.is-open'),
+    ).toBeNull();
+  });
+
+  it('renders mobile user menu and handles logout for both type=6 youth and extended users', async () => {
+    const user = userEvent.setup();
+    setAuthToken('auth-tok');
+    (getYouthProfile as jest.Mock).mockResolvedValueOnce({
+      id: 11,
+      first_name: 'Riya',
+      last_name: 'Sharma',
+      type: 6,
+    });
+
+    const rYouth = render(
+      <AppProvider>
+        <Header />
+      </AppProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const youthDrawer = document.querySelector(
+      '.mobile-menu-drawer.is-open',
+    ) as HTMLElement;
+    expect(
+      await within(youthDrawer).findByRole('link', {
+        name: 'MY Bharat Profile',
+      }),
+    ).toBeInTheDocument();
+    await user.click(
+      within(youthDrawer).getByRole('button', { name: 'Logout' }),
+    );
+    rYouth.unmount();
+
+    setAuthToken('partner-tok');
+    (getYouthProfile as jest.Mock).mockResolvedValueOnce({
+      id: 12,
+      first_name: 'Arjun',
+      last_name: 'Verma',
+      type: 2,
+    });
+    render(
+      <AppProvider>
+        <Header />
+      </AppProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const partnerDrawer = document.querySelector(
+      '.mobile-menu-drawer.is-open',
+    ) as HTMLElement;
+    await user.click(
+      await within(partnerDrawer).findByRole('button', { name: 'Log Out' }),
+    );
+    fireEvent.keyDown(window, { key: 'Escape' });
+  });
+
+  it('expands nested mobile accordions and closes menu on leaf click', async () => {
+    const user = userEvent.setup();
+    render(
+      <AppProvider>
+        <Header />
+      </AppProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const drawer = document.querySelector(
+      '.mobile-menu-drawer.is-open',
+    ) as HTMLElement;
+    await user.click(within(drawer).getByRole('button', { name: 'Resources' }));
+    await user.click(within(drawer).getByRole('button', { name: 'Voices' }));
+    await user.click(within(drawer).getByRole('link', { name: 'Blogs' }));
+    expect(
+      document.querySelector('.mobile-menu-drawer.is-open'),
+    ).toBeNull();
   });
 });

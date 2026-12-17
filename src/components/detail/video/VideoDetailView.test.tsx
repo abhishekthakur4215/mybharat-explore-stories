@@ -126,7 +126,42 @@ describe('VideoDetailView', () => {
     });
     await user.click(playButtons[0]);
     expect(playSpy).toHaveBeenCalledTimes(1);
+
+    const videoEl = screen.getByLabelText(content!.title);
+    videoEl.dispatchEvent(new Event('play'));
+    videoEl.dispatchEvent(new Event('pause'));
     playSpy.mockRestore();
+  });
+
+  it('toggles image-poster player and advances timer when videoSrc is absent', () => {
+    jest.useFakeTimers();
+    const { fireEvent, act } = require('@testing-library/react');
+    const content = getVideoDetailById('video-1')!;
+    const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    render(
+      <VideoDetailView
+        content={{ ...content, videoSrc: '', duration: '1m' }}
+      />,
+    );
+
+    const controlPlay = screen.getAllByRole('button', {
+      name: `Play ${content.title}`,
+    })[1]!;
+    fireEvent.click(controlPlay);
+    act(() => {
+      jest.advanceTimersByTime(1100);
+    });
+    const pauseBtn = screen.getByRole('button', {
+      name: `Pause ${content.title}`,
+    });
+    fireEvent.click(pauseBtn);
+    expect(
+      screen.getAllByRole('button', { name: `Play ${content.title}` }).length,
+    ).toBeGreaterThan(0);
+
+    errSpy.mockRestore();
+    jest.useRealTimers();
   });
 
   it('returns null for an unknown video id', () => {

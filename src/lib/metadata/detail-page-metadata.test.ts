@@ -4,10 +4,12 @@ import type { DetailPageContent } from '@/types/detail';
 
 import {
   buildArticleDetailCanonicalUrl,
+  buildArticleDetailMetadata,
   buildDetailPageMetadata,
   buildPodcastDetailCanonicalUrl,
   buildPodcastDetailMetadata,
   buildStoryDetailCanonicalUrl,
+  buildStoryDetailMetadata,
 } from './detail-page-metadata';
 
 function cdnAssetUrl(path: string): string {
@@ -110,5 +112,36 @@ describe('detail-page-metadata', () => {
         },
       ],
     });
+  });
+
+  it('builds story and article detail metadata with png, webp, protocol-relative, and missing images', () => {
+    const storyMeta = buildStoryDetailMetadata('creating-impact', {
+      ...sampleContent,
+      imageSrc: 'https://cdn.test/photo.png',
+    });
+    expect(storyMeta.alternates?.canonical).toContain('/stories/creating-impact');
+    expect(storyMeta.openGraph?.images).toEqual([
+      expect.objectContaining({ type: 'image/png' }),
+    ]);
+
+    const articleMeta = buildArticleDetailMetadata('custom-slug', {
+      ...sampleContent,
+      type: 'article',
+      imageSrc: '//cdn.test/photo.webp',
+    });
+    expect(articleMeta.alternates?.canonical).toContain('/articles/custom-slug');
+    expect(articleMeta.openGraph?.images).toEqual([
+      expect.objectContaining({
+        url: 'https://cdn.test/photo.webp',
+        type: 'image/webp',
+      }),
+    ]);
+
+    const noImgMeta = buildDetailPageMetadata(
+      { ...sampleContent, imageSrc: '', description: '' },
+      'not-a-valid-url',
+    );
+    expect(noImgMeta.metadataBase).toBeUndefined();
+    expect(noImgMeta.openGraph?.images).toBeUndefined();
   });
 });

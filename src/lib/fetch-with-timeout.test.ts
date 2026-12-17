@@ -60,4 +60,22 @@ describe('fetchWithTimeout', () => {
   it('exposes the shared default timeout constant', () => {
     expect(DEFAULT_FETCH_TIMEOUT_MS).toBe(0);
   });
+
+  it('propagates outer signal abort triggered while request is pending', async () => {
+    const controller = new AbortController();
+    global.fetch = jest.fn(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('Outer Aborted', 'AbortError'));
+          });
+        }),
+    );
+
+    const pending = fetchWithTimeout('https://api.test/resource', {
+      signal: controller.signal,
+    });
+    controller.abort();
+    await expect(pending).rejects.toBeInstanceOf(DOMException);
+  });
 });
